@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAIMessageDraft, useAIHomeworkCreator, useAITranslation, useAISettings, SUPPORTED_LANGUAGES } from "@/hooks/useAI";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function AIAssistant() {
   const { t } = useTranslation('pages');
@@ -41,56 +42,56 @@ export default function AIAssistant() {
   const [translateTo, setTranslateTo] = useState<"en" | "fr" | "sw">("sw");
 
   if (settingsLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
   if (!isAIEnabled) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader title="AI Assistant" description="AI-powered tools for education" />
         <Card>
-          <CardContent className="py-12 text-center">
-            <AutoAwesomeIcon className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-30" />
-            <h3 className="text-lg font-semibold mb-2">AI Features Not Enabled</h3>
-            <p className="text-muted-foreground">Contact your administrator to enable AI features for your school.</p>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <AutoAwesomeIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, color: 'text.secondary', opacity: 0.3 }} />
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>AI Features Not Enabled</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Contact your administrator to enable AI features for your school.</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="AI Assistant" description="AI-powered tools for teachers and administrators" />
 
-      <Tabs defaultValue="messages" className="space-y-4">
+      <Tabs defaultValue="messages" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
-          <TabsTrigger value="messages"><MessageIcon className="h-4 w-4 mr-2" />Message Drafts</TabsTrigger>
-          <TabsTrigger value="homework"><AssignmentIcon className="h-4 w-4 mr-2" />Homework Creator</TabsTrigger>
-          <TabsTrigger value="translate"><TranslateIcon className="h-4 w-4 mr-2" />Translation</TabsTrigger>
+          <TabsTrigger value="messages"><MessageIcon sx={{ height: 16, width: 16, mr: 1 }} />Message Drafts</TabsTrigger>
+          <TabsTrigger value="homework"><AssignmentIcon sx={{ height: 16, width: 16, mr: 1 }} />Homework Creator</TabsTrigger>
+          <TabsTrigger value="translate"><TranslateIcon sx={{ height: 16, width: 16, mr: 1 }} />Translation</TabsTrigger>
         </TabsList>
 
         <TabsContent value="messages">
           <Card>
             <CardHeader><CardTitle>AI Message Draft</CardTitle><CardDescription>Generate professional message drafts</CardDescription></CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Recipient Type</Label>
                   <Select value={recipientType} onValueChange={(v) => setRecipientType(v as typeof recipientType)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="parent">Parents</SelectItem><SelectItem value="student">Students</SelectItem><SelectItem value="staff">Staff</SelectItem></SelectContent>
                   </Select>
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Message Type</Label>
                   <Select value={messageType} onValueChange={(v) => setMessageType(v as typeof messageType)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="announcement">Announcement</SelectItem><SelectItem value="reminder">Reminder</SelectItem><SelectItem value="notification">Notification</SelectItem><SelectItem value="feedback">Feedback</SelectItem></SelectContent>
                   </Select>
-                </div>
-              </div>
-              <div className="space-y-2"><Label>Context</Label><Textarea value={messageContext} onChange={(e) => setMessageContext(e.target.value)} placeholder="Describe what you want to communicate..." rows={3} /></div>
+                </Box>
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Context</Label><Textarea value={messageContext} onChange={(e) => setMessageContext(e.target.value)} placeholder="Describe what you want to communicate..." rows={3} /></Box>
               <Button 
                 onClick={() => suggestMessage({ context: messageContext, recipientType, messageType })} 
                 disabled={!messageContext || messageLoading}
@@ -98,7 +99,7 @@ export default function AIAssistant() {
               >
                 {messageLoading ? "Generating..." : "Generate Draft"}
               </Button>
-              {suggestion && (<div className="mt-4 p-4 bg-muted rounded-lg"><Label className="mb-2 block">Generated Draft:</Label><p className="whitespace-pre-wrap">{suggestion.text}</p></div>)}
+              {suggestion && (<Box sx={{ mt: 2, p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}><Label sx={{ mb: 1, display: 'block' }}>Generated Draft:</Label><Box component="p" sx={{ whiteSpace: 'pre-wrap' }}>{suggestion.text}</Box></Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -106,21 +107,21 @@ export default function AIAssistant() {
         <TabsContent value="homework">
           <Card>
             <CardHeader><CardTitle>AI Homework Creator</CardTitle><CardDescription>Generate homework assignments</CardDescription></CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2"><Label>Subject</Label><Input value={homeworkSubject} onChange={(e) => setHomeworkSubject(e.target.value)} placeholder="e.g., Mathematics" /></div>
-                <div className="space-y-2"><Label>Topic</Label><Input value={homeworkTopic} onChange={(e) => setHomeworkTopic(e.target.value)} placeholder="e.g., Quadratic Equations" /></div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2"><Label>Grade Level</Label><Input value={homeworkGrade} onChange={(e) => setHomeworkGrade(e.target.value)} placeholder="e.g., Grade 10" /></div>
-                <div className="space-y-2">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Subject</Label><Input value={homeworkSubject} onChange={(e) => setHomeworkSubject(e.target.value)} placeholder="e.g., Mathematics" /></Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Topic</Label><Input value={homeworkTopic} onChange={(e) => setHomeworkTopic(e.target.value)} placeholder="e.g., Quadratic Equations" /></Box>
+              </Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Grade Level</Label><Input value={homeworkGrade} onChange={(e) => setHomeworkGrade(e.target.value)} placeholder="e.g., Grade 10" /></Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Difficulty</Label>
                   <Select value={homeworkDifficulty} onValueChange={(v) => setHomeworkDifficulty(v as typeof homeworkDifficulty)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="easy">Easy</SelectItem><SelectItem value="medium">Medium</SelectItem><SelectItem value="hard">Hard</SelectItem></SelectContent>
                   </Select>
-                </div>
-              </div>
+                </Box>
+              </Box>
               <Button 
                 onClick={() => generateHomework({ subject: homeworkSubject, topic: homeworkTopic, gradeLevel: homeworkGrade, difficulty: homeworkDifficulty })} 
                 disabled={!homeworkSubject || !homeworkTopic || !homeworkGrade || homeworkLoading}
@@ -128,7 +129,7 @@ export default function AIAssistant() {
               >
                 {homeworkLoading ? "Generating..." : "Generate Homework"}
               </Button>
-              {homework && (<div className="mt-4 p-4 bg-muted rounded-lg"><h4 className="font-semibold mb-2">{homework.title}</h4><p className="text-sm text-muted-foreground mb-4">{homework.instructions}</p><p className="text-sm">Total Points: {homework.totalPoints}</p></div>)}
+              {homework && (<Box sx={{ mt: 2, p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}><Box component="h4" sx={{ fontWeight: 600, mb: 1 }}>{homework.title}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>{homework.instructions}</Box><Box component="p" sx={{ fontSize: '0.875rem' }}>Total Points: {homework.totalPoints}</Box></Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -136,24 +137,24 @@ export default function AIAssistant() {
         <TabsContent value="translate">
           <Card>
             <CardHeader><CardTitle>AI Translation</CardTitle><CardDescription>Translate text between languages</CardDescription></CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>From</Label>
                   <Select value={translateFrom} onValueChange={(v) => setTranslateFrom(v as typeof translateFrom)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>{SUPPORTED_LANGUAGES.map((l) => (<SelectItem key={l.code} value={l.code}>{l.name}</SelectItem>))}</SelectContent>
                   </Select>
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>To</Label>
                   <Select value={translateTo} onValueChange={(v) => setTranslateTo(v as typeof translateTo)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>{SUPPORTED_LANGUAGES.map((l) => (<SelectItem key={l.code} value={l.code}>{l.name}</SelectItem>))}</SelectContent>
                   </Select>
-                </div>
-              </div>
-              <div className="space-y-2"><Label>Text to Translate</Label><Textarea value={translateText} onChange={(e) => setTranslateText(e.target.value)} placeholder="Enter text to translate..." rows={4} /></div>
+                </Box>
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Text to Translate</Label><Textarea value={translateText} onChange={(e) => setTranslateText(e.target.value)} placeholder="Enter text to translate..." rows={4} /></Box>
               <Button 
                 onClick={() => translate({ text: translateText, from: translateFrom, to: translateTo })} 
                 disabled={!translateText || translateLoading}
@@ -161,11 +162,11 @@ export default function AIAssistant() {
               >
                 {translateLoading ? "Translating..." : "Translate"}
               </Button>
-              {translation && (<div className="mt-4 p-4 bg-muted rounded-lg"><Label className="mb-2 block">Translation:</Label><p className="whitespace-pre-wrap">{translation.translatedText}</p></div>)}
+              {translation && (<Box sx={{ mt: 2, p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}><Label sx={{ mb: 1, display: 'block' }}>Translation:</Label><Box component="p" sx={{ whiteSpace: 'pre-wrap' }}>{translation.translatedText}</Box></Box>)}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

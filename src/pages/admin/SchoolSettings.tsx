@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect } from "react";
+import Box from "@mui/material/Box";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import ChatIcon from "@mui/icons-material/Chat";
 import PublicIcon from "@mui/icons-material/Public";
@@ -512,52 +513,52 @@ export default function SchoolSettings() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="School Settings"
         description="Configure your school profile and preferences"
       />
 
-      <Tabs defaultValue="profile" className="space-y-6">
+      <Tabs defaultValue="profile" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <TabsList>
           <TabsTrigger value="profile">
-            <SchoolIcon className="h-4 w-4 mr-2" />
+            <SchoolIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Profile
           </TabsTrigger>
           <TabsTrigger value="terms">
-            <CalendarTodayIcon className="h-4 w-4 mr-2" />
+            <CalendarTodayIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Academic Terms
           </TabsTrigger>
           <TabsTrigger value="channels">
-            <ChatIcon className="h-4 w-4 mr-2" />
+            <ChatIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Communication
           </TabsTrigger>
           <TabsTrigger value="privacy">
-            <SecurityIcon className="h-4 w-4 mr-2" />
+            <SecurityIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Privacy & Consent
           </TabsTrigger>
           <TabsTrigger value="localization">
-            <PublicIcon className="h-4 w-4 mr-2" />
+            <PublicIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Localization
           </TabsTrigger>
         </TabsList>
 
         {/* School Profile */}
-        <TabsContent value="profile" className="space-y-4">
+        <TabsContent value="profile" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>School Information</CardTitle>
               <CardDescription>Basic details about your institution</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {isLoadingSchool ? (
-                <div className="flex items-center justify-center py-8">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
                   <LoadingSpinner />
-                </div>
+                </Box>
               ) : (
                 <>
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div className="space-y-2">
+                  <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor="school-name">School Name *</Label>
                       <Input
                         id="school-name"
@@ -566,8 +567,8 @@ export default function SchoolSettings() {
                         placeholder="Enter school name"
                         required
                       />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor="school-type">School Type</Label>
                       <Input
                         id="school-type"
@@ -575,8 +576,8 @@ export default function SchoolSettings() {
                         onChange={(e) => setProfileForm({ ...profileForm, type: e.target.value })}
                         placeholder="e.g., Secondary, Primary"
                       />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor="region">Region</Label>
                       <Input
                         id="region"
@@ -584,8 +585,8 @@ export default function SchoolSettings() {
                         onChange={(e) => setProfileForm({ ...profileForm, region: e.target.value })}
                         placeholder="e.g., Nairobi"
                       />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor="address">Physical Address</Label>
                       <Input
                         id="address"
@@ -593,8 +594,8 @@ export default function SchoolSettings() {
                         onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })}
                         placeholder="Street address"
                       />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor="phone">Main Phone</Label>
                       <Input
                         id="phone"
@@ -603,8 +604,8 @@ export default function SchoolSettings() {
                         onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
                         placeholder="+254..."
                       />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor="email">Official Email</Label>
                       <Input
                         id="email"
@@ -613,8 +614,8 @@ export default function SchoolSettings() {
                         onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
                         placeholder="info@school.com"
                       />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor="code">School Code</Label>
                       <Input
                         id="code"
@@ -622,8 +623,8 @@ export default function SchoolSettings() {
                         onChange={(e) => setProfileForm({ ...profileForm, code: e.target.value })}
                         placeholder="e.g., SCH-001"
                       />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor="website">Website</Label>
                       <Input
                         id="website"
@@ -632,8 +633,8 @@ export default function SchoolSettings() {
                         onChange={(e) => setProfileForm({ ...profileForm, website: e.target.value })}
                         placeholder="https://www.school.com"
                       />
-                    </div>
-                    <div className="space-y-2 md:col-span-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, gridColumn: { md: 'span 2' } }}>
                       <Label htmlFor="motto">School Motto</Label>
                       <Textarea
                         id="motto"
@@ -642,11 +643,11 @@ export default function SchoolSettings() {
                         placeholder="Enter school motto or tagline"
                         rows={2}
                       />
-                    </div>
-                  </div>
-                  <div className="text-sm text-muted-foreground">
+                    </Box>
+                  </Box>
+                  <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     <p>* Required field</p>
-                  </div>
+                  </Box>
                   <Button onClick={handleSaveProfile} disabled={isSaving || isSavingProfile}>
                     {isSaving || isSavingProfile ? "Saving..." : "Save Changes"}
                   </Button>
@@ -657,21 +658,21 @@ export default function SchoolSettings() {
         </TabsContent>
 
         {/* Academic Terms */}
-        <TabsContent value="terms" className="space-y-4">
+        <TabsContent value="terms" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Academic Year & Terms</CardTitle>
               <CardDescription>Define your academic calendar structure</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {isLoadingAcademic ? (
-                <div className="flex items-center justify-center py-8">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
                   <LoadingSpinner />
-                </div>
+                </Box>
               ) : (
                 <>
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div className="space-y-2">
+                  <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor="current-year">Academic Year Name *</Label>
                       <Input
                         id="current-year"
@@ -680,19 +681,19 @@ export default function SchoolSettings() {
                         placeholder="e.g., 2025/2026"
                         required
                       />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor="term-structure">Term Structure</Label>
                       <Input id="term-structure" value="3 terms per year" disabled />
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
 
-                  <div className="space-y-4">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {terms.map((term, index) => (
-                      <div key={term.termNumber} className="border rounded-lg p-4">
-                        <h4 className="font-medium mb-3">{term.name}</h4>
-                        <div className="grid gap-4 md:grid-cols-3">
-                          <div className="space-y-2">
+                      <Box key={term.termNumber} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 2 }}>
+                        <Box component="h4" sx={{ fontWeight: 500, mb: 1.5 }}>{term.name}</Box>
+                        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
+                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor={`term${term.termNumber}-name`}>Term Name</Label>
                             <Input
                               id={`term${term.termNumber}-name`}
@@ -704,8 +705,8 @@ export default function SchoolSettings() {
                               }}
                               placeholder={`Term ${term.termNumber}`}
                             />
-                          </div>
-                          <div className="space-y-2">
+                          </Box>
+                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor={`term${term.termNumber}-start`}>Start Date</Label>
                             <Input
                               id={`term${term.termNumber}-start`}
@@ -717,8 +718,8 @@ export default function SchoolSettings() {
                                 setTerms(updated);
                               }}
                             />
-                          </div>
-                          <div className="space-y-2">
+                          </Box>
+                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor={`term${term.termNumber}-end`}>End Date</Label>
                             <Input
                               id={`term${term.termNumber}-end`}
@@ -730,15 +731,15 @@ export default function SchoolSettings() {
                                 setTerms(updated);
                               }}
                             />
-                          </div>
-                        </div>
-                      </div>
+                          </Box>
+                        </Box>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
 
-                  <div className="text-sm text-muted-foreground">
+                  <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     <p>* Required field. Set dates for all terms to create a complete academic calendar.</p>
-                  </div>
+                  </Box>
 
                   <Button onClick={handleUpdateCalendar} disabled={isSaving}>
                     {isSaving ? "Updating..." : "Update Academic Calendar"}
@@ -750,62 +751,62 @@ export default function SchoolSettings() {
         </TabsContent>
 
         {/* Communication Channels */}
-        <TabsContent value="channels" className="space-y-4">
+        <TabsContent value="channels" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Communication Channels</CardTitle>
               <CardDescription>Configure SMS, WhatsApp, and email settings</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               {isLoadingComm ? (
-                <div className="flex items-center justify-center py-8">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
                   <LoadingSpinner />
-                </div>
+                </Box>
               ) : (
                 <>
-                  <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">
-                    <p className="font-medium mb-1">Channel Enablement</p>
+                  <Box sx={{ borderRadius: 1, border: 1, borderColor: 'info.light', bgcolor: 'info.lighter', p: 2, fontSize: '0.875rem', color: 'info.dark' }}>
+                    <Box component="p" sx={{ fontWeight: 500, mb: 0.5 }}>Channel Enablement</Box>
                     <p>
                       Enable or disable communication channels. To configure SMS providers, WhatsApp Business API, or
                       email services, visit the Integrations page.
                     </p>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                       <Label>SMS Notifications</Label>
-                      <p className="text-sm text-muted-foreground">Send notifications via SMS</p>
-                    </div>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Send notifications via SMS</Box>
+                    </Box>
                     <Switch
                       checked={communicationSettings.enableSMS}
                       onCheckedChange={(checked) =>
                         setCommunicationSettings({ ...communicationSettings, enableSMS: checked })
                       }
                     />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                       <Label>WhatsApp Messaging</Label>
-                      <p className="text-sm text-muted-foreground">Enable WhatsApp for communication</p>
-                    </div>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Enable WhatsApp for communication</Box>
+                    </Box>
                     <Switch
                       checked={communicationSettings.enableWhatsApp}
                       onCheckedChange={(checked) =>
                         setCommunicationSettings({ ...communicationSettings, enableWhatsApp: checked })
                       }
                     />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                       <Label>Email Notifications</Label>
-                      <p className="text-sm text-muted-foreground">Send notifications via email</p>
-                    </div>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Send notifications via email</Box>
+                    </Box>
                     <Switch
                       checked={communicationSettings.enableEmail}
                       onCheckedChange={(checked) =>
                         setCommunicationSettings({ ...communicationSettings, enableEmail: checked })
                       }
                     />
-                  </div>
+                  </Box>
                   <Button onClick={handleSaveCommunication} disabled={isSaving}>
                     {isSaving ? "Saving..." : "Save Settings"}
                   </Button>
@@ -816,55 +817,55 @@ export default function SchoolSettings() {
         </TabsContent>
 
         {/* Privacy & Consent */}
-        <TabsContent value="privacy" className="space-y-4">
+        <TabsContent value="privacy" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Privacy & Consent Settings</CardTitle>
               <CardDescription>Manage data protection and consent requirements</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               {isLoadingPrivacy ? (
-                <div className="flex items-center justify-center py-8">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
                   <LoadingSpinner />
-                </div>
+                </Box>
               ) : (
                 <>
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                       <Label>Require Consent for Communications</Label>
-                      <p className="text-sm text-muted-foreground">Users must opt-in to receive messages</p>
-                    </div>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Users must opt-in to receive messages</Box>
+                    </Box>
                     <Switch
                       checked={privacySettings.requireConsentForCommunications}
                       onCheckedChange={(checked) =>
                         setPrivacySettings({ ...privacySettings, requireConsentForCommunications: checked })
                       }
                     />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                       <Label>Allow Data Export</Label>
-                      <p className="text-sm text-muted-foreground">Users can export their data</p>
-                    </div>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Users can export their data</Box>
+                    </Box>
                     <Switch
                       checked={privacySettings.allowDataExport}
                       onCheckedChange={(checked) =>
                         setPrivacySettings({ ...privacySettings, allowDataExport: checked })
                       }
                     />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                       <Label>Audit Logging</Label>
-                      <p className="text-sm text-muted-foreground">Track all data access and changes</p>
-                    </div>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Track all data access and changes</Box>
+                    </Box>
                     <Switch
                       checked={privacySettings.auditLogging}
                       onCheckedChange={(checked) =>
                         setPrivacySettings({ ...privacySettings, auditLogging: checked })
                       }
                     />
-                  </div>
+                  </Box>
                   <Button onClick={handleUpdatePrivacy} disabled={isSaving}>
                     {isSaving ? "Updating..." : "Update Privacy Settings"}
                   </Button>
@@ -875,21 +876,21 @@ export default function SchoolSettings() {
         </TabsContent>
 
         {/* Localization */}
-        <TabsContent value="localization" className="space-y-4">
+        <TabsContent value="localization" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Localization Settings</CardTitle>
               <CardDescription>Configure language, currency, and regional preferences</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {isLoadingPrivacy ? (
-                <div className="flex items-center justify-center py-8">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
                   <LoadingSpinner />
-                </div>
+                </Box>
               ) : (
                 <>
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div className="space-y-2">
+                  <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor="language">Default Language</Label>
                       <Input
                         id="language"
@@ -899,8 +900,8 @@ export default function SchoolSettings() {
                         }
                         placeholder="e.g., English"
                       />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor="currency">Currency Code</Label>
                       <Input
                         id="currency"
@@ -911,8 +912,8 @@ export default function SchoolSettings() {
                         placeholder="e.g., KES"
                         maxLength={3}
                       />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor="timezone">Timezone</Label>
                       <Input
                         id="timezone"
@@ -922,8 +923,8 @@ export default function SchoolSettings() {
                         }
                         placeholder="e.g., Africa/Nairobi"
                       />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor="date-format">Date Format</Label>
                       <Input
                         id="date-format"
@@ -933,11 +934,11 @@ export default function SchoolSettings() {
                         }
                         placeholder="e.g., DD/MM/YYYY"
                       />
-                    </div>
-                  </div>
-                  <div className="text-sm text-muted-foreground">
+                    </Box>
+                  </Box>
+                  <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     <p>Common formats: DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD</p>
-                  </div>
+                  </Box>
                   <Button onClick={handleSaveLocalization} disabled={isSaving}>
                     {isSaving ? "Saving..." : "Save Preferences"}
                   </Button>
@@ -947,6 +948,6 @@ export default function SchoolSettings() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

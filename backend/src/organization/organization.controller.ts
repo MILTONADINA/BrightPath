@@ -6,7 +6,14 @@ import {
   Body,
   UseGuards,
   Logger,
+  BadRequestException,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { OrganizationService } from './organization.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -22,6 +29,8 @@ interface AuthenticatedUser {
   tenant_id?: string;
 }
 
+@ApiTags('Organization')
+@ApiBearerAuth('supabase-jwt')
 @Controller('organization')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OrganizationController {
@@ -31,21 +40,32 @@ export class OrganizationController {
 
   @Get('metrics')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'Get organization metrics' })
+  @ApiResponse({ status: 200, description: 'Organization metrics returned successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   async getOrgMetrics(@CurrentUser() user: AuthenticatedUser) {
     if (!user.tenant_id) {
-      throw new Error('Tenant ID required');
+      throw new BadRequestException('Tenant ID required');
     }
     return this.organizationService.getOrgMetrics(user.tenant_id);
   }
 
   @Get('onboarding-status')
   @Roles(UserRole.PLATFORM_ADMIN)
+  @ApiOperation({ summary: 'Get tenant onboarding status (platform admin)' })
+  @ApiResponse({ status: 200, description: 'Onboarding status returned successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - platform admin only' })
   async getTenantOnboardingStatus() {
     return this.organizationService.getTenantOnboardingStatus();
   }
 
   @SkipRoles()
   @Get('onboarding-state')
+  @ApiOperation({ summary: 'Get current user onboarding state' })
+  @ApiResponse({ status: 200, description: 'Onboarding state returned successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getUserOnboardingState(@CurrentUser() user: AuthenticatedUser) {
     return this.organizationService.getUserOnboardingState(user.sub);
   }
@@ -55,6 +75,10 @@ export class OrganizationController {
    */
   @SkipRoles()
   @Patch('onboarding-state')
+  @ApiOperation({ summary: 'Update current user onboarding state' })
+  @ApiResponse({ status: 200, description: 'Onboarding state updated successfully' })
+  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async updateOnboardingState(
     @CurrentUser() user: AuthenticatedUser,
     @Body() data: UpdateOnboardingStateDto,
@@ -70,13 +94,46 @@ export class OrganizationController {
    * Mark current user's onboarding as complete
    */
   @Post('onboarding-complete')
+  @ApiOperation({ summary: 'Mark onboarding as complete' })
+  @ApiResponse({ status: 201, description: 'Onboarding marked as complete' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async completeOnboarding(@CurrentUser() user: AuthenticatedUser) {
     return this.organizationService.completeOnboarding(user.sub);
+  }
+
+  /**
+   * Track an onboarding analytics event
+   */
+  @SkipRoles()
+  @Post('onboarding-event')
+  @ApiOperation({ summary: 'Track an onboarding analytics event' })
+  @ApiResponse({ status: 201, description: 'Event tracked successfully' })
+  @ApiResponse({ status: 400, description: 'Bad request - invalid event data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async trackOnboardingEvent(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body()
+    dto: {
+      eventType: string;
+      stepName: string;
+      metadata: Record<string, unknown>;
+    },
+  ) {
+    return await this.organizationService.trackOnboardingEvent(
+      user.sub,
+      dto.eventType,
+      dto.stepName,
+      dto.metadata,
+    );
   }
 
   // @Public allows new users without roles to initialize their organization during onboarding
   @SkipRoles()
   @Post('initialize')
+  @ApiOperation({ summary: 'Initialize a new organization' })
+  @ApiResponse({ status: 201, description: 'Organization initialized successfully' })
+  @ApiResponse({ status: 400, description: 'Bad request - invalid organization data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async initializeOrganization(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: InitializeOrgDto,
@@ -136,6 +193,8 @@ export class OrganizationController {
   @SkipRoles()
   @Public()
   @Get('locales')
+  @ApiOperation({ summary: 'Get supported locales' })
+  @ApiResponse({ status: 200, description: 'List of supported locales returned' })
   getLocales() {
     // Return default supported locales matching SupportedLocale interface
     return [
@@ -175,6 +234,8 @@ export class OrganizationController {
   @SkipRoles()
   @Public()
   @Get('country-presets')
+  @ApiOperation({ summary: 'Get country presets for organization configuration' })
+  @ApiResponse({ status: 200, description: 'List of country presets returned' })
   getCountryPresets() {
     // Return country presets for East African markets + common markets
     return [
@@ -266,6 +327,9 @@ export class OrganizationController {
    */
   @SkipRoles()
   @Get('current')
+  @ApiOperation({ summary: 'Get current organization details' })
+  @ApiResponse({ status: 200, description: 'Organization details returned successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   getCurrentOrganization(@CurrentUser() user: AuthenticatedUser) {
     if (!user.tenant_id) {
       return null;

@@ -3,37 +3,38 @@ import { AssessmentsTab } from "@/components/grades/AssessmentsTab";
 import { GradeEntryTab } from "@/components/grades/GradeEntryTab";
 import { StudentGradesView } from "@/components/grades/StudentGradesView";
 import { FeatureGate } from "@/components/ui/FeatureGate";
+import Box from "@mui/material/Box";
 
 const Grades = () => {
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
         {/* Header */}
         <div>
-          <h1 className="text-4xl sm:text-3xl md:text-4xl font-bold">Grades & Assessments</h1>
-          <p className="text-lg sm:text-base text-muted-foreground mt-2 sm:mt-1">
+          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Grades & Assessments</Box>
+          <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
             Manage exams, tests, and student grades
-          </p>
+          </Box>
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="assessments" className="space-y-6 sm:space-y-5 md:space-y-6">
-          <TabsList className="w-full sm:w-auto gap-2 sm:gap-1 h-auto flex-wrap p-2 sm:p-1.5 md:p-1">
+        <Tabs defaultValue="assessments" sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>
+          <TabsList sx={{ width: { sm: 'auto' }, gap: { sm: 0.5 }, height: 'auto', flexWrap: 'wrap', p: { md: 0.5 } }}>
             <FeatureGate permission="create_assessments">
-              <TabsTrigger value="assessments" className="flex-1 sm:flex-initial text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation">
-                <span className="hidden sm:inline">Assessments</span>
-                <span className="sm:hidden">Tests</span>
+              <TabsTrigger value="assessments" sx={{ flex: 1, fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 } }}>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Assessments</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Tests</Box>
               </TabsTrigger>
             </FeatureGate>
             <FeatureGate permission="enter_grades">
-              <TabsTrigger value="grade-entry" className="flex-1 sm:flex-initial text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation">
-                <span className="hidden sm:inline">Grade Entry</span>
-                <span className="sm:hidden">Entry</span>
+              <TabsTrigger value="grade-entry" sx={{ flex: 1, fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 } }}>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Grade Entry</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Entry</Box>
               </TabsTrigger>
             </FeatureGate>
             <FeatureGate permission="view_own_grades">
-              <TabsTrigger value="my-grades" className="flex-1 sm:flex-initial text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation">
-                <span className="hidden sm:inline">My Grades</span>
-                <span className="sm:hidden">Grades</span>
+              <TabsTrigger value="my-grades" sx={{ flex: 1, fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 } }}>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>My Grades</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Grades</Box>
               </TabsTrigger>
             </FeatureGate>
           </TabsList>
@@ -56,7 +57,7 @@ const Grades = () => {
             </TabsContent>
           </FeatureGate>
         </Tabs>
-    </div>
+    </Box>
   );
 };
 

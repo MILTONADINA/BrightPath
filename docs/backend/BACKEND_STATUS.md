@@ -1,17 +1,19 @@
 # Backend Status Report
 
-> **Last Updated:** 2026-01-16  
-> **Status:** ✅ Phase 3 & 4 Complete - Production Ready
+> **Last Updated:** 2026-03-20
+> **Status:** ✅ Production Ready — Multi-Surface API Boundary
 
 ---
 
 ## Executive Summary
 
-BrightPath backend is production-ready:
+BrightPath backend serves as the **canonical API boundary** for ALL client surfaces (web portal, Flutter native apps, marketing site, PWA). It is the single source of truth for business logic, auth, and data access.
+
 - **Build:** ✅ PASSES
-- **Tests:** ✅ 77/77 PASS  
-- **Controllers:** 50+ with RBAC
-- **Endpoints:** All major domains covered
+- **Tests:** ✅ 77/77 PASS
+- **Controllers:** 68 with RBAC
+- **Modules:** 56 feature modules
+- **Surfaces served:** Web Portal (React), Native Apps (Flutter), Marketing (Next.js), PWA
 
 ---
 
@@ -23,28 +25,36 @@ BrightPath backend is production-ready:
 | Framework | NestJS 11 | ✅ Established |
 | ORM | Prisma 6.9 | ✅ 736KB schema |
 | Auth | Supabase JWT + Passport | ✅ Established |
-| RBAC | RolesGuard + AppRoles | ✅ Tenant-scoped |
-| Validation | class-validator + DTOs | ✅ Established |
+| RBAC | RolesGuard + AppRoles (70+ roles) | ✅ Tenant-scoped |
+| Validation | class-validator + DTOs | ✅ Established (expanding) |
 | API Style | REST | ✅ Established |
+| API Docs | OpenAPI/Swagger | ⏳ **Required** (Phase 1A) |
 | Jobs | BullMQ + Redis | ✅ 4 queues |
 | Caching | Redis | ✅ Configured |
 
-### Modules (52 total)
-- Core: `auth`, `users`, `prisma`, `redis`, `common`
-- Academic: `academic`, `grades`, `exams`, `classes`, `attendance`, `assessments`
+### Modules (56 total)
+- Core: `auth`, `users`, `prisma`, `redis`, `common`, `supabase`
+- Academic: `academic`, `grades`, `exams`, `classes`, `attendance`, `assessments`, `assignments`, `lms`
 - Institution: `institution`, `preprimary`, `primary`, `jss`, `secondary`, `tvet`, `university`
-- Finance: `finance`, `financial`
+- Finance: `finance`, `financial`, `entitlements`
 - Communication: `communication`, `sms`, `notifications`
 - Operations: `transport`, `library`, `boarding`, `calendar`, `timetable`
 - Staff: `staff`, `teacher`, `hod`, `leave`
 - Platform: `platform`, `organization`, `owner`, `onboarding`
-- Integrations: `integrations`, `queues`, `search`, `export`
+- Integrations: `integrations`, `queues`, `search`, `export`, `sync`
+- Other: `admin`, `security`, `gdpr`, `ai`, `it-support`, `consents`, `alumni`, `assets`, `activities`, `disciplinary`, `medical-records`, `settings`, `logs`
 
-### Frontend API Layer (94 files)
-Frontend expects ~94 typed API contracts in `src/lib/api/`. Major domains:
-- `students.ts` (23KB), `teacher.ts` (22KB), `grades.ts` (21KB)
-- `financial.ts` (37KB), `institution.ts` (34KB), `tvet.ts` (23KB)
-- `platform.ts` (23KB), `analytics.ts` (21KB)
+### Client API Layer
+
+The backend serves multiple client surfaces:
+
+| Client | Language | API Client Location | Generation |
+|--------|----------|-------------------|-----------|
+| Web Portal | TypeScript | `packages/shared/api/` (Axios) | Manual (→ OpenAPI-generated) |
+| Flutter App | Dart | `packages/dart-sdk/api/` (Dio) | OpenAPI-generated |
+| Marketing | TypeScript | Minimal (lead capture only) | Manual |
+
+**Critical next step:** Add `@nestjs/swagger` + `@ApiProperty()` decorators to generate OpenAPI 3.0 spec. This enables automated client generation for both TypeScript and Dart.
 
 ---
 

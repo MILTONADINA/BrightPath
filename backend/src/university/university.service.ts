@@ -335,6 +335,7 @@ export class UniversityService {
           last_name: 'asc',
         },
       },
+      take: 100,
     });
 
     return staff.map((s) => ({
@@ -535,6 +536,7 @@ export class UniversityService {
         },
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -610,6 +612,7 @@ export class UniversityService {
         },
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -637,6 +640,7 @@ export class UniversityService {
         credit_hours: true,
         is_active: true,
       },
+      take: 100,
     });
     return courses.map((c) => ({
       id: c.id,
@@ -655,6 +659,7 @@ export class UniversityService {
         user_id: true,
         users: { select: { email: true } },
       },
+      take: 100,
     });
   }
 

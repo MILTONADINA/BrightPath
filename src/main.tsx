@@ -36,7 +36,7 @@ try {
           prodConsole.warn("Environment validation warning:", validationResult);
         })
         .catch((e) => {
-          if (import.meta.env.DEV) console.warn('[Main] Logger import failed:', e);
+          void e;
         });
     }
   }
@@ -51,7 +51,7 @@ try {
         prodConsole.warn("Environment validation warning:", err);
       })
       .catch((e) => {
-        if (import.meta.env.DEV) console.warn('[Main] Logger import failed:', e);
+        void e;
       });
   }
   // Re-throw in production to prevent app from starting with invalid config
@@ -71,7 +71,7 @@ try {
       setupGlobalErrorReporting();
     })
     .catch((e) => {
-      if (import.meta.env.DEV) console.warn('[Main] Error reporting import failed:', e);
+      void e;
     });
 } catch (err) {
   // Silently fail if error handler setup fails (shouldn't happen)
@@ -82,7 +82,7 @@ try {
         prodConsole.warn("Failed to setup global error handlers:", err);
       })
       .catch((e) => {
-        if (import.meta.env.DEV) console.warn('[Main] Logger import failed:', e);
+        void e;
       });
   }
 }
@@ -161,7 +161,7 @@ if ("serviceWorker" in navigator) {
         .catch((error: unknown) => {
           // Enhanced error logging for debugging (especially in test environment)
           if (isTestEnvironment || import.meta.env.DEV) {
-            console.error("[SW] Service Worker registration failed:", error);
+            import("@/lib/production-logger").then(({ prodConsole: pc }) => pc.error("[SW] Service Worker registration failed:", error)).catch(() => {});
           }
           // Use production logger for service worker errors
           import("@/lib/production-logger")
@@ -169,7 +169,7 @@ if ("serviceWorker" in navigator) {
               prodConsole.error("Service Worker registration failed:", error);
             })
             .catch((e) => {
-              if (import.meta.env.DEV) console.warn('[Main] Logger import failed:', e);
+              void e;
             });
         });
     });
@@ -189,7 +189,7 @@ if ("serviceWorker" in navigator) {
                     error
                   );
                 })
-                .catch((e) => { if (import.meta.env.DEV) console.warn('[Main] Logger import failed:', e); });
+                .catch(() => {});
             }
           });
         }
@@ -204,7 +204,7 @@ if ("serviceWorker" in navigator) {
                 error
               );
             })
-            .catch((e) => { if (import.meta.env.DEV) console.warn('[Main] Logger import failed:', e); });
+            .catch(() => {});
         }
       });
   }

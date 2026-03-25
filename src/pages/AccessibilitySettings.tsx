@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Box } from "@mui/material";
 
 export default function AccessibilitySettings() {
   const { preferences, updatePreference, isUpdating } = useAccessibility();
@@ -49,15 +50,15 @@ export default function AccessibilitySettings() {
   };
 
   return (
-    <div className="container mx-auto px-8 sm:px-4 py-12 sm:py-8 max-w-4xl">
-      <div className="mb-10 sm:mb-6">
-        <h1 className="text-5xl sm:text-3xl font-bold">Accessibility Settings</h1>
-        <p className="text-xl sm:text-base text-muted-foreground mt-4 sm:mt-2">
+    <Box sx={{ maxWidth: '56rem', mx: 'auto', px: 4, py: 6 }}>
+      <Box sx={{ mb: 5 }}>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Accessibility Settings</Box>
+        <Box component="p" sx={{ fontSize: '1rem', color: 'text.secondary', mt: 1 }}>
           Configure the interface to meet your accessibility needs
-        </p>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="space-y-10 sm:space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
         <Card>
           <CardHeader>
             <CardTitle>Theme Preferences</CardTitle>
@@ -66,47 +67,47 @@ export default function AccessibilitySettings() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-6">
-              <div className="flex items-start space-x-6 sm:space-x-3">
-                <DarkModeIcon className="h-10 w-10 sm:h-5 sm:w-5 text-muted-foreground shrink-0 mt-1" />
-                <div className="flex-1 space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 3 }}>
+                <DarkModeIcon sx={{ height: 20, width: 20, color: 'text.secondary', flexShrink: 0, mt: 0.5 }} />
+                <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <div>
-                    <Label className="text-lg sm:text-sm">Dark Mode Style</Label>
-                    <p className="text-lg sm:text-sm text-muted-foreground mt-1">
+                    <Label sx={{ fontSize: '0.875rem' }}>Dark Mode Style</Label>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                       Choose your preferred dark mode appearance
-                    </p>
+                    </Box>
                   </div>
                   <RadioGroup
                     value={darkModeStyle}
                     onValueChange={handleDarkModeStyleChange}
                     disabled={isUpdating}
-                    className="space-y-3"
+                    sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}
                   >
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border hover:bg-muted/50 transition-colors">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
                       <RadioGroupItem value="system" id="system" />
-                      <Label htmlFor="system" className="flex-1 cursor-pointer text-base sm:text-sm">
-                        <div className="font-medium">Follow Device Theme</div>
-                        <div className="text-sm text-muted-foreground">Automatically match your system preferences</div>
+                      <Label htmlFor="system" sx={{ flex: 1, cursor: 'pointer', fontSize: '0.875rem' }}>
+                        <Box sx={{ fontWeight: 500 }}>Follow Device Theme</Box>
+                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Automatically match your system preferences</Box>
                       </Label>
-                    </div>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border hover:bg-muted/50 transition-colors">
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
                       <RadioGroupItem value="gray" id="gray" />
-                      <Label htmlFor="gray" className="flex-1 cursor-pointer text-base sm:text-sm">
-                        <div className="font-medium">Gray Dark Mode</div>
-                        <div className="text-sm text-muted-foreground">Professional dark gray background</div>
+                      <Label htmlFor="gray" sx={{ flex: 1, cursor: 'pointer', fontSize: '0.875rem' }}>
+                        <Box sx={{ fontWeight: 500 }}>Gray Dark Mode</Box>
+                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Professional dark gray background</Box>
                       </Label>
-                    </div>
-                    <div className="flex items-center space-x-3 p-4 rounded-lg border hover:bg-muted/50 transition-colors">
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
                       <RadioGroupItem value="amoled" id="amoled" />
-                      <Label htmlFor="amoled" className="flex-1 cursor-pointer text-base sm:text-sm">
-                        <div className="font-medium">AMOLED Black</div>
-                        <div className="text-sm text-muted-foreground">Pure black for OLED screens</div>
+                      <Label htmlFor="amoled" sx={{ flex: 1, cursor: 'pointer', fontSize: '0.875rem' }}>
+                        <Box sx={{ fontWeight: 500 }}>AMOLED Black</Box>
+                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Pure black for OLED screens</Box>
                       </Label>
-                    </div>
+                    </Box>
                   </RadioGroup>
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           </CardContent>
         </Card>
 
@@ -117,44 +118,42 @@ export default function AccessibilitySettings() {
               Adjust visual elements for better readability
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-10 sm:space-y-6">
-            <div className="flex items-center justify-between gap-6 sm:gap-4">
-              <div className="flex items-center space-x-6 sm:space-x-3 flex-1">
-                <VisibilityIcon className="h-10 w-10 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
-                <div className="min-w-0">
-                  <Label htmlFor="high-contrast" className="text-lg sm:text-sm">High Contrast Mode</Label>
-                  <p className="text-lg sm:text-sm text-muted-foreground">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flex: 1 }}>
+                <VisibilityIcon sx={{ height: 20, width: 20, color: 'text.secondary', flexShrink: 0 }} />
+                <Box sx={{ minWidth: 0 }}>
+                  <Label htmlFor="high-contrast" sx={{ fontSize: '0.875rem' }}>High Contrast Mode</Label>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Increase contrast between text and background
-                  </p>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
               <Switch
                 id="high-contrast"
                 checked={preferences?.high_contrast || false}
                 onCheckedChange={() => toggleSetting('high_contrast')}
                 disabled={isUpdating}
-                className="touch-manipulation"
               />
-            </div>
+            </Box>
 
-            <div className="flex items-center justify-between gap-6 sm:gap-4">
-              <div className="flex items-center space-x-6 sm:space-x-3 flex-1">
-                <TextFieldsIcon className="h-10 w-10 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
-                <div className="min-w-0">
-                  <Label htmlFor="large-text" className="text-lg sm:text-sm">Large Text</Label>
-                  <p className="text-lg sm:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flex: 1 }}>
+                <TextFieldsIcon sx={{ height: 20, width: 20, color: 'text.secondary', flexShrink: 0 }} />
+                <Box sx={{ minWidth: 0 }}>
+                  <Label htmlFor="large-text" sx={{ fontSize: '0.875rem' }}>Large Text</Label>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Increase font size throughout the interface
-                  </p>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
               <Switch
                 id="large-text"
                 checked={preferences?.large_text || false}
                 onCheckedChange={() => toggleSetting('large_text')}
                 disabled={isUpdating}
-                className="touch-manipulation"
               />
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
@@ -166,24 +165,23 @@ export default function AccessibilitySettings() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between gap-6 sm:gap-4">
-              <div className="flex items-center space-x-6 sm:space-x-3 flex-1">
-                <BoltIcon className="h-10 w-10 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
-                <div className="min-w-0">
-                  <Label htmlFor="reduced-motion" className="text-lg sm:text-sm">Reduced Motion</Label>
-                  <p className="text-lg sm:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flex: 1 }}>
+                <BoltIcon sx={{ height: 20, width: 20, color: 'text.secondary', flexShrink: 0 }} />
+                <Box sx={{ minWidth: 0 }}>
+                  <Label htmlFor="reduced-motion" sx={{ fontSize: '0.875rem' }}>Reduced Motion</Label>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Minimize animations and transitions
-                  </p>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
               <Switch
                 id="reduced-motion"
                 checked={preferences?.reduce_motion || false}
                 onCheckedChange={() => toggleSetting('reduce_motion')}
                 disabled={isUpdating}
-                className="touch-manipulation"
               />
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
@@ -194,66 +192,63 @@ export default function AccessibilitySettings() {
               Customize how you interact with the interface
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-10 sm:space-y-6">
-            <div className="flex items-center justify-between gap-6 sm:gap-4">
-              <div className="flex items-center space-x-6 sm:space-x-3 flex-1">
-                <CenterFocusStrongIcon className="h-10 w-10 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
-                <div className="min-w-0">
-                  <Label htmlFor="focus-indicators" className="text-lg sm:text-sm">Focus Indicators</Label>
-                  <p className="text-lg sm:text-sm text-muted-foreground">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flex: 1 }}>
+                <CenterFocusStrongIcon sx={{ height: 20, width: 20, color: 'text.secondary', flexShrink: 0 }} />
+                <Box sx={{ minWidth: 0 }}>
+                  <Label htmlFor="focus-indicators" sx={{ fontSize: '0.875rem' }}>Focus Indicators</Label>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Show visible outlines around focused elements
-                  </p>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
               <Switch
                 id="focus-indicators"
                 checked={preferences?.focus_indicators || true}
                 onCheckedChange={() => toggleSetting('focus_indicators')}
                 disabled={isUpdating}
-                className="touch-manipulation"
               />
-            </div>
+            </Box>
 
-            <div className="flex items-center justify-between gap-6 sm:gap-4">
-              <div className="flex items-center space-x-6 sm:space-x-3 flex-1">
-                <KeyboardIcon className="h-10 w-10 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
-                <div className="min-w-0">
-                  <Label htmlFor="keyboard-nav" className="text-lg sm:text-sm">Enhanced Keyboard Navigation</Label>
-                  <p className="text-lg sm:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flex: 1 }}>
+                <KeyboardIcon sx={{ height: 20, width: 20, color: 'text.secondary', flexShrink: 0 }} />
+                <Box sx={{ minWidth: 0 }}>
+                  <Label htmlFor="keyboard-nav" sx={{ fontSize: '0.875rem' }}>Enhanced Keyboard Navigation</Label>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Enable keyboard shortcuts and navigation aids
-                  </p>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
               <Switch
                 id="keyboard-nav"
                 checked={preferences?.keyboard_navigation || true}
                 onCheckedChange={() => toggleSetting('keyboard_navigation')}
                 disabled={isUpdating}
-                className="touch-manipulation"
               />
-            </div>
+            </Box>
 
-            <div className="flex items-center justify-between gap-6 sm:gap-4">
-              <div className="flex items-center space-x-6 sm:space-x-3 flex-1">
-                <VolumeUpIcon className="h-10 w-10 sm:h-5 sm:w-5 text-muted-foreground shrink-0" />
-                <div className="min-w-0">
-                  <Label htmlFor="screen-reader" className="text-lg sm:text-sm">Screen Reader Optimizations</Label>
-                  <p className="text-lg sm:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flex: 1 }}>
+                <VolumeUpIcon sx={{ height: 20, width: 20, color: 'text.secondary', flexShrink: 0 }} />
+                <Box sx={{ minWidth: 0 }}>
+                  <Label htmlFor="screen-reader" sx={{ fontSize: '0.875rem' }}>Screen Reader Optimizations</Label>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Optimize interface for screen reader users
-                  </p>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
               <Switch
                 id="screen-reader"
                 checked={preferences?.screen_reader_mode || false}
                 onCheckedChange={() => toggleSetting('screen_reader_mode')}
                 disabled={isUpdating}
-                className="touch-manipulation"
               />
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

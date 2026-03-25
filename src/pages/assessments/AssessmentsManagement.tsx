@@ -9,32 +9,33 @@ import AssessmentsTable from "@/components/assessments/AssessmentsTable";
 import GradesTable from "@/components/assessments/GradesTable";
 import CreateAssessmentDialog from "@/components/assessments/CreateAssessmentDialog";
 import AssessmentStats from "@/components/assessments/AssessmentStats";
+import Box from "@mui/material/Box";
 
 export default function AssessmentsManagement() {
   const [searchQuery, setSearchQuery] = useState("");
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Assessments & Grading</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Assessments & Grading</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage assessments, record grades, and track student performance
-          </p>
+          </Box>
         </div>
         <CreateAssessmentDialog />
-      </div>
+      </Box>
 
       <AssessmentStats />
 
-      <Tabs defaultValue="assessments" className="space-y-4">
+      <Tabs defaultValue="assessments" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
-          <TabsTrigger value="assessments" className="gap-2">
-            <AssignmentIcon className="h-4 w-4" />
+          <TabsTrigger value="assessments" sx={{ gap: 1 }}>
+            <AssignmentIcon sx={{ height: 16, width: 16 }} />
             Assessments
           </TabsTrigger>
-          <TabsTrigger value="grades" className="gap-2">
-            <SchoolIcon className="h-4 w-4" />
+          <TabsTrigger value="grades" sx={{ gap: 1 }}>
+            <SchoolIcon sx={{ height: 16, width: 16 }} />
             Grades
           </TabsTrigger>
         </TabsList>
@@ -42,26 +43,26 @@ export default function AssessmentsManagement() {
         <Card>
           <CardHeader>
             <CardTitle>Search</CardTitle>
-            <div className="relative">
-              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Box sx={{ position: 'relative' }}>
+              <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search by name, class, or subject..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                sx={{ pl: 5 }}
               />
-            </div>
+            </Box>
           </CardHeader>
           <CardContent>
-            <TabsContent value="assessments" className="mt-0">
+            <TabsContent value="assessments" sx={{ mt: 0 }}>
               <AssessmentsTable searchQuery={searchQuery} />
             </TabsContent>
-            <TabsContent value="grades" className="mt-0">
+            <TabsContent value="grades" sx={{ mt: 0 }}>
               <GradesTable searchQuery={searchQuery} />
             </TabsContent>
           </CardContent>
         </Card>
       </Tabs>
-    </div>
+    </Box>
   );
 }

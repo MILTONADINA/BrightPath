@@ -10,41 +10,42 @@ import { AutomationWorkflowsTab } from "@/components/integrations/AutomationWork
 import { IntegrationLogsTab } from "@/components/integrations/IntegrationLogsTab";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { FeatureGate } from "@/components/ui/FeatureGate";
+import Box from "@mui/material/Box";
 
 export default function IntegrationsManagement() {
   return (
     <DashboardLayout>
-      <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-7xl">
-        <div className="mb-8 sm:mb-6">
-          <h1 className="text-5xl sm:text-3xl font-bold flex items-center gap-4 sm:gap-2">
-            <BoltIcon className="h-12 w-12 sm:h-8 sm:w-8" />
+      <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
+        <Box sx={{ mb: { sm: 3 } ,  mb: 4 }}>
+          <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, display: 'flex', alignItems: 'center', gap: { sm: 1 } }}>
+            <BoltIcon sx={{ height: { sm: 32 }, width: { sm: 32 } }} />
             Integrations & Automation
-          </h1>
-          <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
+          </Box>
+          <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
             Manage API keys, webhooks, payment gateways, and automation workflows
-          </p>
-        </div>
+          </Box>
+        </Box>
 
-        <Tabs defaultValue="api-keys" className="space-y-8 sm:space-y-6">
-          <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-0 h-auto sm:h-10">
-            <TabsTrigger value="api-keys" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
-              <VpnKeyIcon className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+        <Tabs defaultValue="api-keys" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } }}>
+          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: { sm: 'repeat(5, 1fr)' }, gap: { sm: 0 }, height: { sm: 40 } }}>
+            <TabsTrigger value="api-keys" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>
+              <VpnKeyIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
               <span>API Keys</span>
             </TabsTrigger>
-            <TabsTrigger value="webhooks" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
-              <Webhook className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+            <TabsTrigger value="webhooks" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>
+              <Webhook sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
               <span>Webhooks</span>
             </TabsTrigger>
-            <TabsTrigger value="payments" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
-              <CreditCardIcon className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+            <TabsTrigger value="payments" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>
+              <CreditCardIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
               <span>Payments</span>
             </TabsTrigger>
-            <TabsTrigger value="workflows" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
-              <BoltIcon className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+            <TabsTrigger value="workflows" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>
+              <BoltIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
               <span>Workflows</span>
             </TabsTrigger>
-            <TabsTrigger value="logs" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0 col-span-2 sm:col-span-1">
-              <TimelineIcon className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+            <TabsTrigger value="logs" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 }, gridColumn: { sm: 'span 1' } }}>
+              <TimelineIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
               <span>Logs</span>
             </TabsTrigger>
           </TabsList>
@@ -73,7 +74,7 @@ export default function IntegrationsManagement() {
             <IntegrationLogsTab />
           </TabsContent>
         </Tabs>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

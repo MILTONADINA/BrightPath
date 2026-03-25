@@ -27,6 +27,8 @@ import { INVOICE_STATUS } from "@/lib/constants/finance";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import { StripePaymentDialog } from "@/components/fees/StripePaymentDialog";
 import { Invoice } from "@/types/common";
+import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 interface InvoicesTableProps {
   searchQuery: string;
@@ -63,7 +65,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
         toast({ title: "Invoice deleted successfully" });
       },
       onError: (error) => {
-        console.error(error);
+        prodConsole.error(error);
         toast({
           title: "Error deleting invoice",
           variant: "destructive",
@@ -88,7 +90,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
   };
 
   if (isLoading) {
-    return <div className="text-center py-8">Loading invoices...</div>;
+    return <Box sx={{ textAlign: 'center', py: 4 }}>Loading invoices...</Box>;
   }
 
   // Helper to convert invoice to Invoice type
@@ -125,7 +127,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
   if (isMobile) {
     return (
       <>
-        <div className="space-y-3">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {invoices?.map((invoice) => {
             const balance = invoice.total_amount - (invoice.amount_paid || 0);
             const hasBalance = balance > 0 && invoice.status !== "paid" && invoice.status !== "cancelled";
@@ -174,7 +176,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
               description="No invoices match your search criteria."
             />
           )}
-        </div>
+        </Box>
         
         {/* Payment Dialogs */}
         {selectedInvoice && (
@@ -199,8 +201,8 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
 
   // Desktop table view
   return (
-    <div className="border rounded-lg overflow-hidden">
-      <div className="overflow-x-auto">
+    <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
+      <Box sx={{ overflowX: 'auto' }}>
         <Table role="table" aria-label="Invoices list">
           <TableHeader>
             <TableRow>
@@ -211,7 +213,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
               <TableHead scope="col">Balance</TableHead>
               <TableHead scope="col">Due Date</TableHead>
               <TableHead scope="col">Status</TableHead>
-              <TableHead scope="col" className="text-right">
+              <TableHead scope="col" sx={{ textAlign: 'right' }}>
                 Actions
               </TableHead>
             </TableRow>
@@ -224,15 +226,15 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
                 
                 return (
                   <TableRow key={invoice.id} data-testid="invoice-row">
-                    <TableCell className="font-medium">
+                    <TableCell sx={{ fontWeight: 500 }}>
                       {invoice.invoice_number}
                     </TableCell>
                     <TableCell>
                       {invoice.students?.first_name} {invoice.students?.last_name}
                       <br />
-                      <span className="text-xs text-muted-foreground">
+                      <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         {invoice.students?.admission_number}
-                      </span>
+                      </Box>
                     </TableCell>
                     <TableCell>${invoice.total_amount.toLocaleString()}</TableCell>
                     <TableCell>
@@ -248,8 +250,8 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
                         : "-"}
                     </TableCell>
                     <TableCell>{getStatusBadge(invoice.status)}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2 flex-wrap">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, flexWrap: 'wrap' }}>
                         {hasBalance && (
                           <>
                             <Button
@@ -259,7 +261,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
                               aria-label="Pay with M-Pesa"
                               data-testid="pay-with-mpesa-button"
                             >
-                              <SmartphoneIcon className="h-4 w-4 mr-1" />
+                              <SmartphoneIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                               Pay with M-Pesa
                             </Button>
                             <Button
@@ -269,7 +271,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
                               aria-label="Pay with Card"
                               data-testid="pay-with-card-button"
                             >
-                              <CreditCardIcon className="h-4 w-4 mr-1" />
+                              <CreditCardIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                               Pay with Card
                             </Button>
                           </>
@@ -280,7 +282,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
                           aria-label="View invoice"
                           onClick={() => navigate(`/invoice/${invoice.id}`)}
                         >
-                          <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
+                          <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                         </Button>
                         <Button
                           variant="ghost"
@@ -306,7 +308,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
                             });
                           }}
                         >
-                          <DownloadIcon className="h-4 w-4" aria-hidden="true" />
+                          <DownloadIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                         </Button>
                         <Button
                           variant="ghost"
@@ -314,9 +316,9 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
                           onClick={() => handleDelete(invoice.id)}
                           aria-label="Delete invoice"
                         >
-                          <DeleteIcon className="h-4 w-4" aria-hidden="true" />
+                          <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                         </Button>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 );
@@ -325,20 +327,20 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
               <TableRow>
                 <TableCell
                   colSpan={8}
-                  className="p-0"
+                  sx={{ p: 0 }}
                 >
                   <EmptyState
                     icon={DescriptionIcon}
                     title="No invoices found"
                     description="No invoices match your search criteria."
-                    className="border-none"
+                    sx={{ border: 'none' }}
                   />
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
-      </div>
+      </Box>
       
       {/* Payment Dialogs */}
       {selectedInvoice && (
@@ -357,6 +359,6 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
           />
         </>
       )}
-    </div>
+    </Box>
   );
 }

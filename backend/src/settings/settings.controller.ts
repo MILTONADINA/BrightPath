@@ -7,6 +7,7 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SettingsService } from './settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -14,6 +15,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { Public } from '../auth/public.decorator';
 
+@ApiTags('Settings')
+@ApiBearerAuth('supabase-jwt')
 @Controller('settings')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SettingsController {
@@ -22,6 +25,7 @@ export class SettingsController {
   // ========== AI SETTINGS ==========
 
   @Get('ai')
+  @ApiOperation({ summary: 'Get AI settings' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findAISettings(@Req() req: Request, @Query('feature') feature?: string) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -29,6 +33,7 @@ export class SettingsController {
   }
 
   @Post('ai')
+  @ApiOperation({ summary: 'Create or update AI settings' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertAISettings(
     @Body()
@@ -55,6 +60,7 @@ export class SettingsController {
   // ========== ADMISSION NUMBER SETTINGS ==========
 
   @Get('admission-numbers')
+  @ApiOperation({ summary: 'Get admission number settings' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findAdmissionNumberSettings(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -62,6 +68,7 @@ export class SettingsController {
   }
 
   @Post('admission-numbers')
+  @ApiOperation({ summary: 'Create or update admission number settings' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertAdmissionNumberSettings(
     @Body()
@@ -80,6 +87,7 @@ export class SettingsController {
   }
 
   @Get('admission-numbers/next')
+  @ApiOperation({ summary: 'Get the next admission number' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   getNextAdmissionNumber(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -89,6 +97,7 @@ export class SettingsController {
   // ========== TENANTS (for admin) ==========
 
   @Get('tenants')
+  @ApiOperation({ summary: 'List all tenants' })
   @Roles(UserRole.ADMIN)
   findAllTenants() {
     return this.settingsService.findAllTenants();
@@ -97,6 +106,7 @@ export class SettingsController {
   // ========== AUDIT LOGS ==========
 
   @Get('security-logs')
+  @ApiOperation({ summary: 'Get security audit logs' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findSecurityLogs(@Req() req: Request, @Query('limit') limit?: string) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -107,6 +117,7 @@ export class SettingsController {
   }
 
   @Get('audit-logs')
+  @ApiOperation({ summary: 'Get audit logs' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findAuditLogs(@Req() req: Request, @Query('limit') limit?: string) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -119,6 +130,7 @@ export class SettingsController {
   // ========== ACADEMIC YEARS ==========
 
   @Get('academic-years')
+  @ApiOperation({ summary: 'List academic years' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   findAcademicYears(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -128,6 +140,7 @@ export class SettingsController {
   // ========== SMS SETTINGS ==========
 
   @Get('integrations/sms')
+  @ApiOperation({ summary: 'Get SMS integration settings' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findSmsSettings(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -135,6 +148,7 @@ export class SettingsController {
   }
 
   @Post('integrations/sms')
+  @ApiOperation({ summary: 'Create or update SMS integration settings' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertSmsSettings(
     @Body()
@@ -154,6 +168,7 @@ export class SettingsController {
   // ========== MPESA SETTINGS ==========
 
   @Get('integrations/mpesa')
+  @ApiOperation({ summary: 'Get M-Pesa integration settings' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findMpesaSettings(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -161,6 +176,7 @@ export class SettingsController {
   }
 
   @Post('integrations/mpesa')
+  @ApiOperation({ summary: 'Create or update M-Pesa integration settings' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertMpesaSettings(
     @Body()
@@ -180,6 +196,7 @@ export class SettingsController {
   // ========== WHATSAPP SETTINGS ==========
 
   @Get('integrations/whatsapp')
+  @ApiOperation({ summary: 'Get WhatsApp integration settings' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findWhatsappSettings(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -187,6 +204,7 @@ export class SettingsController {
   }
 
   @Post('integrations/whatsapp')
+  @ApiOperation({ summary: 'Create or update WhatsApp integration settings' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertWhatsappSettings(
     @Body()
@@ -208,6 +226,7 @@ export class SettingsController {
   // needed during onboarding before the user has been assigned any role
   @Public()
   @Get('countries')
+  @ApiOperation({ summary: 'List all country presets (public)' })
   findAllCountries() {
     return this.settingsService.findAllCountries();
   }

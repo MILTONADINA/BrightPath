@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/useToast";
 import { supabase } from "@/integrations/supabase/client";
+import Box from "@mui/material/Box";
 
 const COUNTRIES = [
   { code: "KE", name: "Kenya" },
@@ -125,8 +126,8 @@ export default function GroupSchools() {
 
   if (!orgId) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-primary/10 p-4">
-        <Card className="w-full max-w-2xl">
+      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2, background: 'linear-gradient(to bottom right, hsl(var(--primary) / 0.05), var(--background), hsl(var(--primary) / 0.1))' }}>
+        <Card sx={{ width: '100%', maxWidth: '2xl' }}>
           <CardHeader>
             <CardTitle>Invalid Link</CardTitle>
             <CardDescription>Organization ID is missing. Please start over.</CardDescription>
@@ -135,30 +136,30 @@ export default function GroupSchools() {
             <Button onClick={() => navigate("/auth")}>Return to sign in</Button>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-primary/10 p-4">
-      <Card className="w-full max-w-4xl">
+    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2, background: 'linear-gradient(to bottom right, hsl(var(--primary) / 0.05), var(--background), hsl(var(--primary) / 0.1))' }}>
+      <Card sx={{ width: '100%', maxWidth: '4xl' }}>
         <CardHeader>
-          <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-            <BusinessIcon className="h-6 w-6 text-primary" />
-          </div>
-          <CardTitle className="text-center text-2xl">Add Schools to Your Organization</CardTitle>
-          <CardDescription className="text-center">
+          <Box sx={{ mx: 'auto', width: '48px', height: '48px', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 1, bgcolor: 'primary.light', opacity: 0.1 }}>
+            <BusinessIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
+          </Box>
+          <CardTitle sx={{ textAlign: 'center', fontSize: '1.5rem' }}>Add Schools to Your Organization</CardTitle>
+          <CardDescription sx={{ textAlign: 'center' }}>
             Add schools and invite principals to manage each one
           </CardDescription>
         </CardHeader>
 
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {schools.map((school, index) => (
-              <Card key={index} className="relative">
-                <CardHeader className="pb-4">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-base">School {index + 1}</CardTitle>
+              <Card key={index} sx={{ position: 'relative' }}>
+                <CardHeader sx={{ pb: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <CardTitle sx={{ fontSize: '1rem' }}>School {index + 1}</CardTitle>
                     {schools.length > 1 && (
                       <Button
                         type="button"
@@ -166,13 +167,13 @@ export default function GroupSchools() {
                         size="sm"
                         onClick={() => removeSchool(index)}
                       >
-                        <DeleteIcon className="h-4 w-4 text-destructive" />
+                        <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                       </Button>
                     )}
-                  </div>
+                  </Box>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label htmlFor={`school-name-${index}`}>School name *</Label>
                     <Input
                       id={`school-name-${index}`}
@@ -181,10 +182,10 @@ export default function GroupSchools() {
                       placeholder="e.g., St. Mary's Secondary School"
                       required
                     />
-                  </div>
+                  </Box>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor={`school-country-${index}`}>Country *</Label>
                       <Select
                         value={school.country_code}
@@ -201,9 +202,9 @@ export default function GroupSchools() {
                           ))}
                         </SelectContent>
                       </Select>
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor={`school-region-${index}`}>Region/City *</Label>
                       <Input
                         id={`school-region-${index}`}
@@ -212,10 +213,10 @@ export default function GroupSchools() {
                         placeholder="e.g., Nairobi"
                         required
                       />
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
 
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label htmlFor={`school-level-${index}`}>Institution Level *</Label>
                     <Select
                       value={school.level}
@@ -232,9 +233,9 @@ export default function GroupSchools() {
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
+                  </Box>
 
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label htmlFor={`principal-email-${index}`}>Principal Email *</Label>
                     <Input
                       id={`principal-email-${index}`}
@@ -244,10 +245,10 @@ export default function GroupSchools() {
                       placeholder="principal@school.edu"
                       required
                     />
-                    <p className="text-xs text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       We'll send an invitation to this principal to set up their school
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                 </CardContent>
               </Card>
             ))}
@@ -255,30 +256,30 @@ export default function GroupSchools() {
             <Button
               type="button"
               variant="outline"
-              className="w-full"
+              sx={{ width: '100%' }}
               onClick={addSchool}
             >
-              <AddIcon className="mr-2 h-4 w-4" />
+              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Add Another School
             </Button>
 
-            <div className="flex gap-3 pt-4">
+            <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>
               <Button
                 type="button"
                 variant="outline"
-                className="flex-1"
+                sx={{ flex: 1 }}
                 onClick={() => navigate("/dashboard")}
               >
                 Skip for Now
               </Button>
-              <Button type="submit" className="flex-1" disabled={isLoading}>
-                {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              <Button type="submit" sx={{ flex: 1 }} disabled={isLoading}>
+                {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                 Send Invitations & Complete
               </Button>
-            </div>
-          </form>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const COLORS = ["#6366f1", "#22c55e", "#f59e0b", "#ef4444", "#a855f7", "#06b6d4", "#f97316", "#84cc16"];
 
@@ -96,9 +97,9 @@ export default function GeographicMapView() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -116,57 +117,57 @@ export default function GeographicMapView() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Geographic Distribution</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Geographic Distribution</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Tenant distribution across countries and regions
-          </p>
+          </Box>
         </div>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Tenants</CardTitle>
-              <PlaceIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Tenants</CardTitle>
+              <PlaceIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{data?.totalTenants}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data?.totalTenants}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Countries</CardTitle>
-              <PublicIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Countries</CardTitle>
+              <PublicIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{data?.totalCountries}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data?.totalCountries}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Top Country</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Top Country</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {data?.countryData[0]?.flag} {data?.countryData[0]?.name}
-              </div>
-              <p className="text-xs text-muted-foreground">{data?.countryData[0]?.count} tenants</p>
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{data?.countryData[0]?.count} tenants</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Regions</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Regions</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{data?.regionData.length}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data?.regionData.length}</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Charts */}
-        <div className="grid gap-6 md:grid-cols-2">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
           {/* Distribution by Country */}
           <Card>
             <CardHeader>
@@ -174,7 +175,7 @@ export default function GeographicMapView() {
               <CardDescription>Tenants per country</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-[300px]">
+              <Box sx={{ height: '300px' }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={data?.countryData} layout="vertical">
                     <CartesianGrid strokeDasharray="3 3" />
@@ -184,7 +185,7 @@ export default function GeographicMapView() {
                     <Bar dataKey="count" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
@@ -195,7 +196,7 @@ export default function GeographicMapView() {
               <CardDescription>Tenants per region</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-[300px]">
+              <Box sx={{ height: '300px' }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -214,10 +215,10 @@ export default function GeographicMapView() {
                     <Tooltip />
                   </PieChart>
                 </ResponsiveContainer>
-              </div>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Distribution by Level */}
         <Card>
@@ -225,7 +226,7 @@ export default function GeographicMapView() {
             <CardTitle>Distribution by Institution Level</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[200px]">
+            <Box sx={{ height: '200px' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={data?.levelData}>
                   <CartesianGrid strokeDasharray="3 3" />
@@ -235,7 +236,7 @@ export default function GeographicMapView() {
                   <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
@@ -250,22 +251,22 @@ export default function GeographicMapView() {
                 <TableRow>
                   <TableHead>Country</TableHead>
                   <TableHead>Region</TableHead>
-                  <TableHead className="text-right">Tenants</TableHead>
-                  <TableHead className="text-right">% of Total</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Tenants</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>% of Total</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {data?.countryData.map((country) => (
                   <TableRow key={country.code}>
                     <TableCell>
-                      <span className="mr-2 text-xl">{country.flag}</span>
-                      <span className="font-medium">{country.name}</span>
+                      <Box component="span" sx={{ mr: 1, fontSize: '1.25rem' }}>{country.flag}</Box>
+                      <Box component="span" sx={{ fontWeight: 500 }}>{country.name}</Box>
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">{country.region}</Badge>
                     </TableCell>
-                    <TableCell className="text-right font-medium">{country.count}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>{country.count}</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>
                       {((country.count / (data?.totalTenants || 1)) * 100).toFixed(1)}%
                     </TableCell>
                   </TableRow>
@@ -274,7 +275,7 @@ export default function GeographicMapView() {
             </Table>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

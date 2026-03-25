@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/useToast";
 import { AddDelegationDialog } from "@/components/hod/AddDelegationDialog";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import Box from "@mui/material/Box";
 
 type Delegation = {
   id: string;
@@ -89,24 +90,24 @@ const DepartmentDelegations = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Department Delegations</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Delegations</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Grant and manage permissions for department staff
-          </p>
+          </Box>
         </div>
         <Button onClick={() => setIsAddDialogOpen(true)}>
-          <PersonAddIcon className="mr-2 h-4 w-4" />
+          <PersonAddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Add Delegation
         </Button>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <SecurityIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <SecurityIcon sx={{ height: 20, width: 20 }} />
             Active Delegations
           </CardTitle>
           <CardDescription>
@@ -115,25 +116,23 @@ const DepartmentDelegations = () => {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading...</p>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Loading...</Box>
           ) : !delegations || delegations.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               No active delegations. Click "Add Delegation" to grant permissions to staff.
-            </p>
+            </Box>
           ) : (
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {delegations.map((delegation) => (
-                <div
-                  key={delegation.id}
-                  className="flex items-center justify-between border rounded-lg p-4"
-                >
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3">
+                <Box
+                  key={delegation.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
+                  <Box sx={{ flex: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                       <div>
-                        <p className="font-medium">{delegation.profiles.full_name}</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>{delegation.profiles.full_name}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {delegation.profiles.email}
-                        </p>
+                        </Box>
                       </div>
                       <Badge variant="secondary">
                         {getPermissionLabel(delegation.permission)}
@@ -145,28 +144,28 @@ const DepartmentDelegations = () => {
                             : `Expires ${format(new Date(delegation.expires_at), "MMM d, yyyy")}`}
                         </Badge>
                       )}
-                    </div>
+                    </Box>
                     {delegation.notes && (
-                      <p className="text-sm text-muted-foreground mt-2">
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
                         {delegation.notes}
-                      </p>
+                      </Box>
                     )}
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                       Granted {format(new Date(delegation.granted_at), "MMM d, yyyy")}
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                   <Button
                     variant="destructive"
                     size="sm"
                     onClick={() => revokeMutation.mutate(delegation.id)}
                     disabled={revokeMutation.isPending}
                   >
-                    <CancelIcon className="mr-2 h-4 w-4" />
+                    <CancelIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Revoke
                   </Button>
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -176,7 +175,7 @@ const DepartmentDelegations = () => {
         onOpenChange={setIsAddDialogOpen}
         departmentId={hodDepartment || ""}
       />
-    </div>
+    </Box>
   );
 };
 

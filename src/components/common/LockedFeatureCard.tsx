@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { UpgradeRequestDialog } from "@/components/settings/UpgradeRequestDialog";
+import { Box } from "@mui/material";
 
 interface LockedFeatureCardProps {
   title: string;
@@ -26,52 +27,52 @@ export function LockedFeatureCard({
 
   return (
     <>
-      <Card className="border-dashed border-2 relative overflow-hidden bg-muted/30">
-        <CardHeader className="relative">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-3">
+      <Card className="border-dashed border-2 bg-muted/30" sx={{ position: 'relative', overflow: 'hidden' }}>
+        <CardHeader sx={{ position: 'relative' }}>
+          <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               {icon ? (
-                <div className="text-muted-foreground">{icon}</div>
+                <Box sx={{ color: 'text.secondary' }}>{icon}</Box>
               ) : (
-                <LockIcon className="h-5 w-5 text-muted-foreground" />
+                <LockIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
               )}
               <div>
-                <CardTitle className="flex items-center gap-2">
+                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   {title}
-                  <Badge variant="outline" className="ml-2">
+                  <Badge variant="outline" sx={{ ml: 1 }}>
                     Locked
                   </Badge>
                 </CardTitle>
-                <CardDescription className="mt-1">{description}</CardDescription>
+                <CardDescription sx={{ mt: 0.5 }}>{description}</CardDescription>
               </div>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardHeader>
-        <CardContent className="relative">
-          <div className="space-y-3">
-            <div className="rounded-lg bg-background/80 p-4 border">
-              <p className="text-sm font-medium mb-2">This requires:</p>
+        <CardContent sx={{ position: 'relative' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box className="bg-background/80" sx={{ borderRadius: 2, p: 2, border: 1, borderColor: 'divider' }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>This requires:</Box>
               {requiredPlan && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <InventoryIcon className="h-4 w-4" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                  <InventoryIcon sx={{ height: 16, width: 16 }} />
                   <span>{requiredPlan} Plan</span>
-                </div>
+                </Box>
               )}
               {requiredFeature && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <LockIcon className="h-4 w-4" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                  <LockIcon sx={{ height: 16, width: 16 }} />
                   <span>{requiredFeature} Feature</span>
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
             <Button 
               onClick={() => setShowUpgradeDialog(true)}
-              className="w-full"
+              sx={{ width: '100%' }}
             >
-              <TrendingUpIcon className="h-4 w-4 mr-2" />
+              <TrendingUpIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Request Upgrade
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 

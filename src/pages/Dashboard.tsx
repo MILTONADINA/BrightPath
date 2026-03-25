@@ -4,6 +4,8 @@ import { useCapabilities } from "@/hooks/useCapabilities";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEntitlements } from "@/hooks/useEntitlements";
+import { prodConsole } from "@/lib/production-logger";
+import { Box } from "@mui/material";
 
 /**
  * Main Dashboard Page
@@ -19,15 +21,12 @@ export default function DashboardPage() {
     // Wait for auth to complete
     if (authLoading) return;
 
-    // Debug: Log current roles
-    console.warn("[Dashboard] Current roles:", roles?.map(r => r.role));
-    console.warn("[Dashboard] hasRole('platform_admin'):", hasRole("platform_admin"));
-    console.warn("[Dashboard] entitlementsLoading:", entitlementsLoading);
+    prodConsole.log("[Dashboard] Current roles:", roles?.map(r => r.role));
 
     // Platform admins don't need entitlements (they don't have a tenant)
     // Redirect them immediately
     if (hasRole("platform_admin")) {
-      console.warn("[Dashboard] Redirecting platform_admin to /platform-admin");
+      prodConsole.log("[Dashboard] Redirecting platform_admin to /platform-admin");
       navigate("/platform-admin", { replace: true });
       return;
     }
@@ -36,7 +35,7 @@ export default function DashboardPage() {
     if (entitlementsLoading) return;
 
     const homeRoute = getHomeRoute();
-    console.warn("[Dashboard] getHomeRoute() returned:", homeRoute);
+    prodConsole.log("[Dashboard] getHomeRoute() returned:", homeRoute);
     
     if (homeRoute && homeRoute !== "/dashboard") {
       navigate(homeRoute, { replace: true });
@@ -45,25 +44,24 @@ export default function DashboardPage() {
 
   if (authLoading || entitlementsLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   // Fallback: If no specific route found, show generic dashboard
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Dashboard</h1>
-        <p className="text-muted-foreground">
-          Welcome to your SchoolHub dashboard. Redirecting to your role-specific dashboard...
-        </p>
-        <p className="text-sm text-muted-foreground mt-2">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Dashboard</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
+          Welcome to your BrightPath dashboard. Redirecting to your role-specific dashboard...
+        </Box>
+        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
           Current roles: {roles?.map(r => r.role).join(", ") || "Loading..."}
-        </p>
+        </Box>
       </div>
-    </div>
+    </Box>
   );
 }
-

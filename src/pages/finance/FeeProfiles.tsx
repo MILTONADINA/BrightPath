@@ -45,6 +45,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { useToast } from "@/hooks/useToast";
+import Box from "@mui/material/Box";
 
 interface FeeStructureForm {
   name: string;
@@ -167,44 +168,44 @@ export default function FeeProfiles() {
   const isBusy = createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Fee Structures</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Fee Structures</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Define fee structures by academic year and category
-          </p>
+          </Box>
         </div>
         <Button onClick={handleOpenCreate}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Structure
         </Button>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader>
-          <div className="flex justify-between items-center">
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <CardTitle className="flex items-center gap-2">
-                <LabelIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <LabelIcon sx={{ height: 20, width: 20 }} />
                 Fee Structures
               </CardTitle>
               <CardDescription>Manage tuition, boarding, and other fees</CardDescription>
             </div>
-            <div className="relative w-64">
-              <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Box sx={{ position: 'relative', width: '256px' }}>
+              <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search fees..."
-                className="pl-8"
+                sx={{ pl: 4 }}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="flex justify-center py-8"><CircularProgress className="animate-spin h-8 w-8" /></div>
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress sx={{ animation: 'spin 1s linear infinite', height: 32, width: 32 }} /></Box>
           ) : (
             <Table>
               <TableHeader>
@@ -214,37 +215,37 @@ export default function FeeProfiles() {
                   <TableHead>Category</TableHead>
                   <TableHead>Frequency</TableHead>
                   <TableHead>Details</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredStructures?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={6} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                       No fee structures found. Create one to get started.
                     </TableCell>
                   </TableRow>
                 ) : (
                   filteredStructures?.map((structure) => (
                     <TableRow key={structure.id}>
-                      <TableCell className="font-medium">
+                      <TableCell sx={{ fontWeight: 500 }}>
                         {structure.name}
-                        {!structure.is_active && <Badge variant="secondary" className="ml-2">Inactive</Badge>}
+                        {!structure.is_active && <Badge variant="secondary" sx={{ ml: 1 }}>Inactive</Badge>}
                       </TableCell>
                       <TableCell>{formatCurrency(structure.amount)}</TableCell>
-                      <TableCell className="capitalize">{structure.category}</TableCell>
-                      <TableCell className="capitalize">{structure.billing_frequency.replace('_', ' ')}</TableCell>
+                      <TableCell sx={{ textTransform: 'capitalize' }}>{structure.category}</TableCell>
+                      <TableCell sx={{ textTransform: 'capitalize' }}>{structure.billing_frequency.replace('_', ' ')}</TableCell>
                       <TableCell>
-                        <div className="flex gap-2">
+                        <Box sx={{ display: 'flex', gap: 1 }}>
                           {structure.is_mandatory && <Badge variant="outline">Mandatory</Badge>}
-                        </div>
+                        </Box>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell sx={{ textAlign: 'right' }}>
                         <Button variant="ghost" size="icon" onClick={() => handleEdit(structure)}>
-                          <EditIcon className="h-4 w-4" />
+                          <EditIcon sx={{ height: 16, width: 16 }} />
                         </Button>
-                        <Button variant="ghost" size="icon" className="text-destructive" onClick={() => setDeleteId(structure.id)}>
-                          <DeleteIcon className="h-4 w-4" />
+                        <Button variant="ghost" size="icon" sx={{ color: 'error.main' }} onClick={() => setDeleteId(structure.id)}>
+                          <DeleteIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -263,8 +264,8 @@ export default function FeeProfiles() {
             <DialogTitle>{editingId ? "Edit Fee Structure" : "Create Fee Structure"}</DialogTitle>
             <DialogDescription>Define the details for this fee.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
+          <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Academic Year</Label>
               <Select
                 value={formData.academic_year_id}
@@ -281,9 +282,9 @@ export default function FeeProfiles() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Name</Label>
               <Input
                 placeholder="e.g. Term 1 Tuition"
@@ -291,10 +292,10 @@ export default function FeeProfiles() {
                 onChange={e => setFormData({ ...formData, name: e.target.value })}
                 required
               />
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Amount</Label>
                 <Input
                   type="number"
@@ -304,8 +305,8 @@ export default function FeeProfiles() {
                   onChange={e => setFormData({ ...formData, amount: Number(e.target.value) })}
                   required
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Category</Label>
                 <Select
                   value={formData.category}
@@ -323,10 +324,10 @@ export default function FeeProfiles() {
                     <SelectItem value="miscellaneous">Miscellaneous</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Billing Frequency</Label>
               <Select
                 value={formData.billing_frequency}
@@ -341,41 +342,41 @@ export default function FeeProfiles() {
                   <SelectItem value="annual">Annual</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="flex space-x-6 pt-2">
-              <div className="flex items-center space-x-2">
+            <Box sx={{ display: 'flex', gap: 3, pt: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <input
                   type="checkbox"
                   id="is_mandatory"
                   aria-label="Mark fee as mandatory"
                   checked={formData.is_mandatory}
                   onChange={e => setFormData({ ...formData, is_mandatory: e.target.checked })}
-                  className="h-4 w-4 rounded border-gray-300"
+                  sx={{ height: 16, width: 16, borderRadius: 1, borderColor: 'divider' }}
                 />
-                <Label htmlFor="is_mandatory" className="cursor-pointer">Mandatory</Label>
-              </div>
-              <div className="flex items-center space-x-2">
+                <Label htmlFor="is_mandatory" sx={{ cursor: 'pointer' }}>Mandatory</Label>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <input
                   type="checkbox"
                   id="is_active"
                   aria-label="Mark fee as active"
                   checked={formData.is_active}
                   onChange={e => setFormData({ ...formData, is_active: e.target.checked })}
-                  className="h-4 w-4 rounded border-gray-300"
+                  sx={{ height: 16, width: 16, borderRadius: 1, borderColor: 'divider' }}
                 />
-                <Label htmlFor="is_active" className="cursor-pointer">Active</Label>
-              </div>
-            </div>
+                <Label htmlFor="is_active" sx={{ cursor: 'pointer' }}>Active</Label>
+              </Box>
+            </Box>
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
               <Button type="submit" disabled={isBusy}>
-                {isBusy && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                {isBusy && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                 {editingId ? "Update" : "Create"}
               </Button>
             </DialogFooter>
-          </form>
+          </Box>
         </DialogContent>
       </Dialog>
 
@@ -387,6 +388,6 @@ export default function FeeProfiles() {
         onConfirm={handleDelete}
         isLoading={deleteMutation.isPending}
       />
-    </div>
+    </Box>
   );
 }

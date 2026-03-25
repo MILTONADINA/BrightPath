@@ -32,6 +32,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { signInWithOAuth } from "@/lib/services/authService";
 import { fetchSsoSettings, upsertSsoSettings } from "@/lib/api/settings";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Box } from "@mui/material";
 
 interface SSOConfigDialogProps {
   open: boolean;
@@ -200,7 +201,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: { sm: '700px' }, maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Single Sign-On (SSO) Configuration</DialogTitle>
           <DialogDescription>
@@ -209,31 +210,31 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
         </DialogHeader>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-8">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
             <LoadingSpinner />
-          </div>
+          </Box>
         ) : (
           <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "oauth" | "saml")}>
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
               <TabsTrigger value="oauth">OAuth 2.0</TabsTrigger>
               <TabsTrigger value="saml">SAML 2.0</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="oauth" className="space-y-6 py-4">
+            <TabsContent value="oauth" sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
               <Alert>
-                <InfoIcon className="h-4 w-4" />
+                <InfoIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription>
-                  <p className="mb-2">
+                  <Box component="p" sx={{ mb: 1 }}>
                     For Google and Microsoft, Supabase handles OAuth automatically. Configure in Supabase Dashboard
                     under Authentication → Providers.
-                  </p>
-                  <p className="text-sm">
-                    Callback URL: <code className="text-xs bg-muted px-1 py-0.5 rounded">{callbackUrl}</code>
-                  </p>
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                    Callback URL: <code sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 0.5, py: 0.25, borderRadius: 1 }}>{callbackUrl}</code>
+                  </Box>
                 </AlertDescription>
               </Alert>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="oauth-provider">OAuth Provider</Label>
                 <Select
                   value={oauthFormData.provider}
@@ -248,11 +249,11 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
                     <SelectItem value="custom">Custom OAuth Provider</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
               {oauthFormData.provider === "custom" && (
                 <>
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label htmlFor="oauth-client-id">Client ID *</Label>
                     <Input
                       id="oauth-client-id"
@@ -261,9 +262,9 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
                       placeholder="Enter OAuth Client ID"
                       required
                     />
-                  </div>
+                  </Box>
 
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label htmlFor="oauth-client-secret">Client Secret *</Label>
                     <Input
                       id="oauth-client-secret"
@@ -273,9 +274,9 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
                       placeholder="Enter OAuth Client Secret"
                       required
                     />
-                  </div>
+                  </Box>
 
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label htmlFor="oauth-redirect-uri">Redirect URI</Label>
                     <Input
                       id="oauth-redirect-uri"
@@ -283,25 +284,25 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
                       onChange={(e) => setOauthFormData({ ...oauthFormData, redirect_uri: e.target.value })}
                       placeholder={callbackUrl}
                     />
-                    <p className="text-xs text-muted-foreground">Leave empty to use default callback URL</p>
-                  </div>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Leave empty to use default callback URL</Box>
+                  </Box>
                 </>
               )}
 
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label>Enable OAuth SSO</Label>
-                  <p className="text-sm text-muted-foreground">Enable OAuth-based single sign-on</p>
-                </div>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Enable OAuth-based single sign-on</Box>
+                </Box>
                 <Switch
                   checked={oauthFormData.is_enabled}
                   onCheckedChange={(checked) => setOauthFormData({ ...oauthFormData, is_enabled: checked })}
                 />
-              </div>
+              </Box>
 
               {oauthFormData.is_enabled && (
                 <Alert>
-                  <ErrorIcon className="h-4 w-4" />
+                  <ErrorIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>
                     OAuth SSO is enabled. Users will see OAuth login options on the login page.
                   </AlertDescription>
@@ -309,26 +310,27 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
               )}
             </TabsContent>
 
-            <TabsContent value="saml" className="space-y-6 py-4">
+            <TabsContent value="saml" sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
               <Alert>
-                <InfoIcon className="h-4 w-4" />
+                <InfoIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription>
-                  <p className="mb-2">
+                  <Box component="p" sx={{ mb: 1 }}>
                     Configure SAML 2.0 authentication. You'll need your Identity Provider's metadata or configuration
                     details.
-                  </p>
-                  <a
+                  </Box>
+                  <Box
+                    component="a"
                     href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-primary hover:underline text-sm inline-flex items-center gap-1"
+                    sx={{ color: 'primary.main', fontSize: '0.875rem', display: 'inline-flex', alignItems: 'center', gap: 0.5, '&:hover': { textDecoration: 'underline' } }}
                   >
-                    View SAML Documentation <OpenInNewIcon className="h-3 w-3" />
-                  </a>
+                    View SAML Documentation <OpenInNewIcon sx={{ height: 12, width: 12 }} />
+                  </Box>
                 </AlertDescription>
               </Alert>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="saml-entity-id">Entity ID *</Label>
                 <Input
                   id="saml-entity-id"
@@ -337,10 +339,10 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
                   placeholder="https://your-idp.com/entity"
                   required
                 />
-                <p className="text-xs text-muted-foreground">Your Identity Provider's Entity ID</p>
-              </div>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Your Identity Provider's Entity ID</Box>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="saml-sso-url">SSO URL *</Label>
                 <Input
                   id="saml-sso-url"
@@ -349,10 +351,10 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
                   placeholder="https://your-idp.com/sso"
                   required
                 />
-                <p className="text-xs text-muted-foreground">Single Sign-On URL from your Identity Provider</p>
-              </div>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Single Sign-On URL from your Identity Provider</Box>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="saml-certificate">X.509 Certificate *</Label>
                 <Textarea
                   id="saml-certificate"
@@ -362,10 +364,10 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
                   rows={6}
                   required
                 />
-                <p className="text-xs text-muted-foreground">Public certificate from your Identity Provider</p>
-              </div>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Public certificate from your Identity Provider</Box>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="saml-attribute-mapping">Attribute Mapping (JSON)</Label>
                 <Textarea
                   id="saml-attribute-mapping"
@@ -373,25 +375,25 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
                   onChange={(e) => setSamlFormData({ ...samlFormData, attribute_mapping: e.target.value })}
                   rows={8}
                 />
-                <p className="text-xs text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   Map SAML attributes to user profile fields (JSON format)
-                </p>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label>Enable SAML SSO</Label>
-                  <p className="text-sm text-muted-foreground">Enable SAML-based single sign-on</p>
-                </div>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Enable SAML-based single sign-on</Box>
+                </Box>
                 <Switch
                   checked={samlFormData.is_enabled}
                   onCheckedChange={(checked) => setSamlFormData({ ...samlFormData, is_enabled: checked })}
                 />
-              </div>
+              </Box>
 
               {samlFormData.is_enabled && (
                 <Alert>
-                  <ErrorIcon className="h-4 w-4" />
+                  <ErrorIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>
                     SAML SSO is enabled. Users will see SAML login option on the login page.
                   </AlertDescription>
@@ -411,12 +413,12 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
                 <Button variant="outline" onClick={handleTestOAuth} disabled={isTesting}>
                   {isTesting ? (
                     <>
-                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                       Testing...
                     </>
                   ) : (
                     <>
-                      <CheckCircleIcon className="mr-2 h-4 w-4" />
+                      <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       Test Connection
                     </>
                   )}
@@ -428,7 +430,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
               >
                 {saveOAuthMutation.isPending ? (
                   <>
-                    <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                    <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                     Saving...
                   </>
                 ) : (
@@ -444,7 +446,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
             >
               {saveSAMLMutation.isPending ? (
                 <>
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   Saving...
                 </>
               ) : (

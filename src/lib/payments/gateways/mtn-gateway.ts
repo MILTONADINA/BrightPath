@@ -5,7 +5,7 @@ import {
     PaymentStatusResponse,
 } from '../payment-gateway';
 import { mtnMomoClient } from '../processors/mtn-momo';
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from '@/lib/api/backendApi';
 
 export class MtnMomoGateway implements PaymentGateway {
     async initiatePayment(request: PaymentRequest): Promise<PaymentResponse> {
@@ -26,22 +26,19 @@ export class MtnMomoGateway implements PaymentGateway {
                 payeeNote: `Payment for ${request.reference}`,
             });
 
-            const { data: payment, error } = await supabase
-                .from('payments')
-                .insert({
-                    student_id: request.metadata?.studentId,
-                    invoice_id: request.metadata?.invoiceId,
-                    amount: request.amount,
-                    payment_method: 'mtn_momo',
-                    payment_reference: response.referenceId,
-                    phone_number: request.phoneNumber,
-                    payment_date: new Date().toISOString(),
-                    status: 'pending',
-                })
-                .select()
-                .single();
-
-            if (error) throw error;
+            const { data: payment } = await backendApi.post<{
+                id: string;
+                [key: string]: unknown;
+            }>('/payments', {
+                student_id: request.metadata?.studentId,
+                invoice_id: request.metadata?.invoiceId,
+                amount: request.amount,
+                payment_method: 'mtn_momo',
+                payment_reference: response.referenceId,
+                phone_number: request.phoneNumber,
+                payment_date: new Date().toISOString(),
+                status: 'pending',
+            });
 
             return {
                 success: true,
@@ -62,11 +59,13 @@ export class MtnMomoGateway implements PaymentGateway {
     }
 
     async checkStatus(transactionId: string): Promise<PaymentStatusResponse> {
-        const { data: payment } = await supabase
-            .from('payments')
-            .select('*')
-            .eq('id', transactionId)
-            .single();
+        const { data: payment } = await backendApi.get<{
+            id: string;
+            status: string;
+            amount: number;
+            payment_reference: string | null;
+            [key: string]: unknown;
+        }>(`/payments/${transactionId}`);
 
         if (!payment) throw new Error('Payment not found');
 
@@ -77,10 +76,7 @@ export class MtnMomoGateway implements PaymentGateway {
                 const status = mtnMomoClient.parseStatus(mtnStatus.status);
 
                 if (status !== 'pending') {
-                    await supabase
-                        .from('payments')
-                        .update({ status })
-                        .eq('id', transactionId);
+                    await backendApi.patch(`/payments/${transactionId}`, { status });
                 }
 
                 return {
@@ -100,7 +96,7 @@ export class MtnMomoGateway implements PaymentGateway {
             status: payment.status as PaymentStatusResponse['status'],
             amount: payment.amount,
             currency: 'NGN',
-            providerReference: payment.payment_reference,
+            providerReference: payment.payment_reference || undefined,
         };
     }
 }

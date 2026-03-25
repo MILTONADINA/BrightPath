@@ -5,6 +5,7 @@ import { getErrorMessage } from "@/lib/error-utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { prodConsole } from "@/lib/production-logger";
 
 export type Tenant = {
   id: string;
@@ -35,7 +36,7 @@ export function useTenants() {
         const response = await backendApi.get('/tenants');
         return response.data as Tenant[];
       } catch (error) {
-        console.error('Failed to fetch tenants:', error);
+        prodConsole.error('Failed to fetch tenants:', error);
         throw error;
       }
     },

@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import { Box } from "@mui/material";
 
 interface AssignmentSettingsProps {
   form: UseFormReturn<AssignmentFormData>;
@@ -28,39 +29,36 @@ interface AssignmentSettingsProps {
 
 export function AssignmentSettings({ form }: AssignmentSettingsProps) {
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Due Date & Points */}
       <Card>
         <CardHeader>
           <CardTitle>Schedule & Points</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <FormField
             control={form.control}
             name="due_date"
             render={({ field }) => (
-              <FormItem className="flex flex-col">
+              <FormItem sx={{ display: 'flex', flexDirection: 'column' }}>
                 <FormLabel>Due Date *</FormLabel>
                 <Popover>
                   <PopoverTrigger asChild>
                     <FormControl>
                       <Button
                         variant="outline"
-                        className={cn(
-                          "w-full pl-3 text-left font-normal",
-                          !field.value && "text-muted-foreground"
-                        )}
+                        sx={{ width: '100%', pl: 1.5, justifyContent: 'flex-start', fontWeight: 'normal', color: !field.value ? 'text.secondary' : 'text.primary' }}
                       >
                         {field.value ? (
                           format(field.value, "PPP")
                         ) : (
                           <span>Pick a date</span>
                         )}
-                        <CalendarTodayIcon className="ml-auto h-4 w-4 opacity-50" />
+                        <CalendarTodayIcon sx={{ ml: 'auto', height: 16, width: 16, opacity: 0.5 }} />
                       </Button>
                     </FormControl>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
+                  <PopoverContent sx={{ width: 'auto', p: 0 }} align="start">
                     <Calendar
                       mode="single"
                       selected={field.value}
@@ -89,7 +87,7 @@ export function AssignmentSettings({ form }: AssignmentSettingsProps) {
             )}
           />
 
-          <div className="grid gap-4 grid-cols-2">
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, 1fr)' }}>
             <FormField
               control={form.control}
               name="total_points"
@@ -129,7 +127,7 @@ export function AssignmentSettings({ form }: AssignmentSettingsProps) {
                 </FormItem>
               )}
             />
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -138,18 +136,18 @@ export function AssignmentSettings({ form }: AssignmentSettingsProps) {
         <CardHeader>
           <CardTitle>Submission Settings</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <FormField
             control={form.control}
             name="require_text_entry"
             render={({ field }) => (
-              <FormItem className="flex items-center justify-between rounded-lg border p-3">
-                <div className="space-y-0.5">
+              <FormItem sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, border: 1, borderColor: 'divider', p: 1.5 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <FormLabel>Require text entry</FormLabel>
-                  <FormDescription className="text-xs">
+                  <FormDescription sx={{ fontSize: '0.75rem' }}>
                     Students must type a response
                   </FormDescription>
-                </div>
+                </Box>
                 <FormControl>
                   <Switch
                     checked={field.value}
@@ -164,13 +162,13 @@ export function AssignmentSettings({ form }: AssignmentSettingsProps) {
             control={form.control}
             name="require_file_upload"
             render={({ field }) => (
-              <FormItem className="flex items-center justify-between rounded-lg border p-3">
-                <div className="space-y-0.5">
+              <FormItem sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, border: 1, borderColor: 'divider', p: 1.5 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <FormLabel>Require file upload</FormLabel>
-                  <FormDescription className="text-xs">
+                  <FormDescription sx={{ fontSize: '0.75rem' }}>
                     Students must upload files
                   </FormDescription>
-                </div>
+                </Box>
                 <FormControl>
                   <Switch
                     checked={field.value}
@@ -185,13 +183,13 @@ export function AssignmentSettings({ form }: AssignmentSettingsProps) {
             control={form.control}
             name="allow_late_submission"
             render={({ field }) => (
-              <FormItem className="flex items-center justify-between rounded-lg border p-3">
-                <div className="space-y-0.5">
+              <FormItem sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, border: 1, borderColor: 'divider', p: 1.5 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <FormLabel>Allow late submissions</FormLabel>
-                  <FormDescription className="text-xs">
+                  <FormDescription sx={{ fontSize: '0.75rem' }}>
                     Accept work after due date
                   </FormDescription>
-                </div>
+                </Box>
                 <FormControl>
                   <Switch
                     checked={field.value}
@@ -203,7 +201,7 @@ export function AssignmentSettings({ form }: AssignmentSettingsProps) {
           />
 
           {form.watch("allow_late_submission") && (
-            <div className="grid gap-4 grid-cols-2">
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, 1fr)' }}>
               <FormField
                 control={form.control}
                 name="late_penalty_percent"
@@ -243,20 +241,20 @@ export function AssignmentSettings({ form }: AssignmentSettingsProps) {
                   </FormItem>
                 )}
               />
-            </div>
+            </Box>
           )}
 
           <FormField
             control={form.control}
             name="allow_resubmission"
             render={({ field }) => (
-              <FormItem className="flex items-center justify-between rounded-lg border p-3">
-                <div className="space-y-0.5">
+              <FormItem sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, border: 1, borderColor: 'divider', p: 1.5 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <FormLabel>Allow resubmission</FormLabel>
-                  <FormDescription className="text-xs">
+                  <FormDescription sx={{ fontSize: '0.75rem' }}>
                     Students can revise and resubmit
                   </FormDescription>
-                </div>
+                </Box>
                 <FormControl>
                   <Switch
                     checked={field.value}
@@ -268,6 +266,6 @@ export function AssignmentSettings({ form }: AssignmentSettingsProps) {
           />
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

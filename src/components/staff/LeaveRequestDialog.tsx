@@ -1,4 +1,5 @@
 import React from 'react';
+import Box from "@mui/material/Box";
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -77,13 +78,13 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md">
+            <DialogContent sx={{ maxWidth: 'md' }}>
                 <DialogHeader>
                     <DialogTitle>Request Leave</DialogTitle>
                 </DialogHeader>
 
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <div className="space-y-2">
+                <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="leave_type">Leave Type *</Label>
                         <Select
                             value={form.watch('leave_type')}
@@ -104,12 +105,12 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
                             </SelectContent>
                         </Select>
                         {form.formState.errors.leave_type && (
-                            <p className="text-sm text-red-600">{form.formState.errors.leave_type.message}</p>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.leave_type.message}</Box>
                         )}
-                    </div>
+                    </Box>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="start_date">Start Date *</Label>
                             <Input
                                 id="start_date"
@@ -117,11 +118,11 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
                                 {...form.register('start_date')}
                             />
                             {form.formState.errors.start_date && (
-                                <p className="text-sm text-red-600">{form.formState.errors.start_date.message}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.start_date.message}</Box>
                             )}
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="end_date">End Date *</Label>
                             <Input
                                 id="end_date"
@@ -129,24 +130,24 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
                                 {...form.register('end_date')}
                             />
                             {form.formState.errors.end_date && (
-                                <p className="text-sm text-red-600">{form.formState.errors.end_date.message}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.end_date.message}</Box>
                             )}
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="days_requested">Days Requested</Label>
                         <Input
                             id="days_requested"
                             type="number"
                             {...form.register('days_requested', { valueAsNumber: true })}
                             readOnly
-                            className="bg-gray-50"
+                            sx={{ bgcolor: 'grey.50' }}
                         />
-                        <p className="text-xs text-gray-500">Automatically calculated from dates</p>
-                    </div>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Automatically calculated from dates</Box>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="reason">Reason *</Label>
                         <Textarea
                             id="reason"
@@ -155,19 +156,19 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
                             rows={4}
                         />
                         {form.formState.errors.reason && (
-                            <p className="text-sm text-red-600">{form.formState.errors.reason.message}</p>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.reason.message}</Box>
                         )}
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="attachment_url">Attachment URL (if applicable)</Label>
                         <Input
                             id="attachment_url"
                             {...form.register('attachment_url')}
                             placeholder="https://..."
                         />
-                        <p className="text-xs text-gray-500">Medical certificate, invitation letter, etc.</p>
-                    </div>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Medical certificate, invitation letter, etc.</Box>
+                    </Box>
 
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -177,7 +178,7 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
                             {createRequest.isPending ? 'Submitting...' : 'Submit Request'}
                         </Button>
                     </DialogFooter>
-                </form>
+                </Box>
             </DialogContent>
         </Dialog>
     );

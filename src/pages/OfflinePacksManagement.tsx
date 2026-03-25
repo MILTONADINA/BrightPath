@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import Box from "@mui/material/Box";
 import {
   useOfflinePacksForPage,
   useCoursesForPacks,
@@ -45,28 +46,28 @@ export default function OfflinePacksManagement() {
   };
 
   return (
-    <div className="space-y-8 sm:space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 sm:gap-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-5xl sm:text-3xl font-bold">Offline Content Packs</h1>
-          <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 4, sm: 3 } }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: { xs: 3, sm: 2 } }}>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Box component="h1" sx={{ fontSize: { xs: '3rem', sm: '1.875rem' }, fontWeight: 700 }}>Offline Content Packs</Box>
+          <Box component="p" sx={{ fontSize: { xs: '1.25rem', sm: '1rem' }, color: 'text.secondary', mt: { xs: 1.5, sm: 1 } }}>
             Download course materials for offline access
-          </p>
-        </div>
+          </Box>
+        </Box>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto shrink-0">
-              <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+            <Button sx={{ minHeight: { sm: '44px' }, width: { sm: 'auto' }, flexShrink: 0 }}>
+              <AddIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
               Create Pack
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl sm:max-w-md">
+          <DialogContent sx={{ maxWidth: { sm: 'md' } }}>
             <DialogHeader>
-              <DialogTitle className="text-3xl sm:text-lg">Create Offline Pack</DialogTitle>
+              <DialogTitle sx={{ fontSize: { sm: '1.125rem' } }}>Create Offline Pack</DialogTitle>
             </DialogHeader>
-            <div className="space-y-6 sm:space-y-4">
-              <div className="space-y-3 sm:space-y-2">
-                <Label htmlFor="name" className="text-lg sm:text-sm">Pack Name</Label>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
+                <Label htmlFor="name" sx={{ fontSize: { sm: '0.875rem' } }}>Pack Name</Label>
                 <Input
                   id="name"
                   value={formData.name}
@@ -74,12 +75,12 @@ export default function OfflinePacksManagement() {
                     setFormData({ ...formData, name: e.target.value })
                   }
                   placeholder="e.g., Mathematics Term 1"
-                  className="min-h-[56px] sm:min-h-[44px] text-lg sm:text-base"
+                  sx={{ minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-3 sm:space-y-2">
-                <Label htmlFor="description" className="text-lg sm:text-sm">Description</Label>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
+                <Label htmlFor="description" sx={{ fontSize: { sm: '0.875rem' } }}>Description</Label>
                 <Textarea
                   id="description"
                   value={formData.description}
@@ -88,7 +89,7 @@ export default function OfflinePacksManagement() {
                   }
                   placeholder="Describe what's included in this pack"
                 />
-              </div>
+              </Box>
 
               <div>
                 <Label htmlFor="course">Course (Optional)</Label>
@@ -138,63 +139,63 @@ export default function OfflinePacksManagement() {
               >
                 Create Pack
               </Button>
-            </div>
+            </Box>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' } }}>
         {packs?.map((pack) => (
           <Card key={pack.id}>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <InventoryIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <InventoryIcon sx={{ height: 20, width: 20 }} />
                 {pack.name}
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 {pack.description}
-              </p>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {pack.courses && (
-                  <div className="flex items-center gap-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Badge variant="secondary">{pack.courses.name}</Badge>
-                  </div>
+                  </Box>
                 )}
                 {pack.departments && (
-                  <div className="flex items-center gap-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Badge variant="outline">{pack.departments.name}</Badge>
-                  </div>
+                  </Box>
                 )}
-              </div>
+              </Box>
 
-              <div className="text-sm text-muted-foreground">
+              <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Size: {formatBytes(pack.size_bytes || 0)}
-              </div>
+              </Box>
 
-              <Button className="w-full" variant="outline">
-                <DownloadIcon className="mr-2 h-4 w-4" />
+              <Button sx={{ width: '100%' }} variant="outline">
+                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Download
               </Button>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {packs?.length === 0 && (
         <Card>
-          <CardContent className="py-12 text-center">
-            <InventoryIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-lg font-semibold mb-2">No offline packs yet</h3>
-            <p className="text-muted-foreground mb-4">
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <InventoryIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, color: 'text.secondary' }} />
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>No offline packs yet</Box>
+            <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
               Create your first offline pack to enable offline access to course
               materials
-            </p>
+            </Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

@@ -29,6 +29,7 @@ import {
   useDeletePlatformSettingsArrayItem,
 } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface EmailTemplate {
   id: string;
@@ -159,18 +160,18 @@ export default function EmailTemplatesManager() {
 
   const getTypeIcon = (type: string) => {
     switch (type) {
-      case "email": return <EmailIcon className="h-4 w-4" />;
-      case "sms": return <span className="text-xs">SMS</span>;
-      default: return <span className="text-xs">Push</span>;
+      case "email": return <EmailIcon sx={{ height: 16, width: 16 }} />;
+      case "sms": return <Box component="span" sx={{ fontSize: '0.75rem' }}>SMS</Box>;
+      default: return <Box component="span" sx={{ fontSize: '0.75rem' }}>Push</Box>;
     }
   };
 
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -188,65 +189,65 @@ export default function EmailTemplatesManager() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Email Templates</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Email Templates</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Manage notification templates for emails and SMS
-            </p>
+            </Box>
           </div>
           <Button onClick={handleNew}>
-            <AddIcon className="h-4 w-4 mr-2" />
+            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             New Template
           </Button>
-        </div>
+        </Box>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Templates</CardTitle>
-              <EmailIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Templates</CardTitle>
+              <EmailIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{templates?.length || 0}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{templates?.length || 0}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Email</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Email</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {templates?.filter((t) => t.type === "email").length || 0}
-              </div>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">SMS</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>SMS</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {templates?.filter((t) => t.type === "sms").length || 0}
-              </div>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Active</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
                 {templates?.filter((t) => t.is_active).length || 0}
-              </div>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Filter */}
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant={filterType === "all" ? "default" : "outline"} onClick={() => setFilterType("all")}>
             All
           </Button>
@@ -256,7 +257,7 @@ export default function EmailTemplatesManager() {
           <Button variant={filterType === "sms" ? "default" : "outline"} onClick={() => setFilterType("sms")}>
             SMS
           </Button>
-        </div>
+        </Box>
 
         {/* Templates Table */}
         <Card>
@@ -272,41 +273,41 @@ export default function EmailTemplatesManager() {
                   <TableHead>Category</TableHead>
                   <TableHead>Variables</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredTemplates?.map((template) => (
                   <TableRow key={template.id}>
-                    <TableCell className="font-medium">{template.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{template.name}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="gap-1">
+                      <Badge variant="outline" sx={{ gap: 0.5 }}>
                         {getTypeIcon(template.type)}
                         {template.type}
                       </Badge>
                     </TableCell>
-                    <TableCell className="capitalize">{template.category}</TableCell>
+                    <TableCell sx={{ textTransform: 'capitalize' }}>{template.category}</TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-1">
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {template.variables.slice(0, 3).map((v) => (
-                          <Badge key={v} variant="secondary" className="text-xs">
+                          <Badge key={v} variant="secondary" sx={{ fontSize: '0.75rem' }}>
                             {v}
                           </Badge>
                         ))}
                         {template.variables.length > 3 && (
-                          <Badge variant="secondary" className="text-xs">
+                          <Badge variant="secondary" sx={{ fontSize: '0.75rem' }}>
                             +{template.variables.length - 3}
                           </Badge>
                         )}
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       <Badge variant={template.is_active ? "default" : "secondary"}>
                         {template.is_active ? "Active" : "Inactive"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                         <Tooltip title="Preview Template">
                           <IconButton size="small" onClick={() => handlePreview(template)}>
                             <PreviewIcon fontSize="small" />
@@ -321,12 +322,12 @@ export default function EmailTemplatesManager() {
                           <IconButton
                             size="small"
                             onClick={() => handleDelete(template.id)}
-                            className="text-destructive"
+                            sx={{ color: 'error.main' }}
                           >
                             <DeleteIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -337,23 +338,23 @@ export default function EmailTemplatesManager() {
 
         {/* Edit Dialog */}
         <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent sx={{ maxWidth: '2xl' }}>
             <DialogHeader>
               <DialogTitle>{editingTemplate?.id.startsWith("template-") ? "New" : "Edit"} Template</DialogTitle>
             </DialogHeader>
 
             {editingTemplate && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Name</Label>
                     <Input
                       value={editingTemplate.name}
                       onChange={(e) => setEditingTemplate({ ...editingTemplate, name: e.target.value })}
                       placeholder="Template name"
                     />
-                  </div>
-                  <div className="space-y-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Type</Label>
                     <Select
                       value={editingTemplate.type}
@@ -368,21 +369,21 @@ export default function EmailTemplatesManager() {
                         <SelectItem value="push">Push Notification</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
                 {editingTemplate.type === "email" && (
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Subject</Label>
                     <Input
                       value={editingTemplate.subject}
                       onChange={(e) => setEditingTemplate({ ...editingTemplate, subject: e.target.value })}
                       placeholder="Email subject"
                     />
-                  </div>
+                  </Box>
                 )}
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Body</Label>
                   <Textarea
                     value={editingTemplate.body}
@@ -390,13 +391,13 @@ export default function EmailTemplatesManager() {
                     placeholder="Template body. Use {{variable}} for dynamic content."
                     rows={8}
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Available variables: {"{{user_name}}"}, {"{{school_name}}"}, {"{{student_name}}"}, {"{{amount}}"}, {"{{date}}"}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Category</Label>
                     <Select
                       value={editingTemplate.category}
@@ -412,20 +413,20 @@ export default function EmailTemplatesManager() {
                         <SelectItem value="marketing">Marketing</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
-                  <div className="flex items-center gap-2 pt-6">
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pt: 3 }}>
                     <input
                       type="checkbox"
                       id="is_active"
                       checked={editingTemplate.is_active}
                       onChange={(e) => setEditingTemplate({ ...editingTemplate, is_active: e.target.checked })}
-                      className="h-4 w-4"
+                      sx={{ height: 16, width: 16 }}
                       aria-label="Template active status"
                     />
                     <Label htmlFor="is_active">Active</Label>
-                  </div>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             )}
 
             <DialogFooter>
@@ -433,7 +434,7 @@ export default function EmailTemplatesManager() {
                 Cancel
               </Button>
               <Button onClick={handleSave} disabled={saveMutation.isPending}>
-                {saveMutation.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : null}
+                {saveMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
                 Save Template
               </Button>
             </DialogFooter>
@@ -448,32 +449,32 @@ export default function EmailTemplatesManager() {
               <DialogDescription>{selectedTemplate?.name}</DialogDescription>
             </DialogHeader>
             {selectedTemplate && (
-              <div className="space-y-4">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {selectedTemplate.type === "email" && (
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Subject</Label>
-                    <div className="p-3 bg-muted rounded">{selectedTemplate.subject}</div>
-                  </div>
+                    <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1 }}>{selectedTemplate.subject}</Box>
+                  </Box>
                 )}
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Body</Label>
-                  <div className="p-3 bg-muted rounded whitespace-pre-wrap">{selectedTemplate.body}</div>
-                </div>
-                <div className="space-y-2">
+                  <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1, whiteSpace: 'pre-wrap' }}>{selectedTemplate.body}</Box>
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Variables</Label>
-                  <div className="flex flex-wrap gap-1">
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                     {selectedTemplate.variables.map((v) => (
                       <Badge key={v} variant="outline">
                         {`{{${v}}}`}
                       </Badge>
                     ))}
-                  </div>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             )}
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

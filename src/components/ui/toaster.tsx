@@ -1,5 +1,6 @@
 import { useToast } from "@/hooks/useToast";
 import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "@/components/ui/toast";
+import { Box } from "@mui/material";
 
 export function Toaster() {
   const { toasts } = useToast();
@@ -9,10 +10,10 @@ export function Toaster() {
       {toasts.map(function ({ id, title, description, action, ...props }) {
         return (
           <Toast key={id} {...props}>
-            <div className="grid gap-1">
+            <Box sx={{ display: 'grid', gap: 0.5 }}>
               {title && <ToastTitle>{title}</ToastTitle>}
               {description && <ToastDescription>{description}</ToastDescription>}
-            </div>
+            </Box>
             {action}
             <ToastClose />
           </Toast>

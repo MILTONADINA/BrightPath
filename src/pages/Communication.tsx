@@ -15,6 +15,7 @@ import { CommunicationSettingsDialog } from "@/components/communication/Communic
 import { MessageApprovalCard } from "@/components/communication/MessageApprovalCard";
 import { useState } from "react";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import Box from "@mui/material/Box";
 
 const Communication = () => {
   const { data: communications } = useCommunications(10);
@@ -28,81 +29,81 @@ const Communication = () => {
 
   return (
     <>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 sm:gap-4 md:gap-3">
-          <div className="flex-1 min-w-0">
-            <h1 className="text-4xl sm:text-3xl md:text-3xl font-bold truncate">Communication Center</h1>
-            <p className="text-xl sm:text-lg md:text-base text-muted-foreground mt-2 sm:mt-1">
+        <Box sx={{ flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, gap: { md: 1.5 } ,  display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2.5 }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Box component="h1" sx={{ fontSize: { md: '1.875rem' }, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Communication Center</Box>
+            <Box component="p" sx={{ fontSize: { md: '1rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
               Send bulk SMS, emails, and WhatsApp messages to students, parents, and staff
-            </p>
-          </div>
+            </Box>
+          </Box>
           {canManageSettings && (
-            <Button variant="outline" onClick={() => setSettingsOpen(true)} className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
-              <SettingsIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+            <Button variant="outline" onClick={() => setSettingsOpen(true)}  sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}>
+              <SettingsIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
               Settings
             </Button>
           )}
-        </div>
+        </Box>
 
         {/* Statistics Cards */}
-        <div className="grid gap-5 sm:gap-4 grid-cols-2 md:grid-cols-4">
+        <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2.5, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
           <Card>
-            <CardHeader className="pb-3 sm:pb-2 p-5 sm:p-4 md:p-6">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <SendIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-primary" />
-                <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Total Sent</p>
-              </div>
+            <CardHeader sx={{ pb: { sm: 1 }, p: { md: 3 } }}>
+              <Box sx={{ gap: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <SendIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'primary.main' }} />
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Total Sent</Box>
+              </Box>
             </CardHeader>
-            <CardContent className="p-5 sm:p-4 md:p-6">
-              <p className="text-3xl sm:text-2xl md:text-2xl font-bold">{totalSent}</p>
+            <CardContent sx={{ p: { md: 3 } }}>
+              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>{totalSent}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-3 sm:pb-2 p-5 sm:p-4 md:p-6">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <PeopleIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-success" />
-                <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Recipients</p>
-              </div>
+            <CardHeader sx={{ pb: { sm: 1 }, p: { md: 3 } }}>
+              <Box sx={{ gap: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <PeopleIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'success.main' }} />
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Recipients</Box>
+              </Box>
             </CardHeader>
-            <CardContent className="p-5 sm:p-4 md:p-6">
-              <p className="text-3xl sm:text-2xl md:text-2xl font-bold text-success">{totalRecipients}</p>
+            <CardContent sx={{ p: { md: 3 } }}>
+              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, color: 'success.main' }}>{totalRecipients}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-3 sm:pb-2 p-5 sm:p-4 md:p-6">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <ChatIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-warning" />
-                <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Failed</p>
-              </div>
+            <CardHeader sx={{ pb: { sm: 1 }, p: { md: 3 } }}>
+              <Box sx={{ gap: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <ChatIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'warning.main' }} />
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Failed</Box>
+              </Box>
             </CardHeader>
-            <CardContent className="p-5 sm:p-4 md:p-6">
-              <p className="text-3xl sm:text-2xl md:text-2xl font-bold text-warning">{totalFailed}</p>
+            <CardContent sx={{ p: { md: 3 } }}>
+              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, color: 'warning.main' }}>{totalFailed}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-3 sm:pb-2 p-5 sm:p-4 md:p-6">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <DescriptionIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-blue-500" />
-                <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Templates</p>
-              </div>
+            <CardHeader sx={{ pb: { sm: 1 }, p: { md: 3 } }}>
+              <Box sx={{ gap: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <DescriptionIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'primary.main' }} />
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Templates</Box>
+              </Box>
             </CardHeader>
-            <CardContent className="p-5 sm:p-4 md:p-6">
-              <p className="text-3xl sm:text-2xl md:text-2xl font-bold text-blue-500">{communications?.length || 0}</p>
+            <CardContent sx={{ p: { md: 3 } }}>
+              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, color: 'primary.main' }}>{communications?.length || 0}</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Tabs */}
-        <Tabs defaultValue="communications" className="space-y-6 sm:space-y-5 md:space-y-6">
-          <TabsList className="w-full sm:w-auto flex-wrap gap-2 sm:gap-1 p-2 sm:p-1.5 md:p-1 h-auto md:h-10">
-            <TabsTrigger value="communications" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 flex-1 sm:flex-initial touch-manipulation">
-              <span className="hidden sm:inline">Communications</span>
-              <span className="sm:hidden">Comms</span>
+        <Tabs defaultValue="communications" sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>
+          <TabsList sx={{ width: { sm: 'auto' }, flexWrap: 'wrap', gap: { sm: 0.5 }, p: { md: 0.5 }, height: { md: 40 } }}>
+            <TabsTrigger value="communications" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Communications</Box>
+              <Box component="span" sx={{ display: { sm: 'none' } }}>Comms</Box>
             </TabsTrigger>
-            <TabsTrigger value="templates" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 flex-1 sm:flex-initial touch-manipulation">Templates</TabsTrigger>
-            <TabsTrigger value="recipients" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 flex-1 sm:flex-initial touch-manipulation">Recipients</TabsTrigger>
-            {canManageSettings && <TabsTrigger value="approvals" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 flex-1 sm:flex-initial touch-manipulation">Approvals</TabsTrigger>}
+            <TabsTrigger value="templates" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Templates</TabsTrigger>
+            <TabsTrigger value="recipients" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Recipients</TabsTrigger>
+            {canManageSettings && <TabsTrigger value="approvals" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Approvals</TabsTrigger>}
           </TabsList>
 
           <TabsContent value="communications">
@@ -123,7 +124,7 @@ const Communication = () => {
             </TabsContent>
           )}
         </Tabs>
-      </div>
+      </Box>
 
       <CommunicationSettingsDialog
         open={settingsOpen}

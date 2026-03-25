@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
@@ -17,7 +18,7 @@ import {
 } from "@/components/ui/table";
 import { CreateBehaviorRecordDialog } from "./BehaviorRecordDialog";
 import { useQuery } from "@tanstack/react-query";
-import { fetchLegacyBehaviorRecords, type LegacyBehaviorRecord } from "@/lib/api/behavior";
+import { fetchBehaviorIncidents, type BehaviorIncident } from "@/lib/api/behavior";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function BehaviorTrackingTab() {
@@ -25,135 +26,132 @@ export function BehaviorTrackingTab() {
   const { profile } = useAuth();
 
   const { data: records = [], isLoading } = useQuery({
-    queryKey: ["behavior-records", profile?.tenant_id],
-    queryFn: () => fetchLegacyBehaviorRecords(profile?.tenant_id),
+    queryKey: ["behavior-incidents", profile?.tenant_id],
+    queryFn: () => fetchBehaviorIncidents({}),
     enabled: !!profile?.tenant_id
   });
 
+  const behaviorSummary = {
+    totalRecords: records.length,
+    minorCount: records.filter((r: BehaviorIncident) => r.severity === "minor").length,
+    moderateCount: records.filter((r: BehaviorIncident) => r.severity === "moderate").length,
+    majorCount: records.filter((r: BehaviorIncident) => r.severity === "major").length,
+    severeCount: records.filter((r: BehaviorIncident) => r.severity === "severe").length,
+  };
 
-
-
-      const behaviorSummary = {
-        totalRecords: records.length,
-        positiveCount: records.filter((r: { type: string }) => r.type === "positive").length,
-        negativeCount: records.filter((r: { type: string }) => r.type === "negative").length,
-        neutralCount: records.filter((r: { type: string }) => r.type === "neutral").length,
-        averageScore: records.length > 0
-          ? Number((records.reduce((sum: number, r: { points: number }) => sum + (r.points || 0), 0) / records.length).toFixed(1))
-          : 0,
-      };
-
-  const getTypeColor = (type: string) => {
-    switch (type) {
-      case "positive": return "default";
-      case "negative": return "destructive";
-      case "neutral": return "secondary";
+  const getSeverityColor = (severity: string) => {
+    switch (severity) {
+      case "minor": return "secondary";
+      case "moderate": return "default";
+      case "major": return "destructive";
+      case "severe": return "destructive";
       default: return "outline";
     }
   };
 
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case "positive": return <CheckCircleIcon className="h-4 w-4 text-success" />;
-      case "negative": return <WarningIcon className="h-4 w-4 text-destructive" />;
-      case "neutral": return <EmojiEventsIcon className="h-4 w-4 text-muted-foreground" />;
+  const getSeverityIcon = (severity: string) => {
+    switch (severity) {
+      case "minor": return <EmojiEventsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
+      case "moderate": return <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
+      case "major": return <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
+      case "severe": return <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
       default: return null;
     }
   };
 
   if (isLoading) {
-    return <div className="p-8 text-center">Loading behavior records...</div>;
+    return <Box sx={{ p: 4, textAlign: 'center' }}>Loading behavior records...</Box>;
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl sm:text-3xl font-bold">Behavior Tracking</h2>
-          <p className="text-base sm:text-base text-muted-foreground">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box>
+          <Box component="h2" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Behavior Tracking</Box>
+          <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary' }}>
             Monitor and record student behavior and conduct
-          </p>
-        </div>
-        <Button onClick={() => setCreateDialogOpen(true)} className="min-h-[44px] sm:min-h-[40px]">
-          <AddIcon className="h-5 w-5 sm:h-4 sm:w-4 mr-2" />
+          </Box>
+        </Box>
+        <Button onClick={() => setCreateDialogOpen(true)} sx={{ minHeight: { sm: '40px' } }}>
+          <AddIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: 1 }} />
           Record Behavior
         </Button>
-      </div>
+      </Box>
 
       {/* Summary Cards */}
-      <div className="grid gap-4 sm:gap-4 md:grid-cols-5">
+      <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { md: 'repeat(5, 1fr)' } }}>
         <Card>
-          <CardContent className="pt-6 sm:pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm sm:text-sm text-muted-foreground">Total Records</p>
-                <p className="text-2xl sm:text-3xl font-bold mt-1">{behaviorSummary.totalRecords}</p>
-              </div>
-              <TrendingUpIcon className="h-8 w-8 sm:h-10 sm:w-10 text-primary" />
-            </div>
+          <CardContent sx={{ pt: { sm: 3 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
+                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Total Records</Box>
+                <Box component="p" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, mt: 0.5 }}>{behaviorSummary.totalRecords}</Box>
+              </Box>
+              <TrendingUpIcon sx={{ height: { sm: 40 }, width: { sm: 40 }, color: 'primary.main' }} />
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6 sm:pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm sm:text-sm text-muted-foreground">Positive</p>
-                <p className="text-2xl sm:text-3xl font-bold text-success mt-1">
-                  {behaviorSummary.positiveCount}
-                </p>
-              </div>
-              <CheckCircleIcon className="h-8 w-8 sm:h-10 sm:w-10 text-success" />
-            </div>
+          <CardContent sx={{ pt: { sm: 3 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
+                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Minor</Box>
+                <Box component="p" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, mt: 0.5 }}>
+                  {behaviorSummary.minorCount}
+                </Box>
+              </Box>
+              <CheckCircleIcon sx={{ height: { sm: 40 }, width: { sm: 40 }, color: 'text.secondary' }} />
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6 sm:pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm sm:text-sm text-muted-foreground">Negative</p>
-                <p className="text-2xl sm:text-3xl font-bold text-destructive mt-1">
-                  {behaviorSummary.negativeCount}
-                </p>
-              </div>
-              <WarningIcon className="h-8 w-8 sm:h-10 sm:w-10 text-destructive" />
-            </div>
+          <CardContent sx={{ pt: { sm: 3 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
+                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Moderate</Box>
+                <Box component="p" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, mt: 0.5 }}>
+                  {behaviorSummary.moderateCount}
+                </Box>
+              </Box>
+              <WarningIcon sx={{ height: { sm: 40 }, width: { sm: 40 }, color: 'warning.main' }} />
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6 sm:pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm sm:text-sm text-muted-foreground">Neutral</p>
-                <p className="text-2xl sm:text-3xl font-bold mt-1">{behaviorSummary.neutralCount}</p>
-              </div>
-              <EmojiEventsIcon className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />
-            </div>
+          <CardContent sx={{ pt: { sm: 3 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
+                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Major</Box>
+                <Box component="p" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, mt: 0.5 }}>{behaviorSummary.majorCount}</Box>
+              </Box>
+              <WarningIcon sx={{ height: { sm: 40 }, width: { sm: 40 }, color: 'error.main' }} />
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6 sm:pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm sm:text-sm text-muted-foreground">Avg Score</p>
-                <p className="text-2xl sm:text-3xl font-bold text-primary mt-1">
-                  {behaviorSummary.averageScore}
-                </p>
-              </div>
-              <TrendingUpIcon className="h-8 w-8 sm:h-10 sm:w-10 text-primary" />
-            </div>
+          <CardContent sx={{ pt: { sm: 3 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
+                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Severe</Box>
+                <Box component="p" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, color: 'error.main', mt: 0.5 }}>
+                  {behaviorSummary.severeCount}
+                </Box>
+              </Box>
+              <WarningIcon sx={{ height: { sm: 40 }, width: { sm: 40 }, color: 'error.main' }} />
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Recent Records */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl sm:text-2xl">Recent Behavior Records</CardTitle>
-          <CardDescription className="text-sm sm:text-sm">Latest recorded student behavior incidents</CardDescription>
+          <CardTitle sx={{ fontSize: { sm: '1.5rem' } }}>Recent Behavior Records</CardTitle>
+          <CardDescription sx={{ fontSize: { sm: '0.875rem' } }}>Latest recorded student behavior incidents</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -169,39 +167,32 @@ export function BehaviorTrackingTab() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {records.map((record: LegacyBehaviorRecord) => (
+              {records.map((record: BehaviorIncident) => (
                 <TableRow key={record.id}>
                   <TableCell>
-                    <div>
-                      <p className="font-medium">
-                        {record.student?.first_name} {record.student?.last_name}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {record.student?.admission_number}
-                      </p>
-                    </div>
+                    <Box>
+                      <Box component="p" sx={{ fontWeight: 500 }}>
+                        Student
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                        {record.student_id.substring(0, 8)}...
+                      </Box>
+                    </Box>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-2">
-                      {getTypeIcon(record.type)}
-                      <Badge variant={getTypeColor(record.type)}>{record.type}</Badge>
-                    </div>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      {getSeverityIcon(record.severity)}
+                      <Badge variant={getSeverityColor(record.severity)}>{record.severity}</Badge>
+                    </Box>
                   </TableCell>
-                  <TableCell>{record.category}</TableCell>
-                  <TableCell className="max-w-xs">
-                    <p className="truncate">{record.description}</p>
+                  <TableCell>{record.incident_type}</TableCell>
+                  <TableCell sx={{ maxWidth: 'xs' }}>
+                    <Box component="p" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{record.description}</Box>
                   </TableCell>
                   <TableCell>
-                    <span
-                      className={`font-bold ${
-                        record.points > 0 ? "text-success" : record.points < 0 ? "text-destructive" : ""
-                      }`}
-                    >
-                      {record.points > 0 ? "+" : ""}
-                      {record.points}
-                    </span>
+                     <Box component="span" sx={{ color: 'text.secondary' }}>-</Box>
                   </TableCell>
-                  <TableCell>{record.reporter?.first_name} {record.reporter?.last_name}</TableCell>
+                  <TableCell>{record.reported_by.substring(0, 8)}...</TableCell>
                   <TableCell>{new Date(record.incident_date).toLocaleDateString()}</TableCell>
                 </TableRow>
               ))}
@@ -214,6 +205,6 @@ export function BehaviorTrackingTab() {
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
       />
-    </div>
+    </Box>
   );
 }

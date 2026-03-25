@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { PageHeader } from "@/components/shared/PageHeader";
+import Box from "@mui/material/Box";
 
 // Type definitions
 interface InventoryItem {
@@ -81,17 +82,17 @@ export default function InventoryManagement() {
   if (isLoading) return <LoadingSpinner />;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Inventory Management"
         description="Track and manage school inventory items"
       />
       
-      <div className="flex items-center justify-end">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add Item
             </Button>
           </DialogTrigger>
@@ -99,7 +100,7 @@ export default function InventoryManagement() {
             <DialogHeader>
               <DialogTitle>Add New Item</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div>
                 <Label>Item Name</Label>
                 <Input
@@ -147,13 +148,13 @@ export default function InventoryManagement() {
                   onChange={(e) => setNewItem({ ...newItem, unit_price: parseFloat(e.target.value) })}
                 />
               </div>
-              <Button onClick={() => addItemMutation.mutate(newItem)} className="w-full">
+              <Button onClick={() => addItemMutation.mutate(newItem)} sx={{ width: '100%' }}>
                 Add Item
               </Button>
-            </div>
+            </Box>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader>
@@ -174,16 +175,16 @@ export default function InventoryManagement() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center">Loading...</TableCell>
+                  <TableCell colSpan={5} sx={{ textAlign: 'center' }}>Loading...</TableCell>
                 </TableRow>
               ) : items?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center">No items found</TableCell>
+                  <TableCell colSpan={5} sx={{ textAlign: 'center' }}>No items found</TableCell>
                 </TableRow>
               ) : (
                 items?.map((item: InventoryItem) => (
                   <TableRow key={item.id}>
-                    <TableCell className="font-medium">{item.item_name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{item.item_name}</TableCell>
                     <TableCell>{item.category || '-'}</TableCell>
                     <TableCell>
                       {item.quantity} {item.unit || ''}
@@ -191,8 +192,8 @@ export default function InventoryManagement() {
                     <TableCell>{item.unit_price || 0}</TableCell>
                     <TableCell>
                       {item.quantity <= (item.reorder_level || 0) ? (
-                        <Badge variant="destructive" className="flex items-center gap-1 w-fit">
-                          <ErrorIcon className="h-3 w-3" />
+                        <Badge variant="destructive" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, width: 'fit-content' }}>
+                          <ErrorIcon sx={{ height: 12, width: 12 }} />
                           Low Stock
                         </Badge>
                       ) : (
@@ -206,6 +207,6 @@ export default function InventoryManagement() {
           </Table>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

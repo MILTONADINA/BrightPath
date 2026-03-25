@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { useCourseOfferings, usePrograms } from "@/hooks/queries/useTertiaryTVET";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface CourseOffering { id: string; course_code: string; course_name: string; credits: number; semester: number; instructor_name?: string; capacity?: number; enrolled?: number; schedule?: string; }
 
@@ -28,7 +29,7 @@ export default function CourseOfferingsPage() {
   const { data: programs, error: programsError } = usePrograms();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -48,70 +49,70 @@ export default function CourseOfferingsPage() {
   const totalEnrolled = typedOfferings.reduce((sum, o) => sum + (o.enrolled || 0), 0);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Course Offerings" description="View available courses for the current term" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Courses</CardTitle>
-            <MenuBookIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Courses</CardTitle>
+            <MenuBookIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedOfferings.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedOfferings.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Credits</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Credits</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{totalCredits}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{totalCredits}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Programs</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Programs</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{typedPrograms.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedPrograms.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Enrolled</CardTitle>
-            <CalendarTodayIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Enrolled</CardTitle>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{totalEnrolled}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{totalEnrolled}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <div className="space-y-2">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Label>Semester</Label>
         <Select value={semester?.toString() || "1"} onValueChange={(v) => setSemester(parseInt(v))}>
-          <SelectTrigger className="w-[150px]"><SelectValue placeholder="Semester" /></SelectTrigger>
+          <SelectTrigger sx={{ width: '150px' }}><SelectValue placeholder="Semester" /></SelectTrigger>
           <SelectContent><SelectItem value="1">Semester 1</SelectItem><SelectItem value="2">Semester 2</SelectItem><SelectItem value="3">Summer</SelectItem></SelectContent>
         </Select>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Available Courses</CardTitle><CardDescription>{typedOfferings.length} courses</CardDescription></CardHeader>
         <CardContent>
           {typedOfferings.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Course Name</TableHead><TableHead className="text-center">Credits</TableHead><TableHead>Instructor</TableHead><TableHead>Schedule</TableHead><TableHead className="text-center">Enrollment</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Course Name</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits</TableHead><TableHead>Instructor</TableHead><TableHead>Schedule</TableHead><TableHead sx={{ textAlign: 'center' }}>Enrollment</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedOfferings.map((offering) => (
                   <TableRow key={offering.id}>
                     <TableCell><Badge variant="outline">{offering.course_code}</Badge></TableCell>
-                    <TableCell className="font-medium">{offering.course_name}</TableCell>
-                    <TableCell className="text-center">{offering.credits}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{offering.course_name}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{offering.credits}</TableCell>
                     <TableCell>{offering.instructor_name || "-"}</TableCell>
                     <TableCell>{offering.schedule || "-"}</TableCell>
-                    <TableCell className="text-center">{offering.enrolled || 0}/{offering.capacity || "∞"}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{offering.enrolled || 0}/{offering.capacity || "∞"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><MenuBookIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No courses offered</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><MenuBookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No courses offered</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

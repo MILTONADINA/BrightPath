@@ -1,4 +1,5 @@
 import axios, { AxiosRequestConfig } from 'axios';
+import { supabase } from '@/integrations/supabase/client';
 import { offlineStorage } from './offline-storage';
 
 // Enhanced API client with offline support
@@ -12,8 +13,9 @@ const api = axios.create({
 // Request interceptor - check if online
 api.interceptors.request.use(
     async (config) => {
-        // Get auth token
-        const token = localStorage.getItem('access_token');
+        // Get auth token from Supabase session (never from localStorage directly)
+        const { data: { session } } = await supabase.auth.getSession();
+        const token = session?.access_token;
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
         }

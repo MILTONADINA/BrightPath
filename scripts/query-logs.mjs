@@ -5,7 +5,7 @@ import * as dotenv from 'dotenv';
 dotenv.config();
 
 const projectRef = 'goyccjlekcczyyjipcqx';
-const serviceKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdveWNjamxla2Njenl5amlwY3F4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTczMzc2MDE2MiwiZXhwIjoyMDQ5MzM2MTYyfQ.TcSYO0lDxOoGFCWY-ikH_YcNI9Cvm9cAr2c_QJAtBBo';
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 async function checkLogs() {
   console.log('🔍 Querying Supabase Postgres logs...\n');

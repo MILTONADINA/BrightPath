@@ -1,0 +1,466 @@
+# BrightPath — Production Deployment Guide
+
+> Last updated: 2026-03-24
+> Covers: NestJS backend (Render), React/Vite portal (Vercel), Next.js marketing site (Vercel)
+> Skipped: iOS (requires macOS build machine)
+
+---
+
+## Table of Contents
+
+1. [Architecture at a Glance](#1-architecture-at-a-glance)
+2. [Prerequisites](#2-prerequisites)
+3. [DNS Configuration](#3-dns-configuration)
+4. [Deploy the Backend (Render)](#4-deploy-the-backend-render)
+5. [Deploy the Web Portal (Vercel)](#5-deploy-the-web-portal-vercel)
+6. [Deploy the Marketing Site (Vercel)](#6-deploy-the-marketing-site-vercel)
+7. [Android APK Distribution](#7-android-apk-distribution)
+8. [Post-Deployment Verification](#8-post-deployment-verification)
+9. [Monitoring Setup](#9-monitoring-setup)
+10. [Rollback Procedure](#10-rollback-procedure)
+11. [Secrets Rotation](#11-secrets-rotation)
+
+---
+
+## 1. Architecture at a Glance
+
+| Surface | Repository path | Hosting | Domain |
+|---------|----------------|---------|--------|
+| NestJS backend API | `backend/` | Render (Web Service) | `api.brightpath.school` |
+| React/Vite portal + PWA | `/` (root) | Vercel | `app.brightpath.school` |
+| Next.js marketing site | `apps/marketing/` | Vercel | `brightpath.school` |
+| Database | Supabase (managed) | Supabase cloud | *(internal)* |
+| Redis / queues | Upstash (managed) | Upstash cloud | *(internal)* |
+| Search | Meilisearch cloud | Meilisearch | *(internal)* |
+| Android app | `apps/flutter/` | Google Play | Play Store |
+
+SSL is handled automatically by Render (Let's Encrypt) and Vercel (automatic TLS) — no manual certificate management required.
+
+---
+
+## 2. Prerequisites
+
+Before beginning, ensure you have:
+
+- [ ] Render account with billing enabled (starter plan minimum)
+- [ ] Vercel account (free hobby tier is sufficient for both Vercel services)
+- [ ] Domain `brightpath.school` registered and DNS manageable
+- [ ] Supabase project already provisioned and migrations applied
+- [ ] Upstash Redis database created
+- [ ] Meilisearch Cloud instance created (or self-hosted URL ready)
+- [ ] Africa's Talking account (for SMS; can be added post-launch)
+- [ ] SMTP credentials (Resend/SendGrid/AWS SES)
+- [ ] GitHub repository connected to both Render and Vercel
+
+---
+
+## 3. DNS Configuration
+
+All DNS changes are made at your domain registrar or DNS provider (Cloudflare, Route 53, etc.).
+
+### 3.1 Records to add
+
+| Type | Name | Value | TTL | Notes |
+|------|------|-------|-----|-------|
+| `A` or `CNAME` | `@` (apex) | Vercel IP or `cname.vercel-dns.com` | 300 | Marketing site |
+| `CNAME` | `www` | `cname.vercel-dns.com` | 300 | www redirect |
+| `CNAME` | `app` | `cname.vercel-dns.com` | 300 | Portal SPA |
+| `CNAME` | `api` | `<your-service>.onrender.com` | 300 | Backend API |
+
+> **Cloudflare users:** Set the `api` CNAME proxy status to **DNS only** (grey cloud), not proxied.
+> Render's health checks and WebSocket connections require a direct connection.
+
+### 3.2 Vercel domain assignment
+
+After DNS propagates, assign domains inside each Vercel project:
+
+```
+brightpath.school project  → add domain: brightpath.school
+                             add domain: www.brightpath.school
+app.brightpath.school project → add domain: app.brightpath.school
+```
+
+### 3.3 Render custom domain
+
+In Render → your web service → Settings → Custom Domains:
+
+```
+Add domain: api.brightpath.school
+```
+
+Render will provision a Let's Encrypt certificate automatically within a few minutes.
+
+---
+
+## 4. Deploy the Backend (Render)
+
+### 4.1 Create the Render web service
+
+1. Go to **render.com → New → Web Service**
+2. Connect your GitHub repository
+3. Configure:
+   - **Name:** `brightpath-api`
+   - **Root Directory:** *(leave blank — build command handles the `cd backend`)*
+   - **Runtime:** Node
+   - **Build Command:** `cd backend && npm ci && npm run build`
+   - **Start Command:** `cd backend && node dist/main.js`
+   - **Plan:** Starter (upgrade to Standard when load warrants it)
+   - **Region:** Oregon (US West) — or Frankfurt/Singapore for lower African RTT
+   - **Branch:** `main`
+   - **Auto-Deploy:** Yes
+
+4. Set **Health Check Path** to `/api/v1/health`
+
+### 4.2 Set environment variables
+
+In Render → your service → **Environment**, add every variable from
+`backend/.env.production.example`.
+
+All `sync: false` variables must be set manually — Render will not pull them
+from the repo.
+
+**Minimum required set to boot successfully:**
+
+```
+NODE_ENV=production
+PORT=3000
+DATABASE_URL=...
+SUPABASE_URL=...
+SUPABASE_SERVICE_ROLE_KEY=...
+SUPABASE_JWT_SECRET=...
+FRONTEND_URL=https://app.brightpath.school
+REDIS_ENABLED=true
+REDIS_HOST=...
+REDIS_PORT=6379
+REDIS_PASSWORD=...
+ENCRYPTION_KEY=...
+```
+
+> **Generate ENCRYPTION_KEY:**
+> ```bash
+> openssl rand -hex 16
+> ```
+
+### 4.3 First deploy
+
+Push to `main` or click **Manual Deploy** in the Render dashboard.
+
+Watch the build log. A successful deploy ends with:
+
+```
+Backend server running on http://localhost:3000
+Swagger docs at http://localhost:3000/api/v1/docs
+```
+
+### 4.4 Verify the backend is live
+
+```bash
+curl https://api.brightpath.school/api/v1/health
+# Expected: {"status":"ok","timestamp":"..."}
+```
+
+---
+
+## 5. Deploy the Web Portal (Vercel)
+
+The portal is the React/Vite SPA at the repository root. The `vercel.json` at
+the project root configures the build, SPA rewrites, and security headers.
+
+### 5.1 Create the Vercel project
+
+1. **vercel.com → Add New → Project**
+2. Import your GitHub repository
+3. Configure:
+   - **Framework Preset:** Vite *(auto-detected)*
+   - **Root Directory:** `.` *(repository root)*
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+4. Set **Production Branch** to `main`
+
+### 5.2 Set environment variables in Vercel
+
+In the project → **Settings → Environment Variables**, add:
+
+| Variable | Example value | Notes |
+|----------|--------------|-------|
+| `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` | Required |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | `eyJhbG...` | Supabase anon key |
+| `VITE_SUPABASE_PROJECT_ID` | `abcdefghijk` | Project ref slug |
+| `VITE_API_URL` | `https://api.brightpath.school/api/v1` | Backend base URL |
+| `VITE_BACKEND_URL` | `https://api.brightpath.school` | For health check hook |
+| `VITE_SENTRY_DSN` | `https://...@sentry.io/...` | Optional but recommended |
+| `VITE_ENV` | `production` | Sentry environment tag |
+| `VITE_APP_VERSION` | `1.0.0` | Shown in Sentry releases |
+| `VITE_ENABLE_PWA` | `true` | Enables service worker |
+| `VITE_STORAGE_ENCRYPTION_KEY` | *(base64 32-byte key)* | Required for secure storage |
+| `VITE_RECAPTCHA_SITE_KEY` | `6L...` | Optional anti-bot on forms |
+
+**Generate VITE_STORAGE_ENCRYPTION_KEY:**
+```bash
+openssl rand -base64 32
+```
+
+**African payment gateways (add as needed):**
+
+| Variable | Notes |
+|----------|-------|
+| `VITE_MPESA_CONSUMER_KEY` | Safaricom Daraja API |
+| `VITE_MPESA_CONSUMER_SECRET` | Safaricom Daraja API |
+| `VITE_MPESA_PASSKEY` | |
+| `VITE_MPESA_SHORTCODE` | |
+| `VITE_MPESA_ENVIRONMENT` | `production` or `sandbox` |
+| `VITE_MPESA_CALLBACK_URL` | `https://api.brightpath.school/webhooks/mpesa` |
+| `VITE_MTN_SUBSCRIPTION_KEY` | MTN MoMo API |
+| `VITE_MTN_API_USER` | |
+| `VITE_MTN_API_KEY` | |
+| `VITE_MTN_ENVIRONMENT` | `production` or `sandbox` |
+| `VITE_MTN_CALLBACK_URL` | `https://api.brightpath.school/webhooks/mtn` |
+| `VITE_AIRTEL_CLIENT_ID` | Airtel Money API |
+| `VITE_AIRTEL_CLIENT_SECRET` | |
+| `VITE_AIRTEL_ENVIRONMENT` | `production` or `sandbox` |
+| `VITE_AIRTEL_CALLBACK_URL` | `https://api.brightpath.school/webhooks/airtel` |
+
+### 5.3 Assign the custom domain
+
+Vercel → your project → **Settings → Domains**:
+
+```
+Add: app.brightpath.school
+```
+
+Vercel provisions TLS automatically.
+
+### 5.4 Verify the portal is live
+
+Open `https://app.brightpath.school` in a browser. Check:
+- The login page loads
+- The browser console shows no `VITE_` missing-variable errors
+- The service worker registers (DevTools → Application → Service Workers)
+
+---
+
+## 6. Deploy the Marketing Site (Vercel)
+
+The Next.js marketing site lives in `apps/marketing/`. The
+`apps/marketing/vercel.json` configures security headers.
+
+### 6.1 Create a second Vercel project
+
+> Marketing and portal must be **separate Vercel projects** because they use
+> different frameworks and serve different domains.
+
+1. **vercel.com → Add New → Project**
+2. Import the same GitHub repository
+3. Configure:
+   - **Framework Preset:** Next.js *(auto-detected)*
+   - **Root Directory:** `apps/marketing`
+   - **Build Command:** *(leave default: `next build`)*
+   - **Output Directory:** *(leave default: `.next`)*
+4. Set **Production Branch** to `main`
+
+### 6.2 Environment variables
+
+The marketing site currently has no required env vars beyond what Next.js
+provides. Add any analytics or CMS keys here as the site grows:
+
+| Variable | Example value | Notes |
+|----------|--------------|-------|
+| `NEXT_PUBLIC_API_URL` | `https://api.brightpath.school/api/v1` | If marketing calls the API |
+| `NEXT_PUBLIC_SENTRY_DSN` | `https://...@sentry.io/...` | Optional error tracking |
+
+### 6.3 Assign the custom domain
+
+Vercel → marketing project → **Settings → Domains**:
+
+```
+Add: brightpath.school
+Add: www.brightpath.school
+```
+
+### 6.4 Verify the marketing site
+
+Open `https://brightpath.school`. Confirm:
+- Home page renders correctly with SSR content
+- No broken links to `app.brightpath.school` login
+
+---
+
+## 7. Android APK Distribution
+
+### 7.1 Google Play (recommended)
+
+1. Build a signed release APK or AAB from `apps/flutter/`:
+   ```bash
+   cd apps/flutter
+   flutter build appbundle --release
+   ```
+2. Upload to **Google Play Console → Release → Production**
+3. Update env vars on Render to reflect the new version:
+   ```
+   APP_VERSION_ANDROID_CURRENT=1.x.x
+   APP_VERSION_ANDROID_MINIMUM=1.0.0   # bump only when dropping old version support
+   ```
+
+### 7.2 Direct APK distribution (interim, pre-Play Store)
+
+```bash
+cd apps/flutter
+flutter build apk --release
+# Output: build/app/outputs/flutter-apk/app-release.apk
+```
+
+Host the APK on Supabase Storage or a CDN. Update `APP_STORE_URL_ANDROID` in
+Render to point to the direct download URL.
+
+---
+
+## 8. Post-Deployment Verification Checklist
+
+Run through this checklist after every production deploy.
+
+### 8.1 Backend API
+
+```bash
+# Health check
+curl https://api.brightpath.school/api/v1/health
+# Expected: {"status":"ok","timestamp":"..."}
+
+# Database connectivity (unauthenticated endpoint)
+curl https://api.brightpath.school/api/v1/health/database/connectivity
+# Expected: {"connected":true}
+
+# CORS — confirm the portal origin is allowed
+curl -H "Origin: https://app.brightpath.school" \
+     -H "Access-Control-Request-Method: GET" \
+     -X OPTIONS \
+     https://api.brightpath.school/api/v1/health -v 2>&1 | grep -i "access-control"
+# Expected: access-control-allow-origin: https://app.brightpath.school
+
+# Security headers
+curl -I https://api.brightpath.school/api/v1/health | grep -iE "x-frame|hsts|x-content"
+# Expected: X-Frame-Options: DENY, Strict-Transport-Security, X-Content-Type-Options
+
+# Swagger docs accessible (not auth-gated)
+curl -o /dev/null -s -w "%{http_code}" https://api.brightpath.school/api/v1/docs
+# Expected: 200
+```
+
+### 8.2 Web Portal
+
+```bash
+# SPA loads
+curl -o /dev/null -s -w "%{http_code}" https://app.brightpath.school
+# Expected: 200
+
+# SPA rewrite works (deep link)
+curl -o /dev/null -s -w "%{http_code}" https://app.brightpath.school/dashboard
+# Expected: 200 (served index.html, not 404)
+
+# Security headers
+curl -I https://app.brightpath.school | grep -iE "x-frame|hsts|csp"
+```
+
+### 8.3 Marketing Site
+
+```bash
+curl -o /dev/null -s -w "%{http_code}" https://brightpath.school
+# Expected: 200
+
+# www redirect
+curl -o /dev/null -s -w "%{http_code}" -L https://www.brightpath.school
+# Expected: 200
+```
+
+### 8.4 End-to-end smoke tests
+
+- [ ] Register a new school (complete onboarding flow)
+- [ ] Log in as admin, create one student record
+- [ ] Log in as teacher, mark attendance
+- [ ] Verify a Supabase auth token is accepted by the backend (`Authorization: Bearer <token>`)
+- [ ] Trigger a password-reset email and confirm delivery
+- [ ] Open the PWA in Chrome mobile → install prompt appears
+
+---
+
+## 9. Monitoring Setup
+
+### 9.1 Render built-in monitoring
+
+- **Logs:** Render → your service → **Logs** tab (live tail + search)
+- **Metrics:** CPU, memory, and response time graphs available on paid plans
+- **Health check alerts:** Render pings `/api/v1/health` every 30 s; sends email
+  on failure. Configure in **Settings → Health Check**.
+
+### 9.2 Sentry (error tracking)
+
+**Frontend (already wired in `src/lib/sentry.ts`):**
+1. Create a Sentry project (React platform)
+2. Copy the DSN
+3. Set `VITE_SENTRY_DSN=https://...@sentry.io/...` in Vercel env vars
+4. Set `VITE_APP_VERSION` to match the current release tag
+
+**Backend (add when needed):**
+Install `@sentry/nestjs` and initialise in `backend/src/main.ts` before
+`NestFactory.create()`. Add `SENTRY_DSN` to Render env vars.
+
+### 9.3 UptimeRobot / Better Uptime (external ping)
+
+Add monitors for:
+
+| URL | Check interval | Alert |
+|-----|---------------|-------|
+| `https://api.brightpath.school/api/v1/health` | 1 min | Email + Slack |
+| `https://app.brightpath.school` | 5 min | Email |
+| `https://brightpath.school` | 5 min | Email |
+
+### 9.4 Log aggregation (optional, Render paid plans)
+
+Render supports log streaming to Datadog, Papertrail, and Logtail.
+Configure in **Settings → Log Stream**.
+
+---
+
+## 10. Rollback Procedure
+
+### Backend (Render)
+
+1. Go to Render → your service → **Deploys**
+2. Find the last known-good deploy
+3. Click **Rollback to this deploy**
+
+Render will re-deploy the previous build without a new git push. Downtime is
+typically under 30 seconds during the swap.
+
+### Frontend / Marketing (Vercel)
+
+1. Go to Vercel → your project → **Deployments**
+2. Find the last known-good deployment
+3. Click the **...** menu → **Promote to Production**
+
+Zero-downtime rollback — Vercel swaps the CDN edge instantly.
+
+### Database
+
+Database rollbacks require a Supabase point-in-time restore (Pro plan) or
+a manual migration reversal. Never roll back the database without
+coordinating with a backend rollback to an earlier schema-compatible version.
+
+---
+
+## 11. Secrets Rotation
+
+Rotate these secrets periodically or immediately if a breach is suspected.
+
+| Secret | How to rotate | Impact |
+|--------|--------------|--------|
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase Dashboard → API → regenerate | All backend service calls fail until Render env is updated |
+| `SUPABASE_JWT_SECRET` | Supabase Dashboard → API → regenerate | All active user sessions are invalidated (forced re-login) |
+| `ENCRYPTION_KEY` | Generate new key; decrypt + re-encrypt all rows in `integration_credentials` table before switching | Do NOT change without data migration |
+| `REDIS_PASSWORD` | Upstash Dashboard → reset auth | Update Render env var; brief queue interruption |
+| `SMTP_PASS` | SMTP provider dashboard | No active session impact |
+| `AFRICASTALKING_API_KEY` | Africa's Talking console | SMS delivery stops until updated |
+
+After rotating any secret:
+1. Update the value in Render or Vercel
+2. Trigger a manual redeploy (or wait for auto-deploy if a push is pending)
+3. Run the post-deployment verification checklist (Section 8)

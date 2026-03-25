@@ -59,7 +59,7 @@ export function CleanupTestUsers() {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button variant="destructive" size="sm">
-          <DeleteIcon className="mr-2 h-4 w-4" />
+          <DeleteIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Cleanup Test Users
         </Button>
       </AlertDialogTrigger>
@@ -76,9 +76,9 @@ export function CleanupTestUsers() {
           <AlertDialogAction
             onClick={handleCleanup}
             disabled={isLoading}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
           >
-            {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+            {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
             Yes, Delete All Users
           </AlertDialogAction>
         </AlertDialogFooter>

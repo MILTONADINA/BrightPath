@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Box } from "@mui/material";
 
 const mpesaSchema = z.object({
   shortcode: z.string().min(5, "Shortcode must be at least 5 characters"),
@@ -173,32 +174,32 @@ export function MPesaIntegration({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert>
-            <InfoIcon className="h-4 w-4" />
+            <InfoIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Get your M-Pesa credentials from the{" "}
               <a
                 href="https://developer.safaricom.co.ke"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline"
+                sx={{ textDecoration: 'underline' }}
               >
                 Safaricom Developer Portal
               </a>
             </AlertDescription>
           </Alert>
 
-          <div className="flex items-center space-x-2">
+          <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
             <Switch
               id="sandbox"
               checked={isSandbox}
               onCheckedChange={(checked) => setValue("isSandbox", checked)}
             />
             <Label htmlFor="sandbox">Use Sandbox (Test Mode)</Label>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="shortcode">Business Shortcode *</Label>
             <Input
               id="shortcode"
@@ -207,11 +208,11 @@ export function MPesaIntegration({
               aria-invalid={!!errors.shortcode}
             />
             {errors.shortcode && (
-              <p className="text-sm text-destructive">{errors.shortcode.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.shortcode.message}</Box>
             )}
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="consumerKey">Consumer Key *</Label>
             <Input
               id="consumerKey"
@@ -221,11 +222,11 @@ export function MPesaIntegration({
               aria-invalid={!!errors.consumerKey}
             />
             {errors.consumerKey && (
-              <p className="text-sm text-destructive">{errors.consumerKey.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.consumerKey.message}</Box>
             )}
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="consumerSecret">Consumer Secret *</Label>
             <Input
               id="consumerSecret"
@@ -235,11 +236,11 @@ export function MPesaIntegration({
               aria-invalid={!!errors.consumerSecret}
             />
             {errors.consumerSecret && (
-              <p className="text-sm text-destructive">{errors.consumerSecret.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.consumerSecret.message}</Box>
             )}
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="passkey">Passkey *</Label>
             <Input
               id="passkey"
@@ -249,42 +250,42 @@ export function MPesaIntegration({
               aria-invalid={!!errors.passkey}
             />
             {errors.passkey && (
-              <p className="text-sm text-destructive">{errors.passkey.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.passkey.message}</Box>
             )}
-          </div>
+          </Box>
 
           {testResult && (
             <Alert variant={testResult.success ? "default" : "destructive"}>
               {testResult.success ? (
-                <CheckCircleIcon className="h-4 w-4" />
+                <CheckCircleIcon sx={{ height: 16, width: 16 }} />
               ) : (
-                <CancelIcon className="h-4 w-4" />
+                <CancelIcon sx={{ height: 16, width: 16 }} />
               )}
               <AlertDescription>
                 {testResult.message}
-                <span className="block text-xs mt-1 opacity-70">
+                <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', mt: 0.5, opacity: 0.7 }}>
                   {new Date(testResult.timestamp).toLocaleString()}
-                </span>
+                </Box>
               </AlertDescription>
             </Alert>
           )}
 
-          <div className="flex gap-2 justify-end pt-4">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', pt: 2 }}>
             <Button
               type="button"
               variant="outline"
               onClick={handleSubmit(onTest)}
               disabled={isTesting}
             >
-              {isTesting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isTesting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Test Connection
             </Button>
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Save Settings
             </Button>
-          </div>
-        </form>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

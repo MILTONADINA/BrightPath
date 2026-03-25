@@ -22,6 +22,7 @@ import {
 } from "@/hooks/usePlatformSettings";
 import { useTenantCountsByLevel } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface InstitutionLevel {
   key: string;
@@ -36,25 +37,25 @@ const INSTITUTION_LEVELS: Omit<InstitutionLevel, "enabled">[] = [
     key: "primary",
     name: "Primary Schools",
     description: "Elementary schools (Grades 1-8), focus on foundational education",
-    icon: <SchoolIcon className="h-5 w-5 text-blue-500" />,
+    icon: <SchoolIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />,
   },
   {
     key: "secondary",
     name: "Secondary Schools",
     description: "High schools (Forms 1-4/6), exam-focused with boarding options",
-    icon: <BusinessIcon className="h-5 w-5 text-green-500" />,
+    icon: <BusinessIcon sx={{ height: 20, width: 20, color: 'success.main' }} />,
   },
   {
     key: "tertiary",
     name: "Tertiary / University",
     description: "Universities and colleges with GPA-based systems, course registration",
-    icon: <AccountBalanceIcon className="h-5 w-5 text-purple-500" />,
+    icon: <AccountBalanceIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />,
   },
   {
     key: "tvet",
     name: "TVET Institutions",
     description: "Technical and vocational training with competency-based assessment",
-    icon: <EngineeringIcon className="h-5 w-5 text-orange-500" />,
+    icon: <EngineeringIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />,
   },
 ];
 
@@ -97,9 +98,9 @@ export default function InstitutionLevelManager() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -117,12 +118,12 @@ export default function InstitutionLevelManager() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Institution Levels</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Institution Levels</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Control which institution types are available for new signups
-          </p>
+          </Box>
         </div>
 
         <Card>
@@ -133,37 +134,35 @@ export default function InstitutionLevelManager() {
               Existing tenants are not affected.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {INSTITUTION_LEVELS.map((level) => {
               const isEnabled = settings?.[level.key] ?? true;
               const count = tenantCounts?.[level.key] || 0;
 
               return (
-                <div
-                  key={level.key}
-                  className="flex items-center justify-between p-4 border rounded-lg"
-                >
-                  <div className="flex items-start gap-4">
-                    <div className="p-2 bg-muted rounded-lg">
+                <Box
+                  key={level.key} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
+                    <Box sx={{ p: 1, bgcolor: 'action.hover', borderRadius: '8px' }}>
                       {level.icon}
-                    </div>
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <Label htmlFor={level.key} className="text-base font-medium">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Label htmlFor={level.key} sx={{ fontSize: '1rem', fontWeight: 500 }}>
                           {level.name}
                         </Label>
-                        <Badge variant="outline" className="text-xs">
+                        <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                           {count} active
                         </Badge>
                         {isEnabled ? (
-                          <Badge className="text-xs bg-green-100 text-green-800">Live</Badge>
+                          <Badge sx={{ fontSize: '0.75rem', bgcolor: 'success.light', color: 'success.main' }}>Live</Badge>
                         ) : (
-                          <Badge variant="secondary" className="text-xs">Disabled</Badge>
+                          <Badge variant="secondary" sx={{ fontSize: '0.75rem' }}>Disabled</Badge>
                         )}
-                      </div>
-                      <p className="text-sm text-muted-foreground">{level.description}</p>
-                    </div>
-                  </div>
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{level.description}</Box>
+                    </Box>
+                  </Box>
                   <Switch
                     id={level.key}
                     checked={isEnabled}
@@ -172,7 +171,7 @@ export default function InstitutionLevelManager() {
                     }
                     disabled={toggleMutation.isPending}
                   />
-                </div>
+                </Box>
               );
             })}
           </CardContent>
@@ -182,19 +181,19 @@ export default function InstitutionLevelManager() {
           <CardHeader>
             <CardTitle>How It Works</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground space-y-2">
+          <CardContent sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 1 }}>
             <p>
               <strong>Enabled levels</strong> appear in the signup flow when new schools register.
             </p>
             <p>
               <strong>Disabled levels</strong> are hidden from signup but existing tenants continue to operate normally.
             </p>
-            <p className="text-amber-600 font-medium">
+            <Box component="p" sx={{ color: 'warning.dark', fontWeight: 500 }}>
               ⚠️ Disabling a level does not affect existing tenants of that type.
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

@@ -19,6 +19,7 @@ import { format } from 'date-fns';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const ECDDashboard: React.FC = () => {
   const { profile } = useAuth();
@@ -114,9 +115,9 @@ const ECDDashboard: React.FC = () => {
   // Loading state
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
@@ -132,67 +133,67 @@ const ECDDashboard: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+        <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <ChildCareIcon className="h-8 w-8 text-pink-500" />
+            <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ChildCareIcon className="text-pink-500" sx={{ height: 32, width: 32 }} />
               ECD Dashboard
-            </h1>
-            <p className="text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Early Childhood Development • {format(new Date(), 'EEEE, MMMM d, yyyy')}
-            </p>
+            </Box>
           </div>
-          <div className="mt-4 md:mt-0 flex gap-2">
+          <Box sx={{ mt: { md: 0 } ,  mt: 2, display: 'flex', gap: 1 }}>
             <Button variant="outline" asChild>
               <Link to="/preprimary/daily-reports">
-                <AssignmentIcon className="mr-2 h-4 w-4" />
+                <AssignmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Create Daily Report
               </Link>
             </Button>
             <Button asChild>
               <Link to="/preprimary/milestones">
-                <StarIcon className="mr-2 h-4 w-4" />
+                <StarIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Record Milestone
               </Link>
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Stats Cards */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           {statsCards.map((stat) => (
             <Card key={stat.title}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.title}</CardTitle>
                 <div className={`p-2 rounded-lg ${stat.bgColor}`}>
                   <stat.icon className={`h-4 w-4 ${stat.color}`} />
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stat.value}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
                 {stat.badge && (
-                  <Badge variant="secondary" className="mt-1">{stat.badge}</Badge>
+                  <Badge variant="secondary" sx={{ mt: 0.5 }}>{stat.badge}</Badge>
                 )}
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
 
         {/* Main Content */}
-        <div className="grid gap-6 lg:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
           {/* Daily Schedule */}
-          <Card className="lg:col-span-2">
+          <Card sx={{ gridColumn: { lg: 'span 2' } }}>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CalendarTodayIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
                 Today's Schedule
               </CardTitle>
               <CardDescription>Daily activities and learning time</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {dailySchedule.map((item) => (
                   <div 
                     key={item.time}
@@ -202,8 +203,8 @@ const ECDDashboard: React.FC = () => {
                       'bg-gray-50 border-gray-200'
                     }`}
                   >
-                    <span className="text-sm font-medium w-20">{item.time}</span>
-                    <span className="flex-1">{item.activity}</span>
+                    <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, width: 80 }}>{item.time}</Box>
+                    <Box component="span" sx={{ flex: 1 }}>{item.activity}</Box>
                     <Badge variant={
                       item.status === 'completed' ? 'default' :
                       item.status === 'in_progress' ? 'secondary' : 'outline'
@@ -213,7 +214,7 @@ const ECDDashboard: React.FC = () => {
                     </Badge>
                   </div>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
@@ -224,37 +225,37 @@ const ECDDashboard: React.FC = () => {
               <CardDescription>Common tasks for ECD teachers</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 gap-3">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5 }}>
                 {quickActions.map((action) => (
                   <Button 
                     key={action.href}  
                     variant="outline" 
-                    className="h-auto py-4 flex flex-col gap-2"
+                    sx={{ height: 'auto', py: 2, display: 'flex', flexDirection: 'column', gap: 1 }}
                     asChild
                   >
                     <Link to={action.href}>
-                      <action.icon className="h-5 w-5" />
-                      <span className="text-xs">{action.label}</span>
+                      <action.icon sx={{ height: 20, width: 20 }} />
+                      <Box component="span" sx={{ fontSize: '0.75rem' }}>{action.label}</Box>
                     </Link>
                   </Button>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Developmental Focus Areas */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUpIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <TrendingUpIcon sx={{ height: 20, width: 20 }} />
               Developmental Domains
             </CardTitle>
             <CardDescription>Track progress across key development areas</CardDescription>
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="cognitive">
-              <TabsList className="grid w-full grid-cols-3 lg:grid-cols-6">
+              <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: { lg: 'repeat(6, 1fr)' } }}>
                 <TabsTrigger value="cognitive">Cognitive</TabsTrigger>
                 <TabsTrigger value="language">Language</TabsTrigger>
                 <TabsTrigger value="physical">Physical</TabsTrigger>
@@ -262,48 +263,48 @@ const ECDDashboard: React.FC = () => {
                 <TabsTrigger value="self-help">Self-Help</TabsTrigger>
                 <TabsTrigger value="creative">Creative</TabsTrigger>
               </TabsList>
-              <TabsContent value="cognitive" className="mt-4">
-                <div className="grid gap-4 md:grid-cols-3">
-                  <div className="p-4 bg-blue-50 rounded-lg">
-                    <h4 className="font-medium">Problem Solving</h4>
-                    <p className="text-sm text-muted-foreground">Sorting, matching, puzzles</p>
-                    <div className="mt-2 h-2 bg-blue-200 rounded-full">
-                      <div className="h-2 bg-blue-500 rounded-full w-3/4"></div>
-                    </div>
-                    <p className="text-xs mt-1">75% class progress</p>
-                  </div>
-                  <div className="p-4 bg-blue-50 rounded-lg">
-                    <h4 className="font-medium">Number Recognition</h4>
-                    <p className="text-sm text-muted-foreground">Counting 1-10</p>
-                    <div className="mt-2 h-2 bg-blue-200 rounded-full">
-                      <div className="h-2 bg-blue-500 rounded-full w-1/2"></div>
-                    </div>
-                    <p className="text-xs mt-1">50% class progress</p>
-                  </div>
-                  <div className="p-4 bg-blue-50 rounded-lg">
-                    <h4 className="font-medium">Memory</h4>
-                    <p className="text-sm text-muted-foreground">Recall and sequencing</p>
-                    <div className="mt-2 h-2 bg-blue-200 rounded-full">
-                      <div className="h-2 bg-blue-500 rounded-full w-2/3"></div>
-                    </div>
-                    <p className="text-xs mt-1">67% class progress</p>
-                  </div>
-                </div>
+              <TabsContent value="cognitive" sx={{ mt: 2 }}>
+                <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                  <Box sx={{ p: 2, bgcolor: 'blue.50', borderRadius: '8px' }}>
+                    <Box component="h4" sx={{ fontWeight: 500 }}>Problem Solving</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Sorting, matching, puzzles</Box>
+                    <Box sx={{ mt: 1, height: '8px', bgcolor: 'blue.200', borderRadius: '9999px' }}>
+                      <Box className="w-3/4" sx={{ height: '8px', bgcolor: 'blue.500', borderRadius: '9999px' }}></Box>
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', mt: 0.5 }}>75% class progress</Box>
+                  </Box>
+                  <Box sx={{ p: 2, bgcolor: 'blue.50', borderRadius: '8px' }}>
+                    <Box component="h4" sx={{ fontWeight: 500 }}>Number Recognition</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Counting 1-10</Box>
+                    <Box sx={{ mt: 1, height: '8px', bgcolor: 'blue.200', borderRadius: '9999px' }}>
+                      <Box className="w-1/2" sx={{ height: '8px', bgcolor: 'blue.500', borderRadius: '9999px' }}></Box>
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', mt: 0.5 }}>50% class progress</Box>
+                  </Box>
+                  <Box sx={{ p: 2, bgcolor: 'blue.50', borderRadius: '8px' }}>
+                    <Box component="h4" sx={{ fontWeight: 500 }}>Memory</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Recall and sequencing</Box>
+                    <Box sx={{ mt: 1, height: '8px', bgcolor: 'blue.200', borderRadius: '9999px' }}>
+                      <Box className="w-2/3" sx={{ height: '8px', bgcolor: 'blue.500', borderRadius: '9999px' }}></Box>
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', mt: 0.5 }}>67% class progress</Box>
+                  </Box>
+                </Box>
               </TabsContent>
-              <TabsContent value="language" className="mt-4">
-                <p className="text-muted-foreground">Language development milestones and progress tracking.</p>
+              <TabsContent value="language" sx={{ mt: 2 }}>
+                <Box component="p" sx={{ color: 'text.secondary' }}>Language development milestones and progress tracking.</Box>
               </TabsContent>
-              <TabsContent value="physical" className="mt-4">
-                <p className="text-muted-foreground">Gross and fine motor skills development.</p>
+              <TabsContent value="physical" sx={{ mt: 2 }}>
+                <Box component="p" sx={{ color: 'text.secondary' }}>Gross and fine motor skills development.</Box>
               </TabsContent>
-              <TabsContent value="social" className="mt-4">
-                <p className="text-muted-foreground">Social-emotional development and interactions.</p>
+              <TabsContent value="social" sx={{ mt: 2 }}>
+                <Box component="p" sx={{ color: 'text.secondary' }}>Social-emotional development and interactions.</Box>
               </TabsContent>
-              <TabsContent value="self-help" className="mt-4">
-                <p className="text-muted-foreground">Self-care skills like feeding, dressing, toilet training.</p>
+              <TabsContent value="self-help" sx={{ mt: 2 }}>
+                <Box component="p" sx={{ color: 'text.secondary' }}>Self-care skills like feeding, dressing, toilet training.</Box>
               </TabsContent>
-              <TabsContent value="creative" className="mt-4">
-                <p className="text-muted-foreground">Art, music, and creative expression.</p>
+              <TabsContent value="creative" sx={{ mt: 2 }}>
+                <Box component="p" sx={{ color: 'text.secondary' }}>Art, music, and creative expression.</Box>
               </TabsContent>
             </Tabs>
           </CardContent>
@@ -312,41 +313,41 @@ const ECDDashboard: React.FC = () => {
         {/* Recent Activity Feed */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FavoriteIcon className="h-5 w-5 text-pink-500" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <FavoriteIcon className="text-pink-500" sx={{ height: 20, width: 20 }} />
               Recent Activity
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {[
                 { child: 'Amara K.', activity: 'Achieved "Counts to 5" milestone', time: '10 min ago', type: 'milestone' },
                 { child: 'Kwame O.', activity: 'Had a great lunch today!', time: '30 min ago', type: 'meal' },
                 { child: 'Fatima M.', activity: 'First successful potty use!', time: '1 hour ago', type: 'toilet' },
                 { child: 'Blessing A.', activity: 'Daily report sent to parents', time: '2 hours ago', type: 'report' }
               ].map((activity) => (
-                <div key={`${activity.child}-${activity.time}`} className="flex items-start gap-4 p-3 bg-gray-50 rounded-lg">
+                <Box key={`${activity.child}-${activity.time}`} sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
                   <div className={`p-2 rounded-full ${
                     activity.type === 'milestone' ? 'bg-yellow-100' :
                     activity.type === 'meal' ? 'bg-orange-100' :
                     activity.type === 'toilet' ? 'bg-green-100' : 'bg-blue-100'
                   }`}>
-                    {activity.type === 'milestone' ? <StarIcon className="h-4 w-4 text-yellow-600" /> :
-                     activity.type === 'meal' ? <Utensils className="h-4 w-4 text-orange-600" /> :
-                     activity.type === 'toilet' ? <ChildCareIcon className="h-4 w-4 text-green-600" /> :
-                     <AssignmentIcon className="h-4 w-4 text-blue-600" />}
+                    {activity.type === 'milestone' ? <StarIcon sx={{ height: 16, width: 16, color: 'warning.main' }} /> :
+                     activity.type === 'meal' ? <Utensils sx={{ height: 16, width: 16, color: 'warning.main' }} /> :
+                     activity.type === 'toilet' ? <ChildCareIcon sx={{ height: 16, width: 16, color: 'success.main' }} /> :
+                     <AssignmentIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />}
                   </div>
-                  <div className="flex-1">
-                    <p className="font-medium">{activity.child}</p>
-                    <p className="text-sm text-muted-foreground">{activity.activity}</p>
-                  </div>
-                  <span className="text-xs text-muted-foreground">{activity.time}</span>
-                </div>
+                  <Box sx={{ flex: 1 }}>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{activity.child}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{activity.activity}</Box>
+                  </Box>
+                  <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{activity.time}</Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-    </div>
+    </Box>
   );
 };
 

@@ -31,6 +31,7 @@ import {
 } from '@/lib/api/institution';
 import type { Student } from '@/types/models';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const UniversityApplications: React.FC = () => {
   const { profile } = useAuth();
@@ -163,37 +164,37 @@ const UniversityApplications: React.FC = () => {
                    status === 'rejected' ? 'destructive' : 'secondary';
     return (
       <Badge variant={variant}>
-        {status === 'accepted' && <CheckCircleIcon className="mr-1 h-3 w-3" />}
-        {status === 'rejected' && <CancelIcon className="mr-1 h-3 w-3" />}
+        {status === 'accepted' && <CheckCircleIcon sx={{ mr: 0.5, height: 12, width: 12 }} />}
+        {status === 'rejected' && <CancelIcon sx={{ mr: 0.5, height: 12, width: 12 }} />}
         {status.replace('_', ' ')}
       </Badge>
     );
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <BusinessIcon className="h-8 w-8 text-blue-500" />
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <BusinessIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             University Applications
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Track and manage Form 4 students' university applications
-          </p>
+          </Box>
         </div>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           New Application
         </Button>
-      </div>
+      </Box>
 
       {/* Loading State */}
       {isLoading && (
-        <div className="flex items-center justify-center py-12">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
           <LoadingSpinner />
-        </div>
+        </Box>
       )}
 
       {/* Error State */}
@@ -210,40 +211,40 @@ const UniversityApplications: React.FC = () => {
       {!isLoading && !error && (
         <>
           {/* Stats */}
-          <div className="grid gap-4 md:grid-cols-4">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Total Applications</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Applications</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stats.total}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Submitted</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Submitted</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-blue-600">{stats.submitted}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{stats.submitted}</Box>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Accepted</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Accepted</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-600">{stats.accepted}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats.accepted}</Box>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Pending Decision</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Decision</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-yellow-600">{stats.pending}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{stats.pending}</Box>
               </CardContent>
             </Card>
-          </div>
+          </Box>
 
           {/* Tabs */}
           <Tabs defaultValue="all">
@@ -254,23 +255,23 @@ const UniversityApplications: React.FC = () => {
               <TabsTrigger value="kuccps">KUCCPS</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="all" className="space-y-4">
+            <TabsContent value="all" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {/* Filters */}
               <Card>
-                <CardContent className="pt-6">
-                  <div className="flex flex-col md:flex-row gap-4">
-                    <div className="flex-1 relative">
-                      <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <CardContent sx={{ pt: 3 }}>
+                  <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ flex: 1, position: 'relative' }}>
+                      <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
                       <Input
                         placeholder="Search by university or program..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="pl-10"
+                        sx={{ pl: 5 }}
                       />
-                    </div>
+                    </Box>
                     <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                      <SelectTrigger className="w-[180px]">
-                        <FilterListIcon className="h-4 w-4 mr-2" />
+                      <SelectTrigger sx={{ width: '180px' }}>
+                        <FilterListIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         <SelectValue placeholder="Filter by status" />
                       </SelectTrigger>
                       <SelectContent>
@@ -281,7 +282,7 @@ const UniversityApplications: React.FC = () => {
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
 
@@ -315,27 +316,27 @@ const UniversityApplications: React.FC = () => {
                       <TableBody>
                         {filteredApplications.map((app) => (
                           <TableRow key={app.id}>
-                            <TableCell className="font-medium">
+                            <TableCell sx={{ fontWeight: 500 }}>
                               {getStudentName(app.student_id)}
                             </TableCell>
                             <TableCell>
-                              <div className="flex items-center gap-2">
-                                <BusinessIcon className="h-4 w-4 text-muted-foreground" />
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <BusinessIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                                 {app.university_name}
-                              </div>
+                              </Box>
                             </TableCell>
-                            <TableCell className="max-w-[200px] truncate">{app.program_applied}</TableCell>
+                            <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{app.program_applied}</TableCell>
                             <TableCell>
-                              <div className="flex items-center gap-1">
-                                <PublicIcon className="h-3 w-3" />
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                <PublicIcon sx={{ height: 12, width: 12 }} />
                                 {app.country}
-                              </div>
+                              </Box>
                             </TableCell>
                             <TableCell>{getStatusBadge(app.status)}</TableCell>
                             <TableCell>{format(new Date(app.application_date), 'MMM d, yyyy')}</TableCell>
                             <TableCell>
                               <Button variant="ghost" size="sm">
-                                <DescriptionIcon className="h-4 w-4" />
+                                <DescriptionIcon sx={{ height: 16, width: 16 }} />
                               </Button>
                             </TableCell>
                           </TableRow>
@@ -349,16 +350,16 @@ const UniversityApplications: React.FC = () => {
 
             <TabsContent value="local">
               <Card>
-                <CardContent className="pt-6">
+                <CardContent sx={{ pt: 3 }}>
                   {appList.filter(a => a.country === 'Kenya').length === 0 ? (
                     <EmptyState
                       title="No Kenyan Applications"
                       description="No applications to Kenyan universities have been recorded yet."
                     />
                   ) : (
-                    <div className="text-center text-muted-foreground">
+                    <Box sx={{ textAlign: 'center', color: 'text.secondary' }}>
                       {appList.filter(a => a.country === 'Kenya').length} Kenyan university applications
-                    </div>
+                    </Box>
                   )}
                 </CardContent>
               </Card>
@@ -366,16 +367,16 @@ const UniversityApplications: React.FC = () => {
 
             <TabsContent value="international">
               <Card>
-                <CardContent className="pt-6">
+                <CardContent sx={{ pt: 3 }}>
                   {appList.filter(a => a.country !== 'Kenya').length === 0 ? (
                     <EmptyState
                       title="No International Applications"
                       description="No applications to international universities have been recorded yet."
                     />
                   ) : (
-                    <div className="text-center text-muted-foreground">
+                    <Box sx={{ textAlign: 'center', color: 'text.secondary' }}>
                       {appList.filter(a => a.country !== 'Kenya').length} international university applications
-                    </div>
+                    </Box>
                   )}
                 </CardContent>
               </Card>
@@ -383,7 +384,7 @@ const UniversityApplications: React.FC = () => {
 
             <TabsContent value="kuccps">
               <Card>
-                <CardContent className="pt-6 text-center text-muted-foreground">
+                <CardContent sx={{ pt: 3, textAlign: 'center', color: 'text.secondary' }}>
                   KUCCPS placement and application tracking
                 </CardContent>
               </Card>
@@ -394,14 +395,14 @@ const UniversityApplications: React.FC = () => {
 
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent sx={{ maxWidth: 'lg' }}>
           <DialogHeader>
             <DialogTitle>New University Application</DialogTitle>
             <DialogDescription>
               Record a new university application for a student
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
               <Label>Student *</Label>
               <Select 
@@ -434,7 +435,7 @@ const UniversityApplications: React.FC = () => {
                 onChange={(e) => setFormData(prev => ({ ...prev, universityName: e.target.value }))}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               <div>
                 <Label>Country *</Label>
                 <Select 
@@ -461,7 +462,7 @@ const UniversityApplications: React.FC = () => {
                   onChange={(e) => setFormData(prev => ({ ...prev, applicationDate: e.target.value }))}
                 />
               </div>
-            </div>
+            </Box>
             <div>
               <Label>Program Applied For *</Label>
               <Input 
@@ -478,7 +479,7 @@ const UniversityApplications: React.FC = () => {
                 onChange={(e) => setFormData(prev => ({ ...prev, applicationRef: e.target.value }))}
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
@@ -492,7 +493,7 @@ const UniversityApplications: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

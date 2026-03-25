@@ -1,14 +1,8 @@
-/**
- * Checkbox Component
- * Migrated from Chakra UI to MUI
- */
-
-import MuiCheckbox from "@mui/material/Checkbox";
+import MuiCheckbox, { CheckboxProps as MuiCheckboxProps } from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import * as React from "react";
-import { cn } from "@/lib/utils";
 
-export interface CheckboxProps {
+export interface CheckboxProps extends Omit<MuiCheckboxProps, "onChange" | "checked"> {
   checked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
   className?: string;
@@ -26,7 +20,7 @@ const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
         ref={ref}
         checked={checked}
         onChange={(e) => onCheckedChange?.(e.target.checked)}
-        className={cn(className)}
+        className={className}
         size="small"
         {...props}
       />

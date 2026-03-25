@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import { CustomPlanBuilder } from "@/components/pricing/CustomPlanBuilder";
 import { STANDALONE_BASE_PRICES, GROUP_BASE_PRICES } from "@/lib/pricing/constants";
 import { NavBar } from "@/components/shared/NavBar";
@@ -51,6 +52,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
+import Box from "@mui/material/Box";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -168,35 +170,32 @@ const Index = () => {
           return;
         }
 
-        // Only query plan_templates if user is authenticated
+        // Only query plan templates if user is authenticated
         // Use try-catch to handle any permission errors gracefully
         try {
-          const { data: templates, error: templatesError } = await supabase
-            .from('plan_templates')
-            .select('id, name, version, status, features, parameters, pricing, created_at, updated_at')
-            .eq('status', 'active')
-            .order('pricing->base_monthly', { ascending: true });
-
-          if (templatesError) {
-            // If error is permission denied, use fallback silently
-            if (templatesError.code === '42501' || templatesError.message.includes('permission denied')) {
-              // Silently use fallback - don't log to console to avoid noise
-              const pricingMap: Record<string, number> = {
-                free: 0,
-                bronze: GROUP_BASE_PRICES.bronze,
-                silver: GROUP_BASE_PRICES.silver,
-                gold: GROUP_BASE_PRICES.gold,
-                platinum: GROUP_BASE_PRICES.platinum,
-              };
-              setGroupPricing(pricingMap);
-              setPricingLoading(false);
-              return;
-            }
-            throw templatesError;
-          }
+          const { data: templates } = await backendApi.get('/plan-templates', {
+            params: { status: 'active' },
+          });
 
           setPlanTemplates(templates || []);
-        } catch (queryError) {
+        } catch (queryError: unknown) {
+          // If error is permission denied or 403/401, use fallback silently
+          const status = (queryError && typeof queryError === 'object' && 'response' in queryError)
+            ? (queryError as { response?: { status?: number } }).response?.status
+            : undefined;
+          if (status === 401 || status === 403) {
+            // Silently use fallback - don't log to console to avoid noise
+            const pricingMap: Record<string, number> = {
+              free: 0,
+              bronze: GROUP_BASE_PRICES.bronze,
+              silver: GROUP_BASE_PRICES.silver,
+              gold: GROUP_BASE_PRICES.gold,
+              platinum: GROUP_BASE_PRICES.platinum,
+            };
+            setGroupPricing(pricingMap);
+            setPricingLoading(false);
+            return;
+          }
           // Silently fallback if query fails for any reason
           const pricingMap: Record<string, number> = {
             free: 0,
@@ -325,268 +324,267 @@ const Index = () => {
     ? planTemplates.filter(p => !p.name.toLowerCase().includes('custom'))
     : defaultPlans;
   return (
-    <div className="min-h-screen bg-background">
-      <h1 className="sr-only">SchoolHub - Modern School Management for Africa</h1>
+    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
+      <h1 style={{ position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}>SchoolHub - Modern School Management for Africa</h1>
       {/* Development Mode Banner */}
       <EnvironmentSetupBanner />
       {/* Navigation */}
       <NavBar scrolled={scrolled}>
-        <div className="container mx-auto px-4 sm:px-6">
-          <div className="flex h-18 sm:h-16 items-center justify-between">
-            <div className="flex items-center gap-3 sm:gap-2">
-              <div className="flex h-10 w-10 sm:h-7 sm:w-7 items-center justify-center rounded-md bg-foreground">
-                <GraduationCap className="h-6 w-6 sm:h-4 sm:w-4 text-background" />
-              </div>
-              <span className="text-lg sm:text-base font-semibold">SchoolHub</span>
-            </div>
+        <Box sx={{ maxWidth: 'lg', mx: 'auto', px: { xs: 2, sm: 3 } }}>
+          <Box sx={{ display: 'flex', height: { xs: '72px', sm: 64 }, alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
+              <Box sx={{ display: 'flex', height: { xs: '40px', sm: 28 }, width: { xs: '40px', sm: 28 }, alignItems: 'center', justifyContent: 'center', borderRadius: '6px', bgcolor: 'text.primary' }}>
+                <GraduationCap sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'background.default' }} />
+              </Box>
+              <Box component="span" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600 }}>SchoolHub</Box>
+            </Box>
 
             {/* Desktop Navigation */}
-            <div className="hidden items-center gap-5 lg:gap-6 md:flex">
-              <a href="#features" className="text-base sm:text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover-lift min-h-[44px] flex items-center">
+            <Box sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', gap: { xs: 2.5, lg: 3 } }}>
+              <a href="#features" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', transition: 'all 150ms', minHeight: '44px', display: 'flex', alignItems: 'center', '&:hover': { color: 'text.primary' } }}>
                 Features
               </a>
-              <a href="#pricing" className="text-base sm:text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover-lift min-h-[44px] flex items-center">
+              <a href="#pricing" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', transition: 'all 150ms', minHeight: '44px', display: 'flex', alignItems: 'center', '&:hover': { color: 'text.primary' } }}>
                 Pricing
               </a>
-              <a href="#about" className="text-base sm:text-sm text-muted-foreground hover:text-foreground transition-all duration-200 hover-lift min-h-[44px] flex items-center">
+              <a href="#about" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', transition: 'all 150ms', minHeight: '44px', display: 'flex', alignItems: 'center', '&:hover': { color: 'text.primary' } }}>
                 About
               </a>
-              <Button variant="ghost" size="sm" onClick={() => navigate("/auth")} className="hover-scale min-h-[48px] sm:min-h-[44px]">
+              <Button variant="ghost" size="sm" onClick={() => navigate("/auth")} sx={{ minHeight: { sm: '44px' } }}>
                 Sign in
               </Button>
-              <Button size="sm" onClick={() => navigate("/school-admin/signup")} className="hover-glow min-h-[48px] sm:min-h-[44px]">
+              <Button size="sm" onClick={() => navigate("/school-admin/signup")} sx={{ minHeight: { sm: '44px' } }}>
                 Sign up
               </Button>
-            </div>
+            </Box>
 
             {/* Mobile Menu Button */}
             <button
-              className="md:hidden min-h-[48px] min-w-[48px] flex items-center justify-center touch-manipulation"
+              sx={{ display: 'flex', minHeight: '48px', minWidth: '48px', alignItems: 'center', justifyContent: 'center' }}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle menu"
             >
-              {mobileMenuOpen ? <X className="h-7 w-7 sm:h-5 sm:w-5" /> : <Menu className="h-7 w-7 sm:h-5 sm:w-5" />}
+              {mobileMenuOpen ? <X sx={{ height: { sm: 20 }, width: { sm: 20 } }} /> : <Menu sx={{ height: { sm: 20 }, width: { sm: 20 } }} />}
             </button>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="border-t bg-background p-5 sm:p-4 md:hidden relative z-50">
-            <div className="flex flex-col gap-3 sm:gap-2">
-              <a href="#features" className="text-lg sm:text-sm py-4 sm:py-3 min-h-[56px] sm:min-h-[44px] flex items-center touch-manipulation" onClick={() => setMobileMenuOpen(false)}>Features</a>
-              <a href="#pricing" className="text-lg sm:text-sm py-4 sm:py-3 min-h-[56px] sm:min-h-[44px] flex items-center touch-manipulation" onClick={() => setMobileMenuOpen(false)}>Pricing</a>
-              <a href="#about" className="text-lg sm:text-sm py-4 sm:py-3 min-h-[56px] sm:min-h-[44px] flex items-center touch-manipulation" onClick={() => setMobileMenuOpen(false)}>About</a>
-              <Button variant="ghost" size="sm" className="w-full justify-start min-h-[56px] sm:min-h-[44px] text-lg sm:text-base touch-manipulation" onClick={() => { navigate("/auth"); setMobileMenuOpen(false); }}>
+          <Box sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'background.default', p: { xs: 2.5, sm: 2 }, position: 'relative', zIndex: 50, display: { md: 'none' } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
+              <a href="#features" sx={{ fontSize: { sm: '0.875rem' }, py: { sm: 1.5 }, minHeight: { sm: '44px' }, display: 'flex', alignItems: 'center' }} onClick={() => setMobileMenuOpen(false)}>Features</a>
+              <a href="#pricing" sx={{ fontSize: { sm: '0.875rem' }, py: { sm: 1.5 }, minHeight: { sm: '44px' }, display: 'flex', alignItems: 'center' }} onClick={() => setMobileMenuOpen(false)}>Pricing</a>
+              <a href="#about" sx={{ fontSize: { sm: '0.875rem' }, py: { sm: 1.5 }, minHeight: { sm: '44px' }, display: 'flex', alignItems: 'center' }} onClick={() => setMobileMenuOpen(false)}>About</a>
+              <Button variant="ghost" size="sm" sx={{ width: '100%', justifyContent: 'flex-start', minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }} onClick={() => { navigate("/auth"); setMobileMenuOpen(false); }}>
                 Sign in
               </Button>
-              <Button size="sm" className="w-full min-h-[56px] sm:min-h-[44px] text-lg sm:text-base touch-manipulation" onClick={() => { navigate("/school-admin/signup"); setMobileMenuOpen(false); }}>
+              <Button size="sm" sx={{ width: '100%', minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }} onClick={() => { navigate("/school-admin/signup"); setMobileMenuOpen(false); }}>
                 Sign up
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
       </NavBar>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b bg-gradient-to-b from-background via-background to-muted/20">
-        <div className="absolute inset-0 bg-grid-pattern opacity-[0.02]" />
-        <div className="container relative mx-auto px-4 sm:px-6 py-16 sm:py-20 md:py-32 lg:py-40">
-          <div className="mx-auto max-w-6xl text-center">
-            <div className="space-y-6 sm:space-y-8 flex flex-col items-center">
-              <h1 className="text-4xl sm:text-4xl md:text-5xl lg:text-7xl xl:text-8xl font-bold tracking-tight animate-fade-in leading-tight">
+      <Box component="section" sx={{ position: 'relative', overflow: 'hidden', borderBottom: 1, borderColor: 'divider', background: 'linear-gradient(to bottom, var(--background), var(--background), hsl(var(--muted) / 0.2))' }}>
+        <Box sx={{ position: 'absolute', inset: 0, opacity: 0.02 }}/>
+        <Box sx={{ maxWidth: 'lg', mx: 'auto', px: { xs: 2, sm: 3 }, position: 'relative', py: { xs: 8, lg: 20 } }}>
+          <Box sx={{ mx: 'auto', maxWidth: '72rem', textAlign: 'center' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 4 }, alignItems: 'center' }}>
+              <Box component="h1" sx={{ fontSize: { sm: '2.25rem', md: '3rem', lg: '4.5rem', xl: '6rem' }, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.2 }}>
                 Modern School
-                <br className="hidden sm:block" />
-                <span className="sm:inline"> </span>management for
+                <br sx={{ display: { sm: 'block' } }} />
+                <Box component="span" sx={{ display: { sm: 'inline' } }}> </Box>management for
                 <br />
-                <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent animate-gradient">
+                <Box component="span" sx={{ background: 'linear-gradient(to right, hsl(var(--primary)), hsl(var(--accent)), hsl(var(--primary)))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
                   Africa
-                </span>
-              </h1>
-              <p className="max-w-2xl text-lg sm:text-lg md:text-xl lg:text-2xl text-muted-foreground animate-fade-in leading-relaxed px-4" style={{ animationDelay: '0.1s' }}>
+                </Box>
+              </Box>
+              <Box component="p" sx={{ maxWidth: '2xl', fontSize: { lg: '1.5rem' }, color: 'text.secondary', px: 2, lineHeight: 1.6 }}>
                 Complete platform for student records, academic tracking, fee management,
                 and real-time analytics. Built for reliability, works offline.
-              </p>
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center justify-center animate-fade-in w-full sm:w-auto px-4" style={{ animationDelay: '0.2s' }}>
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'center' }, gap: 2, justifyContent: 'center', width: { xs: '100%', sm: 'auto' }, px: 2 }}>
                 <Button
                   size="lg"
-                  className="h-16 sm:h-14 px-10 sm:px-10 text-lg sm:text-base font-semibold shadow-md hover:shadow-lg transition-all duration-200 group min-h-[64px] sm:min-h-[44px] touch-manipulation w-full sm:w-auto"
+                  sx={{ height: { sm: 56 }, px: { sm: 5 }, fontSize: { sm: '1rem' }, fontWeight: 600, boxShadow: 2, transition: 'all 150ms', minHeight: { sm: '44px' }, width: { sm: 'auto' } }}
                   onClick={() => navigate("/school-admin/signup")}
                 >
                   Get Started Free
-                  <ArrowRight className="ml-3 sm:ml-2 h-6 w-6 sm:h-5 sm:w-5 group-hover:translate-x-1 transition-transform" />
+                  <ArrowRight sx={{ ml: { sm: 1 }, height: { sm: 20 }, width: { sm: 20 } }} />
                 </Button>
                 <Button
                   size="lg"
                   variant="outline"
-                  className="h-16 sm:h-14 px-10 sm:px-10 text-lg sm:text-base font-semibold border-2 hover:bg-muted/50 transition-all duration-200 min-h-[64px] sm:min-h-[44px] touch-manipulation w-full sm:w-auto"
+                  sx={{ height: { sm: 56 }, px: { sm: 5 }, fontSize: { sm: '1rem' }, fontWeight: 600, transition: 'all 150ms', minHeight: { sm: '44px' }, width: { sm: 'auto' }, border: '2px solid' }}
                   onClick={() => navigate("/auth")}
                 >
                   Sign in
                 </Button>
-              </div>
-              <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-5 sm:gap-x-8 sm:gap-y-3 text-sm sm:text-sm text-muted-foreground animate-fade-in px-4" style={{ animationDelay: '0.3s' }}>
-                <span className="flex items-center gap-3 sm:gap-2 font-medium min-h-[48px] sm:min-h-0">
-                  <CheckCircle2 className="h-6 w-6 sm:h-4 sm:w-4 text-success flex-shrink-0" />
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 2.5, fontSize: '0.875rem', color: 'text.secondary', px: 2 }}>
+                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontWeight: 500 }}>
+                  <CheckCircle2 sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'success.main', flexShrink: 0 }} />
                   Free up to 50 students
-                </span>
-                <span className="flex items-center gap-3 sm:gap-2 font-medium min-h-[48px] sm:min-h-0">
-                  <CheckCircle2 className="h-6 w-6 sm:h-4 sm:w-4 text-success flex-shrink-0" />
+                </Box>
+                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontWeight: 500 }}>
+                  <CheckCircle2 sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'success.main', flexShrink: 0 }} />
                   No credit card required
-                </span>
-                <span className="flex items-center gap-3 sm:gap-2 font-medium min-h-[48px] sm:min-h-0">
-                  <CheckCircle2 className="h-6 w-6 sm:h-4 sm:w-4 text-success flex-shrink-0" />
+                </Box>
+                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontWeight: 500 }}>
+                  <CheckCircle2 sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'success.main', flexShrink: 0 }} />
                   Works offline
-                </span>
-              </div>
+                </Box>
+              </Box>
 
               {/* Trust indicators */}
-              <div className="mt-10 sm:mt-12 grid grid-cols-3 gap-6 sm:gap-8 md:gap-12 animate-fade-in w-full px-4" style={{ animationDelay: '0.4s' }}>
-                <div className="text-center">
-                  <div className="text-3xl sm:text-3xl md:text-4xl font-bold text-foreground mb-2 sm:mb-1">500+</div>
-                  <div className="text-sm sm:text-sm text-muted-foreground">Schools</div>
-                </div>
-                <div className="text-center border-x border-border">
-                  <div className="text-3xl sm:text-3xl md:text-4xl font-bold text-foreground mb-2 sm:mb-1">50K+</div>
-                  <div className="text-sm sm:text-sm text-muted-foreground">Students</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-3xl sm:text-3xl md:text-4xl font-bold text-foreground mb-2 sm:mb-1">99.9%</div>
-                  <div className="text-sm sm:text-sm text-muted-foreground">Uptime</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+              <Box sx={{ mt: { xs: 5, sm: 6 }, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 3, md: 6 }, width: '100%', px: 2 }}>
+                <Box sx={{ textAlign: 'center' }}>
+                  <Box sx={{ fontSize: { xs: '1.875rem', md: '2.25rem' }, fontWeight: 700, color: 'text.primary', mb: { xs: 1, sm: 0.5 } }}>500+</Box>
+                  <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Schools</Box>
+                </Box>
+                <Box sx={{ textAlign: 'center', borderLeft: 1, borderRight: 1, borderColor: 'divider' }}>
+                  <Box sx={{ fontSize: { xs: '1.875rem', md: '2.25rem' }, fontWeight: 700, color: 'text.primary', mb: { xs: 1, sm: 0.5 } }}>50K+</Box>
+                  <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Students</Box>
+                </Box>
+                <Box sx={{ textAlign: 'center' }}>
+                  <Box sx={{ fontSize: { xs: '1.875rem', md: '2.25rem' }, fontWeight: 700, color: 'text.primary', mb: { xs: 1, sm: 0.5 } }}>99.9%</Box>
+                  <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Uptime</Box>
+                </Box>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
 
       {/* Features Grid */}
-      <section id="features" ref={featuresRef} className="border-b py-12 sm:py-16 md:py-24 lg:py-32">
-        <div className="container mx-auto px-4 sm:px-6">
-          <div className="mb-12 sm:mb-12 md:mb-16 max-w-3xl mx-auto text-center">
-            <h2 className="mb-4 sm:mb-4 text-3xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight">
+      <Box component="section" id="features" ref={featuresRef} sx={{ borderBottom: 1, borderColor: 'divider', py: { lg: 16 } }}>
+        <Box sx={{ maxWidth: 'lg', mx: 'auto', px: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mb: { xs: 6, md: 8 }, maxWidth: '48rem', mx: 'auto', textAlign: 'center' }}>
+            <Box component="h2" sx={{ mb: { sm: 2 }, fontSize: { md: '2.25rem', lg: '3rem' }, fontWeight: 700, letterSpacing: '-0.025em' }}>
               Everything you need
-            </h2>
-            <p className="text-lg sm:text-lg md:text-xl text-muted-foreground px-4">
+            </Box>
+            <Box component="p" sx={{ fontSize: { md: '1.25rem' }, color: 'text.secondary', px: 2 }}>
               Complete school management tools built for African institutions
-            </p>
-          </div>
-          <div className="grid gap-6 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
+            </Box>
+          </Box>
+          <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(3, 1fr)' }, maxWidth: '72rem', mx: 'auto' }}>
             {features.map((feature, index) => (
-              <div
+              <Box
                 key={index}
-                className={`group bg-card border rounded-xl sm:rounded-xl p-8 sm:p-8 transition-all duration-500 hover:shadow-xl hover:-translate-y-1 sm:hover:-translate-y-2 cursor-pointer touch-manipulation ${featuresVisible ? 'animate-fade-in' : 'opacity-0'
-                  }`}
+                sx={{ bgcolor: 'background.paper', border: 1, borderColor: 'divider', borderRadius: '12px', p: { xs: 4, sm: 4 }, transition: 'all 500ms', '&:hover': { boxShadow: 6 }, cursor: 'pointer', opacity: featuresVisible ? 1 : 0 }}
                 style={{ animationDelay: `${index * 100}ms` }}
               >
-                <div className="mb-6 sm:mb-6 inline-flex items-center justify-center h-16 w-16 sm:h-14 sm:w-14 rounded-xl sm:rounded-xl bg-primary/10 text-primary transition-all duration-300 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 group-hover:rotate-3 pointer-events-none">
-                  <feature.icon className="h-8 w-8 sm:h-7 sm:w-7 pointer-events-none" />
-                </div>
-                <h3 className="mb-3 sm:mb-3 text-xl sm:text-lg font-semibold">{feature.title}</h3>
-                <p className="text-base sm:text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
-              </div>
+                <Box sx={{ mb: 3, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: { xs: '64px', sm: 56 }, width: { xs: '64px', sm: 56 }, borderRadius: { xs: '12px', sm: 3 }, bgcolor: 'primary.50', color: 'primary.main', pointerEvents: 'none', transition: 'all 150ms' }}>
+                  <feature.icon sx={{ height: { sm: 28 }, width: { sm: 28 }, pointerEvents: 'none' }} />
+                </Box>
+                <Box component="h3" sx={{ mb: { sm: 1.5 }, fontSize: { sm: '1.125rem' }, fontWeight: 600 }}>{feature.title}</Box>
+                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', lineHeight: 1.6 }}>{feature.description}</Box>
+              </Box>
             ))}
-          </div>
-        </div>
-      </section>
+          </Box>
+        </Box>
+      </Box>
 
       {/* Pricing Section */}
-      <section id="pricing" className="border-b py-12 sm:py-16 md:py-24 lg:py-32">
-        <div className="container mx-auto px-4 sm:px-6">
-          <div className="mb-12 sm:mb-12 md:mb-16 max-w-3xl mx-auto text-center">
-            <h2 className="mb-4 sm:mb-4 text-3xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight">
+      <Box component="section" id="pricing" sx={{ borderBottom: 1, borderColor: 'divider', py: { lg: 16 } }}>
+        <Box sx={{ maxWidth: 'lg', mx: 'auto', px: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mb: { xs: 6, md: 8 }, maxWidth: '48rem', mx: 'auto', textAlign: 'center' }}>
+            <Box component="h2" sx={{ mb: { sm: 2 }, fontSize: { md: '2.25rem', lg: '3rem' }, fontWeight: 700, letterSpacing: '-0.025em' }}>
               Pricing
-            </h2>
-            <p className="text-lg sm:text-lg md:text-xl text-muted-foreground px-4">
+            </Box>
+            <Box component="p" sx={{ fontSize: { md: '1.25rem' }, color: 'text.secondary', px: 2 }}>
               {user
                 ? "Affordable, competitive pricing that scales with your school"
                 : "Simple, transparent pricing that scales with your school"}
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="max-w-6xl mx-auto">
+          <Box sx={{ maxWidth: '72rem', mx: 'auto' }}>
             {pricingLoading ? (
-              <div className="flex justify-center py-12">
-                <CircularProgress className="h-8 w-8 animate-spin" />
-              </div>
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+                <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+              </Box>
             ) : (
               <Accordion
                 type="single"
                 collapsible
-                className="w-full space-y-4"
+                sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 2 }}
                 value={openAccordionValue}
                 onValueChange={setOpenAccordionValue}
               >
                 {/* Standalone Plans */}
-                <AccordionItem value="standalone" className="border rounded-lg bg-card">
-                  <AccordionTrigger className="px-6 hover:no-underline" aria-label="Standalone School Plans - Perfect for individual schools">
-                    <div className="flex items-center justify-between w-full pr-4">
-                      <div className="text-left">
-                        <h3 className="text-xl font-semibold">Standalone School Plans</h3>
-                        <p className="text-sm text-muted-foreground mt-1">
+                <AccordionItem value="standalone" sx={{ border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}>
+                  <AccordionTrigger sx={{ px: 3 }} aria-label="Standalone School Plans - Perfect for individual schools">
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', pr: 2 }}>
+                      <Box sx={{ textAlign: 'left' }}>
+                        <Box component="h3" sx={{ fontSize: '1.25rem', fontWeight: 600 }}>Standalone School Plans</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                           Perfect for individual schools
-                        </p>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                   </AccordionTrigger>
-                  <AccordionContent className="px-6 pb-6">
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
+                  <AccordionContent sx={{ px: 3, pb: 3 }}>
+                    <Box sx={{ display: 'grid', gap: 2, mt: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
                       {standalonePlans.map((plan, idx) => {
                         const planKey = plan.name.toLowerCase() as keyof typeof STANDALONE_BASE_PRICES;
                         const standalonePrice = planKey === 'free'
                           ? 0
                           : (STANDALONE_BASE_PRICES[planKey] ?? 0);
                         return (
-                          <Card key={plan.id} className="p-6 card-interactive h-[400px] flex flex-col">
-                            <div className="mb-3 flex-shrink-0">
-                              <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>
-                              <div className="flex items-baseline gap-1">
-                                <span className="text-3xl font-bold">
+                          <Card key={plan.id} sx={{ p: 3, height: '400px', display: 'flex', flexDirection: 'column', transition: 'all 150ms', '&:hover': { boxShadow: 3 } }}>
+                            <Box sx={{  flexShrink: 0 ,  mb: 1.5  }}>
+                              <Box component="h4" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>{plan.name}</Box>
+                              <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.5 }}>
+                                <Box component="span" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
                                   {standalonePrice === 0 ? "Free" : `KES ${standalonePrice.toLocaleString()}`}
-                                </span>
+                                </Box>
                                 {standalonePrice > 0 && (
-                                  <span className="text-muted-foreground text-sm">/month</span>
+                                  <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>/month</Box>
                                 )}
-                              </div>
-                            </div>
-                            <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-2 min-h-0">
+                              </Box>
+                            </Box>
+                            <Box sx={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1, pr: 1, minHeight: 0 }}>
                               {Object.entries(plan.features || {}).slice(0, 4).map(([key, value]) => (
-                                <div key={key} className="flex items-start gap-2">
-                                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
-                                  <span className="text-sm">{getFeatureDisplay(key, value)}</span>
-                                </div>
+                                <Box key={key} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                                  <CheckCircle2 sx={{ height: 16, width: 16, flexShrink: 0, mt: 0.25, color: 'success.main' }} />
+                                  <Box component="span" sx={{ fontSize: '0.875rem' }}>{getFeatureDisplay(key, value)}</Box>
+                                </Box>
                               ))}
                               {Object.keys(plan.features || {}).length > 4 && (
                                 <Collapsible
                                   open={expandedPlan === `standalone-${plan.id}`}
                                   onOpenChange={(open) => setExpandedPlan(open ? `standalone-${plan.id}` : null)}
                                 >
-                                  <CollapsibleContent className="space-y-2 mt-2">
+                                  <CollapsibleContent sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
                                     {Object.entries(plan.features || {}).slice(4).map(([key, value]) => (
-                                      <div key={key} className="flex items-start gap-2">
-                                        <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
-                                        <span className="text-sm">{getFeatureDisplay(key, value)}</span>
-                                      </div>
+                                      <Box key={key} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                                        <CheckCircle2 sx={{ height: 16, width: 16, flexShrink: 0, mt: 0.25, color: 'success.main' }} />
+                                        <Box component="span" sx={{ fontSize: '0.875rem' }}>{getFeatureDisplay(key, value)}</Box>
+                                      </Box>
                                     ))}
                                   </CollapsibleContent>
-                                  <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline w-full mt-2">
+                                  <CollapsibleTrigger sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.75rem', color: 'primary.main', width: '100%', mt: 1, '&:hover': { textDecoration: 'underline' } }}>
                                     {expandedPlan === `standalone-${plan.id}` ? (
                                       <>
-                                        <ChevronDown className="h-3 w-3 rotate-180" />
+                                        <ChevronDown sx={{ height: 12, width: 12, transform: 'rotate(180deg)' }} />
                                         Show less
                                       </>
                                     ) : (
                                       <>
-                                        <ChevronDown className="h-3 w-3" />
+                                        <ChevronDown sx={{ height: 12, width: 12 }} />
                                         +{Object.keys(plan.features || {}).length - 4} more
                                       </>
                                     )}
                                   </CollapsibleTrigger>
                                 </Collapsible>
                               )}
-                            </div>
+                            </Box>
                             <Button
-                              className="w-full mt-3 flex-shrink-0"
+                              sx={{ width: '100%', mt: 1.5, flexShrink: 0 }}
                               onClick={() => navigate("/school-admin/signup")}
                             >
                               {standalonePrice === 0 ? "Start Free" : "Get Started"}
@@ -594,81 +592,81 @@ const Index = () => {
                           </Card>
                         );
                       })}
-                    </div>
+                    </Box>
                   </AccordionContent>
                 </AccordionItem>
 
                 {/* Group/Organization Plans */}
-                <AccordionItem value="group" className="border rounded-lg bg-card">
-                  <AccordionTrigger className="px-6 hover:no-underline" aria-label="Group & Network Plans - For school groups, networks, and multi-tenant organizations">
-                    <div className="flex items-center justify-between w-full pr-4">
-                      <div className="text-left">
-                        <h3 className="text-xl font-semibold">Group & Network Plans</h3>
-                        <p className="text-sm text-muted-foreground mt-1">
+                <AccordionItem value="group" sx={{ border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}>
+                  <AccordionTrigger sx={{ px: 3 }} aria-label="Group & Network Plans - For school groups, networks, and multi-tenant organizations">
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', pr: 2 }}>
+                      <Box sx={{ textAlign: 'left' }}>
+                        <Box component="h3" sx={{ fontSize: '1.25rem', fontWeight: 600 }}>Group & Network Plans</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                           For school groups, networks, and multi-tenant organizations
-                        </p>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                   </AccordionTrigger>
-                  <AccordionContent className="px-6 pb-6">
-                    <div className="mb-3 px-2 py-2 bg-muted/50 rounded-md text-sm text-muted-foreground">
+                  <AccordionContent sx={{ px: 3, pb: 3 }}>
+                    <Box sx={{ mb: 1.5, px: 1, py: 1, borderRadius: '6px', fontSize: '0.875rem', color: 'text.secondary', bgcolor: 'action.hover' }}>
                       <strong>Group pricing shown.</strong> Volume discounts available for multiple schools. Contact sales for custom quotes.
-                    </div>
-                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
+                    </Box>
+                    <Box sx={{ display: 'grid', gap: 2, mt: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
                       {groupPlans.map((plan, idx) => {
                         const planKey = plan.name.toLowerCase();
                         const groupPrice = groupPricing[planKey] || 0;
                         return (
-                          <Card key={`group-${plan.id}`} className="p-6 card-interactive h-[400px] flex flex-col">
-                            <div className="mb-3 flex-shrink-0">
-                              <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>
-                              <div className="flex items-baseline gap-1">
-                                <span className="text-3xl font-bold">
+                          <Card key={`group-${plan.id}`} sx={{ p: 3, height: '400px', display: 'flex', flexDirection: 'column', transition: 'all 150ms', '&:hover': { boxShadow: 3 } }}>
+                            <Box sx={{  flexShrink: 0 ,  mb: 1.5  }}>
+                              <Box component="h4" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>{plan.name}</Box>
+                              <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.5 }}>
+                                <Box component="span" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
                                   {groupPrice === 0 ? "Contact Sales" : `KES ${groupPrice.toLocaleString()}`}
-                                </span>
+                                </Box>
                                 {groupPrice > 0 && (
-                                  <span className="text-muted-foreground text-sm">/month</span>
+                                  <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>/month</Box>
                                 )}
-                              </div>
-                            </div>
-                            <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-2 min-h-0">
+                              </Box>
+                            </Box>
+                            <Box sx={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1, pr: 1, minHeight: 0 }}>
                               {Object.entries(plan.features || {}).slice(0, 4).map(([key, value]) => (
-                                <div key={key} className="flex items-start gap-2">
-                                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
-                                  <span className="text-sm">{getFeatureDisplay(key, value)}</span>
-                                </div>
+                                <Box key={key} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                                  <CheckCircle2 sx={{ height: 16, width: 16, flexShrink: 0, mt: 0.25, color: 'success.main' }} />
+                                  <Box component="span" sx={{ fontSize: '0.875rem' }}>{getFeatureDisplay(key, value)}</Box>
+                                </Box>
                               ))}
                               {Object.keys(plan.features || {}).length > 4 && (
                                 <Collapsible
                                   open={expandedPlan === `group-${plan.id}`}
                                   onOpenChange={(open) => setExpandedPlan(open ? `group-${plan.id}` : null)}
                                 >
-                                  <CollapsibleContent className="space-y-2 mt-2">
+                                  <CollapsibleContent sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
                                     {Object.entries(plan.features || {}).slice(4).map(([key, value]) => (
-                                      <div key={key} className="flex items-start gap-2">
-                                        <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
-                                        <span className="text-sm">{getFeatureDisplay(key, value)}</span>
-                                      </div>
+                                      <Box key={key} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                                        <CheckCircle2 sx={{ height: 16, width: 16, flexShrink: 0, mt: 0.25, color: 'success.main' }} />
+                                        <Box component="span" sx={{ fontSize: '0.875rem' }}>{getFeatureDisplay(key, value)}</Box>
+                                      </Box>
                                     ))}
                                   </CollapsibleContent>
-                                  <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline w-full mt-2">
+                                  <CollapsibleTrigger sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.75rem', color: 'primary.main', width: '100%', mt: 1, '&:hover': { textDecoration: 'underline' } }}>
                                     {expandedPlan === `group-${plan.id}` ? (
                                       <>
-                                        <ChevronDown className="h-3 w-3 rotate-180" />
+                                        <ChevronDown sx={{ height: 12, width: 12, transform: 'rotate(180deg)' }} />
                                         Show less
                                       </>
                                     ) : (
                                       <>
-                                        <ChevronDown className="h-3 w-3" />
+                                        <ChevronDown sx={{ height: 12, width: 12 }} />
                                         +{Object.keys(plan.features || {}).length - 4} more
                                       </>
                                     )}
                                   </CollapsibleTrigger>
                                 </Collapsible>
                               )}
-                            </div>
+                            </Box>
                             <Button
-                              className="w-full mt-3 flex-shrink-0"
+                              sx={{ width: '100%', mt: 1.5, flexShrink: 0 }}
                               onClick={() => navigate("/school-admin/signup")}
                             >
                               {groupPrice === 0 ? "Contact Sales" : "Get Started"}
@@ -676,44 +674,44 @@ const Index = () => {
                           </Card>
                         );
                       })}
-                    </div>
+                    </Box>
                   </AccordionContent>
                 </AccordionItem>
 
                 {/* Custom Plans */}
-                <AccordionItem value="custom" className="border rounded-lg bg-card">
-                  <AccordionTrigger className="px-6 hover:no-underline" aria-label="Enterprise & Custom Plans - Build your own plan with the features you need">
-                    <div className="flex items-center justify-between w-full pr-4">
-                      <div className="text-left">
-                        <h3 className="text-xl font-semibold">Enterprise & Custom Plans</h3>
-                        <p className="text-sm text-muted-foreground mt-1">
+                <AccordionItem value="custom" sx={{ border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}>
+                  <AccordionTrigger sx={{ px: 3 }} aria-label="Enterprise & Custom Plans - Build your own plan with the features you need">
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', pr: 2 }}>
+                      <Box sx={{ textAlign: 'left' }}>
+                        <Box component="h3" sx={{ fontSize: '1.25rem', fontWeight: 600 }}>Enterprise & Custom Plans</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                           Build your own plan with the features you need
-                        </p>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                   </AccordionTrigger>
-                  <AccordionContent className="px-6 pb-6">
+                  <AccordionContent sx={{ px: 3, pb: 3 }}>
                     <CustomPlanBuilder />
                   </AccordionContent>
                 </AccordionItem>
               </Accordion>
             )}
-          </div>
-        </div>
-      </section>
+          </Box>
+        </Box>
+      </Box>
 
       {/* Social Proof Section */}
-      <section className="border-b py-24 md:py-32 bg-muted/30">
-        <div className="container mx-auto px-4">
-          <div className="mb-16 text-center">
-            <h2 className="mb-4 text-3xl font-bold tracking-tight md:text-4xl">
+      <Box component="section" sx={{ borderBottom: 1, borderColor: 'divider', py: { md: 16 }, bgcolor: 'action.hover' }}>
+        <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2 }}>
+          <Box sx={{ mb: 8, textAlign: 'center' }}>
+            <Box component="h2" sx={{ mb: 2, fontSize: { md: '2.25rem' }, fontWeight: 700, letterSpacing: '-0.025em' }}>
               Trusted by schools across Africa
-            </h2>
-            <p className="text-lg text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ fontSize: '1.125rem', color: 'text.secondary' }}>
               See what educators are saying about SchoolHub
-            </p>
-          </div>
-          <div className="grid gap-8 md:grid-cols-3 max-w-6xl mx-auto">
+            </Box>
+          </Box>
+          <Box sx={{ display: 'grid', gap: 4, maxWidth: '72rem', mx: 'auto', gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
             {[
               {
                 name: "Dr. Amina Okafor",
@@ -734,61 +732,61 @@ const Index = () => {
                 rating: 5
               }
             ].map((testimonial, index) => (
-              <Card key={index} className="p-6 hover:shadow-lg transition-all duration-300 animate-fade-in" style={{ animationDelay: `${index * 100}ms` }}>
-                <div className="flex gap-1 mb-4">
+              <Card key={index} sx={{ p: 3, transition: 'all 300ms', '&:hover': { boxShadow: 6 } }} style={{ animationDelay: `${index * 100}ms` }}>
+                <Box sx={{ display: 'flex', gap: 0.5, mb: 2 }}>
                   {Array.from({ length: testimonial.rating }).map((_, i) => (
-                    <Star key={i} className="h-4 w-4 fill-warning text-warning" />
+                    <Star key={i} sx={{ height: 16, width: 16, color: 'warning.main', fill: 'currentColor' }} />
                   ))}
-                </div>
-                <p className="text-sm text-muted-foreground mb-6 leading-relaxed italic">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 3, fontStyle: 'italic', lineHeight: 1.6 }}>
                   "{testimonial.content}"
-                </p>
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                    <span className="text-sm font-semibold text-primary">
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <Box sx={{ height: '40px', width: '40px', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.50' }}>
+                    <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 600, color: 'primary.main' }}>
                       {testimonial.name.split(' ').map(n => n[0]).join('')}
-                    </span>
-                  </div>
-                  <div>
-                    <div className="font-semibold text-sm">{testimonial.name}</div>
-                    <div className="text-xs text-muted-foreground">{testimonial.role}</div>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                  <Box>
+                    <Box sx={{ fontWeight: 600, fontSize: '0.875rem' }}>{testimonial.name}</Box>
+                    <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{testimonial.role}</Box>
+                  </Box>
+                </Box>
               </Card>
             ))}
-          </div>
-        </div>
-      </section>
+          </Box>
+        </Box>
+      </Box>
 
       {/* CTA Section */}
-      <section className="border-b py-24 md:py-32 bg-gradient-to-br from-primary/5 via-accent/5 to-primary/5">
-        <div className="container mx-auto px-4">
-          <div className="mx-auto max-w-3xl text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
-              <TrendingUp className="h-4 w-4" />
+      <Box component="section" sx={{ borderBottom: 1, borderColor: 'divider', py: { md: 16 }, background: 'linear-gradient(to bottom right, hsl(var(--primary) / 0.05), hsl(var(--accent) / 0.05), hsl(var(--primary) / 0.05))' }}>
+        <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2 }}>
+          <Box sx={{ mx: 'auto', maxWidth: '48rem', textAlign: 'center' }}>
+            <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 2, py: 1, borderRadius: '9999px', color: 'primary.main', fontSize: '0.875rem', fontWeight: 500, mb: 3, bgcolor: 'primary.50' }}>
+              <TrendingUp sx={{ height: 16, width: 16 }} />
               Join 500+ schools already using SchoolHub
-            </div>
-            <h2 className="mb-6 text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl">
+            </Box>
+            <Box component="h2" sx={{ mb: 3, fontSize: { xs: '2.25rem', md: '3rem', lg: '3.75rem' }, fontWeight: 700, letterSpacing: '-0.025em' }}>
               Ready to transform your school?
-            </h2>
-            <p className="mb-10 text-xl text-muted-foreground max-w-2xl mx-auto">
+            </Box>
+            <Box component="p" sx={{ mb: 5, fontSize: '1.25rem', color: 'text.secondary', maxWidth: '2xl', mx: 'auto' }}>
               Start free today. No credit card required. Set up in minutes.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2, justifyContent: 'center' }}>
               <Button
                 size="lg"
                 type="button"
-                className="h-14 px-10 text-base font-semibold shadow-md hover:shadow-lg transition-all duration-200 group min-h-[56px] touch-manipulation"
+                sx={{ height: 56, px: 5, fontSize: '1rem', fontWeight: 600, boxShadow: 2, transition: 'all 150ms', minHeight: '56px' }}
                 onClick={() => navigate("/school-admin/signup")}
               >
                 Start Free Trial
-                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight sx={{ ml: 1, height: 20, width: 20 }} />
               </Button>
               <Button
                 size="lg"
                 variant="outline"
                 type="button"
-                className="h-14 px-10 text-base font-semibold border-2 min-h-[56px] touch-manipulation"
+                sx={{ height: 56, px: 5, fontSize: '1rem', fontWeight: 600, minHeight: '56px', border: '2px solid' }}
                 onClick={() => {
                   const element = document.getElementById('pricing');
                   element?.scrollIntoView({ behavior: 'smooth' });
@@ -796,57 +794,57 @@ const Index = () => {
               >
                 View Pricing
               </Button>
-            </div>
-          </div>
-        </div>
-      </section>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
 
       {/* Footer */}
-      <footer className="py-16 md:py-20">
-        <div className="container mx-auto px-4">
-          <div className="grid gap-8 md:grid-cols-4 max-w-6xl mx-auto md:gap-12">
-            <div>
-              <div className="mb-4 flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-foreground">
-                  <GraduationCap className="h-4 w-4 text-background" />
-                </div>
-                <span className="font-semibold">SchoolHub</span>
-              </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">
+      <Box component="footer" sx={{ py: { md: 10 } }}>
+        <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2 }}>
+          <Box sx={{ display: 'grid', gap: { xs: 4, md: 6 }, maxWidth: '72rem', mx: 'auto', gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
+            <Box>
+              <Box sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ display: 'flex', height: '28px', width: '28px', alignItems: 'center', justifyContent: 'center', borderRadius: '6px', bgcolor: 'text.primary' }}>
+                  <GraduationCap sx={{ height: 16, width: 16, color: 'background.default' }} />
+                </Box>
+                <Box component="span" sx={{ fontWeight: 600 }}>SchoolHub</Box>
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', lineHeight: 1.6 }}>
                 Modern school management for Africa
-              </p>
-            </div>
-            <div>
-              <h4 className="mb-4 text-sm font-semibold">Product</h4>
-              <ul className="space-y-3 text-sm text-muted-foreground">
-                <li><a href="#features" className="hover:text-foreground transition-all duration-200 link-animated">Features</a></li>
-                <li><a href="#pricing" className="hover:text-foreground transition-all duration-200 link-animated">Pricing</a></li>
-                <li><a href="/contact?type=demo" className="hover:text-foreground transition-all duration-200 link-animated">Demo</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="mb-4 text-sm font-semibold">Company</h4>
-              <ul className="space-y-3 text-sm text-muted-foreground">
-                <li><a href="/about" className="hover:text-foreground transition-all duration-200 link-animated">About</a></li>
-                <li><a href="/contact" className="hover:text-foreground transition-all duration-200 link-animated">Contact</a></li>
-                <li><a href="/contact?type=careers" className="hover:text-foreground transition-all duration-200 link-animated">Careers</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="mb-4 text-sm font-semibold">Legal</h4>
-              <ul className="space-y-3 text-sm text-muted-foreground">
-                <li><a href="/privacy" className="hover:text-foreground transition-all duration-200 link-animated">Privacy</a></li>
-                <li><a href="/terms" className="hover:text-foreground transition-all duration-200 link-animated">Terms</a></li>
-                <li><a href="/security-info" className="hover:text-foreground transition-all duration-200 link-animated">Security</a></li>
-              </ul>
-            </div>
-          </div>
-          <div className="mt-16 border-t pt-8 text-sm text-muted-foreground text-center max-w-6xl mx-auto">
+              </Box>
+            </Box>
+            <Box>
+              <Box component="h4" sx={{ mb: 2, fontSize: '0.875rem', fontWeight: 600 }}>Product</Box>
+              <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>
+                <li><a href="#features" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Features</a></li>
+                <li><a href="#pricing" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Pricing</a></li>
+                <li><a href="/contact?type=demo" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Demo</a></li>
+              </Box>
+            </Box>
+            <Box>
+              <Box component="h4" sx={{ mb: 2, fontSize: '0.875rem', fontWeight: 600 }}>Company</Box>
+              <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>
+                <li><a href="/about" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>About</a></li>
+                <li><a href="/contact" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Contact</a></li>
+                <li><a href="/contact?type=careers" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Careers</a></li>
+              </Box>
+            </Box>
+            <Box>
+              <Box component="h4" sx={{ mb: 2, fontSize: '0.875rem', fontWeight: 600 }}>Legal</Box>
+              <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>
+                <li><a href="/privacy" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Privacy</a></li>
+                <li><a href="/terms" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Terms</a></li>
+                <li><a href="/security-info" sx={{ transition: 'all 150ms', '&:hover': { color: 'text.primary' } }}>Security</a></li>
+              </Box>
+            </Box>
+          </Box>
+          <Box sx={{ mt: 8, borderTop: 1, borderColor: 'divider', pt: 4, fontSize: '0.875rem', color: 'text.secondary', textAlign: 'center', maxWidth: '72rem', mx: 'auto' }}>
             © 2025 SchoolHub. All rights reserved.
-          </div>
-        </div>
-      </footer>
-    </div>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 };
 

@@ -28,6 +28,7 @@ import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { format } from "date-fns";
 import { ConflictResolutionDialog } from "@/components/offline/ConflictResolutionDialog";
 import type { QueuedOperation } from "@/lib/offlineQueue";
+import { Box } from "@mui/material";
 
 export function SyncStatusPanel() {
   const {
@@ -109,20 +110,20 @@ export function SyncStatusPanel() {
         <Button
           variant="outline"
           size="sm"
-          className="relative"
+          sx={{ position: 'relative' }}
         >
           {isOnline ? (
             isSyncing ? (
               <>
-                <CircularProgress className="h-4 w-4 mr-2 animate-spin" />
+                <CircularProgress sx={{ height: 16, width: 16, mr: 1, animation: 'spin 1s linear infinite' }} />
                 Syncing...
               </>
             ) : (
               <>
-                <CloudIcon className="h-4 w-4 mr-2" />
+                <CloudIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 {pendingCount} pending
                 {pendingCount > 0 && (
-                  <Badge variant="destructive" className="ml-2 h-5 w-5 p-0 flex items-center justify-center">
+                  <Badge variant="destructive" sx={{ ml: 1, height: 20, width: 20, p: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     {pendingCount}
                   </Badge>
                 )}
@@ -130,30 +131,30 @@ export function SyncStatusPanel() {
             )
           ) : (
             <>
-              <CloudOffIcon className="h-4 w-4 mr-2" />
+              <CloudOffIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Offline
             </>
           )}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '80vh', overflowY: 'auto' }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             {isOnline ? (
               isSyncing ? (
                 <>
-                  <CircularProgress className="h-5 w-5 animate-spin" />
+                  <CircularProgress sx={{ height: 20, width: 20, animation: 'spin 1s linear infinite' }} />
                   Syncing Changes
                 </>
               ) : (
                 <>
-                  <CloudIcon className="h-5 w-5" />
+                  <CloudIcon sx={{ height: 20, width: 20 }} />
                   Sync Status
                 </>
               )
             ) : (
               <>
-                <CloudOffIcon className="h-5 w-5" />
+                <CloudOffIcon sx={{ height: 20, width: 20 }} />
                 Offline Mode
               </>
             )}
@@ -165,50 +166,50 @@ export function SyncStatusPanel() {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* Status Summary */}
-          <div className="grid grid-cols-3 gap-4">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Pending</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{pendingOperations.length}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{pendingOperations.length}</Box>
               </CardContent>
             </Card>
             {failedOperations.length > 0 && (
               <Card className="border-destructive">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-destructive">Failed</CardTitle>
+                <CardHeader sx={{ pb: 1 }}>
+                  <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'error.main' }}>Failed</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-destructive">{failedOperations.length}</div>
+                  <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{failedOperations.length}</Box>
                 </CardContent>
               </Card>
             )}
             {conflictedOperations.length > 0 && (
               <Card className="border-warning">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-warning">Conflicts</CardTitle>
+                <CardHeader sx={{ pb: 1 }}>
+                  <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Conflicts</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-warning">{conflictedOperations.length}</div>
+                  <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{conflictedOperations.length}</Box>
                 </CardContent>
               </Card>
             )}
-          </div>
+          </Box>
 
           {/* Sync Progress */}
           {isSyncing && (
             <Card>
-              <CardContent className="pt-6">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
+              <CardContent sx={{ pt: 3 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                     <span>Syncing changes...</span>
                     <span>{pendingOperations.length} remaining</span>
-                  </div>
+                  </Box>
                   <Progress value={((queuedOperations.length - pendingOperations.length) / queuedOperations.length) * 100} />
-                </div>
+                </Box>
               </CardContent>
             </Card>
           )}
@@ -217,23 +218,23 @@ export function SyncStatusPanel() {
           {pendingOperations.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Pending Changes</CardTitle>
+                <CardTitle sx={{ fontSize: '1rem' }}>Pending Changes</CardTitle>
                 <CardDescription>These changes will sync when online</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-2">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {pendingOperations.map((op: QueuedOperation) => (
-                  <div
+                  <Box
                     key={op.id}
-                    className="flex items-center justify-between p-3 border rounded-lg"
+                    sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}
                   >
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">{getOperationLabel(op)}</p>
-                      <p className="text-xs text-muted-foreground">
+                    <Box sx={{ flex: 1 }}>
+                      <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{getOperationLabel(op)}</Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         Queued {format(new Date(op.timestamp), "MMM d, h:mm a")}
-                      </p>
-                    </div>
+                      </Box>
+                    </Box>
                     <Badge variant="outline">Pending</Badge>
-                  </div>
+                  </Box>
                 ))}
               </CardContent>
             </Card>
@@ -243,22 +244,22 @@ export function SyncStatusPanel() {
           {failedOperations.length > 0 && (
             <Card className="border-destructive">
               <CardHeader>
-                <CardTitle className="text-base text-destructive">Failed to Sync</CardTitle>
+                <CardTitle sx={{ fontSize: '1rem', color: 'error.main' }}>Failed to Sync</CardTitle>
                 <CardDescription>These changes couldn't be synced</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-2">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {failedOperations.map((op: QueuedOperation) => (
-                  <div
+                  <Box
                     key={op.id}
-                    className="flex items-start justify-between p-3 border border-destructive rounded-lg"
+                    className="border-destructive" sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}
                   >
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">{getOperationLabel(op)}</p>
-                      <p className="text-xs text-muted-foreground mt-1">
+                    <Box sx={{ flex: 1 }}>
+                      <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{getOperationLabel(op)}</Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                         {op.error || "Sync failed"}
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', gap: 1 }}>
                       <Button
                         size="sm"
                         variant="outline"
@@ -267,11 +268,11 @@ export function SyncStatusPanel() {
                           syncQueue();
                         }}
                       >
-                        <RefreshIcon className="h-3 w-3 mr-1" />
+                        <RefreshIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                         Retry
                       </Button>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
               </CardContent>
             </Card>
@@ -281,22 +282,22 @@ export function SyncStatusPanel() {
           {conflictedOperations.length > 0 && (
             <Card className="border-warning">
               <CardHeader>
-                <CardTitle className="text-base text-warning">Conflicts Detected</CardTitle>
+                <CardTitle sx={{ fontSize: '1rem', color: 'warning.main' }}>Conflicts Detected</CardTitle>
                 <CardDescription>These changes conflict with server data</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-2">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {conflictedOperations.map((op: QueuedOperation) => (
-                  <div
+                  <Box
                     key={op.id}
-                    className="flex items-start justify-between p-3 border border-warning rounded-lg"
+                    className="border-warning" sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}
                   >
-                    <div className="flex-1">
-                      <p className="text-sm font-medium">{getOperationLabel(op)}</p>
-                      <p className="text-xs text-muted-foreground mt-1">
+                    <Box sx={{ flex: 1 }}>
+                      <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{getOperationLabel(op)}</Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                         Data was modified on server
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', gap: 1 }}>
                       <Button
                         size="sm"
                         variant="outline"
@@ -319,8 +320,8 @@ export function SyncStatusPanel() {
                       >
                         Keep Mine
                       </Button>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
               </CardContent>
             </Card>
@@ -328,27 +329,27 @@ export function SyncStatusPanel() {
 
           {/* Actions */}
           {isOnline && pendingCount > 0 && !isSyncing && (
-            <div className="flex gap-2">
-              <Button onClick={syncQueue} className="flex-1">
-                <RefreshIcon className="h-4 w-4 mr-2" />
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button onClick={syncQueue} sx={{ flex: 1 }}>
+                <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Sync Now
               </Button>
-            </div>
+            </Box>
           )}
 
           {!isOnline && (
             <Card>
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                  <CloudOffIcon className="h-5 w-5" />
+              <CardContent sx={{ pt: 3 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>
+                  <CloudOffIcon sx={{ height: 20, width: 20 }} />
                   <p>
                     You're offline. {pendingCount} change{pendingCount !== 1 ? "s" : ""} will sync automatically when you reconnect.
                   </p>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           )}
-        </div>
+        </Box>
       </DialogContent>
     </Dialog>
     </>

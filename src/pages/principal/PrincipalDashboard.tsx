@@ -43,6 +43,8 @@ import { useAssessments } from "@/hooks/useGrades";
 import { principalPortalService } from "@/lib/api/principal-portal";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
+import Box from "@mui/material/Box";
+import { prodConsole } from "@/lib/production-logger";
 
 export default function PrincipalDashboard() {
   const navigate = useNavigate();
@@ -152,9 +154,9 @@ export default function PrincipalDashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
@@ -183,16 +185,16 @@ export default function PrincipalDashboard() {
     (pendingApprovals?.leaveRequests || 0);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Principal Dashboard"
         description="Mission control for your school operations"
       />
 
       {/* Top Section: Key Metrics */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card
-          className="cursor-pointer hover:bg-accent/50 transition-colors"
+          className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }}
           onClick={() => {
             try {
               navigate("/students");
@@ -204,31 +206,26 @@ export default function PrincipalDashboard() {
                     error
                   );
                 })
-                .catch(() =>
-                  console.error(
-                    "[PrincipalDashboard] Logger import failed, navigation error:",
-                    error
-                  )
-                );
+                .catch(() => {});
             }
           }}
         >
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Total Students
             </CardTitle>
-            <PeopleIcon className="h-5 w-5 text-primary" />
+            <PeopleIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalStudents}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalStudents}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Enrolled this year
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card
-          className="cursor-pointer hover:bg-accent/50 transition-colors"
+          className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }}
           onClick={() => {
             try {
               navigate("/staff");
@@ -240,146 +237,139 @@ export default function PrincipalDashboard() {
                     error
                   );
                 })
-                .catch(() =>
-                  console.error(
-                    "[PrincipalDashboard] Logger import failed, navigation error:",
-                    error
-                  )
-                );
+                .catch(() => {});
             }
           }}
         >
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Total Staff
             </CardTitle>
-            <SchoolIcon className="h-5 w-5 text-primary" />
+            <SchoolIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalStaff}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalStaff}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Active employees
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card
-          className="cursor-pointer hover:bg-accent/50 transition-colors"
+          className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }}
           onClick={() => navigate("/finance/dashboard")}
         >
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Fee Collection
             </CardTitle>
-            <AttachMoneyIcon className="h-5 w-5 text-success" />
+            <AttachMoneyIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {feeCollectionRate.toFixed(0)}%
-            </div>
-            <Progress value={feeCollectionRate} className="mt-2 h-2" />
-            <p className="text-xs text-muted-foreground mt-1">This term</p>
+            </Box>
+            <Progress value={feeCollectionRate} sx={{ mt: 1, height: 8 }} />
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>This term</Box>
           </CardContent>
         </Card>
 
         <Card
-          className="cursor-pointer hover:bg-accent/50 transition-colors"
+          className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }}
           onClick={() => navigate("/attendance-management")}
         >
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Today's Attendance
             </CardTitle>
-            <TrendingUpIcon className="h-5 w-5 text-success" />
+            <TrendingUpIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {attendanceRate.toFixed(0)}%
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               {attendanceStats?.present || 0} present,{" "}
               {attendanceStats?.absent || 0} absent
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card
-          className="cursor-pointer hover:bg-accent/50 transition-colors"
+          className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }}
           onClick={() => navigate("/principal/approvals")}
         >
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Pending Actions
             </CardTitle>
-            <ErrorIcon className="h-5 w-5 text-warning" />
+            <ErrorIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{pendingCount}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{pendingCount}</Box>
             {pendingCount > 0 && (
-              <Badge variant="destructive" className="mt-2">
+              <Badge variant="destructive" sx={{ mt: 1 }}>
                 Needs attention
               </Badge>
             )}
             {pendingCount === 0 && (
-              <p className="text-xs text-muted-foreground mt-1">All clear</p>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>All clear</Box>
             )}
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Middle Section: Recent Activity and Alerts */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {/* Recent Communications */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ChatIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ChatIcon sx={{ height: 20, width: 20 }} />
               Recent Communications
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {communicationsError ? (
               <ErrorState
                 error={communicationsError}
                 title="Failed to load communications"
                 message="Unable to load recent communications."
-                className="min-h-[100px]"
+                sx={{ minHeight: '100px' }}
               />
             ) : recentCommunications && recentCommunications.length > 0 ? (
               recentCommunications.slice(0, 5).map((comm) => (
-                <div
-                  key={comm.id}
-                  className="flex items-start justify-between text-sm"
-                >
-                  <div className="flex-1">
-                    <p className="font-medium">
+                <Box
+                  key={comm.id} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                  <Box sx={{ flex: 1 }}>
+                    <Box component="p" sx={{ fontWeight: 500 }}>
                       {comm.subject || "No subject"}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       {comm.channel} •{" "}
                       {format(new Date(comm.created_at), "MMM d")}
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                   <Badge
                     variant={comm.status === "sent" ? "default" : "secondary"}
-                    className="ml-2"
+                    sx={{ ml: 1 }}
                   >
                     {comm.status}
                   </Badge>
-                </div>
+                </Box>
               ))
             ) : (
-              <p className="text-sm text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 No recent communications
-              </p>
+              </Box>
             )}
             <Button
               variant="ghost"
               size="sm"
-              className="w-full mt-2"
+              sx={{ width: '100%', mt: 1 }}
               onClick={() => navigate("/communication")}
             >
-              View All Messages <ArrowForwardIcon className="ml-2 h-4 w-4" />
+              View All Messages <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
           </CardContent>
         </Card>
@@ -387,41 +377,41 @@ export default function PrincipalDashboard() {
         {/* Upcoming Events */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CalendarTodayIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
               Upcoming Events
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {eventsError ? (
               <ErrorState
                 error={eventsError}
                 title="Failed to load events"
                 message="Unable to load upcoming events."
-                className="min-h-[100px]"
+                sx={{ minHeight: '100px' }}
               />
             ) : upcomingEvents && upcomingEvents.length > 0 ? (
               upcomingEvents.slice(0, 3).map((event) => (
-                <div key={event.id} className="text-sm">
-                  <p className="font-medium">{event.title}</p>
-                  <p className="text-xs text-muted-foreground">
+                <Box key={event.id} sx={{ fontSize: '0.875rem' }}>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{event.title}</Box>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     {format(new Date(event.start_date), "MMM d, yyyy")}
                     {event.event_type && ` • ${event.event_type}`}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
               ))
             ) : (
-              <p className="text-sm text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 No upcoming events
-              </p>
+              </Box>
             )}
             <Button
               variant="ghost"
               size="sm"
-              className="w-full mt-2"
+              sx={{ width: '100%', mt: 1 }}
               onClick={() => navigate("/calendar")}
             >
-              View Calendar <ArrowForwardIcon className="ml-2 h-4 w-4" />
+              View Calendar <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
           </CardContent>
         </Card>
@@ -429,68 +419,68 @@ export default function PrincipalDashboard() {
         {/* System Alerts & Overdue Fees */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <NotificationsIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <NotificationsIcon sx={{ height: 20, width: 20 }} />
               Alerts & Warnings
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {systemAlerts && systemAlerts.length > 0 && (
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {systemAlerts.map((alert, idx) => (
-                  <div key={idx} className="flex items-start gap-2 text-sm">
-                    <ErrorIcon className="h-4 w-4 text-warning mt-0.5" />
-                    <div className="flex-1">
+                  <Box key={idx} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, fontSize: '0.875rem' }}>
+                    <ErrorIcon sx={{ height: 16, width: 16, color: 'warning.main', mt: 0.25 }} />
+                    <Box sx={{ flex: 1 }}>
                       <p>{alert.message}</p>
                       {alert.action && (
                         <Button
                           variant="link"
                           size="sm"
-                          className="h-auto p-0 text-xs"
+                          sx={{ height: 'auto', p: 0, fontSize: '0.75rem' }}
                           onClick={() => navigate(alert.action!)}
                         >
                           Click here to set up
                         </Button>
                       )}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             )}
 
             {overdueFees && overdueFees.count > 0 && (
-              <div className="flex items-start gap-2 text-sm pt-2 border-t">
-                <AttachMoneyIcon className="h-4 w-4 text-destructive mt-0.5" />
-                <div className="flex-1">
-                  <p className="font-medium">
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, fontSize: '0.875rem', pt: 1, borderTop: 1, borderColor: 'divider' }}>
+                <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'error.main', mt: 0.25 }} />
+                <Box sx={{ flex: 1 }}>
+                  <Box component="p" sx={{ fontWeight: 500 }}>
                     {overdueFees.count} overdue invoice
                     {overdueFees.count !== 1 ? "s" : ""}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Total: {formatCurrency(overdueFees.total)}
-                  </p>
+                  </Box>
                   <Button
                     variant="link"
                     size="sm"
-                    className="h-auto p-0 text-xs"
+                    sx={{ height: 'auto', p: 0, fontSize: '0.75rem' }}
                     onClick={() => navigate("/finance/invoices?status=overdue")}
                   >
                     View overdue fees
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             )}
 
             {(!systemAlerts || systemAlerts.length === 0) &&
               (!overdueFees || overdueFees.count === 0) && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CheckCircleIcon className="h-4 w-4 text-success" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                  <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                   <p>No alerts at this time</p>
-                </div>
+                </Box>
               )}
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Bottom Section: Quick Actions */}
       <Card>
@@ -499,48 +489,48 @@ export default function PrincipalDashboard() {
           <CardDescription>Common tasks and shortcuts</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-5">
+          <Box sx={{ gridTemplateColumns: { lg: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 1.5 }}>
             <Button
               variant="outline"
-              className="h-20 flex flex-col gap-2"
+              sx={{ height: 80, display: 'flex', flexDirection: 'column', gap: 1 }}
               onClick={() => navigate("/staff?action=invite")}
             >
-              <PersonAddIcon className="h-5 w-5" />
+              <PersonAddIcon sx={{ height: 20, width: 20 }} />
               <span>Invite Staff</span>
             </Button>
             <Button
               variant="outline"
-              className="h-20 flex flex-col gap-2"
+              sx={{ height: 80, display: 'flex', flexDirection: 'column', gap: 1 }}
               onClick={() => navigate("/students?action=add")}
             >
-              <AddIcon className="h-5 w-5" />
+              <AddIcon sx={{ height: 20, width: 20 }} />
               <span>Add Student</span>
             </Button>
             <Button
               variant="outline"
-              className="h-20 flex flex-col gap-2"
+              sx={{ height: 80, display: 'flex', flexDirection: 'column', gap: 1 }}
               onClick={() => navigate("/communication?action=compose")}
             >
-              <ChatIcon className="h-5 w-5" />
+              <ChatIcon sx={{ height: 20, width: 20 }} />
               <span>Send Announcement</span>
             </Button>
             <Button
               variant="outline"
-              className="h-20 flex flex-col gap-2"
+              sx={{ height: 80, display: 'flex', flexDirection: 'column', gap: 1 }}
               onClick={() => navigate("/reports")}
             >
-              <DescriptionIcon className="h-5 w-5" />
+              <DescriptionIcon sx={{ height: 20, width: 20 }} />
               <span>View Reports</span>
             </Button>
             <Button
               variant="outline"
-              className="h-20 flex flex-col gap-2"
+              sx={{ height: 80, display: 'flex', flexDirection: 'column', gap: 1 }}
               onClick={() => navigate("/settings")}
             >
-              <SettingsIcon className="h-5 w-5" />
+              <SettingsIcon sx={{ height: 20, width: 20 }} />
               <span>Settings</span>
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -557,7 +547,7 @@ export default function PrincipalDashboard() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {assessments
                   .filter(
                     (a) =>
@@ -565,16 +555,14 @@ export default function PrincipalDashboard() {
                   )
                   .slice(0, 5)
                   .map((assessment) => (
-                    <div
-                      key={assessment.id}
-                      className="flex items-center justify-between p-3 border rounded-lg"
-                    >
+                    <Box
+                      key={assessment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <div>
-                        <p className="font-medium">{assessment.name}</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {assessment.class_sections?.name} •{" "}
                           {assessment.courses?.name}
-                        </p>
+                        </Box>
                       </div>
                       <Button
                         size="sm"
@@ -584,12 +572,12 @@ export default function PrincipalDashboard() {
                       >
                         Review & Release
                       </Button>
-                    </div>
+                    </Box>
                   ))}
-              </div>
+              </Box>
               <Button
                 variant="outline"
-                className="w-full mt-4"
+                sx={{ width: '100%', mt: 2 }}
                 onClick={() => navigate("/principal/grade-release")}
               >
                 View All Pending Releases
@@ -597,6 +585,6 @@ export default function PrincipalDashboard() {
             </CardContent>
           </Card>
         )}
-    </div>
+    </Box>
   );
 }

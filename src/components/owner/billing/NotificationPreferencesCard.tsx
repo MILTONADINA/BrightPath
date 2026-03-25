@@ -8,30 +8,13 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Box } from "@mui/material";
 
 export function NotificationPreferencesCard() {
   const [preferences, setPreferences] = useState({
-    email: {
-      invoiceGenerated: true,
-      paymentReceived: true,
-      paymentFailed: true,
-      invoiceOverdue: true,
-      reminderSent: false,
-    },
-    sms: {
-      invoiceGenerated: false,
-      paymentReceived: true,
-      paymentFailed: true,
-      invoiceOverdue: true,
-      reminderSent: false,
-    },
-    inApp: {
-      invoiceGenerated: true,
-      paymentReceived: true,
-      paymentFailed: true,
-      invoiceOverdue: true,
-      reminderSent: true,
-    },
+    email: { invoiceGenerated: true, paymentReceived: true, paymentFailed: true, invoiceOverdue: true, reminderSent: false },
+    sms: { invoiceGenerated: false, paymentReceived: true, paymentFailed: true, invoiceOverdue: true, reminderSent: false },
+    inApp: { invoiceGenerated: true, paymentReceived: true, paymentFailed: true, invoiceOverdue: true, reminderSent: true },
   });
 
   const handleSave = () => {
@@ -59,35 +42,35 @@ export function NotificationPreferencesCard() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box>
             <CardTitle>Notification Preferences</CardTitle>
             <CardDescription>Configure how you receive billing notifications</CardDescription>
-          </div>
-          <NotificationsIcon className="h-5 w-5 text-muted-foreground" />
-        </div>
+          </Box>
+          <NotificationsIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+        </Box>
       </CardHeader>
 
-      <CardContent className="space-y-6">
-        <div className="grid grid-cols-4 gap-4 pb-4 border-b">
-          <div className="font-medium text-sm">Event</div>
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <MailIcon className="h-4 w-4" />
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 2, pb: 2, borderBottom: 1, borderColor: 'divider' }}>
+          <Box sx={{ fontWeight: 500, fontSize: '0.875rem' }}>Event</Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', fontWeight: 500 }}>
+            <MailIcon sx={{ height: 16, width: 16 }} />
             Email
-          </div>
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <ChatIcon className="h-4 w-4" />
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', fontWeight: 500 }}>
+            <ChatIcon sx={{ height: 16, width: 16 }} />
             SMS
-          </div>
-          <div className="flex items-center gap-2 text-sm font-medium">
-            <NotificationsIcon className="h-4 w-4" />
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', fontWeight: 500 }}>
+            <NotificationsIcon sx={{ height: 16, width: 16 }} />
             In-App
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {events.map((event) => (
-          <div key={event.key} className="grid grid-cols-4 gap-4 items-center">
-            <Label className="text-sm">{event.label}</Label>
+          <Box key={event.key} sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 2, alignItems: 'center' }}>
+            <Label sx={{ fontSize: '0.875rem' }}>{event.label}</Label>
             <Switch
               checked={preferences.email[event.key as keyof typeof preferences.email]}
               onCheckedChange={() => togglePreference("email", event.key)}
@@ -100,15 +83,15 @@ export function NotificationPreferencesCard() {
               checked={preferences.inApp[event.key as keyof typeof preferences.inApp]}
               onCheckedChange={() => togglePreference("inApp", event.key)}
             />
-          </div>
+          </Box>
         ))}
 
-        <div className="pt-4">
-          <Button onClick={handleSave} className="w-full">
-            <SaveIcon className="mr-2 h-4 w-4" />
+        <Box sx={{ pt: 2 }}>
+          <Button onClick={handleSave} sx={{ width: '100%' }}>
+            <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Save Preferences
           </Button>
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

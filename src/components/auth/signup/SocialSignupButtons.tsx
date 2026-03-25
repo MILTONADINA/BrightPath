@@ -1,6 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
+import { Box } from "@mui/material";
+import { visuallyHidden } from "@mui/utils";
 
 interface SocialSignupButtonsProps {
   onSocialSignup: (provider: "google" | "azure" | "facebook" | "twitter") => void;
@@ -9,55 +11,55 @@ interface SocialSignupButtonsProps {
 export function SocialSignupButtons({ onSocialSignup }: SocialSignupButtonsProps) {
   return (
     <>
-      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: { sm: 1.5 } }}>
         <Button
           type="button"
           variant="outline"
           onClick={() => onSocialSignup("google")}
-          className="w-full h-11 sm:h-12 text-sm sm:text-base touch-manipulation"
+          sx={{ width: '100%', height: { sm: 48 }, fontSize: { sm: '1rem' } }}
         >
-          <FcGoogle className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" />
-          <span className="hidden sm:inline">Google</span>
+          <FcGoogle style={{ marginRight: 8, height: 20, width: 20 }} />
+          <Box component="span" sx={{ display: { sm: 'inline' } }}>Google</Box>
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => onSocialSignup("azure")}
-          className="w-full h-11 sm:h-12 text-sm sm:text-base touch-manipulation"
+          sx={{ width: '100%', height: { sm: 48 }, fontSize: { sm: '1rem' } }}
         >
-          <FaMicrosoft className="mr-1 sm:mr-2 h-4 w-4 text-[#00A4EF]" />
-          <span className="hidden sm:inline">Microsoft</span>
+          <FaMicrosoft style={{ marginRight: 8, height: 16, width: 16, color: '#00A4EF' }} />
+          <Box component="span" sx={{ display: { sm: 'inline' } }}>Microsoft</Box>
         </Button>
-      </div>
+      </Box>
 
-      <div className="grid grid-cols-2 gap-2 sm:gap-3">
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: { sm: 1.5 } }}>
         <Button
           type="button"
           variant="outline"
           onClick={() => onSocialSignup("facebook")}
-          className="w-full h-11 sm:h-12 touch-manipulation"
+          sx={{ width: '100%', height: { sm: 48 } }}
           aria-label="Sign up with Facebook"
         >
           <FaFacebook
-            className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2]"
+            style={{ height: 20, width: 20, color: '#1877F2' }}
             aria-hidden="true"
           />
-          <span className="sr-only">Facebook</span>
+          <Box component="span" sx={visuallyHidden}>Facebook</Box>
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={() => onSocialSignup("twitter")}
           aria-label="Sign up with Twitter"
-          className="w-full h-11 sm:h-12 touch-manipulation"
+          sx={{ width: '100%', height: { sm: 48 } }}
         >
           <FaXTwitter
-            className="h-4 w-4 sm:h-5 sm:w-5"
+            style={{ height: 20, width: 20 }}
             aria-hidden="true"
           />
-          <span className="sr-only">Twitter</span>
+          <Box component="span" sx={visuallyHidden}>Twitter</Box>
         </Button>
-      </div>
+      </Box>
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 
@@ -14,19 +14,14 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
  */
 @Injectable()
 export class SupabaseStrategy extends PassportStrategy(Strategy) {
+  private readonly logger = new Logger(SupabaseStrategy.name);
+
   constructor() {
     const jwtSecret = process.env.SUPABASE_JWT_SECRET;
 
-    if (!jwtSecret && process.env.NODE_ENV === 'production') {
-      throw new Error(
-        'SUPABASE_JWT_SECRET is required in production. ' +
-          'Find it in Supabase Dashboard: Settings > API > JWT Secret',
-      );
-    }
-
     if (!jwtSecret) {
-      console.warn(
-        '[Auth] SUPABASE_JWT_SECRET not set! ' +
+      throw new Error(
+        'SUPABASE_JWT_SECRET environment variable is required. ' +
           'Find it in Supabase Dashboard: Settings > API > JWT Secret',
       );
     }
@@ -34,7 +29,7 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: jwtSecret || 'dev-only-insecure-fallback',
+      secretOrKey: jwtSecret,
     });
   }
 
@@ -50,6 +45,7 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
   validate(payload: Record<string, unknown>) {
     // Ensure the token has a subject (user ID)
     if (!payload.sub) {
+      this.logger.warn('JWT validation failed: token missing sub claim');
       throw new UnauthorizedException('Invalid token: missing user ID');
     }
 

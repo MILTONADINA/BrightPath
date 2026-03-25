@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { usePrograms } from "@/hooks/queries/useTertiaryTVET";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Program { id: string; name: string; code: string; level: string; duration_years?: number; total_credits?: number; department?: string; description?: string; }
 
@@ -21,7 +22,7 @@ export default function ProgramCatalog() {
   const { data: programs, isLoading, error: programsError } = usePrograms();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -39,68 +40,68 @@ export default function ProgramCatalog() {
   const levels = Array.from(new Set(typedPrograms.map(p => p.level).filter(Boolean)));
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Program Catalog" description="Browse available academic programs" />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Programs</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Programs</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedPrograms.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedPrograms.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Program Levels</CardTitle>
-            <MenuBookIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Program Levels</CardTitle>
+            <MenuBookIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{levels.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{levels.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Departments</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Departments</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{new Set(typedPrograms.map(p => p.department).filter(Boolean)).size}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{new Set(typedPrograms.map(p => p.department).filter(Boolean)).size}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       {typedPrograms.length > 0 ? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
           {typedPrograms.map((program) => (
             <Card key={program.id} className="hover:shadow-lg transition-shadow">
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Badge variant="outline">{program.code}</Badge>
                   {program.level && <Badge>{program.level}</Badge>}
-                </div>
-                <CardTitle className="mt-2">{program.name}</CardTitle>
+                </Box>
+                <CardTitle sx={{ mt: 1 }}>{program.name}</CardTitle>
                 {program.department && <CardDescription>{program.department}</CardDescription>}
               </CardHeader>
-              <CardContent className="space-y-2">
-                {program.description && <p className="text-sm text-muted-foreground line-clamp-2">{program.description}</p>}
-                <div className="flex gap-4 text-sm text-muted-foreground">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                {program.description && <Box component="p" className="line-clamp-2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{program.description}</Box>}
+                <Box sx={{ display: 'flex', gap: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
                   {program.duration_years && (
-                    <div className="flex items-center gap-1"><AccessTimeIcon className="h-4 w-4" />{program.duration_years} years</div>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}><AccessTimeIcon sx={{ height: 16, width: 16 }} />{program.duration_years} years</Box>
                   )}
                   {program.total_credits && (
-                    <div className="flex items-center gap-1"><MenuBookIcon className="h-4 w-4" />{program.total_credits} credits</div>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}><MenuBookIcon sx={{ height: 16, width: 16 }} />{program.total_credits} credits</Box>
                   )}
-                </div>
+                </Box>
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
       ) : (
         <Card>
-          <CardContent className="py-12 text-center">
-            <SchoolIcon className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-30" />
-            <h3 className="text-lg font-semibold mb-2">No Programs Available</h3>
-            <p className="text-muted-foreground">Programs will appear here once they are configured.</p>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <SchoolIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, color: 'text.secondary', opacity: 0.3 }} />
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>No Programs Available</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Programs will appear here once they are configured.</Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

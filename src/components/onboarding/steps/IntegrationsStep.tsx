@@ -15,6 +15,7 @@ import { BankAccountIntegration } from "./integrations/BankAccountIntegration";
 import { AirtelMoneyIntegration } from "./integrations/AirtelMoneyIntegration";
 import { MTNMoMoIntegration } from "./integrations/MTNMoMoIntegration";
 import { AfricanPaymentGatewayIntegration } from "./integrations/AfricanPaymentGatewayIntegration";
+import { Box } from "@mui/material";
 
 export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingStepProps) {
   const [completedIntegrations, setCompletedIntegrations] = useState<Set<string>>(new Set());
@@ -37,85 +38,85 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
   const hasAnyComplete = completedIntegrations.size > 0;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <Box sx={{ maxWidth: '4xl', mx: 'auto', display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Card>
         <CardHeader>
           <CardTitle>Connect Integrations</CardTitle>
           <CardDescription>
             Connect African payment and communication channels. You can set up as many or as few as needed.
           </CardDescription>
-          <div className="flex flex-wrap gap-2 pt-2">
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, pt: 1 }}>
             {allIntegrations.map((integration) => (
               <Badge
                 key={integration}
                 variant={completedIntegrations.has(integration) ? "default" : "outline"}
               >
                 {completedIntegrations.has(integration) && (
-                  <CheckCircleIcon className="h-3 w-3 mr-1" />
+                  <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                 )}
                 {integration.replace("_", " ").toUpperCase()}
               </Badge>
             ))}
-          </div>
+          </Box>
         </CardHeader>
       </Card>
 
-      <Tabs defaultValue="mpesa" className="w-full">
-        <TabsList className="grid w-full grid-cols-3 lg:grid-cols-5 gap-1">
-          <TabsTrigger value="mpesa" className="relative text-xs">
+      <Tabs defaultValue="mpesa" sx={{ width: '100%' }}>
+        <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: { lg: 'repeat(5, 1fr)' }, gap: 0.5 }}>
+          <TabsTrigger value="mpesa" sx={{ position: 'relative', fontSize: '0.75rem' }}>
             M-Pesa
             {completedIntegrations.has("mpesa") && (
-              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon sx={{ height: 12, width: 12, position: 'absolute', top: 4, right: 4, color: 'primary.main' }} />
             )}
           </TabsTrigger>
-          <TabsTrigger value="airtel_money" className="relative text-xs">
+          <TabsTrigger value="airtel_money" sx={{ position: 'relative', fontSize: '0.75rem' }}>
             Airtel
             {completedIntegrations.has("airtel_money") && (
-              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon sx={{ height: 12, width: 12, position: 'absolute', top: 4, right: 4, color: 'primary.main' }} />
             )}
           </TabsTrigger>
-          <TabsTrigger value="mtn_momo" className="relative text-xs">
+          <TabsTrigger value="mtn_momo" sx={{ position: 'relative', fontSize: '0.75rem' }}>
             MTN
             {completedIntegrations.has("mtn_momo") && (
-              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon sx={{ height: 12, width: 12, position: 'absolute', top: 4, right: 4, color: 'primary.main' }} />
             )}
           </TabsTrigger>
-          <TabsTrigger value="flutterwave_paystack" className="relative text-xs">
+          <TabsTrigger value="flutterwave_paystack" sx={{ position: 'relative', fontSize: '0.75rem' }}>
             Flutterwave/P
             {completedIntegrations.has("flutterwave_paystack") && (
-              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon sx={{ height: 12, width: 12, position: 'absolute', top: 4, right: 4, color: 'primary.main' }} />
             )}
           </TabsTrigger>
-          <TabsTrigger value="stripe" className="relative text-xs">
+          <TabsTrigger value="stripe" sx={{ position: 'relative', fontSize: '0.75rem' }}>
             Card (Stripe)
             {completedIntegrations.has("stripe") && (
-              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon sx={{ height: 12, width: 12, position: 'absolute', top: 4, right: 4, color: 'primary.main' }} />
             )}
           </TabsTrigger>
         </TabsList>
-        <TabsList className="grid w-full grid-cols-4 gap-1 mt-2">
-          <TabsTrigger value="sms" className="relative text-xs">
+        <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(4, 1fr)', gap: 0.5, mt: 1 }}>
+          <TabsTrigger value="sms" sx={{ position: 'relative', fontSize: '0.75rem' }}>
             SMS
             {completedIntegrations.has("sms") && (
-              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon sx={{ height: 12, width: 12, position: 'absolute', top: 4, right: 4, color: 'primary.main' }} />
             )}
           </TabsTrigger>
-          <TabsTrigger value="whatsapp" className="relative text-xs">
+          <TabsTrigger value="whatsapp" sx={{ position: 'relative', fontSize: '0.75rem' }}>
             WhatsApp
             {completedIntegrations.has("whatsapp") && (
-              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon sx={{ height: 12, width: 12, position: 'absolute', top: 4, right: 4, color: 'primary.main' }} />
             )}
           </TabsTrigger>
-          <TabsTrigger value="email" className="relative text-xs">
+          <TabsTrigger value="email" sx={{ position: 'relative', fontSize: '0.75rem' }}>
             Email
             {completedIntegrations.has("email") && (
-              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon sx={{ height: 12, width: 12, position: 'absolute', top: 4, right: 4, color: 'primary.main' }} />
             )}
           </TabsTrigger>
-          <TabsTrigger value="bank_account" className="relative text-xs">
+          <TabsTrigger value="bank_account" sx={{ position: 'relative', fontSize: '0.75rem' }}>
             Bank
             {completedIntegrations.has("bank_account") && (
-              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon sx={{ height: 12, width: 12, position: 'absolute', top: 4, right: 4, color: 'primary.main' }} />
             )}
           </TabsTrigger>
         </TabsList>
@@ -185,26 +186,26 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
       </Tabs>
 
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               {hasAnyComplete ? (
                 <>
-                  <CheckCircleIcon className="h-5 w-5 text-primary" />
-                  <span className="text-sm text-muted-foreground">
+                  <CheckCircleIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+                  <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {completedIntegrations.size} of {allIntegrations.length} integrations configured
-                  </span>
+                  </Box>
                 </>
               ) : (
                 <>
-                  <ErrorIcon className="h-5 w-5 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground">
+                  <ErrorIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+                  <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     No integrations configured yet
-                  </span>
+                  </Box>
                 </>
               )}
-            </div>
-            <div className="flex gap-2">
+            </Box>
+            <Box sx={{ display: 'flex', gap: 1 }}>
               {onSkip && (
                 <Button variant="outline" onClick={() => onSkip("Will integrate later")}>
                   Skip for Now
@@ -213,10 +214,10 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
               <Button onClick={onNext}>
                 Continue
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

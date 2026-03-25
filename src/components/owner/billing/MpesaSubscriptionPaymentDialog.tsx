@@ -11,6 +11,7 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { BillingInvoice } from "@/types/common";
+import { Box } from "@mui/material";
 
 interface MpesaSubscriptionPaymentDialogProps {
   invoice: BillingInvoice;
@@ -69,8 +70,8 @@ export function MpesaSubscriptionPaymentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <SmartphoneIcon className="h-5 w-5" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <SmartphoneIcon sx={{ height: 20, width: 20 }} />
             Pay with M-Pesa
           </DialogTitle>
           <DialogDescription>
@@ -78,31 +79,31 @@ export function MpesaSubscriptionPaymentDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert>
-            <InfoIcon className="h-4 w-4" />
+            <InfoIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Make sure your phone is registered with M-Pesa and ready to receive the payment prompt.
             </AlertDescription>
           </Alert>
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Invoice</Label>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               {invoice.invoice_number} - Due {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "N/A"}
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Amount to Pay</Label>
-            <p className="text-2xl font-bold">
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {new Intl.NumberFormat("en-KE", {
                 style: "currency",
                 currency: "KES",
               }).format(balance)}
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="phone">M-Pesa Phone Number *</Label>
             <Input
               id="phone"
@@ -112,22 +113,22 @@ export function MpesaSubscriptionPaymentDialog({
               onChange={(e) => setPhoneNumber(e.target.value)}
               required
             />
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Enter phone number in format: 254XXXXXXXXX
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="bg-muted p-4 rounded-lg space-y-2">
-            <h4 className="font-medium text-sm">How it works:</h4>
-            <ol className="text-sm text-muted-foreground space-y-1 list-decimal list-inside">
+          <Box sx={{ bgcolor: 'grey.100', p: 2, borderRadius: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box component="h4" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>How it works:</Box>
+            <Box component="ol" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5, listStyleType: 'decimal', listStylePosition: 'inside' }}>
               <li>Click "Send STK Push" below</li>
               <li>Check your phone for M-Pesa prompt</li>
               <li>Enter your M-Pesa PIN to confirm</li>
               <li>Wait for confirmation message</li>
-            </ol>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="flex gap-2 justify-end">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
             <Button
               type="button"
               variant="outline"
@@ -139,18 +140,18 @@ export function MpesaSubscriptionPaymentDialog({
             <Button type="submit" disabled={isLoading}>
               {isLoading ? (
                 <>
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   Processing...
                 </>
               ) : (
                 <>
-                  <SmartphoneIcon className="mr-2 h-4 w-4" />
+                  <SmartphoneIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Send STK Push
                 </>
               )}
             </Button>
-          </div>
-        </form>
+          </Box>
+        </Box>
       </DialogContent>
     </Dialog>
   );

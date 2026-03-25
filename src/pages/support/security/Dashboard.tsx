@@ -44,6 +44,7 @@ import {
   CheckInVisitorInput,
 } from "@/hooks/useSecurity";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function SecurityDashboard() {
   const { t } = useTranslation('pages');
@@ -90,39 +91,39 @@ export default function SecurityDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Security Dashboard</h1>
-          <p className="text-muted-foreground">Visitor management, gate passes, and incident tracking</p>
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Security Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>Visitor management, gate passes, and incident tracking</Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <AssignmentIcon className="mr-2 h-4 w-4" />
+            <AssignmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Reports
           </Button>
           <Button onClick={() => setIsCheckInDialogOpen(true)}>
-            <AddIcon className="mr-2 h-4 w-4" />
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Check In Visitor
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{statsLoading ? "..." : stat.value}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statsLoading ? "..." : stat.value}</Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -133,60 +134,60 @@ export default function SecurityDashboard() {
           <TabsTrigger value="logs">Logs</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="visitors" className="space-y-4">
+        <TabsContent value="visitors" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <div className="flex justify-between items-center">
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <PeopleIcon className="h-5 w-5" />
+                  <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <PeopleIcon sx={{ height: 20, width: 20 }} />
                     Current Visitors
                   </CardTitle>
                   <CardDescription>Currently on-site</CardDescription>
                 </div>
-                <div className="relative">
-                  <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Box sx={{ position: 'relative' }}>
+                  <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
                   <Input
                     placeholder="Search visitors..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-8 w-72"
+                    sx={{ pl: 4, width: 288 }}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
             </CardHeader>
             <CardContent>
               {visitorsLoading ? (
                 <p>Loading visitors...</p>
               ) : filteredVisitors && filteredVisitors.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {filteredVisitors.map((visitor: VisitorLog) => (
-                    <div key={visitor.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <HowToRegIcon className="h-5 w-5 text-green-600" />
+                    <Box key={visitor.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                        <HowToRegIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
                         <div>
-                          <p className="font-medium">{visitor.visitor_name}</p>
-                          <p className="text-sm text-muted-foreground">
+                          <Box component="p" sx={{ fontWeight: 500 }}>{visitor.visitor_name}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             {visitor.purpose} • Visiting: {visitor.visiting}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             In: {format(new Date(visitor.check_in_time), "p")}
                             {visitor.badge_number && ` • Badge: ${visitor.badge_number}`}
-                          </p>
+                          </Box>
                         </div>
-                      </div>
+                      </Box>
                       <Button size="sm" variant="outline" onClick={() => checkOutMutation.mutate(visitor.id)}>
-                        <LogoutIcon className="h-4 w-4 mr-1" />
+                        <LogoutIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         Check Out
                       </Button>
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <SecurityIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <SecurityIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No visitors currently on-site</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -195,40 +196,40 @@ export default function SecurityDashboard() {
         <TabsContent value="passes">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <AssignmentIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AssignmentIcon sx={{ height: 20, width: 20 }} />
                 Pending Gate Passes
               </CardTitle>
               <CardDescription>Requests awaiting approval</CardDescription>
             </CardHeader>
             <CardContent>
               {gatePasses && gatePasses.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {gatePasses.map((pass: GatePass) => (
-                    <div key={pass.id} className="flex items-center justify-between p-4 border rounded-lg">
+                    <Box key={pass.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <div>
-                        <p className="font-medium capitalize">{pass.pass_type} Pass</p>
-                        <p className="text-sm text-muted-foreground">{pass.reason}</p>
-                        <p className="text-xs text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{pass.pass_type} Pass</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{pass.reason}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {format(new Date(pass.created_at), "PP p")}
-                        </p>
+                        </Box>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Button size="sm" variant="outline" onClick={() => processPassMutation.mutate({ passId: pass.id, status: 'rejected' })}>
                           Reject
                         </Button>
                         <Button size="sm" onClick={() => processPassMutation.mutate({ passId: pass.id, status: 'approved' })}>
                           Approve
                         </Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <AssignmentIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <AssignmentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No pending gate passes</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -237,34 +238,34 @@ export default function SecurityDashboard() {
         <TabsContent value="incidents">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <WarningIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <WarningIcon sx={{ height: 20, width: 20 }} />
                 Recent Incidents
               </CardTitle>
               <CardDescription>Security incidents and reports</CardDescription>
             </CardHeader>
             <CardContent>
               {incidents && incidents.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {incidents.map((incident) => (
                     <div key={incident.id} className={`flex items-center justify-between p-4 border rounded-lg ${incident.severity === 'critical' ? 'border-red-200 bg-red-50' : ''}`}>
                       <div>
-                        <p className="font-medium">{incident.title}</p>
-                        <p className="text-sm text-muted-foreground">{incident.incident_type} • {incident.location}</p>
-                        <p className="text-xs text-muted-foreground">{format(new Date(incident.created_at), "PP p")}</p>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{incident.title}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{incident.incident_type} • {incident.location}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{format(new Date(incident.created_at), "PP p")}</Box>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Badge variant={incident.severity === 'critical' ? 'destructive' : 'outline'}>{incident.severity}</Badge>
                         <Badge variant="secondary">{incident.status}</Badge>
-                      </div>
+                      </Box>
                     </div>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <SecurityIcon className="h-12 w-12 mx-auto mb-2 text-green-500" />
-                  <p className="font-medium">No incidents reported</p>
-                </div>
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <SecurityIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, color: 'success.main' }} />
+                  <Box component="p" sx={{ fontWeight: 500 }}>No incidents reported</Box>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -277,20 +278,20 @@ export default function SecurityDashboard() {
               <CardDescription>Security activity history</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <Button variant="outline" className="h-20 flex-col">
-                  <AccessTimeIcon className="h-6 w-6 mb-2" />
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <AccessTimeIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Visitor History
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <AssignmentIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <AssignmentIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Pass History
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <WarningIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <WarningIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Incident Reports
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -303,32 +304,32 @@ export default function SecurityDashboard() {
             <DialogTitle>Visitor Check-In</DialogTitle>
             <DialogDescription>Register a new visitor</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
-              <label className="text-sm font-medium">Visitor Name</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Visitor Name</label>
               <Input
                 value={newVisitor.visitor_name}
                 onChange={(e) => setNewVisitor({ ...newVisitor, visitor_name: e.target.value })}
                 placeholder="Full name"
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Phone Number</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Phone Number</label>
               <Input
                 value={newVisitor.visitor_phone}
                 onChange={(e) => setNewVisitor({ ...newVisitor, visitor_phone: e.target.value })}
                 placeholder="Contact number"
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Purpose of Visit</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Purpose of Visit</label>
               <Select
                 value={newVisitor.purpose}
                 onValueChange={(value) => setNewVisitor({ ...newVisitor, purpose: value })}
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger sx={{ mt: 0.5 }}>
                   <SelectValue placeholder="Select purpose" />
                 </SelectTrigger>
                 <SelectContent>
@@ -342,24 +343,24 @@ export default function SecurityDashboard() {
               </Select>
             </div>
             <div>
-              <label className="text-sm font-medium">Visiting</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Visiting</label>
               <Input
                 value={newVisitor.visiting}
                 onChange={(e) => setNewVisitor({ ...newVisitor, visiting: e.target.value })}
                 placeholder="Person/Department to visit"
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Vehicle Registration (Optional)</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Vehicle Registration (Optional)</label>
               <Input
                 value={newVisitor.vehicle_registration}
                 onChange={(e) => setNewVisitor({ ...newVisitor, vehicle_registration: e.target.value })}
                 placeholder="License plate"
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCheckInDialogOpen(false)}>Cancel</Button>
             <Button
@@ -371,6 +372,6 @@ export default function SecurityDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

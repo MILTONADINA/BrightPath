@@ -6,6 +6,7 @@ import ErrorIcon from "@mui/icons-material/Error";
 import MailIcon from "@mui/icons-material/Mail";
 import PeopleIcon from "@mui/icons-material/People";
 import { Button } from "@/components/ui/button";
+import { Box } from "@mui/material";
 
 interface QuickActionsCardProps {
   onGenerateInvoice?: () => void;
@@ -25,48 +26,12 @@ export function QuickActionsCard({
   onManageSubscriptions,
 }: QuickActionsCardProps) {
   const actions = [
-    {
-      icon: DescriptionIcon,
-      label: "Generate Invoice",
-      description: "Create new subscription invoice",
-      onClick: onGenerateInvoice,
-      color: "text-blue-600",
-    },
-    {
-      icon: CreditCardIcon,
-      label: "Record Payment",
-      description: "Manually record a payment",
-      onClick: onRecordPayment,
-      color: "text-green-600",
-    },
-    {
-      icon: MailIcon,
-      label: "Send Reminders",
-      description: "Email payment reminders",
-      onClick: onSendReminders,
-      color: "text-purple-600",
-    },
-    {
-      icon: ErrorIcon,
-      label: "View Overdue",
-      description: "Check overdue invoices",
-      onClick: onViewOverdue,
-      color: "text-red-600",
-    },
-    {
-      icon: PeopleIcon,
-      label: "Manage Subscriptions",
-      description: "View all subscriptions",
-      onClick: onManageSubscriptions,
-      color: "text-orange-600",
-    },
-    {
-      icon: DownloadIcon,
-      label: "Export Data",
-      description: "Download billing reports",
-      onClick: onExportData,
-      color: "text-gray-600",
-    },
+    { icon: DescriptionIcon, label: "Generate Invoice", description: "Create new subscription invoice", onClick: onGenerateInvoice, color: "primary.main" },
+    { icon: CreditCardIcon, label: "Record Payment", description: "Manually record a payment", onClick: onRecordPayment, color: "success.main" },
+    { icon: MailIcon, label: "Send Reminders", description: "Email payment reminders", onClick: onSendReminders, color: "secondary.main" },
+    { icon: ErrorIcon, label: "View Overdue", description: "Check overdue invoices", onClick: onViewOverdue, color: "error.main" },
+    { icon: PeopleIcon, label: "Manage Subscriptions", description: "View all subscriptions", onClick: onManageSubscriptions, color: "warning.main" },
+    { icon: DownloadIcon, label: "Export Data", description: "Download billing reports", onClick: onExportData, color: "text.secondary" },
   ];
 
   return (
@@ -78,29 +43,29 @@ export function QuickActionsCard({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-2.5">
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' }, gap: { xs: 1.5, sm: 1.25 } }}>
           {actions.map((action, i) => {
             const Icon = action.icon;
             return (
               <Button
                 key={i}
                 variant="outline"
-                className="h-auto flex-col items-start p-6 sm:p-5 md:p-4 hover:bg-muted touch-manipulation min-h-[120px] sm:min-h-[110px] md:min-h-[100px]"
+                sx={{ height: 'auto', flexDirection: 'column', alignItems: 'flex-start', p: { xs: 3, sm: 2.5, md: 2 }, minHeight: { xs: 120, sm: 110, md: 100 } }}
                 onClick={action.onClick}
               >
-                <div className={`mb-3 sm:mb-2.5 md:mb-2 ${action.color}`}>
-                  <Icon className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
-                </div>
-                <div className="text-left">
-                  <p className="font-medium text-base sm:text-sm">{action.label}</p>
-                  <p className="text-sm sm:text-xs text-muted-foreground mt-1.5 sm:mt-1">
+                <Box sx={{ mb: { xs: 1.5, sm: 1.25, md: 1 }, color: action.color }}>
+                  <Icon sx={{ height: { xs: 32, sm: 28, md: 24, lg: 20 }, width: { xs: 32, sm: 28, md: 24, lg: 20 } }} />
+                </Box>
+                <Box sx={{ textAlign: 'left' }}>
+                  <Box component="p" sx={{ fontWeight: 500, fontSize: { xs: '1rem', sm: '0.875rem' } }}>{action.label}</Box>
+                  <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 0.75, sm: 0.5 } }}>
                     {action.description}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
               </Button>
             );
           })}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

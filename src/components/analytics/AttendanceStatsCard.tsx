@@ -1,7 +1,9 @@
+import React from "react";
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 
-export function AttendanceStatsCard() {
+export const AttendanceStatsCard = React.memo(function AttendanceStatsCard() {
   const stats = [
     { label: "Present", value: 92.3, color: "bg-green-500" },
     { label: "Absent", value: 5.2, color: "bg-red-500" },
@@ -11,19 +13,19 @@ export function AttendanceStatsCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl sm:text-xl md:text-lg">Attendance Breakdown</CardTitle>
+        <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Attendance Breakdown</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6 sm:space-y-5 md:space-y-4">
+      <CardContent sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
         {stats.map((stat) => (
-          <div key={stat.label} className="space-y-2.5 sm:space-y-2">
-            <div className="flex justify-between text-base sm:text-sm">
-              <span className="font-medium">{stat.label}</span>
-              <span className="font-bold text-lg sm:text-base">{stat.value}%</span>
-            </div>
-            <Progress value={stat.value} className="h-3 sm:h-2.5 md:h-2" />
-          </div>
+          <Box key={stat.label} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: { xs: '1rem', sm: '0.875rem' } }}>
+              <Box component="span" sx={{ fontWeight: 500 }}>{stat.label}</Box>
+              <Box component="span" sx={{ fontWeight: 700, fontSize: { xs: '1.125rem', sm: '1rem' } }}>{stat.value}%</Box>
+            </Box>
+            <Progress value={stat.value} sx={{ height: { md: 8 } }} />
+          </Box>
         ))}
       </CardContent>
     </Card>
   );
-}
+});

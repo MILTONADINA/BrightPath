@@ -1,94 +1,107 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { supabase } from '@/integrations/supabase/client';
 
-// Mock Supabase client
+// Mock the supabase client (required by backendApi interceptor)
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
-    from: vi.fn(),
+    auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+      refreshSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+    },
   },
 }));
 
-describe('Database Operations Integration', () => {
+// Mock axios so backendApi uses our mock instead of making real HTTP requests
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+const mockPut = vi.fn();
+const mockDelete = vi.fn();
+
+vi.mock('axios', () => {
+  const instance = {
+    get: mockGet,
+    post: mockPost,
+    put: mockPut,
+    delete: mockDelete,
+    interceptors: {
+      request: { use: vi.fn() },
+      response: { use: vi.fn() },
+    },
+  };
+  return {
+    default: {
+      create: vi.fn(() => instance),
+    },
+  };
+});
+
+describe('Database Operations Integration (via backendApi)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  describe('SELECT Operations', () => {
-    it('should fetch data with select', async () => {
+  describe('SELECT Operations (GET)', () => {
+    it('should fetch data with GET', async () => {
       const mockData = [{ id: '1', full_name: 'Test User' }];
-      const mockSelect = vi.fn().mockResolvedValue({ data: mockData, error: null });
-      const mockFrom = supabase.from as { mockReturnValue: (value: { select?: () => Promise<{ data: unknown; error: unknown }>; insert?: (data: unknown) => Promise<{ data: unknown; error: unknown }>; update?: (data: unknown) => { eq: (col: string, val: string) => Promise<{ data: unknown; error: unknown }> }; delete?: () => { eq: (col: string, val: string) => Promise<{ data: unknown; error: unknown }> } }) => void };
-      mockFrom.mockReturnValue({ select: mockSelect });
+      mockGet.mockResolvedValue({ data: mockData, status: 200 });
 
-      const result = await supabase.from('profiles').select();
+      const { backendApi } = await import('@/lib/api/backend-api-client');
+      const result = await backendApi.get('/users/profiles');
 
-      expect(mockFrom).toHaveBeenCalledWith('profiles');
-      expect(mockSelect).toHaveBeenCalled();
+      expect(mockGet).toHaveBeenCalledWith('/users/profiles');
       expect(result.data).toEqual(mockData);
     });
 
-    it('should handle select errors', async () => {
-      const mockError = { message: 'Database error' };
-      const mockSelect = vi.fn().mockResolvedValue({ data: null, error: mockError });
-      const mockFrom = supabase.from as { mockReturnValue: (value: { select?: () => Promise<{ data: unknown; error: unknown }>; insert?: (data: unknown) => Promise<{ data: unknown; error: unknown }>; update?: (data: unknown) => { eq: (col: string, val: string) => Promise<{ data: unknown; error: unknown }> }; delete?: () => { eq: (col: string, val: string) => Promise<{ data: unknown; error: unknown }> } }) => void };
-      mockFrom.mockReturnValue({ select: mockSelect });
+    it('should handle GET errors', async () => {
+      const mockError = { response: { status: 500, data: { message: 'Database error' } } };
+      mockGet.mockRejectedValue(mockError);
 
-      const result = await supabase.from('profiles').select();
+      const { backendApi } = await import('@/lib/api/backend-api-client');
 
-      expect(result.error).toEqual(mockError);
+      await expect(backendApi.get('/users/profiles')).rejects.toEqual(mockError);
     });
   });
 
-  describe('INSERT Operations', () => {
-    it('should insert data', async () => {
+  describe('INSERT Operations (POST)', () => {
+    it('should insert data with POST', async () => {
       const mockData = { id: '1', full_name: 'Test User' };
-      const mockInsert = vi.fn().mockResolvedValue({ data: mockData, error: null });
-      const mockFrom = supabase.from as { mockReturnValue: (value: { select?: () => Promise<{ data: unknown; error: unknown }>; insert?: (data: unknown) => Promise<{ data: unknown; error: unknown }>; update?: (data: unknown) => { eq: (col: string, val: string) => Promise<{ data: unknown; error: unknown }> }; delete?: () => { eq: (col: string, val: string) => Promise<{ data: unknown; error: unknown }> } }) => void };
-      mockFrom.mockReturnValue({ insert: mockInsert });
+      mockPost.mockResolvedValue({ data: mockData, status: 201 });
 
-      const result = await (supabase.from('profiles') as { insert: (data: unknown) => Promise<{ data: unknown; error: unknown }> }).insert(mockData);
+      const { backendApi } = await import('@/lib/api/backend-api-client');
+      const result = await backendApi.post('/users/profiles', mockData);
 
-      expect(mockFrom).toHaveBeenCalledWith('profiles');
-      expect(mockInsert).toHaveBeenCalledWith(mockData);
+      expect(mockPost).toHaveBeenCalledWith('/users/profiles', mockData);
+      expect(result.data).toEqual(mockData);
     });
 
-    it('should handle insert errors', async () => {
-      const mockError = { message: 'Unique constraint violation' };
-      const mockInsert = vi.fn().mockResolvedValue({ data: null, error: mockError });
-      const mockFrom = supabase.from as { mockReturnValue: (value: { select?: () => Promise<{ data: unknown; error: unknown }>; insert?: (data: unknown) => Promise<{ data: unknown; error: unknown }>; update?: (data: unknown) => { eq: (col: string, val: string) => Promise<{ data: unknown; error: unknown }> }; delete?: () => { eq: (col: string, val: string) => Promise<{ data: unknown; error: unknown }> } }) => void };
-      mockFrom.mockReturnValue({ insert: mockInsert });
+    it('should handle POST errors', async () => {
+      const mockError = { response: { status: 409, data: { message: 'Unique constraint violation' } } };
+      mockPost.mockRejectedValue(mockError);
 
-      const result = await (supabase.from('profiles') as { insert: (data: unknown) => Promise<{ data: unknown; error: unknown }> }).insert({ full_name: 'Test' });
+      const { backendApi } = await import('@/lib/api/backend-api-client');
 
-      expect(result.error).toEqual(mockError);
+      await expect(backendApi.post('/users/profiles', { full_name: 'Test' })).rejects.toEqual(mockError);
     });
   });
 
-  describe('UPDATE Operations', () => {
-    it('should update data', async () => {
-      const mockEq = vi.fn().mockResolvedValue({ data: null, error: null });
-      const mockUpdate = vi.fn().mockReturnValue({ eq: mockEq });
-      const mockFrom = supabase.from as { mockReturnValue: (value: { select?: () => Promise<{ data: unknown; error: unknown }>; insert?: (data: unknown) => Promise<{ data: unknown; error: unknown }>; update?: (data: unknown) => { eq: (col: string, val: string) => Promise<{ data: unknown; error: unknown }> }; delete?: () => { eq: (col: string, val: string) => Promise<{ data: unknown; error: unknown }> } }) => void };
-      mockFrom.mockReturnValue({ update: mockUpdate });
+  describe('UPDATE Operations (PUT)', () => {
+    it('should update data with PUT', async () => {
+      mockPut.mockResolvedValue({ data: null, status: 200 });
 
-      await (supabase.from('profiles') as { update: (data: unknown) => { eq: (col: string, val: string) => Promise<{ data: unknown; error: unknown }> } }).update({ full_name: 'Updated' }).eq('id', '1');
+      const { backendApi } = await import('@/lib/api/backend-api-client');
+      await backendApi.put('/users/profiles/1', { full_name: 'Updated' });
 
-      expect(mockUpdate).toHaveBeenCalledWith({ full_name: 'Updated' });
-      expect(mockEq).toHaveBeenCalledWith('id', '1');
+      expect(mockPut).toHaveBeenCalledWith('/users/profiles/1', { full_name: 'Updated' });
     });
   });
 
   describe('DELETE Operations', () => {
-    it('should delete data', async () => {
-      const mockEq = vi.fn().mockResolvedValue({ data: null, error: null });
-      const mockDelete = vi.fn().mockReturnValue({ eq: mockEq });
-      const mockFrom = supabase.from as { mockReturnValue: (value: { select?: () => Promise<{ data: unknown; error: unknown }>; insert?: (data: unknown) => Promise<{ data: unknown; error: unknown }>; update?: (data: unknown) => { eq: (col: string, val: string) => Promise<{ data: unknown; error: unknown }> }; delete?: () => { eq: (col: string, val: string) => Promise<{ data: unknown; error: unknown }> } }) => void };
-      mockFrom.mockReturnValue({ delete: mockDelete });
+    it('should delete data with DELETE', async () => {
+      mockDelete.mockResolvedValue({ data: null, status: 200 });
 
-      await supabase.from('profiles').delete().eq('id', '1');
+      const { backendApi } = await import('@/lib/api/backend-api-client');
+      await backendApi.delete('/users/profiles/1');
 
-      expect(mockDelete).toHaveBeenCalled();
-      expect(mockEq).toHaveBeenCalledWith('id', '1');
+      expect(mockDelete).toHaveBeenCalledWith('/users/profiles/1');
     });
   });
 });

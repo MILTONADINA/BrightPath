@@ -13,8 +13,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
 import { useCountries } from "@/hooks/useCountries";
+import { Box } from "@mui/material";
 
 interface PhoneInputProps extends Omit<React.ComponentProps<"input">, "type"> {
   label?: string;
@@ -51,11 +51,11 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
     };
 
     return (
-      <div className="space-y-2">
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
         {label && <Label htmlFor={props.id}>{label}</Label>}
-        <div className="flex gap-2">
+        <Box sx={{ display: "flex", gap: 1 }}>
           <Select value={selectedCode} onValueChange={handleCodeChange}>
-            <SelectTrigger className="w-[120px] min-h-[48px] sm:touch-target-sm">
+            <SelectTrigger sx={{ width: 120, minHeight: 48 }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -69,27 +69,29 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
           <Input
             ref={ref}
             type="tel"
-            className={cn(
-              "flex-1 min-h-[48px] sm:touch-target-sm",
-              error && "border-destructive",
-              className
-            )}
+            className={className}
+            sx={{
+              flex: 1,
+              minHeight: 48,
+              ...(error && { borderColor: "error.main" }),
+            }}
             placeholder="Phone number"
             aria-invalid={error ? "true" : "false"}
             aria-describedby={error ? `${props.id}-error` : undefined}
             {...props}
           />
-        </div>
+        </Box>
         {error && (
-          <p
+          <Box
+            component="p"
             id={`${props.id}-error`}
-            className="text-sm text-destructive"
+            sx={{ fontSize: "0.875rem", color: "error.main" }}
             role="alert"
           >
             {error}
-          </p>
+          </Box>
         )}
-      </div>
+      </Box>
     );
   }
 );

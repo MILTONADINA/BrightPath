@@ -35,6 +35,7 @@ import { StaffSelector } from '@/components/shared/Selectors';
 import { useAuth } from '@/contexts/AuthContext';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import Box from "@mui/material/Box";
 
 // Type definitions
 interface ExamTimetableEntry {
@@ -75,19 +76,19 @@ export function InvigilatorSchedulePage() {
     );
 
     return (
-        <div className="space-y-6 p-6">
-            <div className="flex justify-between items-center">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                    <h1 className="text-3xl font-bold">Invigilation Schedule</h1>
-                    <p className="text-muted-foreground">Manage exam invigilation assignments</p>
+                    <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Invigilation Schedule</Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>Manage exam invigilation assignments</Box>
                 </div>
-            </div>
+            </Box>
 
             {/* Current Session Info */}
             {currentSession && (
                 <Card>
                     <CardHeader>
-                        <CardTitle className="flex items-center justify-between">
+                        <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                             <span>{currentSession.name}</span>
                             <Badge variant={
                                 currentSession.status === 'ongoing' ? 'default' :
@@ -99,14 +100,14 @@ export function InvigilatorSchedulePage() {
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="flex items-center gap-6 text-sm text-muted-foreground">
-                            <div className="flex items-center gap-2">
-                                <CalendarTodayIcon className="h-4 w-4" />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: '0.875rem', color: 'text.secondary' }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                                 {format(new Date(currentSession.start_date), 'MMM dd')} -
                                 {format(new Date(currentSession.end_date), 'MMM dd, yyyy')}
-                            </div>
+                            </Box>
                             <div>{currentSession.exam_type}</div>
-                        </div>
+                        </Box>
                     </CardContent>
                 </Card>
             )}
@@ -139,7 +140,7 @@ export function InvigilatorSchedulePage() {
                 onOpenChange={setAssignDialogOpen}
                 examEntry={selectedEntry}
             />
-        </div>
+        </Box>
     );
 }
 
@@ -147,10 +148,10 @@ function MyInvigilationSchedule({ schedule }: { schedule: InvigilatorAssignment[
     if (schedule.length === 0) {
         return (
             <Card>
-                <CardContent className="pt-6">
-                    <div className="text-center py-8 text-muted-foreground">
+                <CardContent sx={{ pt: 3 }}>
+                    <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                         No invigilation duties assigned
-                    </div>
+                    </Box>
                 </CardContent>
             </Card>
         );
@@ -158,40 +159,40 @@ function MyInvigilationSchedule({ schedule }: { schedule: InvigilatorAssignment[
 
     return (
         <Card>
-            <CardContent className="pt-6">
-                <div className="space-y-3">
+            <CardContent sx={{ pt: 3 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {schedule.map((assignment) => (
-                        <div key={assignment.id} className="p-4 rounded-lg border">
-                            <div className="flex items-start justify-between mb-2">
+                        <Box key={assignment.id} sx={{ p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
+                            <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 1 }}>
                                 <div>
-                                    <h4 className="font-semibold">
+                                    <Box component="h4" sx={{ fontWeight: 600 }}>
                                         {assignment.exam_timetable_entry?.subjects?.name}
-                                    </h4>
+                                    </Box>
                                     <Badge variant={assignment.role === 'chief_invigilator' ? 'default' : 'secondary'}>
                                         {assignment.role}
                                     </Badge>
                                 </div>
-                                <div className="text-right text-sm text-muted-foreground">
+                                <Box sx={{ textAlign: 'right', fontSize: '0.875rem', color: 'text.secondary' }}>
                                     <div>{format(new Date(assignment.exam_timetable_entry?.exam_date), 'MMM dd, yyyy')}</div>
                                     <div>{assignment.exam_timetable_entry?.start_time} - {assignment.exam_timetable_entry?.end_time}</div>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                                <div className="flex items-center gap-2">
-                                    <PlaceIcon className="h-4 w-4" />
+                                </Box>
+                            </Box>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <PlaceIcon sx={{ height: 16, width: 16 }} />
                                     {assignment.room}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <AccessTimeIcon className="h-4 w-4" />
+                                </Box>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                    <AccessTimeIcon sx={{ height: 16, width: 16 }} />
                                     {assignment.exam_timetable_entry?.duration_minutes} minutes
-                                </div>
-                            </div>
+                                </Box>
+                            </Box>
                             {assignment.notes && (
-                                <p className="text-sm text-muted-foreground mt-2">{assignment.notes}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>{assignment.notes}</Box>
                             )}
-                        </div>
+                        </Box>
                     ))}
-                </div>
+                </Box>
             </CardContent>
         </Card>
     );
@@ -199,34 +200,34 @@ function MyInvigilationSchedule({ schedule }: { schedule: InvigilatorAssignment[
 
 function AllInvigilationAssignments({ timetable }: { timetable: ExamTimetableEntry[] }) {
     return (
-        <div className="space-y-3">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {timetable.map((entry) => (
                 <Card key={entry.id}>
                     <CardHeader>
-                        <CardTitle className="text-lg">
+                        <CardTitle sx={{ fontSize: '1.125rem' }}>
                             {entry.subjects?.name} - {entry.grade_levels?.name}
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="flex items-center gap-6 text-sm text-muted-foreground mb-4">
-                            <div className="flex items-center gap-2">
-                                <CalendarTodayIcon className="h-4 w-4" />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                                 {format(new Date(entry.exam_date), 'MMM dd, yyyy')}
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <AccessTimeIcon className="h-4 w-4" />
+                            </Box>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <AccessTimeIcon sx={{ height: 16, width: 16 }} />
                                 {entry.start_time} - {entry.end_time}
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <PlaceIcon className="h-4 w-4" />
+                            </Box>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <PlaceIcon sx={{ height: 16, width: 16 }} />
                                 {entry.venue}
-                            </div>
-                        </div>
+                            </Box>
+                        </Box>
                         <InvigilatorsList entryId={entry.id} />
                     </CardContent>
                 </Card>
             ))}
-        </div>
+        </Box>
     );
 }
 
@@ -234,22 +235,22 @@ function InvigilatorsList({ entryId }: { entryId: string }) {
     const { data: invigilators } = useInvigilatorAssignments(entryId);
 
     if (!invigilators || invigilators.length === 0) {
-        return <div className="text-sm text-muted-foreground">No invigilators assigned</div>;
+        return <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No invigilators assigned</Box>;
     }
 
     return (
-        <div className="flex flex-wrap gap-2">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             {invigilators.map((inv) => (
-                <div key={inv.id} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted">
-                    <HowToRegIcon className="h-4 w-4" />
-                    <span className="text-sm">{inv.staff?.users?.profiles?.full_name}</span>
-                    <Badge variant={inv.role === 'chief_invigilator' ? 'default' : 'outline'} className="text-xs">
+                <Box key={inv.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, py: 1, borderRadius: '8px', bgcolor: 'action.hover' }}>
+                    <HowToRegIcon sx={{ height: 16, width: 16 }} />
+                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{inv.staff?.users?.profiles?.full_name}</Box>
+                    <Badge variant={inv.role === 'chief_invigilator' ? 'default' : 'outline'} sx={{ fontSize: '0.75rem' }}>
                         {inv.role}
                     </Badge>
-                    <span className="text-xs text-muted-foreground">{inv.room}</span>
-                </div>
+                    <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{inv.room}</Box>
+                </Box>
             ))}
-        </div>
+        </Box>
     );
 }
 
@@ -261,47 +262,47 @@ function UnassignedExams({ timetable, onAssign }: { timetable: ExamTimetableEntr
     if (unassigned.length === 0) {
         return (
             <Card>
-                <CardContent className="pt-6">
-                    <div className="text-center py-8 text-muted-foreground">
+                <CardContent sx={{ pt: 3 }}>
+                    <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                         All exams have invigilators assigned
-                    </div>
+                    </Box>
                 </CardContent>
             </Card>
         );
     }
 
     return (
-        <div className="space-y-3">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {unassigned.map((entry) => (
                 <Card key={entry.id}>
-                    <CardContent className="pt-6">
-                        <div className="flex items-start justify-between">
+                    <CardContent sx={{ pt: 3 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                             <div>
-                                <h4 className="font-semibold">{entry.subjects?.name} - {entry.grade_levels?.name}</h4>
-                                <div className="flex items-center gap-4 text-sm text-muted-foreground mt-2">
-                                    <div className="flex items-center gap-2">
-                                        <CalendarTodayIcon className="h-4 w-4" />
+                                <Box component="h4" sx={{ fontWeight: 600 }}>{entry.subjects?.name} - {entry.grade_levels?.name}</Box>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                        <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                                         {format(new Date(entry.exam_date), 'MMM dd, yyyy')}
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <AccessTimeIcon className="h-4 w-4" />
+                                    </Box>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                        <AccessTimeIcon sx={{ height: 16, width: 16 }} />
                                         {entry.start_time} - {entry.end_time}
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <PlaceIcon className="h-4 w-4" />
+                                    </Box>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                        <PlaceIcon sx={{ height: 16, width: 16 }} />
                                         {entry.venue}
-                                    </div>
-                                </div>
+                                    </Box>
+                                </Box>
                             </div>
                             <Button size="sm" onClick={() => onAssign(entry)}>
-                                <AddIcon className="mr-2 h-4 w-4" />
+                                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                 Assign Invigilator
                             </Button>
-                        </div>
+                        </Box>
                     </CardContent>
                 </Card>
             ))}
-        </div>
+        </Box>
     );
 }
 
@@ -348,19 +349,19 @@ function AssignInvigilatorDialog({
                         )}
                     </DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
-                    <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Staff Member *</Label>
                         <StaffSelector
                             value={formData.staff_id}
                             onValueChange={(v) => setFormData({ ...formData, staff_id: v })}
                             teachingOnly={true}
                         />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Role *</Label>
                         <select
-                            className="w-full p-2 border rounded"
+                            sx={{ width: '100%', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}
                             value={formData.role}
                             onChange={(e) => setFormData({ ...formData, role: e.target.value as InvigilatorRole })}
                         >
@@ -368,24 +369,24 @@ function AssignInvigilatorDialog({
                             <option value="chief_invigilator">Chief Invigilator</option>
                             <option value="relief">Relief</option>
                         </select>
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Room *</Label>
                         <Input
                             value={formData.room}
                             onChange={(e) => setFormData({ ...formData, room: e.target.value })}
                             placeholder="e.g., Hall A"
                         />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Notes (Optional)</Label>
                         <Input
                             value={formData.notes}
                             onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                             placeholder="Any special instructions"
                         />
-                    </div>
-                </div>
+                    </Box>
+                </Box>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                     <Button onClick={handleSubmit} disabled={!formData.staff_id || !formData.room}>

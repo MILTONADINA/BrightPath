@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import Box from "@mui/material/Box";
 import CloseIcon from "@mui/icons-material/Close";
 import ErrorIcon from "@mui/icons-material/Error";
 import RefreshIcon from "@mui/icons-material/Refresh";
@@ -202,62 +203,62 @@ export function UpdateNotification() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 max-w-md animate-in slide-in-from-bottom-5">
+    <Box sx={{ position: 'fixed', bottom: 16, right: 16, zIndex: 50, maxWidth: 'md' }} className="animate-in slide-in-from-bottom-5">
       <Alert
         variant={forceUpdate ? "destructive" : "default"}
-        className="shadow-lg border-2"
+        className="border-2" sx={{ boxShadow: 3 }}
       >
-        <div className="flex items-start gap-3">
-          <div className="flex-shrink-0">
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+          <Box sx={{ flexShrink: 0 }}>
             {forceUpdate ? (
-              <ErrorIcon className="h-5 w-5 text-destructive" />
+              <ErrorIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
             ) : (
-              <RefreshIcon className="h-5 w-5" />
+              <RefreshIcon sx={{ height: 20, width: 20 }} />
             )}
-          </div>
-          <div className="flex-1 space-y-2">
-            <AlertTitle className="text-base font-semibold">
+          </Box>
+          <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <AlertTitle sx={{ fontSize: '1rem', fontWeight: 600 }}>
               {forceUpdate
                 ? "Update Required"
                 : "Update Available"}
             </AlertTitle>
-            <AlertDescription className="text-sm">
+            <AlertDescription sx={{ fontSize: '0.875rem' }}>
               {forceUpdate ? (
                 <>
                   A new version is available and must be installed. The app will reload automatically in a few seconds.
                   {dismissalCount >= MAX_DISMISSALS && (
-                    <span className="block mt-1 text-xs">
+                    <Box component="span" sx={{ display: 'block', mt: 0.5, fontSize: '0.75rem' }}>
                       You've dismissed this update {MAX_DISMISSALS} times. Please reload to continue.
-                    </span>
+                    </Box>
                   )}
                 </>
               ) : (
                 <>
                   A new version of the app is available. Reload to get the latest features and improvements.
                   {dismissalCount > 0 && (
-                    <span className="block mt-1 text-xs text-muted-foreground">
+                    <Box component="span" sx={{ display: 'block', mt: 0.5, fontSize: '0.75rem', color: 'text.secondary' }}>
                       Dismissed {dismissalCount}/{MAX_DISMISSALS} times
-                    </span>
+                    </Box>
                   )}
                 </>
               )}
             </AlertDescription>
-            <div className="flex gap-2 pt-2">
+            <Box sx={{ display: 'flex', gap: 1, pt: 1 }}>
               <Button
                 onClick={handleReload}
                 size="sm"
                 variant={forceUpdate ? "default" : "default"}
                 disabled={isUpdating}
-                className="flex-1"
+                sx={{ flex: 1 }}
               >
                 {isUpdating ? (
                   <>
-                    <RefreshIcon className="mr-2 h-4 w-4 animate-spin" />
+                    <RefreshIcon sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                     Updating...
                   </>
                 ) : (
                   <>
-                    <RefreshIcon className="mr-2 h-4 w-4" />
+                    <RefreshIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Reload Now
                   </>
                 )}
@@ -267,15 +268,15 @@ export function UpdateNotification() {
                   onClick={handleDismiss}
                   size="sm"
                   variant="outline"
-                  className="flex-shrink-0"
+                  sx={{ flexShrink: 0 }}
                 >
-                  <CloseIcon className="h-4 w-4" />
+                  <CloseIcon sx={{ height: 16, width: 16 }} />
                 </Button>
               )}
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
       </Alert>
-    </div>
+    </Box>
   );
 }

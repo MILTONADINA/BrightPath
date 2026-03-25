@@ -7,6 +7,7 @@
 
 import { supabase } from '@/integrations/supabase/client';
 import { backendApi } from './backendApi';
+import { prodConsole } from "@/lib/production-logger";
 
 // ============================================================================
 // TYPES
@@ -51,7 +52,7 @@ export async function fetchUserProfile(userId: string) {
         // Adapt backend response to expected profile format if needed
         return data; 
     } catch (error) {
-        console.error('Error fetching user profile:', error);
+        prodConsole.error('Error fetching user profile:', error);
         return null;
     }
 }

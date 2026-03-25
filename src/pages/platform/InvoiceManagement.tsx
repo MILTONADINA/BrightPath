@@ -29,6 +29,7 @@ import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { format, differenceInDays } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Invoice {
   id: string;
@@ -104,7 +105,7 @@ export default function InvoiceManagement() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case "paid": return <Badge variant="default" className="bg-green-100 text-green-800">Paid</Badge>;
+      case "paid": return <Badge variant="default" sx={{ bgcolor: 'success.light', color: 'success.main' }}>Paid</Badge>;
       case "pending": return <Badge variant="secondary">Pending</Badge>;
       case "overdue": return <Badge variant="destructive">Overdue</Badge>;
       case "cancelled": return <Badge variant="outline">Cancelled</Badge>;
@@ -119,9 +120,9 @@ export default function InvoiceManagement() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -139,64 +140,64 @@ export default function InvoiceManagement() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Invoice Management</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Invoice Management</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             View and manage subscription invoices
-          </p>
+          </Box>
         </div>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Invoices</CardTitle>
-              <ReceiptIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Invoices</CardTitle>
+              <ReceiptIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{data?.invoices.length || 0}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data?.invoices.length || 0}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Collected</CardTitle>
-              <CheckCircleIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Collected</CardTitle>
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
                 KES {((data?.totalRevenue || 0) / 1000).toFixed(0)}K
-              </div>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Pending</CardTitle>
-              <PendingIcon className="h-4 w-4 text-yellow-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending</CardTitle>
+              <PendingIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-yellow-600">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>
                 KES {((data?.pendingAmount || 0) / 1000).toFixed(0)}K
-              </div>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Overdue</CardTitle>
-              <ErrorIcon className="h-4 w-4 text-red-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue</CardTitle>
+              <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-600">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>
                 KES {((data?.overdueAmount || 0) / 1000).toFixed(0)}K
-              </div>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Filters */}
-        <div className="flex gap-4">
+        <Box sx={{ display: 'flex', gap: 2 }}>
           <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger className="w-32">
+            <SelectTrigger sx={{ width: 128 }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -207,7 +208,7 @@ export default function InvoiceManagement() {
               <SelectItem value="cancelled">Cancelled</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
         {/* Invoices Table */}
         <Card>
@@ -224,14 +225,14 @@ export default function InvoiceManagement() {
                   <TableHead>Status</TableHead>
                   <TableHead>Due Date</TableHead>
                   <TableHead>Paid On</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredInvoices?.map((invoice) => (
                   <TableRow key={invoice.id} className={invoice.status === "overdue" ? "bg-red-50" : ""}>
-                    <TableCell className="font-mono">{invoice.invoice_number}</TableCell>
-                    <TableCell className="font-medium">{invoice.tenant_name}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace' }}>{invoice.invoice_number}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{invoice.tenant_name}</TableCell>
                     <TableCell>
                       {invoice.currency} {invoice.amount.toLocaleString()}
                     </TableCell>
@@ -240,8 +241,8 @@ export default function InvoiceManagement() {
                     <TableCell>
                       {invoice.paid_at ? format(new Date(invoice.paid_at), "MMM d, yyyy") : "-"}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                         <Tooltip title="Edit Invoice">
                           <IconButton
                             size="small"
@@ -262,7 +263,7 @@ export default function InvoiceManagement() {
                             <DownloadIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -278,18 +279,18 @@ export default function InvoiceManagement() {
               <DialogTitle>Invoice {selectedInvoice?.invoice_number}</DialogTitle>
             </DialogHeader>
             {selectedInvoice && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                   <div>
                     <Label>Tenant</Label>
-                    <p className="font-medium">{selectedInvoice.tenant_name}</p>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{selectedInvoice.tenant_name}</Box>
                   </div>
                   <div>
                     <Label>Amount</Label>
-                    <p className="font-medium">{selectedInvoice.currency} {selectedInvoice.amount.toLocaleString()}</p>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{selectedInvoice.currency} {selectedInvoice.amount.toLocaleString()}</Box>
                   </div>
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Status</Label>
                   <Select
                     value={selectedInvoice.status}
@@ -305,17 +306,17 @@ export default function InvoiceManagement() {
                       <SelectItem value="cancelled">Cancelled</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
-                <div className="p-4 bg-gray-50 rounded-lg">
+                </Box>
+                <Box sx={{ p: 2, bgcolor: 'gray.50', borderRadius: '8px' }}>
                   <Label>Line Items</Label>
                   {selectedInvoice.items.map((item) => (
-                    <div key={item.description} className="flex justify-between text-sm mt-2">
+                    <Box key={item.description} sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', mt: 1 }}>
                       <span>{item.description}</span>
                       <span>{selectedInvoice.currency} {item.amount.toLocaleString()}</span>
-                    </div>
+                    </Box>
                   ))}
-                </div>
-              </div>
+                </Box>
+              </Box>
             )}
             <DialogFooter>
               <Button variant="outline" onClick={() => setEditDialogOpen(false)}>Cancel</Button>
@@ -325,7 +326,7 @@ export default function InvoiceManagement() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -120,20 +121,20 @@ export function AssessmentsTab() {
   return (
     <>
       <Card>
-        <CardHeader className="p-6 sm:p-5 md:p-6">
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-4 md:gap-3">
-            <div className="flex-1 min-w-0">
-              <CardTitle className="text-2xl sm:text-xl md:text-lg">Assessments</CardTitle>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-2 w-full lg:w-auto">
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, alignItems: { xs: 'flex-start', lg: 'center' }, justifyContent: 'space-between', gap: { xs: 2.5, sm: 2, md: 1.5 } }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Assessments</CardTitle>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1.5, sm: 1 }, width: { xs: '100%', lg: 'auto' } }}>
               <Select value={selectedTerm} onValueChange={setSelectedTerm}>
-                <SelectTrigger className="w-full sm:w-[240px] min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm">
+                <SelectTrigger sx={{ width: { sm: '240px' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}>
                   <SelectValue placeholder="All Terms" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all" className="text-lg sm:text-base md:text-sm py-4 sm:py-3 md:py-2">All Terms</SelectItem>
+                  <SelectItem value="all" sx={{ fontSize: { md: '0.875rem' }, py: { md: 1 } }}>All Terms</SelectItem>
                   {terms?.map((term) => (
-                    <SelectItem key={term.id} value={term.id} className="text-lg sm:text-base md:text-sm py-4 sm:py-3 md:py-2">
+                    <SelectItem key={term.id} value={term.id} sx={{ fontSize: { md: '0.875rem' }, py: { md: 1 } }}>
                       {term.name} {term.is_current ? "(Current)" : ""}
                     </SelectItem>
                   ))}
@@ -144,32 +145,32 @@ export function AssessmentsTab() {
                   setEditingAssessment(null);
                   setIsCreateDialogOpen(true);
                 }}
-                className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
+                sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
                 >
-                  <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                  <AddIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
                   Create Assessment
                 </Button>
               </FeatureGate>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardHeader>
-        <CardContent className="p-6 sm:p-5 md:p-6">
+        <CardContent sx={{ p: { md: 3 } }}>
           {isLoading ? (
-            <div className="text-center py-12 sm:py-10 md:py-8">
-              <p className="text-xl sm:text-lg md:text-base text-muted-foreground">Loading...</p>
-            </div>
+            <Box sx={{ textAlign: 'center', py: { xs: 6, sm: 5, md: 4 } }}>
+              <Box component="p" sx={{ fontSize: { xs: '1.25rem', sm: '1.125rem', md: '1rem' } ,  color: 'text.secondary' }}>Loading...</Box>
+            </Box>
           ) : !assessments || assessments.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 sm:py-14 md:py-12 text-center">
-              <DescriptionIcon className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 text-muted-foreground mb-6 sm:mb-5 md:mb-4" />
-              <h3 className="text-2xl sm:text-xl md:text-lg font-semibold mb-3 sm:mb-2">No Assessments</h3>
-              <p className="text-base sm:text-sm md:text-sm text-muted-foreground mb-6 sm:mb-5 md:mb-4 max-w-md">
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 8, sm: 7, md: 6 }, textAlign: 'center' }}>
+              <DescriptionIcon sx={{ height: { md: 48 }, width: { md: 48 }, color: 'text.secondary', mb: { md: 2 } }} />
+              <Box component="h3" sx={{ fontSize: { xs: '1.5rem', sm: '1.25rem', md: '1.125rem' }, fontWeight: 600, mb: { xs: 1.5, sm: 1 } }}>No Assessments</Box>
+              <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, mb: { xs: 3, sm: 2.5, md: 2 }, maxWidth: 'md' ,  color: 'text.secondary' }}>
                 Create your first assessment to start recording grades
-              </p>
-              <Button onClick={() => setIsCreateDialogOpen(true)} className="min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
-                <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+              </Box>
+              <Button onClick={() => setIsCreateDialogOpen(true)} sx={{ minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}>
+                <AddIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
                 Create Assessment
               </Button>
-            </div>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -182,14 +183,14 @@ export function AssessmentsTab() {
                   <TableHead>Marks</TableHead>
                   <TableHead>Grades</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {assessments.map((assessment) => (
                   <TableRow key={assessment.id}>
-                    <TableCell className="font-medium">{assessment.name}</TableCell>
-                    <TableCell className="capitalize">{assessment.assessment_type}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{assessment.name}</TableCell>
+                    <TableCell sx={{ textTransform: 'capitalize' }}>{assessment.assessment_type}</TableCell>
                     <TableCell>{assessment.class_sections?.name || "N/A"}</TableCell>
                     <TableCell>
                       {assessment.courses?.code || "N/A"}
@@ -204,7 +205,7 @@ export function AssessmentsTab() {
                         {assessment.status}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="sm">
@@ -213,17 +214,17 @@ export function AssessmentsTab() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => navigate(`/grades/enter/${assessment.id}`)}>
-                            <VisibilityIcon className="mr-2 h-4 w-4" />
+                            <VisibilityIcon sx={{ mr: 1, height: 16, width: 16 }} />
                             View Details
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => navigate(`/grades/assessment/${assessment.id}`)}>
-                            <DescriptionIcon className="mr-2 h-4 w-4" />
+                            <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                             Manage Workflow
                           </DropdownMenuItem>
                           {canManageAssessments && (
                             <>
                               <DropdownMenuItem onClick={() => handleEdit(assessment)}>
-                                <EditIcon className="mr-2 h-4 w-4" />
+                                <EditIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                 Edit
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
@@ -235,11 +236,11 @@ export function AssessmentsTab() {
                           {canVerifyAsHOD && assessment.status === "submitted" && (
                             <>
                               <DropdownMenuItem onClick={() => verifyHODMutation.mutate(assessment.id)}>
-                                <CheckCircleIcon className="mr-2 h-4 w-4" />
+                                <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                 Verify (HOD)
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => handleReject(assessment.id)}>
-                                <CancelIcon className="mr-2 h-4 w-4" />
+                                <CancelIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                 Reject
                               </DropdownMenuItem>
                             </>
@@ -247,18 +248,18 @@ export function AssessmentsTab() {
                           {canVerifyAsExam && assessment.status === "verified" && (
                             <>
                               <DropdownMenuItem onClick={() => verifyExamMutation.mutate(assessment.id)}>
-                                <CheckCircleIcon className="mr-2 h-4 w-4" />
+                                <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                 Verify (Exam)
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => handleReject(assessment.id)}>
-                                <CancelIcon className="mr-2 h-4 w-4" />
+                                <CancelIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                 Reject
                               </DropdownMenuItem>
                             </>
                           )}
                           {canRelease && assessment.status === "verified" && (
                             <DropdownMenuItem onClick={() => releaseMutation.mutate(assessment.id)}>
-                              <CheckCircleIcon className="mr-2 h-4 w-4" />
+                              <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                               Release Grades
                             </DropdownMenuItem>
                           )}
@@ -266,10 +267,10 @@ export function AssessmentsTab() {
                             <>
                               <DropdownMenuSeparator />
                               <DropdownMenuItem
-                                className="text-destructive"
+                                sx={{ color: 'error.main' }}
                                 onClick={() => handleDelete(assessment.id)}
                               >
-                                <DeleteIcon className="mr-2 h-4 w-4" />
+                                <DeleteIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                 Delete
                               </DropdownMenuItem>
                             </>
@@ -306,7 +307,7 @@ export function AssessmentsTab() {
             placeholder="Enter rejection reason..."
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
-            className="min-h-[100px]"
+            sx={{ minHeight: '100px' }}
           />
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>

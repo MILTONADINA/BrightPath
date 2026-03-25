@@ -5,6 +5,7 @@
 
 import { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { Box } from "@mui/material";
 
 interface EmptyStateProps {
   icon: ReactNode;
@@ -28,13 +29,13 @@ export function EmptyState({
   secondaryAction,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
-      <div className="mb-4 text-muted-foreground">{icon}</div>
-      <h3 className="text-lg font-semibold mb-2">{title}</h3>
-      <p className="text-sm text-muted-foreground mb-6 max-w-md">
+    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 6, px: 2, textAlign: 'center' }}>
+      <Box sx={{ mb: 2, color: 'text.secondary' }}>{icon}</Box>
+      <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>{title}</Box>
+      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 3, maxWidth: 'md' }}>
         {description}
-      </p>
-      <div className="flex gap-3">
+      </Box>
+      <Box sx={{ display: 'flex', gap: 1.5 }}>
         {primaryAction && (
           <Button onClick={primaryAction.onClick}>
             {primaryAction.label}
@@ -45,7 +46,7 @@ export function EmptyState({
             {secondaryAction.label}
           </Button>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

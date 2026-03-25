@@ -1,12 +1,13 @@
 /**
  * Sync Queue Manager
- * 
+ *
  * Manages offline operations and syncs when online
  */
 
 import { v4 as uuidv4 } from 'uuid';
 import { getDB } from './indexedDB';
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from '@/lib/api/backendApi';
+import { prodConsole } from "@/lib/production-logger";
 
 export interface SyncQueueItem {
     id: string;
@@ -58,41 +59,21 @@ export async function getPendingOperations(): Promise<SyncQueueItem[]> {
 }
 
 /**
- * Execute a single sync operation
+ * Execute a single sync operation via backend API
  */
 async function executeOperation(item: SyncQueueItem): Promise<void> {
     const { operation, table, data } = item;
 
     try {
-        switch (operation) {
-            case 'create': {
-                const { error: createError } = await supabase
-                    .from(table)
-                    .insert(data);
-                if (createError) throw createError;
-                break;
-            }
-
-            case 'update': {
-                const { error: updateError } = await supabase
-                    .from(table)
-                    .update(data)
-                    .eq('id', data.id);
-                if (updateError) throw updateError;
-                break;
-            }
-
-            case 'delete': {
-                const { error: deleteError } = await supabase
-                    .from(table)
-                    .delete()
-                    .eq('id', data.id);
-                if (deleteError) throw deleteError;
-                break;
-            }
-        }
+        // TODO: Create backend endpoint POST /sync/execute
+        // The backend should handle the table routing and operation type
+        await backendApi.post('/sync/execute', {
+            operation,
+            table,
+            data,
+        });
     } catch (error) {
-        console.error(`[Sync Queue] Failed to execute ${operation} on ${table}:`, error);
+        prodConsole.error(`[Sync Queue] Failed to execute ${operation} on ${table}:`, error);
         throw error;
     }
 }
@@ -150,7 +131,7 @@ export async function processSyncQueue(): Promise<{
                     retryCount: newRetryCount,
                     error: errorMessage,
                 });
-                console.error(`[Sync Queue] Failed after ${maxRetries} retries: ${item.id}`);
+                prodConsole.error(`[Sync Queue] Failed after ${maxRetries} retries: ${item.id}`);
             } else {
                 // Reset to pending for retry
                 await db.put('syncQueue', {
@@ -159,7 +140,7 @@ export async function processSyncQueue(): Promise<{
                     retryCount: newRetryCount,
                     error: errorMessage,
                 });
-                console.warn(`[Sync Queue] Retry ${newRetryCount}/${maxRetries}: ${item.id}`);
+                prodConsole.warn(`[Sync Queue] Retry ${newRetryCount}/${maxRetries}: ${item.id}`);
             }
 
             failed++;

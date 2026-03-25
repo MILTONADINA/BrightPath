@@ -3,6 +3,7 @@ import ChatIcon from "@mui/icons-material/Chat";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +31,6 @@ export function SMSIntegrationCard() {
     is_sandbox: true,
   });
 
-  // Fetch existing settings via backend API
   const { data: settings, isLoading } = useQuery({
     queryKey: ["sms-settings"],
     queryFn: fetchSmsSettings,
@@ -39,14 +39,13 @@ export function SMSIntegrationCard() {
   useEffect(() => {
     if (settings) {
       setFormData({
-        api_key: "", // Don't populate encrypted key
+        api_key: "",
         sender_id: settings.sender_id || "",
-        is_sandbox: !settings.is_active, // inverse for sandbox mode
+        is_sandbox: !settings.is_active,
       });
     }
   }, [settings]);
 
-  // Save settings mutation via backend API
   const saveMutation = useMutation({
     mutationFn: async (data: { api_key?: string; sender_id: string; is_active: boolean }) => {
       const payload: UpsertSmsSettingsPayload = {
@@ -67,7 +66,7 @@ export function SMSIntegrationCard() {
   });
 
   const handleToggle = async (enabled: boolean) => {
-    await saveMutation.mutateAsync({ 
+    await saveMutation.mutateAsync({
       api_key: formData.api_key || undefined,
       sender_id: formData.sender_id,
       is_active: enabled
@@ -76,16 +75,15 @@ export function SMSIntegrationCard() {
 
   const handleSave = () => {
     try {
-      // Validate with Zod schema if api_key is provided
       if (formData.api_key) {
         smsConfigSchema.parse({
-          username: "placeholder", // Backend uses provider-based auth
+          username: "placeholder",
           api_key: formData.api_key,
           sender_id: formData.sender_id,
           is_sandbox: formData.is_sandbox,
         });
       }
-      saveMutation.mutate({ 
+      saveMutation.mutate({
         api_key: formData.api_key || undefined,
         sender_id: formData.sender_id,
         is_active: !formData.is_sandbox
@@ -104,27 +102,27 @@ export function SMSIntegrationCard() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
-              <ChatIcon className="h-6 w-6 text-primary" />
-            </div>
-            <div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Box sx={{ height: '3rem', width: '3rem', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.light', opacity: 0.9 }}>
+              <ChatIcon sx={{ height: '1.5rem', width: '1.5rem', color: 'primary.main' }} />
+            </Box>
+            <Box>
               <CardTitle>SMS Integration</CardTitle>
               <CardDescription>
                 Send SMS notifications to parents and staff
               </CardDescription>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             {isConfigured ? (
-              <Badge variant="default" className="gap-1">
-                <CheckCircleIcon className="h-3 w-3" />
+              <Badge variant="default" sx={{ gap: 0.5 }}>
+                <CheckCircleIcon sx={{ height: '0.75rem', width: '0.75rem' }} />
                 Configured
               </Badge>
             ) : (
-              <Badge variant="secondary" className="gap-1">
-                <ErrorIcon className="h-3 w-3" />
+              <Badge variant="secondary" sx={{ gap: 0.5 }}>
+                <ErrorIcon sx={{ height: '0.75rem', width: '0.75rem' }} />
                 Not Configured
               </Badge>
             )}
@@ -133,44 +131,44 @@ export function SMSIntegrationCard() {
               onCheckedChange={handleToggle}
               disabled={!isConfigured || saveMutation.isPending}
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {isLoading ? (
-          <div className="text-center py-8">
-            <RefreshIcon className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
-          </div>
+          <Box sx={{ textAlign: 'center', py: 4 }}>
+            <RefreshIcon sx={{  height: '1.5rem', width: '1.5rem', mx: 'auto', color: 'text.secondary' ,  animation: 'spin 1s linear infinite'  }} />
+          </Box>
         ) : (
           <>
             <Alert>
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: '1rem', width: '1rem' }} />
               <AlertDescription>
                 Configure your Africa's Talking SMS credentials. Get them from{" "}
-                <a
+                <Box component="a"
                   href={getExternalLink('africastalking', 'dashboard')}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline"
+                  sx={{ textDecoration: 'underline' }}
                 >
                   Africa's Talking Dashboard
-                </a>.
+                </Box>.
               </AlertDescription>
             </Alert>
 
-            <div className="space-y-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="apiKey">API Key {settings?.api_key_encrypted ? "(saved)" : "*"}</Label>
                 <Input
                   id="apiKey"
                   type="password"
-                  placeholder={settings?.api_key_encrypted ? "••••••••" : "Enter your API key"}
+                  placeholder={settings?.api_key_encrypted ? "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022" : "Enter your API key"}
                   value={formData.api_key}
                   onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="senderId">Sender ID *</Label>
                 <Input
                   id="senderId"
@@ -178,26 +176,26 @@ export function SMSIntegrationCard() {
                   value={formData.sender_id}
                   onChange={(e) => setFormData({ ...formData, sender_id: e.target.value })}
                 />
-              </div>
+              </Box>
 
-              <div className="flex items-center space-x-2">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Switch
                   id="sandbox"
                   checked={formData.is_sandbox}
                   onCheckedChange={(checked) => setFormData({ ...formData, is_sandbox: checked })}
                 />
                 <Label htmlFor="sandbox">Use Sandbox (Test Mode)</Label>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
             <Button
-              className="w-full"
+              sx={{ width: '100%' }}
               onClick={handleSave}
               disabled={saveMutation.isPending || !formData.sender_id}
             >
               {saveMutation.isPending ? (
                 <>
-                  <RefreshIcon className="h-4 w-4 mr-2 animate-spin" />
+                  <RefreshIcon sx={{  height: '1rem', width: '1rem', mr: 1 ,  animation: 'spin 1s linear infinite'  }} />
                   Saving...
                 </>
               ) : (
@@ -205,16 +203,16 @@ export function SMSIntegrationCard() {
               )}
             </Button>
 
-            <div className="rounded-lg bg-muted p-4 text-sm">
-              <p className="font-medium mb-2">Features:</p>
-              <ul className="space-y-1 text-muted-foreground">
-                <li>• Bulk SMS sending</li>
-                <li>• Real-time delivery reports</li>
-                <li>• Automatic notifications</li>
-                <li>• Parent & staff messaging</li>
-                <li>• Payment confirmations</li>
-              </ul>
-            </div>
+            <Box sx={{ borderRadius: '8px', bgcolor: 'action.hover', p: 2, fontSize: '0.875rem' }}>
+              <Box component="p" sx={{ fontWeight: 500, mb: 1 }}>Features:</Box>
+              <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, color: 'text.secondary' }}>
+                <li>Bulk SMS sending</li>
+                <li>Real-time delivery reports</li>
+                <li>Automatic notifications</li>
+                <li>Parent & staff messaging</li>
+                <li>Payment confirmations</li>
+              </Box>
+            </Box>
           </>
         )}
       </CardContent>

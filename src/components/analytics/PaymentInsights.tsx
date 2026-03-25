@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
@@ -20,9 +21,9 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
     if (isLoading) {
         return (
             <Card>
-                <CardContent className="p-12 text-center">
-                    <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
-                    <p className="mt-4 text-muted-foreground">Loading payment analytics...</p>
+                <CardContent sx={{ p: 6, textAlign: 'center' }}>
+                    <Box sx={{  height: 32, width: 32, border: 4, borderColor: 'primary.main', borderTop: '4px solid transparent', borderRadius: '50%', mx: 'auto' ,  animation: 'spin 1s linear infinite'  }} />
+                    <Box component="p" sx={{ mt: 2, color: 'text.secondary' }}>Loading payment analytics...</Box>
                 </CardContent>
             </Card>
         );
@@ -52,64 +53,64 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
     }));
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {/* Summary Cards */}
-            <div className="grid gap-4 md:grid-cols-4">
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' } }}>
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-                        <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Revenue</CardTitle>
+                        <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{formatCurrency(total_revenue)}</div>
-                        <p className="text-xs text-muted-foreground">From {total_transactions} transactions</p>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(total_revenue)}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>From {total_transactions} transactions</Box>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Success Rate</CardTitle>
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Success Rate</CardTitle>
                         {success_rate >= 95 ? (
-                            <TrendingUpIcon className="h-4 w-4 text-green-600" />
+                            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                         ) : (
-                            <WarningIcon className="h-4 w-4 text-yellow-600" />
+                            <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
                         )}
                     </CardHeader>
                     <CardContent>
-                        <div className={`text-2xl font-bold ${success_rate >= 95 ? 'text-green-600' : 'text-yellow-600'}`}>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: success_rate >= 95 ? 'success.main' : 'warning.main' }}>
                             {success_rate.toFixed(1)}%
-                        </div>
-                        <p className="text-xs text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {success_rate >= 95 ? 'Excellent' : 'Needs attention'}
-                        </p>
+                        </Box>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Transactions</CardTitle>
-                        <CreditCardIcon className="h-4 w-4 text-muted-foreground" />
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Transactions</CardTitle>
+                        <CreditCardIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{formatNumber(total_transactions)}</div>
-                        <p className="text-xs text-muted-foreground">Processed payments</p>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatNumber(total_transactions)}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Processed payments</Box>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Failed</CardTitle>
-                        <WarningIcon className="h-4 w-4 text-red-600" />
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Failed</CardTitle>
+                        <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold text-red-600">{failed_transactions}</div>
-                        <p className="text-xs text-muted-foreground">Require investigation</p>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{failed_transactions}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Require investigation</Box>
                     </CardContent>
                 </Card>
-            </div>
+            </Box>
 
             {/* Charts */}
-            <div className="grid gap-4 md:grid-cols-2">
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
                 {/* Revenue by Gateway - Pie Chart */}
                 <Card>
                     <CardHeader>
@@ -119,24 +120,15 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
                     <CardContent>
                         <ResponsiveContainer width="100%" height={300}>
                             <PieChart>
-                                <Pie
-                                    data={pieData}
-                                    cx="50%"
-                                    cy="50%"
-                                    labelLine={false}
+                                <Pie data={pieData} cx="50%" cy="50%" labelLine={false}
                                     label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                                    outerRadius={80}
-                                    fill="#8884d8"
-                                    dataKey="value"
-                                >
+                                    outerRadius={80} fill="#8884d8" dataKey="value">
                                     {pieData.map((entry, index) => (
                                         <Cell key={`cell-${entry.name}`} fill={COLORS[index % COLORS.length]} />
                                     ))}
                                 </Pie>
-                                <Tooltip
-                                    formatter={(value: number) => formatCurrency(value)}
-                                    contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
-                                />
+                                <Tooltip formatter={(value: number) => formatCurrency(value)}
+                                    contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }} />
                             </PieChart>
                         </ResponsiveContainer>
                     </CardContent>
@@ -154,10 +146,8 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
                                 <CartesianGrid strokeDasharray="3 3" />
                                 <XAxis dataKey="gateway_name" />
                                 <YAxis domain={[0, 100]} />
-                                <Tooltip
-                                    formatter={(value: number) => `${value.toFixed(1)}%`}
-                                    contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
-                                />
+                                <Tooltip formatter={(value: number) => `${value.toFixed(1)}%`}
+                                    contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }} />
                                 <Bar dataKey="success_rate" fill="#10b981">
                                     {by_gateway.map((entry, index) => (
                                         <Cell key={`cell-${entry.gateway_name}`} fill={entry.success_rate >= 95 ? '#10b981' : '#f59e0b'} />
@@ -167,7 +157,7 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
                         </ResponsiveContainer>
                     </CardContent>
                 </Card>
-            </div>
+            </Box>
 
             {/* Revenue Trend */}
             <Card>
@@ -182,10 +172,8 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
                             <XAxis dataKey="date" tickFormatter={date => new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} />
                             <YAxis yAxisId="left" />
                             <YAxis yAxisId="right" orientation="right" />
-                            <Tooltip
-                                labelFormatter={date => new Date(date).toLocaleDateString()}
-                                contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}
-                            />
+                            <Tooltip labelFormatter={date => new Date(date).toLocaleDateString()}
+                                contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }} />
                             <Legend />
                             <Line yAxisId="left" type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={2} name="Revenue" />
                             <Line yAxisId="right" type="monotone" dataKey="transactions" stroke="#10b981" strokeWidth={2} name="Transactions" />
@@ -200,36 +188,36 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
                     <CardTitle>Gateway Performance Details</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="border-b">
-                                    <th className="text-left py-2">Gateway</th>
-                                    <th className="text-right py-2">Revenue</th>
-                                    <th className="text-right py-2">Transactions</th>
-                                    <th className="text-right py-2">Avg. Value</th>
-                                    <th className="text-right py-2">Success Rate</th>
-                                </tr>
-                            </thead>
-                            <tbody>
+                    <Box sx={{ overflowX: 'auto' }}>
+                        <Box component="table" sx={{ width: '100%', fontSize: '0.875rem' }}>
+                            <Box component="thead">
+                                <Box component="tr" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                                    <Box component="th" sx={{ textAlign: 'left', py: 1 }}>Gateway</Box>
+                                    <Box component="th" sx={{ textAlign: 'right', py: 1 }}>Revenue</Box>
+                                    <Box component="th" sx={{ textAlign: 'right', py: 1 }}>Transactions</Box>
+                                    <Box component="th" sx={{ textAlign: 'right', py: 1 }}>Avg. Value</Box>
+                                    <Box component="th" sx={{ textAlign: 'right', py: 1 }}>Success Rate</Box>
+                                </Box>
+                            </Box>
+                            <Box component="tbody">
                                 {by_gateway.map((gateway) => (
-                                    <tr key={gateway.gateway_name} className="border-b">
-                                        <td className="py-2 font-medium">{gateway.gateway_name}</td>
-                                        <td className="text-right">{formatCurrency(gateway.revenue)}</td>
-                                        <td className="text-right">{gateway.transaction_count}</td>
-                                        <td className="text-right">{formatCurrency(gateway.avg_transaction_value)}</td>
-                                        <td className="text-right">
-                                            <span className={gateway.success_rate >= 95 ? 'text-green-600' : 'text-yellow-600'}>
+                                    <Box component="tr" key={gateway.gateway_name} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                                        <Box component="td" sx={{ py: 1, fontWeight: 500 }}>{gateway.gateway_name}</Box>
+                                        <Box component="td" sx={{ textAlign: 'right' }}>{formatCurrency(gateway.revenue)}</Box>
+                                        <Box component="td" sx={{ textAlign: 'right' }}>{gateway.transaction_count}</Box>
+                                        <Box component="td" sx={{ textAlign: 'right' }}>{formatCurrency(gateway.avg_transaction_value)}</Box>
+                                        <Box component="td" sx={{ textAlign: 'right' }}>
+                                            <Box component="span" sx={{ color: gateway.success_rate >= 95 ? 'success.main' : 'warning.main' }}>
                                                 {gateway.success_rate.toFixed(1)}%
-                                            </span>
-                                        </td>
-                                    </tr>
+                                            </Box>
+                                        </Box>
+                                    </Box>
                                 ))}
-                            </tbody>
-                        </table>
-                    </div>
+                            </Box>
+                        </Box>
+                    </Box>
                 </CardContent>
             </Card>
-        </div>
+        </Box>
     );
 }

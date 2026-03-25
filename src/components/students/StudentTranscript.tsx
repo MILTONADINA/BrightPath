@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import DownloadIcon from "@mui/icons-material/Download";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
@@ -40,7 +41,7 @@ interface StudentTranscriptProps {
 }
 
 export function StudentTranscript({ studentId }: StudentTranscriptProps) {
-  
+
   // Fetch Student Info
   const { data: studentInfo, isLoading: loadingInfo } = useQuery({
     queryKey: ["student-transcript-info", studentId],
@@ -59,7 +60,7 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
     },
     enabled: !!studentId
   });
-  
+
   const calculateGrade = (score: number) => {
       if (score >= 80) return "A";
       if (score >= 75) return "A-";
@@ -88,93 +89,93 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
   };
 
   if (loadingInfo || loadingHistory) {
-      return <div>Loading transcript...</div>;
+      return <Box>Loading transcript...</Box>;
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">{studentInfo?.name}</h2>
-          <p className="text-muted-foreground">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box>
+          <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{studentInfo?.name}</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             {studentInfo?.admissionNumber} • {studentInfo?.class} • {studentInfo?.stream}
-          </p>
-        </div>
+          </Box>
+        </Box>
         <Button>
-          <DownloadIcon className="h-4 w-4 mr-2" />
+          <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Download Transcript
         </Button>
-      </div>
+      </Box>
 
       {/* Performance Summary - Using real aggregation */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Current GPA</p>
-                <p className="text-2xl font-bold mt-1">
+          <CardContent sx={{ pt: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Current GPA</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mt: 0.5 }}>
                     {academicHistory.length > 0 ? (academicHistory[0].meanPoints / 3).toFixed(1) : "N/A"}
-                </p>
-                <p className="text-xs text-muted-foreground">Out of 4.0</p>
-              </div>
-              <TrendingUpIcon className="h-8 w-8 text-success" />
-            </div>
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Out of 4.0</Box>
+              </Box>
+              <TrendingUpIcon sx={{ height: 32, width: 32, color: 'success.main' }} />
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Class Rank</p>
-                <p className="text-2xl font-bold mt-1">-</p>
-                <p className="text-xs text-muted-foreground">Not calculated</p>
-              </div>
-              <EmojiEventsIcon className="h-8 w-8 text-warning" />
-            </div>
+          <CardContent sx={{ pt: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Class Rank</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mt: 0.5 }}>-</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Not calculated</Box>
+              </Box>
+              <EmojiEventsIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Mean Grade</p>
-                <p className="text-2xl font-bold mt-1">
+          <CardContent sx={{ pt: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Mean Grade</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mt: 0.5 }}>
                     {academicHistory.length > 0 ? academicHistory[0].meanGrade : "N/A"}
-                </p>
-                <p className="text-xs text-muted-foreground">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                    {academicHistory.length > 0 ? academicHistory[0].meanPoints : 0} points
-                </p>
-              </div>
-              <EmojiEventsIcon className="h-8 w-8 text-primary" />
-            </div>
+                </Box>
+              </Box>
+              <EmojiEventsIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Academic History */}
       {academicHistory.length === 0 ? (
-          <Card><CardContent className="p-8 text-center text-muted-foreground">No academic records found.</CardContent></Card>
+          <Card><CardContent sx={{ p: 4, textAlign: 'center', color: 'text.secondary' }}>No academic records found.</CardContent></Card>
       ) : (
           academicHistory.map((record: ITranscriptRecord) => (
             <Card key={record.id}>
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box>
                     <CardTitle>
                       {record.year} - {record.term}
                     </CardTitle>
                     <CardDescription>
                       Mean Grade: {record.meanGrade} ({record.meanPoints} points)
                     </CardDescription>
-                  </div>
-                  <Badge variant="outline" className="text-lg px-4 py-2">
+                  </Box>
+                  <Badge variant="outline" sx={{ fontSize: '1.125rem', px: 2, py: 1 }}>
                     {record.meanGrade}
                   </Badge>
-                </div>
+                </Box>
               </CardHeader>
               <CardContent>
                 <Table>
@@ -189,7 +190,7 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
                   <TableBody>
                     {record.subjects.map((subject: ISubject) => (
                       <TableRow key={subject.name}>
-                        <TableCell className="font-medium">{subject.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{subject.name}</TableCell>
                         <TableCell>{subject.score}%</TableCell>
                         <TableCell>
                           <Badge variant="outline">{subject.grade}</Badge>
@@ -197,7 +198,7 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
                         <TableCell>{subject.points}</TableCell>
                       </TableRow>
                     ))}
-                    <TableRow className="font-bold bg-muted">
+                    <TableRow sx={{ fontWeight: 700, bgcolor: 'grey.100' }}>
                       <TableCell>Mean Performance</TableCell>
                       <TableCell>
                         {(
@@ -217,6 +218,6 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
             </Card>
           ))
       )}
-    </div>
+    </Box>
   );
 }

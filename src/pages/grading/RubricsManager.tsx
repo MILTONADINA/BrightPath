@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { useRubrics, useDeleteRubric } from "@/hooks/useRubrics";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface GradingRubric { id: string; name: string; description?: string; max_points?: number; is_template?: boolean; is_active?: boolean; created_at: string }
 
@@ -26,7 +27,7 @@ export default function RubricsManager() {
   const deleteRubric = useDeleteRubric();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -46,66 +47,66 @@ export default function RubricsManager() {
   const totalPoints = typedRubrics.reduce((s, r) => s + (r.max_points || 0), 0);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Rubrics" description="Manage grading rubrics" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Rubrics</CardTitle>
-            <GradingIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Rubrics</CardTitle>
+            <GradingIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedRubrics.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedRubrics.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active</CardTitle>
-            <ChecklistIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+            <ChecklistIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{activeRubrics.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{activeRubrics.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Templates</CardTitle>
-            <StarIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Templates</CardTitle>
+            <StarIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{templateRubrics.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{templateRubrics.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Points</CardTitle>
-            <GradingIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Points</CardTitle>
+            <GradingIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{totalPoints}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{totalPoints}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Rubrics</CardTitle><CardDescription>{typedRubrics.length} rubrics</CardDescription></CardHeader>
         <CardContent>
           {typedRubrics.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Description</TableHead><TableHead className="text-center">Points</TableHead><TableHead className="text-center">Template</TableHead><TableHead className="text-center">Active</TableHead><TableHead className="text-center">Actions</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Description</TableHead><TableHead sx={{ textAlign: 'center' }}>Points</TableHead><TableHead sx={{ textAlign: 'center' }}>Template</TableHead><TableHead sx={{ textAlign: 'center' }}>Active</TableHead><TableHead sx={{ textAlign: 'center' }}>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedRubrics.slice(0, 15).map((r) => (
                   <TableRow key={r.id}>
-                    <TableCell className="font-medium">{r.name}</TableCell>
-                    <TableCell className="max-w-[200px] truncate">{r.description || "-"}</TableCell>
-                    <TableCell className="text-center">{r.max_points || 0}</TableCell>
-                    <TableCell className="text-center"><Badge className={r.is_template ? "bg-purple-100 text-purple-800" : "bg-gray-100 text-gray-800"}>{r.is_template ? "Yes" : "No"}</Badge></TableCell>
-                    <TableCell className="text-center"><Badge className={r.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{r.is_active ? "Yes" : "No"}</Badge></TableCell>
-                    <TableCell className="text-center">
-                      <Button size="sm" variant="outline" onClick={() => deleteRubric.mutate(r.id)} className="text-red-600">
-                        <DeleteIcon className="h-4 w-4" />
+                    <TableCell sx={{ fontWeight: 500 }}>{r.name}</TableCell>
+                    <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.description || "-"}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{r.max_points || 0}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={r.is_template ? "bg-purple-100 text-purple-800" : "bg-gray-100 text-gray-800"}>{r.is_template ? "Yes" : "No"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={r.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{r.is_active ? "Yes" : "No"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
+                      <Button size="sm" variant="outline" onClick={() => deleteRubric.mutate(r.id)} sx={{ color: 'error.main' }}>
+                        <DeleteIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><GradingIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No rubrics</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><GradingIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No rubrics</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

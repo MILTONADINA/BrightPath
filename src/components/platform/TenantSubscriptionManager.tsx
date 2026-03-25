@@ -10,6 +10,7 @@ import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/useToast";
 import { formatDistanceToNow } from "date-fns";
 import {
+import { Box } from "@mui/material";
   fetchSubscriptionPlans,
   fetchTenantSubscription,
   upsertTenantSubscription,
@@ -68,58 +69,58 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
 
   if (isLoadingSub) {
     return (
-      <div className="flex items-center justify-center py-12">
-        <CircularProgress className="h-8 w-8 animate-spin" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+      </Box>
     );
   }
 
   const currentPlan = subscription?.plan_catalog;
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <Label className="text-base font-semibold">Current Subscription</Label>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>Current Subscription</Label>
         {subscription && currentPlan ? (
-          <div className="p-4 border rounded-lg space-y-2">
-            <div className="flex items-center justify-between">
+          <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <p className="font-medium text-lg">{currentPlan.name}</p>
+                <Box component="p" sx={{ fontWeight: 500, fontSize: '1.125rem' }}>{currentPlan.name}</Box>
               </div>
               <Badge variant={subscription.status === "active" ? "default" : "secondary"}>
                 {subscription.status}
               </Badge>
-            </div>
+            </Box>
             <Separator />
-            <div className="grid grid-cols-2 gap-4 text-sm">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2, fontSize: '0.875rem' }}>
               <div>
-                <p className="text-muted-foreground">Price</p>
-                <p className="font-medium">
+                <Box component="p" sx={{ color: 'text.secondary' }}>Price</Box>
+                <Box component="p" sx={{ fontWeight: 500 }}>
                   ${currentPlan.price}/mo
-                </p>
+                </Box>
               </div>
               {subscription.current_period_end && (
                 <div>
-                  <p className="text-muted-foreground">Renews</p>
-                  <p className="font-medium">
+                  <Box component="p" sx={{ color: 'text.secondary' }}>Renews</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>
                     {formatDistanceToNow(new Date(subscription.current_period_end), { addSuffix: true })}
-                  </p>
+                  </Box>
                 </div>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
         ) : (
-          <p className="text-sm text-muted-foreground p-4 border rounded-lg">
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
             No active subscription
-          </p>
+          </Box>
         )}
-      </div>
+      </Box>
 
       <Separator />
 
-      <div className="space-y-3">
-        <Label className="text-base font-semibold">Change Subscription Plan</Label>
-        <div className="space-y-3">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>Change Subscription Plan</Label>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Select value={selectedPlanId} onValueChange={setSelectedPlanId}>
             <SelectTrigger>
               <SelectValue placeholder="Select a plan" />
@@ -136,17 +137,17 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
           <Button
             onClick={() => selectedPlanId && updateSubscription.mutate(selectedPlanId)}
             disabled={!selectedPlanId || updateSubscription.isPending}
-            className="w-full"
+            sx={{ width: '100%' }}
           >
-            {updateSubscription.isPending && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+            {updateSubscription.isPending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
             Update Subscription
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="space-y-2">
-        <Label className="text-base font-semibold">Available Plans</Label>
-        <div className="grid gap-2">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>Available Plans</Label>
+        <Box sx={{ display: 'grid', gap: 1 }}>
           {plans?.map((plan) => (
             <div
               key={plan.id}
@@ -154,24 +155,24 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
                 currentPlan?.id === plan.id ? 'bg-muted' : ''
               }`}
             >
-              <div className="flex items-center justify-between">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>
-                  <p className="font-medium">{plan.name}</p>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{plan.name}</Box>
                   {currentPlan?.id === plan.id && (
-                    <div className="flex items-center text-xs text-muted-foreground">
-                      <CheckCircleIcon className="h-3 w-3 mr-1 text-green-600" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', fontSize: '0.75rem', color: 'text.secondary' }}>
+                      <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5, color: 'success.main' }} />
                       Current plan
-                    </div>
+                    </Box>
                   )}
                 </div>
-                <div className="text-right">
-                  <p className="font-medium">${plan.price}/mo</p>
-                </div>
-              </div>
+                <Box sx={{ textAlign: 'right' }}>
+                  <Box component="p" sx={{ fontWeight: 500 }}>${plan.price}/mo</Box>
+                </Box>
+              </Box>
             </div>
           ))}
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

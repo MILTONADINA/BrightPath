@@ -1,5 +1,6 @@
 import { useState, useCallback, useMemo } from "react";
 import { useMutation } from "@tanstack/react-query";
+import Box from "@mui/material/Box";
 import CameraAltIcon from "@mui/icons-material/CameraAlt";
 import PersonIcon from "@mui/icons-material/Person";
 import SaveIcon from "@mui/icons-material/Save";
@@ -25,6 +26,7 @@ import {
   AFRICAN_TIMEZONES,
   AFRICAN_LANGUAGES,
 } from "@/lib/constants/countries";
+import { prodConsole } from "@/lib/production-logger";
 
 // Constants
 const PHONE_PATTERN = /^[+]?[\d\s-]{7,20}$/;
@@ -112,7 +114,7 @@ export function UserSettings() {
       setHasChanges(false);
     },
     onError: (error: Error) => {
-      console.error("Failed to save user settings:", error);
+      prodConsole.error("Failed to save user settings:", error);
       toast.error("Failed to save settings. Please try again.");
     }
   });
@@ -140,58 +142,59 @@ export function UserSettings() {
   }, [formErrors]);
 
   return (
-    <div className="space-y-4 sm:space-y-3 md:space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 1.5, md: 3 } }}>
       {/* Profile Information */}
       <Card>
-        <CardHeader className="p-4 sm:p-5 md:p-6">
-          <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-lg sm:text-base md:text-xl">
-            <PersonIcon className="h-4 w-4 sm:h-3 sm:w-3 md:h-5 md:w-5" />
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 0.75 }, fontSize: { md: '1.25rem' } }}>
+            <PersonIcon sx={{ height: { md: 20 }, width: { md: 20 } }} />
             Profile Information
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
-          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-3">
-            <div className="h-16 w-16 sm:h-14 sm:w-14 md:h-20 md:w-20 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-              <PersonIcon className="h-8 w-8 sm:h-7 sm:w-7 md:h-10 md:w-10 text-primary" />
-            </div>
-            <div className="text-center sm:text-left">
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, p: { md: 3 } }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'center', sm: 'flex-start' }, gap: { xs: 2, sm: 1.5 } }}>
+            {/* TODO: bg-primary/10 alpha color - approximated */}
+            <Box sx={{ height: { xs: 64, sm: 56, md: 80 }, width: { xs: 64, sm: 56, md: 80 }, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, bgcolor: 'primary.light', opacity: 0.8 }}>
+              <PersonIcon sx={{ height: { md: 40 }, width: { md: 40 }, color: 'primary.main' }} />
+            </Box>
+            <Box sx={{ textAlign: { xs: 'center', sm: 'left' } }}>
               <Button
                 variant="outline"
                 size="sm"
-                className="h-9 sm:h-8 md:h-10 min-h-[44px] sm:min-h-[40px] touch-manipulation"
+                sx={{ height: { md: 40 }, minHeight: { sm: '40px' }, touchAction: 'manipulation' }}
                 disabled
                 aria-label="Change profile photo (coming soon)"
               >
-                <CameraAltIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
+                <CameraAltIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
                 Change Photo
               </Button>
-              <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground mt-1">
+              <Box component="p" sx={{ fontSize: { xs: '0.75rem', sm: '0.625rem', md: '0.875rem' }, color: 'text.secondary', mt: 0.5 }}>
                 Photo upload coming soon
-              </p>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
 
-          <div className="grid gap-4 sm:gap-3 sm:grid-cols-2">
-            <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="fullName" className="text-sm sm:text-xs md:text-sm">
+          <Box sx={{ display: 'grid', gap: { xs: 2, sm: 1.5 }, gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 0.75 } }}>
+              <Label htmlFor="fullName" sx={{ fontSize: { md: '0.875rem' } }}>
                 Full Name
               </Label>
               <Input
                 id="fullName"
                 value={settings.fullName}
                 onChange={(e) => handleInputChange("fullName", e.target.value)}
-                className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
+                sx={{ minHeight: { md: '40px' } }}
                 aria-invalid={!!formErrors.fullName}
                 aria-describedby={formErrors.fullName ? "fullName-error" : undefined}
               />
               {formErrors.fullName && (
-                <p id="fullName-error" className="text-sm text-destructive" role="alert">
+                <Box component="p" id="fullName-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
                   {formErrors.fullName}
-                </p>
+                </Box>
               )}
-            </div>
-            <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="email" className="text-sm sm:text-xs md:text-sm">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 0.75 } }}>
+              <Label htmlFor="email" sx={{ fontSize: { md: '0.875rem' } }}>
                 Email
               </Label>
               <Input
@@ -199,18 +202,18 @@ export function UserSettings() {
                 type="email"
                 value={profile?.email || ""}
                 disabled
-                className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px] bg-muted cursor-not-allowed"
+                sx={{ minHeight: { md: '40px' }, bgcolor: 'grey.100', cursor: 'not-allowed' }}
                 aria-describedby="email-help"
               />
-              <p id="email-help" className="text-xs text-muted-foreground">
+              <Box component="p" id="email-help" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Email cannot be changed here. Contact support if needed.
-              </p>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
 
-          <div className="grid gap-4 sm:gap-3 md:grid-cols-2">
-            <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="phone" className="text-sm sm:text-xs md:text-sm">
+          <Box sx={{ display: 'grid', gap: { xs: 2, sm: 1.5 }, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 0.75 } }}>
+              <Label htmlFor="phone" sx={{ fontSize: { md: '0.875rem' } }}>
                 Phone
               </Label>
               <Input
@@ -218,42 +221,42 @@ export function UserSettings() {
                 value={settings.phone}
                 onChange={(e) => handleInputChange("phone", e.target.value)}
                 placeholder="+254 700 000 000"
-                className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
+                sx={{ minHeight: { md: '40px' } }}
                 aria-invalid={!!formErrors.phone}
                 aria-describedby={formErrors.phone ? "phone-error" : undefined}
               />
               {formErrors.phone && (
-                <p id="phone-error" className="text-sm text-destructive" role="alert">
+                <Box component="p" id="phone-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
                   {formErrors.phone}
-                </p>
+                </Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Preferences */}
       <Card>
-        <CardHeader className="p-4 sm:p-5 md:p-6">
-          <CardTitle className="text-lg sm:text-base md:text-xl">
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.25rem' } }}>
             Preferences
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="language" className="text-sm md:text-base">
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, p: { md: 3 } }}>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="language" sx={{ fontSize: { md: '1rem' } }}>
                 Language
               </Label>
               <Select
                 value={settings.language}
                 onValueChange={(value) => handleInputChange("language", value)}
               >
-                <SelectTrigger id="language" className="h-10 md:h-11">
+                <SelectTrigger id="language" sx={{ height: { md: 44 } }}>
                   <SelectValue placeholder="Select language" />
                 </SelectTrigger>
-                <SelectContent className="bg-popover z-50">
-                  <ScrollArea className="h-[200px]">
+                <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}>
+                  <ScrollArea sx={{ height: '200px' }}>
                     {AFRICAN_LANGUAGES.map((lang) => (
                       <SelectItem key={lang.code} value={lang.name}>
                         {lang.name}
@@ -262,20 +265,20 @@ export function UserSettings() {
                   </ScrollArea>
                 </SelectContent>
               </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="timezone" className="text-sm md:text-base">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="timezone" sx={{ fontSize: { md: '1rem' } }}>
                 Timezone
               </Label>
               <Select
                 value={settings.timezone}
                 onValueChange={(value) => handleInputChange("timezone", value)}
               >
-                <SelectTrigger id="timezone" className="h-10 md:h-11">
+                <SelectTrigger id="timezone" sx={{ height: { md: 44 } }}>
                   <SelectValue placeholder="Select timezone" />
                 </SelectTrigger>
-                <SelectContent className="bg-popover z-50">
-                  <ScrollArea className="h-[300px]">
+                <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}>
+                  <ScrollArea sx={{ height: '300px' }}>
                     {AFRICAN_TIMEZONES.map((tz) => (
                       <SelectItem key={tz.value} value={tz.value}>
                         {tz.label}
@@ -284,11 +287,11 @@ export function UserSettings() {
                   </ScrollArea>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="dateFormat">Date Format</Label>
               <Select
                 value={settings.dateFormat}
@@ -297,27 +300,27 @@ export function UserSettings() {
                 <SelectTrigger id="dateFormat">
                   <SelectValue placeholder="Select date format" />
                 </SelectTrigger>
-                <SelectContent className="bg-popover z-50">
+                <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}>
                   <SelectItem value="DD/MM/YYYY">DD/MM/YYYY</SelectItem>
                   <SelectItem value="MM/DD/YYYY">MM/DD/YYYY</SelectItem>
                   <SelectItem value="YYYY-MM-DD">YYYY-MM-DD</SelectItem>
                   <SelectItem value="DD-MM-YYYY">DD-MM-YYYY</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="currency" className="text-sm md:text-base">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label htmlFor="currency" sx={{ fontSize: { md: '1rem' } }}>
                 Currency
               </Label>
               <Select
                 value={settings.currency}
                 onValueChange={(value) => handleInputChange("currency", value)}
               >
-                <SelectTrigger id="currency" className="h-10 md:h-11">
+                <SelectTrigger id="currency" sx={{ height: { md: 44 } }}>
                   <SelectValue placeholder="Select currency" />
                 </SelectTrigger>
-                <SelectContent className="bg-popover z-50">
-                  <ScrollArea className="h-[300px]">
+                <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}>
+                  <ScrollArea sx={{ height: '300px' }}>
                     {AFRICAN_CURRENCIES.map((currency) => (
                       <SelectItem key={currency.code} value={currency.code}>
                         {currency.code} - {currency.name}
@@ -326,8 +329,8 @@ export function UserSettings() {
                   </ScrollArea>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
@@ -336,15 +339,15 @@ export function UserSettings() {
         <CardHeader>
           <CardTitle>Notification Preferences</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label htmlFor="emailNotifications">Email Notifications</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Receive notifications via email
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 id="emailNotifications"
                 checked={settings.emailNotifications}
@@ -352,17 +355,17 @@ export function UserSettings() {
                   handleInputChange("emailNotifications", checked)
                 }
               />
-            </div>
+            </Box>
 
             <Separator />
 
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label htmlFor="smsNotifications">SMS Notifications</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Receive notifications via SMS
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 id="smsNotifications"
                 checked={settings.smsNotifications}
@@ -370,17 +373,17 @@ export function UserSettings() {
                   handleInputChange("smsNotifications", checked)
                 }
               />
-            </div>
+            </Box>
 
             <Separator />
 
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label htmlFor="pushNotifications">Push Notifications</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Receive push notifications
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 id="pushNotifications"
                 checked={settings.pushNotifications}
@@ -388,17 +391,17 @@ export function UserSettings() {
                   handleInputChange("pushNotifications", checked)
                 }
               />
-            </div>
+            </Box>
 
             <Separator />
 
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label htmlFor="marketingEmails">Marketing Emails</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Receive marketing and promotional emails
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 id="marketingEmails"
                 checked={settings.marketingEmails}
@@ -406,8 +409,8 @@ export function UserSettings() {
                   handleInputChange("marketingEmails", checked)
                 }
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
@@ -416,41 +419,41 @@ export function UserSettings() {
         <CardHeader>
           <CardTitle>Privacy Settings</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label htmlFor="profileVisibility">Profile Visibility</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Control who can see your profile
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Select
                 value={settings.profileVisibility}
                 onValueChange={(value) =>
                   handleInputChange("profileVisibility", value)
                 }
               >
-                <SelectTrigger id="profileVisibility" className="w-40">
+                <SelectTrigger id="profileVisibility" sx={{ width: 160 }}>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-popover z-50">
+                <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}>
                   <SelectItem value="public">Public</SelectItem>
                   <SelectItem value="school">School Only</SelectItem>
                   <SelectItem value="private">Private</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
             <Separator />
 
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label htmlFor="dataSharing">Data Sharing</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Allow data sharing for research purposes
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 id="dataSharing"
                 checked={settings.dataSharing}
@@ -458,17 +461,17 @@ export function UserSettings() {
                   handleInputChange("dataSharing", checked)
                 }
               />
-            </div>
+            </Box>
 
             <Separator />
 
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label htmlFor="analyticsTracking">Analytics Tracking</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Help improve the platform with usage analytics
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 id="analyticsTracking"
                 checked={settings.analyticsTracking}
@@ -476,22 +479,23 @@ export function UserSettings() {
                   handleInputChange("analyticsTracking", checked)
                 }
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Save Button */}
-      <div className="flex justify-end sticky bottom-0 py-4 bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
+      {/* TODO: bg-background/95 backdrop-blur - complex Tailwind glass effect, use bgcolor approximation */}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', position: 'sticky', bottom: 0, py: 2, bgcolor: 'background.paper' }}>
         <Button 
           onClick={handleSave} 
-          className="w-full sm:w-auto h-11 md:h-10"
+          sx={{ width: { sm: 'auto' }, height: { md: 40 } }}
           disabled={saveMutation.isPending || !hasChanges}
         >
-          <SaveIcon className="h-4 w-4 mr-2" />
+          <SaveIcon sx={{ height: 16, width: 16, mr: 1 }} />
           {saveMutation.isPending ? "Saving..." : "Save Settings"}
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

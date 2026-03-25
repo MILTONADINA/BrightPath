@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSystemNotifications } from "@/hooks/useSystemNotifications";
 import { formatDistanceToNow } from "date-fns";
+import { Box } from "@mui/material";
 
 export const SystemNotificationsList = ({ tenantId }: { tenantId?: string }) => {
   const { notifications, isLoading, markAsRead } = useSystemNotifications(tenantId);
@@ -19,15 +20,15 @@ export const SystemNotificationsList = ({ tenantId }: { tenantId?: string }) => 
   const getNotificationIcon = (type: string) => {
     switch (type) {
       case "info":
-        return <InfoIcon className="h-4 w-4" />;
+        return <InfoIcon sx={{ height: 16, width: 16 }} />;
       case "warning":
-        return <WarningIcon className="h-4 w-4" />;
+        return <WarningIcon sx={{ height: 16, width: 16 }} />;
       case "error":
-        return <CancelIcon className="h-4 w-4" />;
+        return <CancelIcon sx={{ height: 16, width: 16 }} />;
       case "maintenance":
-        return <BuildIcon className="h-4 w-4" />;
+        return <BuildIcon sx={{ height: 16, width: 16 }} />;
       default:
-        return <NotificationsIcon className="h-4 w-4" />;
+        return <NotificationsIcon sx={{ height: 16, width: 16 }} />;
     }
   };
 
@@ -49,14 +50,14 @@ export const SystemNotificationsList = ({ tenantId }: { tenantId?: string }) => 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <NotificationsIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <NotificationsIcon sx={{ height: 20, width: 20 }} />
           System Notifications
         </CardTitle>
         <CardDescription>Important system updates and alerts</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {notifications?.map((notification) => (
             <div
               key={notification.id}
@@ -64,20 +65,20 @@ export const SystemNotificationsList = ({ tenantId }: { tenantId?: string }) => 
                 !notification.is_read ? "bg-accent/20 p-3 rounded" : ""
               }`}
             >
-              <div className="flex-1 space-y-2">
-                <div className="flex items-center gap-2">
+              <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   {getNotificationIcon(notification.notification_type)}
                   <Badge variant={getPriorityColor(notification.priority)}>
                     {notification.priority}
                   </Badge>
                   <Badge variant="outline">{notification.notification_type}</Badge>
-                </div>
-                <p className="text-sm font-medium">{notification.title}</p>
-                <p className="text-sm text-muted-foreground">{notification.message}</p>
-                <p className="text-xs text-muted-foreground">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{notification.title}</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{notification.message}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
-                </p>
-              </div>
+                </Box>
+              </Box>
               {!notification.is_read && (
                 <Button
                   size="sm"
@@ -90,12 +91,12 @@ export const SystemNotificationsList = ({ tenantId }: { tenantId?: string }) => 
             </div>
           ))}
           {!notifications || notifications.length === 0 && (
-            <div className="text-center text-muted-foreground py-8">
-              <NotificationsIcon className="h-8 w-8 mx-auto mb-2" />
+            <Box sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
+              <NotificationsIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1 }} />
               <p>No notifications</p>
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

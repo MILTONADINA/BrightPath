@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Box from "@mui/material/Box";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import PeopleIcon from "@mui/icons-material/People";
@@ -9,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from '@/lib/api/backendApi';
 import { useToast } from '@/hooks/useToast';
 
 interface ZoomMeeting {
@@ -28,14 +29,15 @@ export function ZoomIntegration() {
     const { data: integration } = useQuery({
         queryKey: ['zoom-integration'],
         queryFn: async () => {
-            const { data, error } = await supabase
-                .from('integrations')
-                .select('access_token')
-                .eq('provider', 'zoom')
-                .single();
-
-            if (error && error.code !== 'PGRST116') throw error;
-            return data;
+            try {
+                // TODO: Create backend endpoint GET /integrations/provider/zoom
+                const { data } = await backendApi.get<{ access_token: string }>('/integrations/provider/zoom');
+                return data;
+            } catch (err) {
+                const status = (err as { response?: { status?: number } })?.response?.status;
+                if (status === 404) return null;
+                throw err;
+            }
         },
     });
 
@@ -107,57 +109,57 @@ export function ZoomIntegration() {
                     <CardDescription>Schedule and manage virtual classes via Zoom</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="text-center py-8">
-                        <VideocamIcon className="h-16 w-16 mx-auto mb-4 text-[#2D8CFF]" />
-                        <p className="text-muted-foreground mb-4">
+                    <Box sx={{ textAlign: 'center', py: 4 }}>
+                        <VideocamIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, color: '#2D8CFF' }} />
+                        <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                             Connect Zoom to schedule virtual classes and meetings
-                        </p>
+                        </Box>
                         <Button onClick={connectZoom} className="gap-2">
                             <OpenInNewIcon className="h-4 w-4" />
                             Connect Zoom
                         </Button>
-                    </div>
+                    </Box>
                 </CardContent>
             </Card>
         );
     }
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Card>
                 <CardHeader>
-                    <div className="flex items-center justify-between">
-                        <div>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Box>
                             <CardTitle>Zoom</CardTitle>
                             <CardDescription>Connected and ready</CardDescription>
-                        </div>
+                        </Box>
                         <Badge variant="default">Connected</Badge>
-                    </div>
+                    </Box>
                 </CardHeader>
                 <CardContent>
-                    <div className="grid gap-4 md:grid-cols-3">
-                        <div className="flex items-center gap-3 p-4 border rounded-lg">
-                            <CalendarTodayIcon className="h-8 w-8 text-primary" />
-                            <div>
-                                <p className="text-2xl font-bold">{meetings?.length || 0}</p>
-                                <p className="text-sm text-muted-foreground">Scheduled</p>
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-3 p-4 border rounded-lg">
-                            <PeopleIcon className="h-8 w-8 text-primary" />
-                            <div>
-                                <p className="text-2xl font-bold">0</p>
-                                <p className="text-sm text-muted-foreground">Active Now</p>
-                            </div>
-                        </div>
-                        <div className="flex items-center gap-3 p-4 border rounded-lg">
-                            <VideocamIcon className="h-8 w-8 text-primary" />
-                            <div>
-                                <p className="text-2xl font-bold">0</p>
-                                <p className="text-sm text-muted-foreground">Recordings</p>
-                            </div>
-                        </div>
-                    </div>
+                    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                            <CalendarTodayIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
+                            <Box>
+                                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{meetings?.length || 0}</Box>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Scheduled</Box>
+                            </Box>
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                            <PeopleIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
+                            <Box>
+                                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>0</Box>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Active Now</Box>
+                            </Box>
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                            <VideocamIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
+                            <Box>
+                                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>0</Box>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Recordings</Box>
+                            </Box>
+                        </Box>
+                    </Box>
                 </CardContent>
             </Card>
 
@@ -167,26 +169,26 @@ export function ZoomIntegration() {
                         <CardTitle>Upcoming Meetings</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="space-y-3">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                             {meetings.slice(0, 5).map((meeting) => (
-                                <div key={meeting.id} className="flex items-center justify-between p-3 border rounded-lg">
-                                    <div>
-                                        <p className="font-medium">{meeting.topic}</p>
-                                        <p className="text-sm text-muted-foreground">
+                                <Box key={meeting.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                                    <Box>
+                                        <Box component="p" sx={{ fontWeight: 500 }}>{meeting.topic}</Box>
+                                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                             {new Date(meeting.start_time).toLocaleString()} • {meeting.duration} min
-                                        </p>
-                                    </div>
+                                        </Box>
+                                    </Box>
                                     <Button variant="outline" size="sm" asChild>
                                         <a href={meeting.join_url} target="_blank" rel="noopener noreferrer">
                                             Join
                                         </a>
                                     </Button>
-                                </div>
+                                </Box>
                             ))}
-                        </div>
+                        </Box>
                     </CardContent>
                 </Card>
             )}
-        </div>
+        </Box>
     );
 }

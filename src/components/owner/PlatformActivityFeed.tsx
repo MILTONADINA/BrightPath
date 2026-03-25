@@ -7,6 +7,7 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import { fetchPlatformAuditLogs } from "@/lib/api/platform";
 import { ActivityLogWithUser } from "@/types/database";
+import { Box } from "@mui/material";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -33,29 +34,29 @@ export function PlatformActivityFeed() {
 
   const getActivityIcon = (entityType: string, action: string) => {
     if (entityType === "organization" || entityType === "tenant") {
-      return <BusinessIcon className="h-4 w-4" />;
+      return <BusinessIcon sx={{ height: 16, width: 16 }} />;
     }
     if (entityType === "user" || entityType === "profile") {
-      return <PeopleIcon className="h-4 w-4" />;
+      return <PeopleIcon sx={{ height: 16, width: 16 }} />;
     }
     if (entityType === "school") {
-      return <SchoolIcon className="h-4 w-4" />;
+      return <SchoolIcon sx={{ height: 16, width: 16 }} />;
     }
     if (entityType === "subscription" || entityType === "payment") {
-      return <AttachMoneyIcon className="h-4 w-4" />;
+      return <AttachMoneyIcon sx={{ height: 16, width: 16 }} />;
     }
     if (action.includes("config") || action.includes("setting")) {
-      return <SettingsIcon className="h-4 w-4" />;
+      return <SettingsIcon sx={{ height: 16, width: 16 }} />;
     }
-    return <TimelineIcon className="h-4 w-4" />;
+    return <TimelineIcon sx={{ height: 16, width: 16 }} />;
   };
 
   const getActivityColor = (action: string) => {
-    if (action.includes("create")) return "text-green-600";
-    if (action.includes("update")) return "text-blue-600";
-    if (action.includes("delete")) return "text-red-600";
-    if (action.includes("suspend") || action.includes("disable")) return "text-orange-600";
-    return "text-muted-foreground";
+    if (action.includes("create")) return "success.main";
+    if (action.includes("update")) return "primary.main";
+    if (action.includes("delete")) return "error.main";
+    if (action.includes("suspend") || action.includes("disable")) return "warning.main";
+    return "text.secondary";
   };
 
   const formatAction = (action: string) => {
@@ -79,54 +80,54 @@ export function PlatformActivityFeed() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ScrollArea className="h-[400px]">
+        <ScrollArea sx={{ height: '400px' }}>
           {isLoading ? (
-            <div className="flex items-center justify-center h-32">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 128 }}>
+              <Box sx={{ animation: 'spin 1s linear infinite', borderRadius: '50%', height: 32, width: 32, borderBottom: 2, borderColor: 'primary.main' }} />
+            </Box>
           ) : !activities || activities.length === 0 ? (
-            <div className="text-center py-8">
-              <TimelineIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-sm text-muted-foreground">No recent activity</p>
-            </div>
+            <Box sx={{ textAlign: 'center', py: 4 }}>
+              <TimelineIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No recent activity</Box>
+            </Box>
           ) : (
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {activities.map((activity: ActivityLogWithUser, index: number) => (
-                <div key={activity.id}>
-                  <div className="flex items-start gap-3">
-                    <div className="mt-1 flex-shrink-0">
-                      <div className={`${getActivityColor(activity.action)}`}>
+                <Box key={activity.id}>
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                    <Box sx={{ mt: 0.5, flexShrink: 0 }}>
+                      <Box sx={{ color: getActivityColor(activity.action) }}>
                         {getActivityIcon(activity.entity_type, activity.action)}
-                      </div>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1 flex-wrap">
-                        <span className={`text-sm font-medium ${getActivityColor(activity.action)}`}>
+                      </Box>
+                    </Box>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5, flexWrap: 'wrap' }}>
+                        <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, color: getActivityColor(activity.action) }}>
                           {formatAction(activity.action)}
-                        </span>
-                        <Badge variant="outline" className="text-xs">
+                        </Box>
+                        <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                           {formatEntityType(activity.entity_type)}
                         </Badge>
-                        <span className="text-xs text-muted-foreground">
+                        <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {formatDistanceToNow(new Date(activity.created_at), { addSuffix: true })}
-                        </span>
-                      </div>
+                        </Box>
+                      </Box>
                       {activity.metadata?.description && typeof activity.metadata.description === 'string' && (
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {activity.metadata.description}
-                        </p>
+                        </Box>
                       )}
                       {activity.tenant_id && (
-                        <p className="text-xs text-muted-foreground mt-1">
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                           Tenant: {activity.tenant_id.substring(0, 8)}...
-                        </p>
+                        </Box>
                       )}
-                    </div>
-                  </div>
-                  {index < activities.length - 1 && <Separator className="mt-4" />}
-                </div>
+                    </Box>
+                  </Box>
+                  {index < activities.length - 1 && <Separator sx={{ mt: 2 }} />}
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
         </ScrollArea>
       </CardContent>

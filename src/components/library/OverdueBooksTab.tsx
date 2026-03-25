@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { fetchOverdueBooksList, type OverdueBookEntry } from "@/lib/api/library";
+import { Box } from "@mui/material";
 
 export function OverdueBooksTab() {
   const { profile } = useAuth();
@@ -34,11 +35,11 @@ export function OverdueBooksTab() {
   };
 
   return (
-    <div className="space-y-4">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <WarningIcon className="h-5 w-5 text-destructive" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <WarningIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
             Overdue Books
           </CardTitle>
           <CardDescription>
@@ -47,15 +48,15 @@ export function OverdueBooksTab() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="text-center py-8 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               Loading overdue books...
-            </div>
+            </Box>
           ) : !overdueBooks || overdueBooks.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               No overdue books found - Great job!
-            </div>
+            </Box>
           ) : (
-            <div className="rounded-md border">
+            <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -66,13 +67,13 @@ export function OverdueBooksTab() {
                     <TableHead>Due Date</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Contact</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {overdueBooks.map((transaction: OverdueBookEntry) => (
                     <TableRow key={transaction.id}>
-                      <TableCell className="font-medium">
+                      <TableCell sx={{ fontWeight: 500 }}>
                         {transaction.library_books?.title || 'N/A'}
                       </TableCell>
                       <TableCell>{transaction.student_name}</TableCell>
@@ -89,22 +90,22 @@ export function OverdueBooksTab() {
                       </TableCell>
                       <TableCell>{getSeverityBadge(transaction.days_overdue)}</TableCell>
                       <TableCell>
-                        <div className="text-xs">
+                        <Box sx={{ fontSize: '0.75rem' }}>
                           {transaction.student_email && (
-                            <div className="truncate max-w-[150px]">{transaction.student_email}</div>
+                            <Box sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '150px' }}>{transaction.student_email}</Box>
                           )}
                           {transaction.student_phone && (
                             <div>{transaction.student_phone}</div>
                           )}
-                        </div>
+                        </Box>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell sx={{ textAlign: 'right' }}>
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => handleSendReminder(transaction)}
                         >
-                          <MailIcon className="mr-1 h-3 w-3" />
+                          <MailIcon sx={{ mr: 0.5, height: 12, width: 12 }} />
                           Remind
                         </Button>
                       </TableCell>
@@ -112,7 +113,7 @@ export function OverdueBooksTab() {
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -123,27 +124,27 @@ export function OverdueBooksTab() {
             <CardTitle>Summary</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4 md:grid-cols-3">
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
               <div>
-                <div className="text-2xl font-bold">{overdueBooks.length}</div>
-                <p className="text-xs text-muted-foreground">Total Overdue</p>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{overdueBooks.length}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Total Overdue</Box>
               </div>
               <div>
-                <div className="text-2xl font-bold text-destructive">
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
                   {overdueBooks.filter((b: OverdueBookEntry) => b.days_overdue > 14).length}
-                </div>
-                <p className="text-xs text-muted-foreground">Critical (14+ days)</p>
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Critical (14+ days)</Box>
               </div>
               <div>
-                <div className="text-2xl font-bold text-warning">
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>
                   {overdueBooks.filter((b: OverdueBookEntry) => b.days_overdue > 7 && b.days_overdue <= 14).length}
-                </div>
-                <p className="text-xs text-muted-foreground">Urgent (7-14 days)</p>
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Urgent (7-14 days)</Box>
               </div>
-            </div>
+            </Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

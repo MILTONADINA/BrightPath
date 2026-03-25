@@ -24,6 +24,7 @@ import {
 import { TradeList } from "@/components/tvet/TradeList";
 import { PartnerList } from "@/components/tvet/PartnerList";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function TVETDashboard() {
   const { t } = useTranslation('pages');
@@ -49,9 +50,9 @@ export default function TVETDashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -68,74 +69,74 @@ export default function TVETDashboard() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="TVET Dashboard"
         description="Technical and Vocational Education Training overview"
       />
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Competency Units
             </CardTitle>
-            <SchoolIcon className="h-5 w-5 text-primary" />
+            <SchoolIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalUnits}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.totalUnits}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Active curriculum units
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Total Assessments
             </CardTitle>
-            <AssignmentIcon className="h-5 w-5 text-blue-500" />
+            <AssignmentIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalAssessments}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.totalAssessments}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Competency assessments recorded
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Competency Rate
             </CardTitle>
-            <CheckCircleIcon className="h-5 w-5 text-green-500" />
+            <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{competencyRate}%</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{competencyRate}%</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               {stats.competentCount} competent of {stats.totalAssessments}
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Industry Attachments
             </CardTitle>
-            <BusinessIcon className="h-5 w-5 text-orange-500" />
+            <BusinessIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.activeAttachments}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.activeAttachments}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Active placements ({stats.pendingApproval} pending)
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Tabs for different sections */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -145,35 +146,35 @@ export default function TVETDashboard() {
           <TabsTrigger value="partners">Partners</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-2">
+        <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
             <Card>
               <CardHeader>
                 <CardTitle>Quick Actions</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Button
-                  className="w-full justify-start"
+                  sx={{ width: '100%', justifyContent: 'flex-start' }}
                   variant="outline"
                   onClick={() => navigate("/tvet/units")}
                 >
-                  <SchoolIcon className="mr-2 h-4 w-4" />
+                  <SchoolIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Manage Competency Units
                 </Button>
                 <Button
-                  className="w-full justify-start"
+                  sx={{ width: '100%', justifyContent: 'flex-start' }}
                   variant="outline"
                   onClick={() => navigate("/tvet/assessments")}
                 >
-                  <AssignmentIcon className="mr-2 h-4 w-4" />
+                  <AssignmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Record Assessment
                 </Button>
                 <Button
-                  className="w-full justify-start"
+                  sx={{ width: '100%', justifyContent: 'flex-start' }}
                   variant="outline"
                   onClick={() => navigate("/tvet/attachments")}
                 >
-                  <BusinessIcon className="mr-2 h-4 w-4" />
+                  <BusinessIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Industry Attachments
                 </Button>
               </CardContent>
@@ -186,36 +187,34 @@ export default function TVETDashboard() {
               </CardHeader>
               <CardContent>
                 {assessments && assessments.length > 0 ? (
-                  <div className="space-y-3">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {assessments.slice(0, 5).map((assessment) => (
-                      <div
-                        key={assessment.id}
-                        className="flex items-center justify-between p-2 border rounded"
-                      >
+                      <Box
+                        key={assessment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                         <div>
-                          <p className="text-sm font-medium">
+                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                             {assessment.competency_units?.title || "Unknown Unit"}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {assessment.students?.first_name} {assessment.students?.last_name}
-                          </p>
+                          </Box>
                         </div>
                         <Badge
                           variant={assessment.overall_result === "competent" ? "default" : "secondary"}
                         >
                           {assessment.overall_result === "competent" ? "C" : "NYC"}
                         </Badge>
-                      </div>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
                 ) : (
-                  <p className="text-sm text-muted-foreground text-center py-8">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', textAlign: 'center', py: 4 }}>
                     No assessments recorded yet
-                  </p>
+                  </Box>
                 )}
               </CardContent>
             </Card>
-          </div>
+          </Box>
         </TabsContent>
 
         <TabsContent value="trades">
@@ -226,7 +225,7 @@ export default function TVETDashboard() {
           <PartnerList />
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }
 

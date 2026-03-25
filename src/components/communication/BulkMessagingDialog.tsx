@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@mui/material";
 
 interface BulkMessagingDialogProps {
   open: boolean;
@@ -54,13 +55,13 @@ export function BulkMessagingDialog({
   const getChannelIcon = (channel: string) => {
     switch (channel) {
       case "email":
-        return <MailIcon className="h-4 w-4" />;
+        return <MailIcon sx={{ height: 16, width: 16 }} />;
       case "sms":
-        return <PhoneIcon className="h-4 w-4" />;
+        return <PhoneIcon sx={{ height: 16, width: 16 }} />;
       case "whatsapp":
-        return <ChatBubbleIcon className="h-4 w-4" />;
+        return <ChatBubbleIcon sx={{ height: 16, width: 16 }} />;
       default:
-        return <ChatIcon className="h-4 w-4" />;
+        return <ChatIcon sx={{ height: 16, width: 16 }} />;
     }
   };
 
@@ -68,7 +69,7 @@ export function BulkMessagingDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
           <DialogTitle>Bulk Messaging</DialogTitle>
           <DialogDescription>
@@ -76,8 +77,8 @@ export function BulkMessagingDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Recipient Group</Label>
             <Select>
               <SelectTrigger>
@@ -91,12 +92,12 @@ export function BulkMessagingDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Communication Channels</Label>
-            <div className="flex flex-wrap gap-4">
-              <div className="flex items-center space-x-2">
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                 <Checkbox
                   id="email"
                   checked={channels.email}
@@ -104,15 +105,15 @@ export function BulkMessagingDialog({
                     setChannels({ ...channels, email: checked as boolean })
                   }
                 />
-                <label
+                <Box component="label"
                   htmlFor="email"
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2"
+                  sx={{ fontSize: '0.875rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1, lineHeight: 1, cursor: 'pointer' }}
                 >
                   {getChannelIcon("email")}
                   Email
-                </label>
-              </div>
-              <div className="flex items-center space-x-2">
+                </Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                 <Checkbox
                   id="sms"
                   checked={channels.sms}
@@ -120,15 +121,15 @@ export function BulkMessagingDialog({
                     setChannels({ ...channels, sms: checked as boolean })
                   }
                 />
-                <label
+                <Box component="label"
                   htmlFor="sms"
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2"
+                  sx={{ fontSize: '0.875rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1, lineHeight: 1, cursor: 'pointer' }}
                 >
                   {getChannelIcon("sms")}
                   SMS
-                </label>
-              </div>
-              <div className="flex items-center space-x-2">
+                </Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                 <Checkbox
                   id="whatsapp"
                   checked={channels.whatsapp}
@@ -136,18 +137,18 @@ export function BulkMessagingDialog({
                     setChannels({ ...channels, whatsapp: checked as boolean })
                   }
                 />
-                <label
+                <Box component="label"
                   htmlFor="whatsapp"
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 flex items-center gap-2"
+                  sx={{ fontSize: '0.875rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1, lineHeight: 1, cursor: 'pointer' }}
                 >
                   {getChannelIcon("whatsapp")}
                   WhatsApp
-                </label>
-              </div>
-            </div>
-          </div>
+                </Box>
+              </Box>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="message">Message Content</Label>
             <Textarea
               id="message"
@@ -156,30 +157,30 @@ export function BulkMessagingDialog({
               onChange={(e) => setMessage(e.target.value)}
               rows={6}
             />
-            <p className="text-xs text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               {message.length} / 1000 characters
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="rounded-lg bg-muted p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <PeopleIcon className="h-5 w-5 text-muted-foreground" />
-                <span className="font-medium">Total Recipients:</span>
-              </div>
-              <Badge variant="default" className="text-lg">
+          <Box sx={{ borderRadius: 2, bgcolor: 'grey.100', p: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PeopleIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+                <Box component="span" sx={{ fontWeight: 500 }}>Total Recipients:</Box>
+              </Box>
+              <Badge variant="default" sx={{ fontSize: '1.125rem' }}>
                 {totalRecipients}
               </Badge>
-            </div>
-            <div className="mt-2 text-sm text-muted-foreground">
+            </Box>
+            <Box sx={{ mt: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
               Messages will be sent via:{" "}
               {Object.entries(channels)
                 .filter(([_, enabled]) => enabled)
                 .map(([channel]) => channel)
                 .join(", ") || "No channels selected"}
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

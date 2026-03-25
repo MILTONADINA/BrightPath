@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
+import Box from "@mui/material/Box";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { useForm } from "react-hook-form";
@@ -127,18 +128,18 @@ export default function CreateAssessmentDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Assessment
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Create New Assessment</DialogTitle>
         </DialogHeader>
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit((data) => createMutation.mutate(data))}
-            className="space-y-4"
+            sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
           >
             <FormField
               control={form.control}
@@ -179,18 +180,18 @@ export default function CreateAssessmentDialog() {
               )}
             />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-3">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: { xs: 2, sm: 1.5 } }}>
               <FormField
                 control={form.control}
                 name="class_section_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-base sm:text-sm">
+                    <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>
                       Class
                     </FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm">
+                        <SelectTrigger sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}>
                           <SelectValue placeholder="Select class" />
                         </SelectTrigger>
                       </FormControl>
@@ -212,12 +213,12 @@ export default function CreateAssessmentDialog() {
                 name="course_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-base sm:text-sm">
+                    <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>
                       Course
                     </FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm">
+                        <SelectTrigger sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}>
                           <SelectValue placeholder="Select course" />
                         </SelectTrigger>
                       </FormControl>
@@ -233,18 +234,18 @@ export default function CreateAssessmentDialog() {
                   </FormItem>
                 )}
               />
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-3">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: { xs: 2, sm: 1.5 } }}>
               <FormField
                 control={form.control}
                 name="term_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-base sm:text-sm">Term</FormLabel>
+                    <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>Term</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm">
+                        <SelectTrigger sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}>
                           <SelectValue placeholder="Select term" />
                         </SelectTrigger>
                       </FormControl>
@@ -266,27 +267,27 @@ export default function CreateAssessmentDialog() {
                 name="date"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-base sm:text-sm">Date</FormLabel>
+                    <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>Date</FormLabel>
                     <FormControl>
                       <Input
                         type="date"
                         {...field}
-                        className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
+                        sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-3">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: { xs: 2, sm: 1.5 } }}>
               <FormField
                 control={form.control}
                 name="max_marks"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-base sm:text-sm">
+                    <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>
                       Total Marks
                     </FormLabel>
                     <FormControl>
@@ -294,7 +295,7 @@ export default function CreateAssessmentDialog() {
                         type="number"
                         placeholder="100"
                         {...field}
-                        className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
+                        sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
                       />
                     </FormControl>
                     <FormMessage />
@@ -307,7 +308,7 @@ export default function CreateAssessmentDialog() {
                 name="passing_marks"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-base sm:text-sm">
+                    <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>
                       Passing Marks
                     </FormLabel>
                     <FormControl>
@@ -315,32 +316,32 @@ export default function CreateAssessmentDialog() {
                         type="number"
                         placeholder="40"
                         {...field}
-                        className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
+                        sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </div>
+            </Box>
 
-            <div className="flex flex-col sm:flex-row justify-end gap-3 sm:gap-2 pt-4">
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'flex-end', gap: { xs: 1.5, sm: 1 }, pt: 2 }}>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setOpen(false)}
-                className="min-h-[48px] sm:min-h-[44px] text-base sm:text-sm touch-manipulation"
+                sx={{ minHeight: { sm: '44px' }, fontSize: { sm: '0.875rem' } }}
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 disabled={createMutation.isPending}
-                className="min-h-[48px] sm:min-h-[44px] text-base sm:text-sm touch-manipulation"
+                sx={{ minHeight: { sm: '44px' }, fontSize: { sm: '0.875rem' } }}
               >
                 {createMutation.isPending ? "Creating..." : "Create Assessment"}
               </Button>
-            </div>
+            </Box>
           </form>
         </Form>
       </DialogContent>

@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useRef } from "react";
+import Box from "@mui/material/Box";
 import ErrorIcon from "@mui/icons-material/Error";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
@@ -45,37 +46,37 @@ export function ErrorSummary({ errors, title, className }: ErrorSummaryProps) {
     <Alert
       ref={summaryRef}
       variant="destructive"
-      className={cn("mb-6", className)}
+      className={className}
+      sx={{ mb: 3 }}
       role="alert"
       aria-live="polite"
       aria-atomic="true"
       tabIndex={-1}
     >
-      <ErrorIcon className="h-4 w-4" />
+      <ErrorIcon sx={{ height: '1rem', width: '1rem' }} />
       <AlertTitle>{displayTitle}</AlertTitle>
       <AlertDescription>
-        <ul className="list-disc list-inside space-y-1 mt-2">
+        <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', '& > * + *': { mt: 0.5 }, mt: 1 }}>
           {errors.map((error) => (
             <li key={error.field}>
-              <a
+              <Box
+                component="a"
                 href={`#${error.field}`}
-                onClick={(e) => {
+                onClick={(e: React.MouseEvent) => {
                   e.preventDefault();
                   const field = document.getElementById(error.field);
                   if (field) {
                     field.focus();
                     field.scrollIntoView({ behavior: "smooth", block: "center" });
                   }
-                }}
-                className="underline hover:no-underline"
+                ,  textDecoration: 'underline', '&:hover': { textDecoration: 'none' } }}
               >
                 {error.message}
-              </a>
+              </Box>
             </li>
           ))}
-        </ul>
+        </Box>
       </AlertDescription>
     </Alert>
   );
 }
-

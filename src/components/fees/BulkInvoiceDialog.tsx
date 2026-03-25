@@ -14,6 +14,7 @@ import { useFeeProfiles } from "@/hooks/useFees";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { StudentWithProfile } from "@/types/common";
+import { Box } from "@mui/material";
 
 interface BulkInvoiceDialogProps {
   open: boolean;
@@ -78,47 +79,47 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
+      <DialogContent sx={{ maxWidth: '4xl', maxHeight: '90vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <DescriptionIcon className="h-5 w-5" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <DescriptionIcon sx={{ height: 20, width: 20 }} />
             Bulk Generate Invoices
           </DialogTitle>
         </DialogHeader>
 
-        <div className="grid grid-cols-2 gap-6 flex-1 overflow-hidden">
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 3, flex: 1, overflow: 'hidden' }}>
           {/* Left Column - Students */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Label>Select Students ({selectedStudentIds.length})</Label>
               <Button variant="outline" size="sm" onClick={handleSelectAllStudents}>
                 {selectedStudentIds.length === students.length ? "Deselect All" : "Select All"}
               </Button>
-            </div>
-            <ScrollArea className="h-[400px] border rounded-md p-4">
-              <div className="space-y-2">
+            </Box>
+            <ScrollArea sx={{ height: '400px', border: 1, borderColor: 'divider', borderRadius: 1, p: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {students.map((student) => (
-                  <div
+                  <Box
                     key={student.id}
-                    className="flex items-center gap-3 p-2 hover:bg-muted rounded-md"
+                    sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1, borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}
                   >
                     <Checkbox
                       checked={selectedStudentIds.includes(student.id)}
                       onCheckedChange={() => handleToggleStudent(student.id)}
                     />
-                    <div className="flex-1">
-                      <p className="font-medium text-sm">{student.profiles?.full_name}</p>
-                      <p className="text-xs text-muted-foreground">{student.admission_number}</p>
-                    </div>
-                  </div>
+                    <Box sx={{ flex: 1 }}>
+                      <Box component="p" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>{student.profiles?.full_name}</Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{student.admission_number}</Box>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </ScrollArea>
-          </div>
+          </Box>
 
           {/* Right Column - Fee Profiles & Settings */}
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Term</Label>
               <Select value={termId} onValueChange={setTermId}>
                 <SelectTrigger>
@@ -132,66 +133,66 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Due Date</Label>
-              <div className="relative">
-                <CalendarTodayIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Box sx={{ position: 'relative' }}>
+                <CalendarTodayIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
                 <Input
                   type="date"
                   value={dueDate}
                   onChange={(e) => setDueDate(e.target.value)}
-                  className="pl-10"
+                  sx={{ pl: 5 }}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Label>Fee Items ({selectedFeeProfileIds.length})</Label>
                 <Button variant="outline" size="sm" onClick={handleSelectAllFees}>
                   {selectedFeeProfileIds.length === feeProfiles?.length ? "Deselect All" : "Select All"}
                 </Button>
-              </div>
-              <ScrollArea className="h-[200px] border rounded-md p-4">
-                <div className="space-y-2">
+              </Box>
+              <ScrollArea sx={{ height: '200px', border: 1, borderColor: 'divider', borderRadius: 1, p: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   {feeProfiles?.map((profile) => (
-                    <div
+                    <Box
                       key={profile.id}
-                      className="flex items-center justify-between p-2 hover:bg-muted rounded-md"
+                      sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1, borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}
                     >
-                      <div className="flex items-center gap-3 flex-1">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flex: 1 }}>
                         <Checkbox
                           checked={selectedFeeProfileIds.includes(profile.id)}
                           onCheckedChange={() => handleToggleFeeProfile(profile.id)}
                         />
                         <div>
-                          <p className="font-medium text-sm">{profile.name}</p>
-                          <p className="text-xs text-muted-foreground">{profile.description}</p>
+                          <Box component="p" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>{profile.name}</Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{profile.description}</Box>
                         </div>
-                      </div>
+                      </Box>
                       <Badge variant="outline">KES {Number(profile.amount).toLocaleString()}</Badge>
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               </ScrollArea>
-            </div>
+            </Box>
 
-            <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
-              <div className="flex justify-between items-center">
-                <span className="font-semibold">Total per Invoice:</span>
-                <span className="text-2xl font-bold text-primary">
+            <Box sx={{ border: 1, borderColor: 'primary.light', borderRadius: 2, p: 2, bgcolor: 'primary.50' }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box component="span" sx={{ fontWeight: 600 }}>Total per Invoice:</Box>
+                <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'primary.main' }}>
                   KES {totalAmount.toLocaleString()}
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-2">
+                </Box>
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
                 {selectedStudentIds.length} students × KES {totalAmount.toLocaleString()} = KES{" "}
                 {(selectedStudentIds.length * totalAmount).toLocaleString()}
-              </p>
-            </div>
-          </div>
-        </div>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -209,7 +210,7 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
           >
             {bulkInvoiceMutation.isPending ? (
               <>
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                 Generating...
               </>
             ) : (

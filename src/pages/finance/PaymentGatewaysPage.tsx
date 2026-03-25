@@ -18,6 +18,7 @@ import { Switch } from "@/components/ui/switch";
 import { usePaymentGateways, usePaymentTransactions } from "@/hooks/usePaymentGateways";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Gateway { id: string; provider: string; is_active: boolean; is_test_mode: boolean; created_at: string; }
 interface Transaction { id: string; amount: number; currency: string; status: string; payment_method?: string; created_at: string; }
@@ -28,7 +29,7 @@ export default function PaymentGatewaysPage() {
   const { transactions } = usePaymentTransactions();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
   const typedGateways = (gateways || []) as Gateway[];
@@ -41,63 +42,63 @@ export default function PaymentGatewaysPage() {
   const providerColors: Record<string, string> = { mpesa: "bg-green-100 text-green-800", stripe: "bg-purple-100 text-purple-800", paypal: "bg-blue-100 text-blue-800", flutterwave: "bg-orange-100 text-orange-800", paystack: "bg-teal-100 text-teal-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Payment Gateways" description="Configure and manage payment integrations" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Gateways</CardTitle>
-            <PaymentIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Gateways</CardTitle>
+            <PaymentIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedGateways.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedGateways.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{activeGateways.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{activeGateways.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Transactions</CardTitle>
-            <HistoryIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Transactions</CardTitle>
+            <HistoryIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{typedTransactions.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedTransactions.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Revenue</CardTitle>
-            <PaymentIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Revenue</CardTitle>
+            <PaymentIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">${totalRevenue.toLocaleString()}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${totalRevenue.toLocaleString()}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Payment Gateways</CardTitle><CardDescription>{typedGateways.length} configured</CardDescription></CardHeader>
         <CardContent>
           {typedGateways.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Provider</TableHead><TableHead className="text-center">Mode</TableHead><TableHead className="text-center">Active</TableHead><TableHead>Created</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Provider</TableHead><TableHead sx={{ textAlign: 'center' }}>Mode</TableHead><TableHead sx={{ textAlign: 'center' }}>Active</TableHead><TableHead>Created</TableHead><TableHead sx={{ textAlign: 'right' }}>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedGateways.map((gw) => (
                   <TableRow key={gw.id}>
                     <TableCell><Badge className={providerColors[gw.provider] || ""}>{gw.provider.toUpperCase()}</Badge></TableCell>
-                    <TableCell className="text-center">{gw.is_test_mode ? <Badge variant="outline">Test</Badge> : <Badge>Live</Badge>}</TableCell>
-                    <TableCell className="text-center"><Switch checked={gw.is_active} onCheckedChange={(checked) => toggleGateway({ id: gw.id, is_active: checked })} /></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{gw.is_test_mode ? <Badge variant="outline">Test</Badge> : <Badge>Live</Badge>}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Switch checked={gw.is_active} onCheckedChange={(checked) => toggleGateway({ id: gw.id, is_active: checked })} /></TableCell>
                     <TableCell>{format(new Date(gw.created_at), "MMM d, yyyy")}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <IconButton size="small" aria-label="Settings">
-                        <SettingsIcon className="h-4 w-4 text-muted-foreground" />
+                        <SettingsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                       </IconButton>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><PaymentIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No payment gateways</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><PaymentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No payment gateways</p></Box>)}
         </CardContent>
       </Card>
 
@@ -106,21 +107,21 @@ export default function PaymentGatewaysPage() {
         <CardContent>
           {typedTransactions.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Method</TableHead><TableHead className="text-center">Status</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Method</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'right' }}>Amount</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedTransactions.slice(0, 20).map((tx) => (
                   <TableRow key={tx.id}>
                     <TableCell>{format(new Date(tx.created_at), "MMM d, HH:mm")}</TableCell>
                     <TableCell>{tx.payment_method || "-"}</TableCell>
-                    <TableCell className="text-center"><Badge className={statusColors[tx.status] || ""}>{tx.status}</Badge></TableCell>
-                    <TableCell className="text-right font-bold">{tx.currency} {tx.amount.toLocaleString()}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[tx.status] || ""}>{tx.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{tx.currency} {tx.amount.toLocaleString()}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-8 text-muted-foreground">No transactions</div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No transactions</Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

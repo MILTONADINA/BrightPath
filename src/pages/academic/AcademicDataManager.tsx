@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAcademicYears, useTerms, usePrograms, useCourses } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Year { id: string; name: string; start_date?: string; end_date?: string; is_current?: boolean; }
 interface Term { id: string; name: string; start_date?: string; end_date?: string; is_current?: boolean; }
@@ -33,7 +34,7 @@ export default function AcademicDataManager() {
   const isLoading = yearsLoading || termsLoading || programsLoading || coursesLoading;
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -53,41 +54,41 @@ export default function AcademicDataManager() {
   const typedCourses = (courses || []) as Course[];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Academic Data Manager" description="View and manage academic years, terms, programs, and courses" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Academic Years</CardTitle>
-            <CalendarMonthIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Academic Years</CardTitle>
+            <CalendarMonthIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedYears.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedYears.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Terms</CardTitle>
-            <DateRangeIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Terms</CardTitle>
+            <DateRangeIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{typedTerms.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedTerms.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Programs</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Programs</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{typedPrograms.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedPrograms.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Courses</CardTitle>
-            <BookIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Courses</CardTitle>
+            <BookIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{typedCourses.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{typedCourses.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="years" className="space-y-4">
+      <Tabs defaultValue="years" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList><TabsTrigger value="years">Years</TabsTrigger><TabsTrigger value="terms">Terms</TabsTrigger><TabsTrigger value="programs">Programs</TabsTrigger><TabsTrigger value="courses">Courses</TabsTrigger></TabsList>
 
         <TabsContent value="years">
@@ -96,19 +97,19 @@ export default function AcademicDataManager() {
             <CardContent>
               {typedYears.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Start</TableHead><TableHead>End</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Start</TableHead><TableHead>End</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedYears.map((y) => (
                       <TableRow key={y.id}>
-                        <TableCell className="font-medium">{y.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{y.name}</TableCell>
                         <TableCell>{y.start_date ? format(new Date(y.start_date), "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell>{y.end_date ? format(new Date(y.end_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell className="text-center">{y.is_current ? <Badge className="bg-green-100 text-green-800">Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{y.is_current ? <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-8 text-muted-foreground">No years</div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No years</Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -119,19 +120,19 @@ export default function AcademicDataManager() {
             <CardContent>
               {typedTerms.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Start</TableHead><TableHead>End</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Start</TableHead><TableHead>End</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedTerms.map((t) => (
                       <TableRow key={t.id}>
-                        <TableCell className="font-medium">{t.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{t.name}</TableCell>
                         <TableCell>{t.start_date ? format(new Date(t.start_date), "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell>{t.end_date ? format(new Date(t.end_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell className="text-center">{t.is_current ? <Badge className="bg-green-100 text-green-800">Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{t.is_current ? <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-8 text-muted-foreground">No terms</div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No terms</Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -146,14 +147,14 @@ export default function AcademicDataManager() {
                   <TableBody>
                     {typedPrograms.map((p) => (
                       <TableRow key={p.id}>
-                        <TableCell className="font-medium">{p.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{p.name}</TableCell>
                         <TableCell><Badge variant="outline">{p.code || "-"}</Badge></TableCell>
                         <TableCell>{p.duration || "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-8 text-muted-foreground">No programs</div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No programs</Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -164,22 +165,22 @@ export default function AcademicDataManager() {
             <CardContent>
               {typedCourses.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Code</TableHead><TableHead className="text-center">Credits</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Code</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedCourses.slice(0, 20).map((c) => (
                       <TableRow key={c.id}>
-                        <TableCell className="font-medium">{c.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{c.name}</TableCell>
                         <TableCell><Badge variant="outline">{c.code || "-"}</Badge></TableCell>
-                        <TableCell className="text-center">{c.credits || "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{c.credits || "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-8 text-muted-foreground">No courses</div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No courses</Box>)}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

@@ -355,7 +355,12 @@ export function printTimetable(
     throw new Error("Please allow pop-ups to print the timetable");
   }
 
-  printWindow.document.write(html);
+  // Sanitize generated HTML before writing to the new window (XSS prevention)
+  const sanitizedHtml = html.replace(
+    /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi,
+    ""
+  );
+  printWindow.document.write(sanitizedHtml);
   printWindow.document.close();
 
   // Wait for content to load before printing

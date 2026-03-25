@@ -19,6 +19,7 @@ import {
   type DailyReportFormData,
 } from '@/hooks/useDailyReports';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const DailyReports: React.FC = () => {
   const [selectedChild, setSelectedChild] = useState<string>('');
@@ -88,52 +89,52 @@ const DailyReports: React.FC = () => {
 
   return (
     <>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+        <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <AssignmentIcon className="h-8 w-8 text-blue-500" />
+            <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <AssignmentIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
               Daily Reports
-            </h1>
-            <p className="text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Create and send daily reports to parents • {format(new Date(), 'EEEE, MMMM d, yyyy')}
-            </p>
+            </Box>
           </div>
-        </div>
+        </Box>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Total Children</CardTitle>
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Children</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{reportStats.total}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{reportStats.total}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Reports Created</CardTitle>
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Reports Created</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-blue-600">{reportStats.completed}</div>
-              <p className="text-xs text-muted-foreground">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{reportStats.completed}</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 {reportStats.total - reportStats.completed} pending
-              </p>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Sent to Parents</CardTitle>
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sent to Parents</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">{reportStats.sent}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{reportStats.sent}</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
-        <div className="grid gap-6 lg:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
           {/* Child List */}
           <Card>
             <CardHeader>
@@ -141,7 +142,7 @@ const DailyReports: React.FC = () => {
               <CardDescription>Select a child to create/edit report</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {children?.map(child => {
                   const status = getReportStatus(child.id);
                   return (
@@ -154,10 +155,10 @@ const DailyReports: React.FC = () => {
                       }`}
                       onClick={() => setSelectedChild(child.id)}
                     >
-                      <div className="flex items-center gap-2">
-                        <ChildCareIcon className="h-4 w-4" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <ChildCareIcon sx={{ height: 16, width: 16 }} />
                         <span>{child.first_name} {child.last_name}</span>
-                      </div>
+                      </Box>
                       <Badge variant={
                         status === 'sent' ? 'default' :
                         status === 'draft' ? 'secondary' : 'outline'
@@ -168,12 +169,12 @@ const DailyReports: React.FC = () => {
                     </div>
                   );
                 })}
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
           {/* Report Form */}
-          <Card className="lg:col-span-2">
+          <Card sx={{ gridColumn: { lg: 'span 2' } }}>
             <CardHeader>
               <CardTitle>
                 {selectedChild 
@@ -190,11 +191,11 @@ const DailyReports: React.FC = () => {
             </CardHeader>
             <CardContent>
               {selectedChild ? (
-                <div className="space-y-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {/* Mood */}
                   <div>
                     <Label>Overall Mood Today</Label>
-                    <div className="flex flex-wrap gap-2 mt-2">
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1 }}>
                       {moods.map(mood => (
                         <Button
                           key={mood.value}
@@ -206,7 +207,7 @@ const DailyReports: React.FC = () => {
                           {mood.label}
                         </Button>
                       ))}
-                    </div>
+                    </Box>
                   </div>
 
                   {/* Highlights */}
@@ -216,7 +217,7 @@ const DailyReports: React.FC = () => {
                       placeholder="What great things happened today? (e.g., learned to count to 5, made a new friend)"
                       value={reportForm.highlights}
                       onChange={(e) => setReportForm(prev => ({ ...prev, highlights: e.target.value }))}
-                      className="mt-1"
+                      sx={{ mt: 0.5 }}
                     />
                   </div>
 
@@ -227,7 +228,7 @@ const DailyReports: React.FC = () => {
                       placeholder="Any areas where the child could use extra support or practice"
                       value={reportForm.areas_to_work_on}
                       onChange={(e) => setReportForm(prev => ({ ...prev, areas_to_work_on: e.target.value }))}
-                      className="mt-1"
+                      sx={{ mt: 0.5 }}
                     />
                   </div>
 
@@ -238,7 +239,7 @@ const DailyReports: React.FC = () => {
                       placeholder="Toilet training progress, diaper changes, etc."
                       value={reportForm.bathroom_notes}
                       onChange={(e) => setReportForm(prev => ({ ...prev, bathroom_notes: e.target.value }))}
-                      className="mt-1"
+                      sx={{ mt: 0.5 }}
                     />
                   </div>
 
@@ -249,12 +250,12 @@ const DailyReports: React.FC = () => {
                       placeholder="Any other information the parent should know"
                       value={reportForm.teacher_notes}
                       onChange={(e) => setReportForm(prev => ({ ...prev, teacher_notes: e.target.value }))}
-                      className="mt-1"
+                      sx={{ mt: 0.5 }}
                     />
                   </div>
 
                   {/* Actions */}
-                  <div className="flex gap-2 pt-4">
+                  <Box sx={{ display: 'flex', gap: 1, pt: 2 }}>
                     <Button 
                       variant="outline"
                       onClick={() => saveReportMutation.mutate(reportForm)}
@@ -269,27 +270,27 @@ const DailyReports: React.FC = () => {
                       }}
                       disabled={!reportForm.mood || existingReport?.sent_to_parent}
                     >
-                      <SendIcon className="mr-2 h-4 w-4" />
+                      <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       Send to Parent
                     </Button>
-                  </div>
+                  </Box>
 
                   {existingReport?.sent_to_parent && (
-                    <div className="flex items-center gap-2 text-green-600 bg-green-50 p-3 rounded-lg">
-                      <CheckCircleIcon className="h-5 w-5" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'green.600', bgcolor: 'green.50', p: 1.5, borderRadius: '8px' }}>
+                      <CheckCircleIcon sx={{ height: 20, width: 20 }} />
                       <span>Sent on {format(new Date(existingReport.sent_at), 'h:mm a')}</span>
-                    </div>
+                    </Box>
                   )}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                   Select a child from the list to create or edit their daily report
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
-        </div>
-      </div>
+        </Box>
+      </Box>
     </>
   );
 };

@@ -7,6 +7,7 @@ import { ReactNode, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import { Box } from "@mui/material";
 
 interface PlanGateProps {
   /** The feature key required to view the content (preferred). */
@@ -86,34 +87,34 @@ export function PlanGate({
   }
 
   return (
-    <Card className="border-dashed">
+    <Card sx={{ border: '1px dashed', borderColor: 'divider' }}>
       <CardHeader>
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-full bg-muted">
-            <LockIcon className="h-5 w-5 text-muted-foreground" />
-          </div>
-          <div className="flex-1">
-            <CardTitle className="text-lg">{displayName}</CardTitle>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Box sx={{ p: 1, borderRadius: '50%', bgcolor: 'grey.100' }}>
+            <LockIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+          </Box>
+          <Box sx={{ flex: 1 }}>
+            <CardTitle sx={{ fontSize: '1.125rem' }}>{displayName}</CardTitle>
             <CardDescription>
               Available on {planName} plan and higher
             </CardDescription>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
           {displayDescription}
-        </p>
-        <p className="text-sm text-muted-foreground">
+        </Box>
+        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
           Your current plan ({planCatalog?.tier_name || "Free"}) does not include this feature.
           Upgrade to unlock powerful tools for your school.
-        </p>
-        <div className="flex gap-2">
+        </Box>
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
             onClick={() => navigate("/settings/billing")}
-            className="flex-1"
+            sx={{ flex: 1 }}
           >
-            <TrendingUpIcon className="h-4 w-4 mr-2" />
+            <TrendingUpIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Request Upgrade
           </Button>
           <Button
@@ -122,7 +123,7 @@ export function PlanGate({
           >
             Contact Sales
           </Button>
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

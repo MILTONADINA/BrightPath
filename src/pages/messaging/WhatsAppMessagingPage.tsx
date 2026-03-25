@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { useWhatsApp } from "@/hooks/useWhatsApp";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function WhatsAppMessagingPage() {
   const { t } = useTranslation('pages');
@@ -35,61 +36,61 @@ export default function WhatsAppMessagingPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="WhatsApp Messaging" description="Send WhatsApp messages to guardians" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Provider</CardTitle>
-            <WhatsAppIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Provider</CardTitle>
+            <WhatsAppIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">WhatsApp</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>WhatsApp</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-            <SendIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
+            <SendIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <Badge className="bg-yellow-100 text-yellow-800">Sending...</Badge>
+              <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Sending...</Badge>
             ) : isError ? (
-              <Badge className="bg-red-100 text-red-800">Error</Badge>
+              <Badge sx={{ bgcolor: 'error.light', color: 'error.main' }}>Error</Badge>
             ) : (
-              <Badge className="bg-green-100 text-green-800">Ready</Badge>
+              <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Ready</Badge>
             )}
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Characters</CardTitle>
-            <WhatsAppIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Characters</CardTitle>
+            <WhatsAppIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{message.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{message.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Max Length</CardTitle>
-            <WhatsAppIcon className="h-4 w-4 text-gray-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Max Length</CardTitle>
+            <WhatsAppIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">4096</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>4096</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Send Message</CardTitle><CardDescription>Send a WhatsApp message</CardDescription></CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Phone Number</Label>
             <Input 
               placeholder="e.g. 254712345678 (with country code)" 
               value={phoneNumber} 
               onChange={(e) => setPhoneNumber(e.target.value)}
-              className="max-w-md"
+              sx={{ maxWidth: 'md' }}
             />
-          </div>
-          <div className="space-y-2">
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Message</Label>
             <Textarea 
               placeholder="Enter your message..." 
@@ -97,16 +98,16 @@ export default function WhatsAppMessagingPage() {
               onChange={(e) => setMessage(e.target.value)}
               rows={5}
             />
-          </div>
+          </Box>
           {isError && error && (
-            <div className="text-red-600 text-sm">Error: {error.message}</div>
+            <Box sx={{ color: 'red.600', fontSize: '0.875rem' }}>Error: {error.message}</Box>
           )}
-          <Button onClick={handleSend} disabled={isLoading || !phoneNumber || !message} className="bg-green-600 hover:bg-green-700">
-            {isLoading ? <CircularProgress className="h-4 w-4 mr-2" /> : <WhatsAppIcon className="h-4 w-4 mr-2" />}
+          <Button onClick={handleSend} disabled={isLoading || !phoneNumber || !message} sx={{ bgcolor: 'success.main', '&:hover': { bgcolor: 'success.dark' } }}>
+            {isLoading ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <WhatsAppIcon sx={{ height: 16, width: 16, mr: 1 }} />}
             Send via WhatsApp
           </Button>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

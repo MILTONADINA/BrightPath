@@ -24,6 +24,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { formatDistanceToNow } from "date-fns";
 import { usePlatformNotifications } from "@/hooks/usePlatformNotifications";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 
 
@@ -38,16 +39,16 @@ export default function NotificationCenter() {
 
   const getTypeIcon = (type: string) => {
     switch (type) {
-      case "email": return <EmailIcon className="h-4 w-4 text-blue-600" />;
-      case "sms": return <SmsIcon className="h-4 w-4 text-green-600" />;
-      case "push": return <CampaignIcon className="h-4 w-4 text-purple-600" />;
-      default: return <NotificationsIcon className="h-4 w-4" />;
+      case "email": return <EmailIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />;
+      case "sms": return <SmsIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
+      case "push": return <CampaignIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />;
+      default: return <NotificationsIcon sx={{ height: 16, width: 16 }} />;
     }
   };
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case "opened": return <Badge className="bg-green-100 text-green-800">Opened</Badge>;
+      case "opened": return <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Opened</Badge>;
       case "delivered": return <Badge variant="default">Delivered</Badge>;
       case "sent": return <Badge variant="secondary">Sent</Badge>;
       case "failed": return <Badge variant="destructive">Failed</Badge>;
@@ -65,9 +66,9 @@ export default function NotificationCenter() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -85,55 +86,55 @@ export default function NotificationCenter() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Notification Center</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Notification Center</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             View all platform notifications sent
-          </p>
+          </Box>
         </div>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Sent</CardTitle>
-              <NotificationsIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Sent</CardTitle>
+              <NotificationsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{data?.totalSent}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data?.totalSent}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Delivered</CardTitle>
-              <CheckCircleIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Delivered</CardTitle>
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">{data?.delivered}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{data?.delivered}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Opened</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Opened</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{data?.opened}</div>
-              <p className="text-xs text-muted-foreground">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data?.opened}</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 {data?.totalSent ? ((data.opened / data.totalSent) * 100).toFixed(1) : 0}% open rate
-              </p>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Failed</CardTitle>
-              <ErrorIcon className="h-4 w-4 text-red-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Failed</CardTitle>
+              <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-600">{data?.failed}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{data?.failed}</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Chart */}
         <Card>
@@ -141,7 +142,7 @@ export default function NotificationCenter() {
             <CardTitle>Notifications (Last 7 Days)</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="h-[250px]">
+            <Box sx={{ height: '250px' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={data?.dailyStats}>
                   <CartesianGrid strokeDasharray="3 3" />
@@ -154,20 +155,20 @@ export default function NotificationCenter() {
                   <Line type="monotone" dataKey="push" stroke="#a855f7" name="Push" />
                 </LineChart>
               </ResponsiveContainer>
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         {/* Filters */}
-        <div className="flex gap-4">
+        <Box sx={{ display: 'flex', gap: 2 }}>
           <Input
             placeholder="Search..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="max-w-xs"
+            sx={{ maxWidth: 'xs' }}
           />
           <Select value={filterType} onValueChange={setFilterType}>
-            <SelectTrigger className="w-32">
+            <SelectTrigger sx={{ width: 128 }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -179,7 +180,7 @@ export default function NotificationCenter() {
             </SelectContent>
           </Select>
           <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger className="w-32">
+            <SelectTrigger sx={{ width: 128 }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -190,7 +191,7 @@ export default function NotificationCenter() {
               <SelectItem value="failed">Failed</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
         {/* Notifications Table */}
         <Card>
@@ -213,16 +214,16 @@ export default function NotificationCenter() {
                 {filteredNotifications?.map((notif) => (
                   <TableRow key={notif.id}>
                     <TableCell>{getTypeIcon(notif.type)}</TableCell>
-                    <TableCell className="font-medium">{notif.subject}</TableCell>
-                    <TableCell className="text-sm">{notif.recipient}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{notif.tenant_name || "-"}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{notif.subject}</TableCell>
+                    <TableCell sx={{ fontSize: '0.875rem' }}>{notif.recipient}</TableCell>
+                    <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{notif.tenant_name || "-"}</TableCell>
                     <TableCell>
                       {getStatusBadge(notif.status)}
                       {notif.error_message && (
-                        <div className="text-xs text-red-600">{notif.error_message}</div>
+                        <Box sx={{ fontSize: '0.75rem', color: 'red.600' }}>{notif.error_message}</Box>
                       )}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {formatDistanceToNow(new Date(notif.sent_at), { addSuffix: true })}
                     </TableCell>
                   </TableRow>
@@ -231,7 +232,7 @@ export default function NotificationCenter() {
             </Table>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

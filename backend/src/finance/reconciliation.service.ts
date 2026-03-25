@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -25,13 +25,13 @@ export class ReconciliationService {
   /**
    * Match a payment to invoices
    */
-  async reconcilePayment(paymentId: string): Promise<ReconciliationResult> {
-    const payment = await this.prisma.payments.findUnique({
-      where: { id: paymentId },
+  async reconcilePayment(paymentId: string, tenantId: string): Promise<ReconciliationResult> {
+    const payment = await this.prisma.payments.findFirst({
+      where: { id: paymentId, tenant_id: tenantId },
     });
 
     if (!payment) {
-      throw new Error(`Payment ${paymentId} not found`);
+      throw new NotFoundException(`Payment ${paymentId} not found`);
     }
 
     // Step 1: Find candidate invoices
@@ -97,15 +97,22 @@ export class ReconciliationService {
         appliedAmount,
       );
 
-      // Create credit note for remaining amount
       const remainingAmount = paymentAmount - appliedAmount;
+
+      // Create a credit note for the overpayment amount
+      let creditNoteId: string | null = null;
       if (payment.student_id && payment.tenant_id) {
-        this.createCreditNote(
-          payment.tenant_id,
-          payment.student_id,
-          remainingAmount,
-          paymentCurrency,
-          payment.id, // created_by logic tricky here, maybe use system or payment reference
+        const creditNote = await this.createCreditNote({
+          tenantId: payment.tenant_id,
+          studentId: payment.student_id,
+          amount: remainingAmount,
+          currency: paymentCurrency,
+          reason: `Overpayment on payment ${payment.id} against invoice ${smallestInvoice.id}`,
+        });
+        creditNoteId = creditNote.id;
+        this.logger.log(
+          `Credit note ${creditNote.id} created for overpayment: ${paymentCurrency} ${remainingAmount.toFixed(2)} ` +
+          `for student ${payment.student_id} (payment ${payment.id}).`,
         );
       }
 
@@ -114,9 +121,10 @@ export class ReconciliationService {
         matched_invoices: [smallestInvoice.id],
         status: 'overpayment',
         confidence: 80,
-        notes: `Overpayment of ${paymentCurrency} ${remainingAmount.toFixed(
-          2,
-        )}. Credit note created.`,
+        notes: `Overpayment of ${paymentCurrency} ${remainingAmount.toFixed(2)}. ` +
+          (creditNoteId
+            ? `Credit note ${creditNoteId} created automatically.`
+            : `No student linked — manual credit note required.`),
       };
     }
 
@@ -237,81 +245,158 @@ export class ReconciliationService {
     paymentId: string,
     invoiceId: string,
     amount: number,
+    tenantId?: string,
   ): Promise<void> {
-    // 1. Link payment to invoice (if not already linked? Payment can only link to one invoice in DB schema?)
-    // The previous logic updated `invoice_id` on payment.
-    // If payment splits across invoices, we can't set single `invoice_id` on payment.
-    // BUT valid DB schema likely allows 1 payment -> N invoices via `payment_allocations`.
-    // The `payments` table has `invoice_id` (optional).
-    // Prisma check:
-    // `payment_allocations` table exists?
-    // In `webhooks.ts` logic: `supabase.from('payment_allocations').insert(...)`.
-    // I should use `payment_allocations` if it exists.
+    // Wrap in transaction to prevent read-modify-write race on invoice.amount_paid
+    await this.prisma.$transaction(async (tx) => {
+      // When called externally (manual reconciliation), verify tenant ownership
+      if (tenantId) {
+        const payment = await tx.payments.findFirst({
+          where: { id: paymentId, tenant_id: tenantId },
+        });
+        if (!payment) throw new NotFoundException(`Payment ${paymentId} not found`);
 
-    // I assume `payment_allocations` exists in Prisma if `webhooks.ts` uses it.
-    // But I haven't seen it in `schema.prisma`.
-    // I will check `schema.prisma` quickly or assume `this.prisma.payment_allocations` exists.
+        const invoice = await tx.invoices.findFirst({
+          where: { id: invoiceId, tenant_id: tenantId },
+        });
+        if (!invoice) throw new NotFoundException(`Invoice ${invoiceId} not found`);
+      }
 
-    // For now, I'll assume it exists based on existing code usage.
-
-    // Link payment (primary link if 1:1)
-    await this.prisma.payments.update({
-      where: { id: paymentId },
-      data: { invoice_id: invoiceId }, // This overwrites if multiple?
-    });
-
-    // Create allocation
-    // await this.prisma.payment_allocations.create({...}) // If model exists.
-
-    // Update invoice status
-    const invoice = await this.prisma.invoices.findUnique({
-      where: { id: invoiceId },
-    });
-
-    if (invoice) {
-      const totalPaid = (Number(invoice.amount_paid) || 0) + amount;
-      const totalAmount = Number(invoice.total_amount);
-      const status =
-        Math.abs(totalPaid - totalAmount) < 0.01 ? 'paid' : 'partially_paid';
-
-      await this.prisma.invoices.update({
-        where: { id: invoiceId },
-        data: {
-          amount_paid: totalPaid,
-          status,
-        },
+      // Link payment (primary link if 1:1)
+      await tx.payments.update({
+        where: { id: paymentId },
+        data: { invoice_id: invoiceId },
       });
-    }
+
+      // Update invoice status
+      const invoice = await tx.invoices.findUnique({
+        where: { id: invoiceId },
+      });
+
+      if (invoice) {
+        const totalPaid = (Number(invoice.amount_paid) || 0) + amount;
+        const totalAmount = Number(invoice.total_amount);
+        const status =
+          Math.abs(totalPaid - totalAmount) < 0.01 ? 'paid' : 'partially_paid';
+
+        await tx.invoices.update({
+          where: { id: invoiceId },
+          data: {
+            amount_paid: totalPaid,
+            status,
+          },
+        });
+      }
+    });
   }
 
   /**
-   * Create credit note for overpayment
+   * Create a credit note for an overpayment or refund.
+   * Uses the credit_notes table in the Prisma schema.
    */
-  private createCreditNote(
-    tenantId: string,
-    studentId: string,
+  async createCreditNote(data: {
+    tenantId: string;
+    studentId: string;
+    amount: number;
+    currency: string;
+    reason?: string;
+    refundId?: string;
+    notes?: string;
+    expiresAt?: Date;
+  }) {
+    return this.prisma.credit_notes.create({
+      data: {
+        tenant_id: data.tenantId,
+        student_id: data.studentId,
+        amount: data.amount,
+        currency: data.currency,
+        remaining_balance: data.amount, // Full amount available initially
+        reason: data.reason,
+        notes: data.notes,
+        refund_id: data.refundId,
+        status: 'active',
+        expires_at: data.expiresAt,
+      },
+    });
+  }
+
+  /**
+   * Get all active credit notes for a student.
+   */
+  async getCreditNotes(studentId: string, tenantId: string) {
+    return this.prisma.credit_notes.findMany({
+      where: {
+        student_id: studentId,
+        tenant_id: tenantId,
+        status: 'active',
+        remaining_balance: { gt: 0 },
+      },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
+  }
+
+  /**
+   * Apply a credit note balance towards an invoice.
+   */
+  async applyCreditNote(
+    creditNoteId: string,
+    invoiceId: string,
     amount: number,
-    currency: string,
-    _referenceId?: string,
-  ): void {
-    // Implementation depends on schema
-    /*
-    await this.prisma.credit_notes.create({
+    tenantId: string,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const creditNote = await tx.credit_notes.findFirst({
+        where: { id: creditNoteId, tenant_id: tenantId, status: 'active' },
+      });
+      if (!creditNote) {
+        throw new NotFoundException(`Credit note ${creditNoteId} not found`);
+      }
+
+      const remaining = Number(creditNote.remaining_balance);
+      if (amount > remaining) {
+        throw new NotFoundException(
+          `Insufficient credit note balance: requested ${amount}, available ${remaining}`,
+        );
+      }
+
+      const newBalance = remaining - amount;
+
+      // Update credit note balance
+      await tx.credit_notes.update({
+        where: { id: creditNoteId },
         data: {
-             tenant_id: tenantId,
-             student_id: studentId,
-             amount,
-             currency,
-             remaining_balance: amount,
-             reason: 'Overpayment',
-             status: 'active',
-             // created_by: ???
-        }
-    })
-    */
-    this.logger.log(
-      `Creating credit note for ${amount} ${currency} for student ${studentId}`,
-    );
+          remaining_balance: newBalance,
+          status: newBalance <= 0 ? 'used' : 'active',
+          updated_at: new Date(),
+        },
+      });
+
+      // Record the application
+      await tx.credit_note_applications.create({
+        data: {
+          credit_note_id: creditNoteId,
+          invoice_id: invoiceId,
+          amount_applied: amount,
+        },
+      });
+
+      // Update invoice amount_paid
+      const invoice = await tx.invoices.findUnique({ where: { id: invoiceId } });
+      if (invoice) {
+        const totalPaid = (Number(invoice.amount_paid) || 0) + amount;
+        const totalAmount = Number(invoice.total_amount);
+        const status =
+          Math.abs(totalPaid - totalAmount) < 0.01 ? 'paid' : 'partially_paid';
+
+        await tx.invoices.update({
+          where: { id: invoiceId },
+          data: { amount_paid: totalPaid, status, updated_at: new Date() },
+        });
+      }
+
+      return { success: true, newBalance, creditNoteStatus: newBalance <= 0 ? 'used' : 'active' };
+    });
   }
 
   async getHistory(userId: string, limit: number) {
@@ -357,7 +442,7 @@ export class ReconciliationService {
 
     for (const p of payments) {
       try {
-        const result = await this.reconcilePayment(p.id);
+        const result = await this.reconcilePayment(p.id, user.tenant_id);
         if (['matched', 'partial', 'overpayment'].includes(result.status)) {
           matchedCount++;
         }

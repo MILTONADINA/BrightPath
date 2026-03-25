@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { useTenants, type Tenant } from "@/hooks/useTenants";
 import { Switch } from "@/components/ui/switch";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import Box from "@mui/material/Box";
 
 const COUNTRIES = [
   { code: "KE", name: "Kenya", currency: "KES" },
@@ -120,16 +121,16 @@ export default function TenantManagement() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8 sm:space-y-6">
-        <div className="flex flex-col sm:flex-row items-start justify-between gap-5 sm:gap-4">
-          <div className="flex-1">
-            <h1 className="text-5xl sm:text-3xl font-bold">Tenant Management</h1>
-            <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">Manage all tenants and their configurations</p>
-          </div>
+      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <Box sx={{ flexDirection: { sm: 'row' }, gap: { sm: 2 } ,  display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2.5 }}>
+          <Box sx={{ flex: 1 }}>
+            <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Tenant Management</Box>
+            <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>Manage all tenants and their configurations</Box>
+          </Box>
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
-              <Button onClick={() => setIsCreateDialogOpen(true)} className="touch-manipulation min-h-[56px] sm:min-h-[44px] shrink-0">
-                <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+              <Button onClick={() => setIsCreateDialogOpen(true)} sx={{ minHeight: { sm: '44px' }, flexShrink: 0 }}>
+                <AddIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
                 Create Tenant
               </Button>
             </DialogTrigger>
@@ -138,8 +139,8 @@ export default function TenantManagement() {
                 <DialogTitle>Create New Tenant</DialogTitle>
                 <DialogDescription>Add a new tenant to the system</DialogDescription>
               </DialogHeader>
-              <div className="space-y-4">
-                <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="name">Tenant Name</Label>
                   <Input
                     id="name"
@@ -147,9 +148,9 @@ export default function TenantManagement() {
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="ABC School"
                   />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label htmlFor="country">Country</Label>
                     <Select
                       value={formData.country_code}
@@ -173,8 +174,8 @@ export default function TenantManagement() {
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
-                  <div className="space-y-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label htmlFor="tier">Tier</Label>
                     <Select
                       value={formData.tier}
@@ -191,9 +192,9 @@ export default function TenantManagement() {
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
-                </div>
-                <div className="space-y-2">
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="subdomain">Subdomain (optional)</Label>
                   <Input
                     id="subdomain"
@@ -201,39 +202,39 @@ export default function TenantManagement() {
                     onChange={(e) => setFormData({ ...formData, subdomain: e.target.value })}
                     placeholder="abc-school"
                   />
-                </div>
-                <div className="flex items-center space-x-2">
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Switch
                     id="active"
                     checked={formData.active}
                     onCheckedChange={(checked) => setFormData({ ...formData, active: checked })}
                   />
                   <Label htmlFor="active">Active</Label>
-                </div>
-              </div>
+                </Box>
+              </Box>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
+                <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} sx={{ minHeight: { sm: '44px' } }}>
                   Cancel
                 </Button>
-                <Button onClick={handleCreate} disabled={createTenant.isPending} className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
-                  {createTenant.isPending && <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
+                <Button onClick={handleCreate} disabled={createTenant.isPending} sx={{ minHeight: { sm: '44px' } }}>
+                  {createTenant.isPending && <CircularProgress sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 }, animation: 'spin 1s linear infinite' }} />}
                   Create
                 </Button>
               </DialogFooter>
             </DialogContent>
           </Dialog>
-        </div>
+        </Box>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl sm:text-xl">All Tenants</CardTitle>
-            <CardDescription className="text-lg sm:text-base">View and manage all tenants in the system</CardDescription>
+            <CardTitle sx={{ fontSize: { sm: '1.25rem' } }}>All Tenants</CardTitle>
+            <CardDescription sx={{ fontSize: { sm: '1rem' } }}>View and manage all tenants in the system</CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="flex justify-center py-16 sm:py-12">
-                <CircularProgress className="h-12 w-12 sm:h-8 sm:w-8 animate-spin text-muted-foreground" />
-              </div>
+              <Box sx={{ py: { sm: 6 } ,  display: 'flex', justifyContent: 'center', py: 8 }}>
+                <CircularProgress sx={{ height: { sm: 32 }, width: { sm: 32 }, animation: 'spin 1s linear infinite', color: 'text.secondary' }} />
+              </Box>
             ) : (
               <Table>
                 <TableHeader>
@@ -244,17 +245,17 @@ export default function TenantManagement() {
                     <TableHead>Tier</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Created</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {tenants?.map((tenant) => (
                     <TableRow key={tenant.id}>
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-2">
-                          <ApartmentIcon className="h-4 w-4 text-muted-foreground" />
+                      <TableCell sx={{ fontWeight: 500 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <ApartmentIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                           {tenant.name}
-                        </div>
+                        </Box>
                       </TableCell>
                       <TableCell>{tenant.country_code}</TableCell>
                       <TableCell>{tenant.currency}</TableCell>
@@ -269,25 +270,25 @@ export default function TenantManagement() {
                       <TableCell>
                         {new Date(tenant.created_at).toLocaleDateString()}
                       </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-3 sm:gap-2">
+                      <TableCell sx={{ textAlign: 'right' }}>
+                        <Box sx={{ gap: { sm: 1 } ,  display: 'flex', justifyContent: 'flex-end', gap: 1.5 }}>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => openEditDialog(tenant)}
-                            className="touch-manipulation min-h-[48px] min-w-[48px] sm:min-h-[36px] sm:min-w-[36px]"
+                            sx={{ minHeight: { sm: '36px' }, minWidth: { sm: '36px' } }}
                           >
-                            <EditIcon className="h-6 w-6 sm:h-4 sm:w-4" />
+                            <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                           </Button>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => openDeleteDialog(tenant)}
-                            className="touch-manipulation min-h-[48px] min-w-[48px] sm:min-h-[36px] sm:min-w-[36px]"
+                            sx={{ minHeight: { sm: '36px' }, minWidth: { sm: '36px' } }}
                           >
-                            <DeleteIcon className="h-6 w-6 sm:h-4 sm:w-4 text-destructive" />
+                            <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'error.main' }} />
                           </Button>
-                        </div>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -304,17 +305,17 @@ export default function TenantManagement() {
               <DialogTitle>Edit Tenant</DialogTitle>
               <DialogDescription>Update tenant information</DialogDescription>
             </DialogHeader>
-            <div className="space-y-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="edit-name">Tenant Name</Label>
                 <Input
                   id="edit-name"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="edit-country">Country</Label>
                   <Select
                     value={formData.country_code}
@@ -338,8 +339,8 @@ export default function TenantManagement() {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="edit-tier">Tier</Label>
                     <Select
                       value={formData.tier}
@@ -356,31 +357,31 @@ export default function TenantManagement() {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
-              </div>
-              <div className="space-y-2">
+                </Box>
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="edit-subdomain">Subdomain</Label>
                 <Input
                   id="edit-subdomain"
                   value={formData.subdomain}
                   onChange={(e) => setFormData({ ...formData, subdomain: e.target.value })}
                 />
-              </div>
-              <div className="flex items-center space-x-2">
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Switch
                   id="edit-active"
                   checked={formData.active}
                   onCheckedChange={(checked) => setFormData({ ...formData, active: checked })}
                 />
                 <Label htmlFor="edit-active">Active</Label>
-              </div>
-            </div>
+              </Box>
+            </Box>
             <DialogFooter>
-              <Button variant="outline" onClick={() => setIsEditDialogOpen(false)} className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
+              <Button variant="outline" onClick={() => setIsEditDialogOpen(false)} sx={{ minHeight: { sm: '44px' } }}>
                 Cancel
               </Button>
-              <Button onClick={handleEdit} disabled={updateTenant.isPending} className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
-                {updateTenant.isPending && <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
+              <Button onClick={handleEdit} disabled={updateTenant.isPending} sx={{ minHeight: { sm: '44px' } }}>
+                {updateTenant.isPending && <CircularProgress sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 }, animation: 'spin 1s linear infinite' }} />}
                 Save Changes
               </Button>
             </DialogFooter>
@@ -397,17 +398,17 @@ export default function TenantManagement() {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)} className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
+              <AlertDialogCancel onClick={() => setIsDeleteDialogOpen(false)} sx={{ minHeight: { sm: '44px' } }}>
                 Cancel
               </AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 touch-manipulation min-h-[56px] sm:min-h-[44px]">
-                {deleteTenant.isPending && <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
+              <AlertDialogAction onClick={handleDelete} sx={{ bgcolor: 'error.main', color: 'error.contrastText', minHeight: { sm: '44px' }, '&:hover': { bgcolor: 'error.dark' } }}>
+                {deleteTenant.isPending && <CircularProgress sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 }, animation: 'spin 1s linear infinite' }} />}
                 Delete
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

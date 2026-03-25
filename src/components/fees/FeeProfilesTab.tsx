@@ -21,6 +21,7 @@ import { useFeeProfiles, useDeleteFeeProfile } from "@/hooks/useFees";
 import { CreateFeeProfileDialog } from "./FeeProfileDialog";
 import type { FeeProfile } from "@/types/database";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Box } from "@mui/material";
 
 export function FeeProfilesTab() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -61,48 +62,48 @@ export function FeeProfilesTab() {
   return (
     <>
       <Card>
-        <CardHeader className="p-6 sm:p-5 md:p-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-3 md:gap-2">
-            <CardTitle className="text-2xl sm:text-xl md:text-lg">Fee Profiles</CardTitle>
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-2 w-full sm:w-auto">
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { md: 1 } }}>
+            <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Fee Profiles</CardTitle>
+            <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, gap: { sm: 1 }, width: { sm: 'auto' } }}>
               <Button
                 variant="outline"
                 onClick={handleExport}
                 disabled={!feeProfiles || feeProfiles.length === 0}
-                className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
+                sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
               >
-                <DownloadIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                <DownloadIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
                 Export
               </Button>
               <Button onClick={() => {
                 setEditingProfile(null);
                 setIsDialogOpen(true);
               }}
-              className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
+              sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
               >
-                <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                <AddIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
                 Create Fee Profile
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardHeader>
-        <CardContent className="p-6 sm:p-5 md:p-6">
+        <CardContent sx={{ p: { md: 3 } }}>
           {isLoading ? (
-            <div className="text-center py-12 sm:py-10 md:py-8">
-              <p className="text-xl sm:text-lg md:text-base text-muted-foreground">Loading...</p>
-            </div>
+            <Box sx={{ textAlign: 'center', py: { md: 4 } }}>
+              <Box component="p" sx={{ fontSize: { md: '1rem' }, color: 'text.secondary' }}>Loading...</Box>
+            </Box>
           ) : !feeProfiles || feeProfiles.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 sm:py-14 md:py-12 text-center">
-              <AttachMoneyIcon className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 text-muted-foreground mb-6 sm:mb-5 md:mb-4" />
-              <h3 className="text-2xl sm:text-xl md:text-lg font-semibold mb-3 sm:mb-2">No Fee Profiles</h3>
-              <p className="text-base sm:text-sm md:text-sm text-muted-foreground mb-6 sm:mb-5 md:mb-4 max-w-md">
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { md: 6 }, textAlign: 'center' }}>
+              <AttachMoneyIcon sx={{ height: { md: 48 }, width: { md: 48 }, color: 'text.secondary', mb: { md: 2 } }} />
+              <Box component="h3" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Fee Profiles</Box>
+              <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary', mb: { md: 2 }, maxWidth: 'md' }}>
                 Create fee profiles to generate invoices for students
-              </p>
-              <Button onClick={() => setIsDialogOpen(true)} className="min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
-                <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+              </Box>
+              <Button onClick={() => setIsDialogOpen(true)} sx={{ minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}>
+                <AddIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
                 Create Fee Profile
               </Button>
-            </div>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -112,13 +113,13 @@ export function FeeProfilesTab() {
                   <TableHead>Class</TableHead>
                   <TableHead>Term</TableHead>
                   <TableHead>Type</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {feeProfiles.map((profile: FeeProfile) => (
                   <TableRow key={profile.id}>
-                    <TableCell className="font-medium">{profile.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{profile.name}</TableCell>
                     <TableCell>KES {Number(profile.amount).toLocaleString()}</TableCell>
                     <TableCell>All Classes</TableCell>
                     <TableCell>All Terms</TableCell>
@@ -127,23 +128,23 @@ export function FeeProfilesTab() {
                         {profile.is_mandatory ? "Mandatory" : "Optional"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleEdit(profile)}
                         >
-                          <EditIcon className="h-4 w-4" />
+                          <EditIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleDelete(profile.id)}
                         >
-                          <DeleteIcon className="h-4 w-4" />
+                          <DeleteIcon sx={{ height: 16, width: 16 }} />
                         </Button>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}

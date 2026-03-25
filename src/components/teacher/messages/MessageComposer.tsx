@@ -20,6 +20,7 @@ import { MessageChannel, RecipientType, MESSAGE_TEMPLATES } from "./types";
 import DescriptionIcon from "@mui/icons-material/Description";
 
 import { ParentProfile } from "@/lib/api/teacher";
+import { Box } from "@mui/material";
 
 interface MessageComposerProps {
   channel: MessageChannel;
@@ -67,82 +68,82 @@ export function MessageComposer({
           Select recipients and compose your message
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {/* Channel Selection */}
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Message Channel</Label>
           <Select
             value={channel}
             onValueChange={(v) => setChannel(v as MessageChannel)}
           >
-            <SelectTrigger className="min-h-[44px]">
+            <SelectTrigger sx={{ minHeight: '44px' }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="email">
-                <div className="flex items-center gap-2">
-                  <MailIcon className="h-4 w-4" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <MailIcon sx={{ height: 16, width: 16 }} />
                   Email
-                </div>
+                </Box>
               </SelectItem>
               <SelectItem value="sms">
-                <div className="flex items-center gap-2">
-                  <SmartphoneIcon className="h-4 w-4" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <SmartphoneIcon sx={{ height: 16, width: 16 }} />
                   SMS
-                </div>
+                </Box>
               </SelectItem>
               <SelectItem value="whatsapp">
-                <div className="flex items-center gap-2">
-                  <ChatBubbleIcon className="h-4 w-4" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <ChatBubbleIcon sx={{ height: 16, width: 16 }} />
                   WhatsApp
-                </div>
+                </Box>
               </SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
         {/* Recipient Type */}
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Recipients</Label>
           <Select
             value={recipientType}
             onValueChange={(v) => setRecipientType(v as RecipientType)}
           >
-            <SelectTrigger className="min-h-[44px]">
+            <SelectTrigger sx={{ minHeight: '44px' }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all_parents">
-                <div className="flex items-center gap-2">
-                  <PeopleIcon className="h-4 w-4" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <PeopleIcon sx={{ height: 16, width: 16 }} />
                   All Parents
-                </div>
+                </Box>
               </SelectItem>
               <SelectItem value="class">
-                <div className="flex items-center gap-2">
-                  <SchoolIcon className="h-4 w-4" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <SchoolIcon sx={{ height: 16, width: 16 }} />
                   Specific Class
-                </div>
+                </Box>
               </SelectItem>
               <SelectItem value="individual">
-                <div className="flex items-center gap-2">
-                  <PersonIcon className="h-4 w-4" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <PersonIcon sx={{ height: 16, width: 16 }} />
                   Individual
-                </div>
+                </Box>
               </SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
         {/* Class Selector */}
         {recipientType === "class" && (
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Select Class</Label>
             <Select
               value={selectedClassId}
               onValueChange={setSelectedClassId}
             >
-              <SelectTrigger className="min-h-[44px]">
+              <SelectTrigger sx={{ minHeight: '44px' }}>
                 <SelectValue placeholder="Select a class" />
               </SelectTrigger>
               <SelectContent>
@@ -163,22 +164,22 @@ export function MessageComposer({
               </SelectContent>
             </Select>
             {classParents && (
-              <p className="text-sm text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 {classParents.length} parent(s) will receive this message
-              </p>
+              </Box>
             )}
-          </div>
+          </Box>
         )}
 
         {/* Individual Recipients */}
         {recipientType === "individual" && (
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Select Recipients</Label>
-            <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
+            <Box sx={{ maxHeight: '12rem', border: 1, borderColor: 'divider', borderRadius: 1, p: 1.5, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
               {(allParents || []).map((parent) => (
-                  <div
+                  <Box
                     key={parent.id}
-                    className="flex items-center space-x-2"
+                    sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}
                   >
                     <Checkbox
                       checked={selectedRecipients.includes(parent.id)}
@@ -197,25 +198,25 @@ export function MessageComposer({
                         }
                       }}
                     />
-                    <Label className="font-normal cursor-pointer">
+                    <Label sx={{ fontWeight: 400, cursor: 'pointer' }}>
                       {parent.full_name}{" "}
                       {parent.email && `(${parent.email})`}
                     </Label>
-                  </div>
+                  </Box>
                 )
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
         {/* Template Selection */}
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Message Template (Optional)</Label>
           <Select
             value={selectedTemplate}
             onValueChange={handleTemplateSelect}
           >
-            <SelectTrigger className="min-h-[44px]">
+            <SelectTrigger sx={{ minHeight: '44px' }}>
               <SelectValue placeholder="Select a template" />
             </SelectTrigger>
             <SelectContent>
@@ -223,30 +224,30 @@ export function MessageComposer({
                 (t) => t.channel === channel || channel === "email"
               ).map((template) => (
                 <SelectItem key={template.id} value={template.id}>
-                  <div className="flex items-center gap-2">
-                    <DescriptionIcon className="h-4 w-4" />
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <DescriptionIcon sx={{ height: 16, width: 16 }} />
                     {template.name}
-                  </div>
+                  </Box>
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
         {/* Subject */}
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Subject</Label>
           <Input
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             placeholder="Enter message subject"
-            className="min-h-[44px]"
+            sx={{ minHeight: '44px' }}
           />
-        </div>
+        </Box>
 
         {/* Message Body */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Label>Message</Label>
             <Button
               type="button"
@@ -254,31 +255,31 @@ export function MessageComposer({
               size="sm"
               onClick={handleAISuggest}
               disabled={aiLoading || !subject.trim()}
-              className="text-xs"
+              sx={{ fontSize: '0.75rem' }}
             >
-              <AutoAwesomeIcon className="mr-1 h-3 w-3" />
+              <AutoAwesomeIcon sx={{ mr: 0.5, height: 12, width: 12 }} />
               {aiLoading ? "Generating..." : "AI Suggest"}
             </Button>
-          </div>
+          </Box>
           <Textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
             placeholder="Type your message here..."
             rows={8}
-            className="min-h-[200px]"
+            sx={{ minHeight: '200px' }}
           />
           {channel === "sms" && (
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Character count: {body.length} / 160 (SMS limit)
-            </p>
+            </Box>
           )}
-        </div>
+        </Box>
 
         {/* Recipient Count */}
-        <div className="flex items-center justify-between p-3 bg-muted rounded-md">
-          <span className="text-sm font-medium">Recipients:</span>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'grey.100', borderRadius: 1 }}>
+          <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Recipients:</Box>
           <Badge variant="secondary">{recipientCount}</Badge>
-        </div>
+        </Box>
 
         {/* Send Button */}
         <Button
@@ -290,17 +291,17 @@ export function MessageComposer({
             !body.trim() ||
             recipientCount === 0
           }
-          className="w-full min-h-[44px]"
+          sx={{ width: '100%', minHeight: '44px' }}
           size="lg"
         >
           {isSendingMessage ? (
             <>
-              <AccessTimeIcon className="mr-2 h-4 w-4 animate-spin" />
+              <AccessTimeIcon sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
               Sending...
             </>
           ) : (
             <>
-              <SendIcon className="mr-2 h-4 w-4" />
+              <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Send to {recipientCount}{" "}
               {recipientCount === 1 ? "recipient" : "recipients"}
             </>

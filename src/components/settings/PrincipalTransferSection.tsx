@@ -18,6 +18,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Box } from "@mui/material";
 
 export function PrincipalTransferSection() {
   const { profile: _profile } = useAuth();
@@ -56,13 +57,13 @@ export function PrincipalTransferSection() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "PENDING":
-        return <Badge variant="secondary"><AccessTimeIcon className="h-3 w-3 mr-1" />Pending Approval</Badge>;
+        return <Badge variant="secondary"><AccessTimeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Pending Approval</Badge>;
       case "APPROVED":
-        return <Badge variant="default" className="bg-success"><CheckCircleIcon className="h-3 w-3 mr-1" />Approved</Badge>;
+        return <Badge variant="default" sx={{ bgcolor: 'success.main' }}><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Approved</Badge>;
       case "REJECTED":
-        return <Badge variant="destructive"><CancelIcon className="h-3 w-3 mr-1" />Rejected</Badge>;
+        return <Badge variant="destructive"><CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Rejected</Badge>;
       case "CANCELLED":
-        return <Badge variant="outline"><CancelIcon className="h-3 w-3 mr-1" />Cancelled</Badge>;
+        return <Badge variant="outline"><CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Cancelled</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -71,10 +72,10 @@ export function PrincipalTransferSection() {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-center py-8">
-            <CircularProgress className="h-8 w-8 animate-spin text-muted-foreground" />
-          </div>
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
+            <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'text.secondary' }} />
+          </Box>
         </CardContent>
       </Card>
     );
@@ -86,50 +87,50 @@ export function PrincipalTransferSection() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-2">
-            <ManageAccountsIcon className="h-5 w-5" />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ManageAccountsIcon sx={{ height: 20, width: 20 }} />
             <CardTitle>Principal Transfer</CardTitle>
-          </div>
+          </Box>
           <CardDescription>
             Request to transfer the Principal role to another user. Only Vendor can approve these requests.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Current Request Status */}
           {currentRequest && (
-            <div className="rounded-lg border p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="space-y-1">
-                  <p className="text-sm font-medium">Current Request</p>
-                  <p className="text-sm text-muted-foreground">
+            <Box sx={{ borderRadius: 2, border: 1, borderColor: 'divider', p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Current Request</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Requested on {format(new Date(currentRequest.created_at), "MMM d, yyyy 'at' h:mm a")}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
                 {getStatusBadge(currentRequest.status)}
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <div>
-                  <Label className="text-xs text-muted-foreground">New Principal Email</Label>
-                  <p className="text-sm font-medium">{currentRequest.new_email}</p>
+                  <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>New Principal Email</Label>
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{currentRequest.new_email}</Box>
                 </div>
                 {currentRequest.reason && (
                   <div>
-                    <Label className="text-xs text-muted-foreground">Reason</Label>
-                    <p className="text-sm">{currentRequest.reason}</p>
+                    <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Reason</Label>
+                    <Box component="p" sx={{ fontSize: '0.875rem' }}>{currentRequest.reason}</Box>
                   </div>
                 )}
                 {currentRequest.decided_at && (
                   <div>
-                    <Label className="text-xs text-muted-foreground">
+                    <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       {currentRequest.status === "APPROVED" ? "Approved" : "Decided"} on
                     </Label>
-                    <p className="text-sm">
+                    <Box component="p" sx={{ fontSize: '0.875rem' }}>
                       {format(new Date(currentRequest.decided_at), "MMM d, yyyy 'at' h:mm a")}
-                    </p>
+                    </Box>
                   </div>
                 )}
-              </div>
+              </Box>
 
               {hasPendingRequest && (
                 <Button
@@ -140,7 +141,7 @@ export function PrincipalTransferSection() {
                 >
                   {cancelMutation.isPending ? (
                     <>
-                      <CircularProgress className="h-4 w-4 mr-2 animate-spin" />
+                      <CircularProgress sx={{ height: 16, width: 16, mr: 1, animation: 'spin 1s linear infinite' }} />
                       Cancelling...
                     </>
                   ) : (
@@ -148,13 +149,13 @@ export function PrincipalTransferSection() {
                   )}
                 </Button>
               )}
-            </div>
+            </Box>
           )}
 
           {/* Request Form */}
           {!hasPendingRequest && (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
+            <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="new-email">New Principal Email *</Label>
                 <Input
                   id="new-email"
@@ -165,12 +166,12 @@ export function PrincipalTransferSection() {
                   required
                   disabled={createMutation.isPending}
                 />
-                <p className="text-xs text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   Enter the email of the user who will become the new Principal
-                </p>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="reason">Reason (Optional)</Label>
                 <Textarea
                   id="reason"
@@ -180,31 +181,31 @@ export function PrincipalTransferSection() {
                   rows={3}
                   disabled={createMutation.isPending}
                 />
-              </div>
+              </Box>
 
-              <div className="flex gap-2">
+              <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button
                   type="submit"
                   disabled={createMutation.isPending || !newEmail.trim()}
                 >
                   {createMutation.isPending ? (
                     <>
-                      <CircularProgress className="h-4 w-4 mr-2 animate-spin" />
+                      <CircularProgress sx={{ height: 16, width: 16, mr: 1, animation: 'spin 1s linear infinite' }} />
                       Submitting...
                     </>
                   ) : (
                     "Submit Request"
                   )}
                 </Button>
-              </div>
+              </Box>
 
-              <div className="rounded-lg bg-muted p-3">
-                <p className="text-xs text-muted-foreground">
+              <Box sx={{ borderRadius: 2, bgcolor: 'grey.100', p: 1.5 }}>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   <strong>Note:</strong> Once submitted, this request will be sent to the Vendor for approval.
                   The current Principal will be demoted to Admin role upon approval.
-                </p>
-              </div>
-            </form>
+                </Box>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>

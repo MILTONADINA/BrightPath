@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DownloadIcon from "@mui/icons-material/Download";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -35,18 +36,18 @@ export function AttendanceReportsTab() {
   const { data: enrollments } = useClassEnrollments(selectedClass);
 
   return (
-    <div className="space-y-6 sm:space-y-5 md:space-y-4">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2.5, md: 2 } }}>
       {/* Filters */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl sm:text-xl md:text-lg lg:text-base">Generate Report</CardTitle>
-          <CardDescription className="text-base sm:text-sm md:text-xs">
+          <CardTitle sx={{ fontSize: { lg: '1rem' } }}>Generate Report</CardTitle>
+          <CardDescription sx={{ fontSize: { md: '0.75rem' } }}>
             Select filters to view attendance reports
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6 sm:space-y-5 md:space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-5 md:gap-4">
-            <div className="space-y-2">
+        <CardContent sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: { xs: 3, sm: 2.5, md: 2 } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="class-report">Class *</Label>
               <Select value={selectedClass} onValueChange={setSelectedClass}>
                 <SelectTrigger id="class-report">
@@ -60,9 +61,9 @@ export function AttendanceReportsTab() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="start-date">Start Date</Label>
               <input
                 id="start-date"
@@ -70,11 +71,11 @@ export function AttendanceReportsTab() {
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 aria-label="Start date for attendance report"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                style={{ display: 'flex', height: 40, width: '100%', borderRadius: 4, border: '1px solid', borderColor: 'var(--border)', backgroundColor: 'var(--background)', paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 8, fontSize: '0.875rem' }}
               />
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="end-date">End Date</Label>
               <input
                 id="end-date"
@@ -82,13 +83,13 @@ export function AttendanceReportsTab() {
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
                 aria-label="End date for attendance report"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                style={{ display: 'flex', height: 40, width: '100%', borderRadius: 4, border: '1px solid', borderColor: 'var(--border)', backgroundColor: 'var(--background)', paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 8, fontSize: '0.875rem' }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <Button variant="outline" className="w-full sm:w-auto h-12 sm:h-11 md:h-10 lg:h-9 touch-manipulation text-lg sm:text-base md:text-sm">
-            <DownloadIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4 md:h-3 md:w-3" />
+          <Button variant="outline" sx={{ width: { sm: 'auto' }, height: { lg: 36 }, fontSize: { md: '0.875rem' } }}>
+            <DownloadIcon sx={{ mr: 1, height: { md: 12 }, width: { md: 12 } }} />
             Export to Excel
           </Button>
         </CardContent>
@@ -98,27 +99,27 @@ export function AttendanceReportsTab() {
       {selectedClass && classStats && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl sm:text-xl md:text-lg lg:text-base">Class Summary</CardTitle>
+            <CardTitle sx={{ fontSize: { lg: '1rem' } }}>Class Summary</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 sm:gap-5 md:gap-4">
-              <div>
-                <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Total Sessions</p>
-                <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{classStats.totalSessions}</p>
-              </div>
-              <div>
-                <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Present</p>
-                <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold text-success">{classStats.present}</p>
-              </div>
-              <div>
-                <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Absent</p>
-                <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold text-destructive">{classStats.absent}</p>
-              </div>
-              <div>
-                <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Attendance Rate</p>
-                <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{classStats.attendanceRate.toFixed(1)}%</p>
-              </div>
-            </div>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: { xs: 3, sm: 2.5, md: 2 } }}>
+              <Box>
+                <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' }, color: 'text.secondary' }}>Total Sessions</Box>
+                <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem', lg: '1.125rem' }, fontWeight: 700 }}>{classStats.totalSessions}</Box>
+              </Box>
+              <Box>
+                <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' }, color: 'text.secondary' }}>Present</Box>
+                <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem', lg: '1.125rem' }, fontWeight: 700, color: 'success.main' }}>{classStats.present}</Box>
+              </Box>
+              <Box>
+                <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' }, color: 'text.secondary' }}>Absent</Box>
+                <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem', lg: '1.125rem' }, fontWeight: 700, color: 'error.main' }}>{classStats.absent}</Box>
+              </Box>
+              <Box>
+                <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' }, color: 'text.secondary' }}>Attendance Rate</Box>
+                <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem', lg: '1.125rem' }, fontWeight: 700 }}>{classStats.attendanceRate.toFixed(1)}%</Box>
+              </Box>
+            </Box>
           </CardContent>
         </Card>
       )}
@@ -127,7 +128,7 @@ export function AttendanceReportsTab() {
       {selectedClass && enrollments && enrollments.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl sm:text-xl md:text-lg lg:text-base">Student Attendance Report</CardTitle>
+            <CardTitle sx={{ fontSize: { lg: '1rem' } }}>Student Attendance Report</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
@@ -161,15 +162,15 @@ export function AttendanceReportsTab() {
 
       {!selectedClass && (
         <Card>
-          <CardContent className="py-16 sm:py-14 md:py-12 lg:py-10 text-center">
-            <DescriptionIcon className="h-16 w-16 sm:h-14 sm:w-14 md:h-12 md:w-12 lg:h-10 lg:w-10 text-muted-foreground mx-auto mb-6 sm:mb-5 md:mb-4" />
-            <p className="text-base sm:text-sm md:text-xs text-muted-foreground">
+          <CardContent sx={{ py: { lg: 5 }, textAlign: 'center' }}>
+            <DescriptionIcon sx={{ height: { lg: 40 }, width: { lg: 40 }, color: 'text.secondary', mx: 'auto', mb: { md: 2 } }} />
+            <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary' }}>
               Select a class to view attendance reports
-            </p>
+            </Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -214,23 +215,23 @@ function StudentAttendanceRow({
   return (
     <TableRow>
       <TableCell>{index}</TableCell>
-      <TableCell className="font-medium">{studentName}</TableCell>
+      <TableCell sx={{ fontWeight: 500 }}>{studentName}</TableCell>
       <TableCell>{admissionNumber}</TableCell>
-      <TableCell className="text-success">{stats.present}</TableCell>
-      <TableCell className="text-destructive">{stats.absent}</TableCell>
-      <TableCell className="text-warning">{stats.late}</TableCell>
+      <TableCell sx={{ color: 'success.main' }}>{stats.present}</TableCell>
+      <TableCell sx={{ color: 'error.main' }}>{stats.absent}</TableCell>
+      <TableCell sx={{ color: 'warning.main' }}>{stats.late}</TableCell>
       <TableCell>
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Progress value={stats.attendanceRate} className="w-20" />
-            <span className="text-sm font-medium">{stats.attendanceRate.toFixed(1)}%</span>
-          </div>
-        </div>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Progress value={stats.attendanceRate} sx={{ width: 80 }} />
+            <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stats.attendanceRate.toFixed(1)}%</Box>
+          </Box>
+        </Box>
       </TableCell>
       <TableCell>
-        <span className={`text-sm font-medium ${getStatusColor(stats.attendanceRate)}`}>
+        <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, color: stats.attendanceRate >= 90 ? 'success.main' : stats.attendanceRate >= 75 ? 'warning.main' : 'error.main' }}>
           {getStatusLabel(stats.attendanceRate)}
-        </span>
+        </Box>
       </TableCell>
     </TableRow>
   );

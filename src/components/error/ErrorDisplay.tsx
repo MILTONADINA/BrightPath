@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/card";
 import { useNavigate } from "react-router-dom";
 import { getUserFriendlyError } from "@/lib/error-messages";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface ErrorDisplayProps {
   error: unknown;
@@ -63,20 +63,18 @@ export function ErrorDisplay({
         .then(({ prodConsole }) => {
           prodConsole.error("[ErrorDisplay] Navigation error:", error);
         })
-        .catch(() =>
-          console.error("[ErrorDisplay] Logger import failed, error:", error)
-        );
+        .catch(() => {});
     }
   };
 
   const content = (
     <>
-      <ErrorIcon className="h-4 w-4" />
+      <ErrorIcon sx={{ height: 16, width: 16 }} />
       <AlertTitle>{friendlyError.title}</AlertTitle>
-      <AlertDescription className="space-y-3">
+      <AlertDescription sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <p>{friendlyError.message}</p>
         {(friendlyError.action || (showRetry && onRetry)) && (
-          <div className="flex flex-wrap gap-2">
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             {friendlyError.action && friendlyError.actionLabel && (
               <Button
                 variant={
@@ -84,16 +82,16 @@ export function ErrorDisplay({
                 }
                 size="sm"
                 onClick={handleAction}
-                className="flex items-center gap-2"
+                sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
               >
                 {friendlyError.action === "retry" && (
-                  <RefreshIcon className="h-4 w-4" />
+                  <RefreshIcon sx={{ height: 16, width: 16 }} />
                 )}
                 {friendlyError.action === "back" && (
-                  <ArrowBackIcon className="h-4 w-4" />
+                  <ArrowBackIcon sx={{ height: 16, width: 16 }} />
                 )}
                 {friendlyError.action?.startsWith("/") && (
-                  <OpenInNewIcon className="h-4 w-4" />
+                  <OpenInNewIcon sx={{ height: 16, width: 16 }} />
                 )}
                 {friendlyError.actionLabel}
               </Button>
@@ -103,9 +101,9 @@ export function ErrorDisplay({
                 variant="outline"
                 size="sm"
                 onClick={onRetry}
-                className="flex items-center gap-2"
+                sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
               >
-                <RefreshIcon className="h-4 w-4" />
+                <RefreshIcon sx={{ height: 16, width: 16 }} />
                 Retry
               </Button>
             )}
@@ -114,7 +112,7 @@ export function ErrorDisplay({
                 Dismiss
               </Button>
             )}
-          </div>
+          </Box>
         )}
       </AlertDescription>
     </>
@@ -122,33 +120,28 @@ export function ErrorDisplay({
 
   if (variant === "page") {
     return (
-      <div
-        className={cn(
-          "flex items-center justify-center min-h-[60vh]",
-          className
-        )}
-      >
-        <Card className="max-w-md w-full">
+      <div className={className}>
+        <Card sx={{ maxWidth: 'md', width: '100%' }}>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ErrorIcon className="h-5 w-5 text-destructive" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ErrorIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
               {friendlyError.title}
             </CardTitle>
             <CardDescription>{friendlyError.message}</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {(friendlyError.action || (showRetry && onRetry)) && (
-              <div className="flex flex-wrap gap-2">
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                 {friendlyError.action && friendlyError.actionLabel && (
                   <Button
                     onClick={handleAction}
-                    className="flex items-center gap-2"
+                    sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
                   >
                     {friendlyError.action === "retry" && (
-                      <RefreshIcon className="h-4 w-4" />
+                      <RefreshIcon sx={{ height: 16, width: 16 }} />
                     )}
                     {friendlyError.action === "back" && (
-                      <ArrowBackIcon className="h-4 w-4" />
+                      <ArrowBackIcon sx={{ height: 16, width: 16 }} />
                     )}
                     {friendlyError.actionLabel}
                   </Button>
@@ -157,9 +150,9 @@ export function ErrorDisplay({
                   <Button
                     variant="outline"
                     onClick={onRetry}
-                    className="flex items-center gap-2"
+                    sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
                   >
-                    <RefreshIcon className="h-4 w-4" />
+                    <RefreshIcon sx={{ height: 16, width: 16 }} />
                     Retry
                   </Button>
                 )}
@@ -176,18 +169,13 @@ export function ErrorDisplay({
                             error
                           );
                         })
-                        .catch(() =>
-                          console.error(
-                            "[ErrorDisplay] Logger import failed, error:",
-                            error
-                          )
-                        );
+                        .catch(() => {});
                     }
                   }}
                 >
                   Go to Dashboard
                 </Button>
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
@@ -197,8 +185,8 @@ export function ErrorDisplay({
 
   if (variant === "card") {
     return (
-      <Card className={cn("border-destructive", className)}>
-        <CardContent className="pt-6">
+      <Card className={className}>
+        <CardContent sx={{ pt: 3 }}>
           <Alert variant="destructive">{content}</Alert>
         </CardContent>
       </Card>

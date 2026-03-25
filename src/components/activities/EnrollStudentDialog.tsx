@@ -32,6 +32,7 @@ import { Badge } from '@/components/ui/badge';
 import { useEnrollInActivity, useActivityParticipation } from '@/hooks/useActivities';
 import { useStudents } from '@/hooks/useStudents';
 import { toast } from 'sonner';
+import { Box } from "@mui/material";
 
 interface EnrollStudentDialogProps {
     open: boolean;
@@ -132,10 +133,10 @@ export function EnrollStudentDialog({
 
     return (
         <Dialog open={open} onOpenChange={handleClose}>
-            <DialogContent className="sm:max-w-lg max-h-[90vh]">
+            <DialogContent sx={{ maxWidth: { sm: 'lg' }, maxHeight: '90vh' }}>
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <PeopleIcon className="h-5 w-5" />
+                    <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <PeopleIcon sx={{ height: 20, width: 20 }} />
                         Enroll Students
                     </DialogTitle>
                     <DialogDescription>
@@ -143,21 +144,21 @@ export function EnrollStudentDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {/* Search */}
-                    <div className="relative">
-                        <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Box sx={{ position: 'relative' }}>
+                        <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
                         <Input
                             placeholder="Search by name or admission number..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="pl-9"
+                            sx={{ pl: 4.5 }}
                         />
-                    </div>
+                    </Box>
 
                     {/* Student List */}
-                    <div className="space-y-2">
-                        <div className="flex items-center justify-between">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                             <Label>Select Students</Label>
                             {filteredStudents.length > 0 && (
                                 <Button
@@ -171,45 +172,45 @@ export function EnrollStudentDialog({
                                         : 'Select All'}
                                 </Button>
                             )}
-                        </div>
+                        </Box>
 
-                        <ScrollArea className="h-[200px] border rounded-md p-2">
+                        <ScrollArea sx={{ height: '200px', border: 1, borderColor: 'divider', borderRadius: 1, p: 1 }}>
                             {studentsLoading ? (
-                                <div className="flex items-center justify-center h-full">
-                                    <CircularProgress className="h-6 w-6 animate-spin text-muted-foreground" />
-                                </div>
+                                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                                    <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'text.secondary' }} />
+                                </Box>
                             ) : filteredStudents.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-                                    <PeopleIcon className="h-8 w-8 mb-2" />
-                                    <p className="text-sm">
+                                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'text.secondary' }}>
+                                    <PeopleIcon sx={{ height: 32, width: 32, mb: 1 }} />
+                                    <Box component="p" sx={{ fontSize: '0.875rem' }}>
                                         {searchQuery
                                             ? 'No students found'
                                             : 'All students are already enrolled'}
-                                    </p>
-                                </div>
+                                    </Box>
+                                </Box>
                             ) : (
-                                <div className="space-y-1">
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                     {filteredStudents.map((student) => (
-                                        <div
+                                        <Box
                                             key={student.id}
-                                            className="flex items-center gap-3 p-2 hover:bg-muted rounded-md cursor-pointer"
+                                            className="hover:bg-muted" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1, borderRadius: 1, cursor: 'pointer' }}
                                             onClick={() => handleToggleStudent(student.id)}
                                         >
                                             <Checkbox
                                                 checked={selectedStudents.includes(student.id)}
                                                 onCheckedChange={() => handleToggleStudent(student.id)}
                                             />
-                                            <div className="flex-1 min-w-0">
-                                                <p className="font-medium truncate">
+                                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                                                <Box component="p" sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                                     {student.first_name} {student.last_name}
-                                                </p>
-                                                <p className="text-sm text-muted-foreground">
+                                                </Box>
+                                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                                     {student.admission_number}
-                                                </p>
-                                            </div>
-                                        </div>
+                                                </Box>
+                                            </Box>
+                                        </Box>
                                     ))}
-                                </div>
+                                </Box>
                             )}
                         </ScrollArea>
 
@@ -218,10 +219,10 @@ export function EnrollStudentDialog({
                                 {selectedStudents.length} student(s) selected
                             </Badge>
                         )}
-                    </div>
+                    </Box>
 
                     {/* Role (optional) */}
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="role">Role (Optional)</Label>
                         <Select value={role} onValueChange={setRole}>
                             <SelectTrigger>
@@ -237,10 +238,10 @@ export function EnrollStudentDialog({
                                 <SelectItem value="treasurer">Treasurer</SelectItem>
                             </SelectContent>
                         </Select>
-                    </div>
+                    </Box>
 
                     {/* Notes (optional) */}
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="notes">Notes (Optional)</Label>
                         <Textarea
                             id="notes"
@@ -249,8 +250,8 @@ export function EnrollStudentDialog({
                             onChange={(e) => setNotes(e.target.value)}
                             rows={2}
                         />
-                    </div>
-                </div>
+                    </Box>
+                </Box>
 
                 <DialogFooter>
                     <Button
@@ -266,7 +267,7 @@ export function EnrollStudentDialog({
                         disabled={enrollMutation.isPending || selectedStudents.length === 0}
                     >
                         {enrollMutation.isPending && (
-                            <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                            <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                         )}
                         Enroll {selectedStudents.length > 0 ? `(${selectedStudents.length})` : ''}
                     </Button>

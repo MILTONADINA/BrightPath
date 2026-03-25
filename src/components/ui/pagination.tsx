@@ -2,16 +2,17 @@ import * as React from "react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
+import { Box } from "@mui/material";
 
-import { cn } from "@/lib/utils";
 import { ButtonProps } from "@/components/ui/button";
-import { buttonVariants } from "@/components/ui/button-variants";
 
 const Pagination = ({ className, ...props }: React.ComponentProps<"nav">) => (
-  <nav
+  <Box
+    component="nav"
     role="navigation"
     aria-label="pagination"
-    className={cn("mx-auto flex w-full justify-center", className)}
+    className={className}
+    sx={{ mx: "auto", display: "flex", width: "100%", justifyContent: "center" }}
     {...props}
   />
 );
@@ -19,13 +20,19 @@ Pagination.displayName = "Pagination";
 
 const PaginationContent = React.forwardRef<HTMLUListElement, React.ComponentProps<"ul">>(
   ({ className, ...props }, ref) => (
-    <ul ref={ref} className={cn("flex flex-row items-center gap-1", className)} {...props} />
+    <Box
+      component="ul"
+      ref={ref}
+      className={className}
+      sx={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 0.5, listStyle: "none", m: 0, p: 0 }}
+      {...props}
+    />
   ),
 );
 PaginationContent.displayName = "PaginationContent";
 
 const PaginationItem = React.forwardRef<HTMLLIElement, React.ComponentProps<"li">>(({ className, ...props }, ref) => (
-  <li ref={ref} className={cn("", className)} {...props} />
+  <Box component="li" ref={ref} className={className} {...props} />
 ));
 PaginationItem.displayName = "PaginationItem";
 
@@ -34,42 +41,86 @@ type PaginationLinkProps = {
 } & Pick<ButtonProps, "size"> &
   React.ComponentProps<"a">;
 
-const PaginationLink = ({ className, isActive, size = "icon", ...props }: PaginationLinkProps) => (
-  <a
+const PaginationLink = ({ className, isActive, size: _size = "icon", ...props }: PaginationLinkProps) => (
+  <Box
+    component="a"
     aria-current={isActive ? "page" : undefined}
-    className={cn(
-      buttonVariants({
-        variant: isActive ? "outline" : "ghost",
-        size,
-      }),
-      className,
-    )}
+    className={className}
+    sx={{
+      display: "inline-flex",
+      alignItems: "center",
+      justifyContent: "center",
+      height: 36,
+      minWidth: 36,
+      borderRadius: 1,
+      px: 1,
+      fontSize: "0.875rem",
+      cursor: "pointer",
+      textDecoration: "none",
+      color: "text.primary",
+      ...(isActive
+        ? { border: 1, borderColor: "divider", bgcolor: "background.paper" }
+        : { "&:hover": { bgcolor: "action.hover" } }),
+    }}
     {...props}
   />
 );
 PaginationLink.displayName = "PaginationLink";
 
 const PaginationPrevious = ({ className, ...props }: React.ComponentProps<typeof PaginationLink>) => (
-  <PaginationLink aria-label="Go to previous page" size="default" className={cn("gap-1 pl-2.5", className)} {...props}>
-    <ChevronLeftIcon className="h-4 w-4" />
+  <PaginationLink
+    aria-label="Go to previous page"
+    size="default"
+    className={className}
+    sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, pl: 1.25 }}
+    {...props}
+  >
+    <ChevronLeftIcon sx={{ height: 16, width: 16 }} />
     <span>Previous</span>
   </PaginationLink>
 );
 PaginationPrevious.displayName = "PaginationPrevious";
 
 const PaginationNext = ({ className, ...props }: React.ComponentProps<typeof PaginationLink>) => (
-  <PaginationLink aria-label="Go to next page" size="default" className={cn("gap-1 pr-2.5", className)} {...props}>
+  <PaginationLink
+    aria-label="Go to next page"
+    size="default"
+    className={className}
+    sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, pr: 1.25 }}
+    {...props}
+  >
     <span>Next</span>
-    <ChevronRightIcon className="h-4 w-4" />
+    <ChevronRightIcon sx={{ height: 16, width: 16 }} />
   </PaginationLink>
 );
 PaginationNext.displayName = "PaginationNext";
 
 const PaginationEllipsis = ({ className, ...props }: React.ComponentProps<"span">) => (
-  <span aria-hidden className={cn("flex h-9 w-9 items-center justify-center", className)} {...props}>
-    <MoreHorizIcon className="h-4 w-4" />
-    <span className="sr-only">More pages</span>
-  </span>
+  <Box
+    component="span"
+    aria-hidden
+    className={className}
+    sx={{ display: "flex", height: 36, width: 36, alignItems: "center", justifyContent: "center" }}
+    {...props}
+  >
+    <MoreHorizIcon sx={{ height: 16, width: 16 }} />
+    <Box
+      component="span"
+      sx={{
+        position: "absolute",
+        width: 1,
+        height: 1,
+        p: 0,
+        m: -1,
+        overflow: "hidden",
+        clip: "rect(0, 0, 0, 0)",
+        whiteSpace: "nowrap",
+        borderWidth: 0,
+      }}
+    >
+      More pages
+    </Box>
+  </Box>
 );
 PaginationEllipsis.displayName = "PaginationEllipsis";
 

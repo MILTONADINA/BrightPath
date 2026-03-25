@@ -13,6 +13,7 @@ import { useInitiateAirtelPayment, useAirtelPaymentStatus } from "@/hooks/useAir
 import { Badge } from "@/components/ui/badge";
 import { Invoice } from "@/types/common";
 import { formatCurrency } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface AirtelMoneyPaymentDialogProps {
   open: boolean;
@@ -129,7 +130,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent sx={{ maxWidth: { sm: 'md' } }}>
         <DialogHeader>
           <DialogTitle>Airtel Money Payment</DialogTitle>
           <DialogDescription>
@@ -143,32 +144,32 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
 
         {errorMessage && (
           <Alert variant="destructive">
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>{errorMessage}</AlertDescription>
           </Alert>
         )}
 
         {lastPaymentId ? (
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Alert variant={paymentStatus?.status === "completed" ? "default" : paymentStatus?.status === "failed" ? "destructive" : "default"}>
               {isCheckingStatus ? (
                 <>
-                  <CircularProgress className="h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   <AlertDescription>Checking payment status...</AlertDescription>
                 </>
               ) : paymentStatus?.status === "completed" ? (
                 <>
-                  <CheckCircleIcon className="h-4 w-4" />
+                  <CheckCircleIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>Payment successful! Your invoice has been updated.</AlertDescription>
                 </>
               ) : paymentStatus?.status === "failed" ? (
                 <>
-                  <CancelIcon className="h-4 w-4" />
+                  <CancelIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>Payment failed. Please try again or contact support.</AlertDescription>
                 </>
               ) : (
                 <>
-                  <CircularProgress className="h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   <AlertDescription>
                     Waiting for Airtel Money confirmation. Please complete the payment on your phone.
                   </AlertDescription>
@@ -177,42 +178,42 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
             </Alert>
 
             {paymentStatus && (
-              <div className="space-y-2">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Status:</span>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Status:</Box>
                   <Badge variant={
                     paymentStatus.status === "completed" ? "default" :
                     paymentStatus.status === "failed" ? "destructive" : "secondary"
                   }>
                     {paymentStatus.status}
                   </Badge>
-                </div>
+                </Box>
                 {paymentStatus.transaction_ref && (
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Transaction:</span>
-                    <span className="text-sm font-mono">{paymentStatus.transaction_ref}</span>
-                  </div>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Transaction:</Box>
+                    <Box component="span" sx={{ fontSize: '0.875rem', fontFamily: 'monospace' }}>{paymentStatus.transaction_ref}</Box>
+                  </Box>
                 )}
                 {paymentStatus.amount && (
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-muted-foreground">Amount:</span>
-                    <span className="text-sm font-medium">{formatCurrency(paymentStatus.amount, invoice.currency || "UGX")}</span>
-                  </div>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount:</Box>
+                    <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{formatCurrency(paymentStatus.amount, invoice.currency || "UGX")}</Box>
+                  </Box>
                 )}
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
         ) : (
           <>
             <Alert>
-              <InfoIcon className="h-4 w-4" />
+              <InfoIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 Make sure your phone number is registered with Airtel Money. You will receive a prompt to enter your PIN.
               </AlertDescription>
             </Alert>
 
-            <div className="space-y-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="phone">Phone Number</Label>
                 <Input
                   id="phone"
@@ -224,18 +225,18 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
                   }}
                   disabled={initiateAirtelMutation.isPending}
                 />
-                <p className="text-xs text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   Enter your Airtel Money registered phone number
-                </p>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="p-4 bg-muted rounded-lg">
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">Amount to pay:</span>
-                  <span className="text-lg font-bold">{formatCurrency(balance, invoice.currency || "UGX")}</span>
-                </div>
-              </div>
-            </div>
+              <Box sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount to pay:</Box>
+                  <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{formatCurrency(balance, invoice.currency || "UGX")}</Box>
+                </Box>
+              </Box>
+            </Box>
           </>
         )}
 
@@ -251,7 +252,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
               </Button>
               {paymentStatus?.status === "completed" && (
                 <Button onClick={handleClose}>
-                  <CheckCircleIcon className="mr-2 h-4 w-4" />
+                  <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Done
                 </Button>
               )}
@@ -272,7 +273,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
               >
                 {initiateAirtelMutation.isPending ? (
                   <>
-                    <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                    <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                     Sending...
                   </>
                 ) : (

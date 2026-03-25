@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { format, isFuture, isToday, differenceInDays } from "date-fns";
 import { useNavigate } from "react-router-dom";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface Event {
   id: string;
@@ -80,88 +80,85 @@ export function UpcomingEventsCard() {
 
   return (
     <Card>
-      <CardHeader className="pb-5 sm:pb-4">
-        <CardTitle className="text-3xl sm:text-2xl md:text-lg font-bold">Upcoming Events</CardTitle>
-        <CardDescription className="text-xl sm:text-lg md:text-sm">Important dates and schedules</CardDescription>
+      <CardHeader sx={{ pb: { sm: 2 } }}>
+        <CardTitle sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700 }}>Upcoming Events</CardTitle>
+        <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Important dates and schedules</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-5 sm:space-y-4 md:space-y-3">
+        <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 1.5 } }}>
           {events.length === 0 ? (
-            <div className="text-center py-14 sm:py-12 md:py-10 lg:py-8 space-y-5 sm:space-y-4 md:space-y-2">
-              <CalendarTodayIcon className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 mx-auto text-muted-foreground/50" />
-              <p className="text-2xl sm:text-xl md:text-lg lg:text-sm text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: { lg: 4 }, display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 1 } }}>
+              <CalendarTodayIcon sx={{ height: { md: 48 }, width: { md: 48 }, mx: 'auto', color: 'text.disabled' }} />
+              <Box component="p" sx={{ fontSize: { lg: '0.875rem' }, color: 'text.secondary' }}>
                 No upcoming events
-              </p>
+              </Box>
               <Button 
                 variant="outline" 
                 size="sm"
-                className="min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[36px] text-xl sm:text-lg md:text-base lg:text-sm px-6 sm:px-5 md:px-4 touch-manipulation"
+                sx={{ minHeight: { lg: '36px' }, fontSize: { lg: '0.875rem' }, px: { md: 2 } }}
                 onClick={() => navigate("/calendar")}
               >
                 View Calendar
               </Button>
-            </div>
+            </Box>
           ) : (
             <>
               {events.map((event) => (
-              <div
+              <Box
                 key={event.id}
                 onClick={() => handleEventClick(event.id)}
-                className="group flex items-start gap-6 sm:gap-5 md:gap-4 p-6 sm:p-5 md:p-4 border rounded-lg hover:bg-muted/50 hover:border-primary/30 hover:shadow-sm transition-all duration-200 cursor-pointer touch-manipulation min-h-[112px] sm:min-h-[104px] md:min-h-[96px] lg:min-h-[auto]"
+                sx={{ display: 'flex', alignItems: 'flex-start', gap: { md: 2 }, p: { md: 2 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'all 150ms', cursor: 'pointer', minHeight: { lg: 'auto' }, '&:hover': { bgcolor: 'action.selected', borderColor: 'primary.light', boxShadow: 1 } }}
               >
-                  <div className="flex h-20 w-20 sm:h-16 sm:w-16 md:h-14 md:w-14 shrink-0 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-all duration-200">
-                    <CalendarTodayIcon className="h-10 w-10 sm:h-8 sm:w-8 md:h-7 md:w-7 text-primary" />
-                  </div>
-                  <div className="flex-1 space-y-3 sm:space-y-2.5 md:space-y-2 min-w-0">
-                    <div className="flex items-center gap-4 sm:gap-3 md:gap-2 flex-wrap">
-                      <h4 className="font-semibold text-xl sm:text-lg md:text-sm group-hover:text-primary transition-colors">
+                  <Box sx={{ display: 'flex', height: { md: 56 }, width: { md: 56 }, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 2, transition: 'all 150ms', bgcolor: 'action.selected' }}>
+                    <CalendarTodayIcon sx={{ height: { md: 28 }, width: { md: 28 }, color: 'primary.main' }} />
+                  </Box>
+                  <Box sx={{ flex: 1, display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 1 }, minWidth: 0 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: { md: 1 }, flexWrap: 'wrap' }}>
+                      <Box component="h4" sx={{ fontWeight: 600, fontSize: { md: '0.875rem' }, transition: 'color 150ms' }}>
                         {event.title}
-                      </h4>
+                      </Box>
                       {getEventBadge(event.type)}
-                    </div>
-                    <div className="flex items-center gap-5 sm:gap-4 md:gap-3 text-lg sm:text-base md:text-xs text-muted-foreground flex-wrap">
-                      <div className="flex items-center gap-2.5 sm:gap-2 md:gap-1">
-                        <CalendarTodayIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-3 md:w-3" />
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: { md: 1.5 }, fontSize: { md: '0.75rem' }, color: 'text.secondary', flexWrap: 'wrap' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: { md: 0.5 } }}>
+                        <CalendarTodayIcon sx={{ height: { md: 12 }, width: { md: 12 } }} />
                         <span>{format(event.date, "MMM dd, yyyy")}</span>
-                      </div>
-                      <div className="flex items-center gap-2.5 sm:gap-2 md:gap-1">
-                        <AccessTimeIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-3 md:w-3" />
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: { md: 0.5 } }}>
+                        <AccessTimeIcon sx={{ height: { md: 12 }, width: { md: 12 } }} />
                         <span>{event.time}</span>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                     {event.location && (
-                      <div className="flex items-center gap-2.5 sm:gap-2 md:gap-1 text-lg sm:text-base md:text-xs text-muted-foreground">
-                        <PlaceIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-3 md:w-3" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: { md: 0.5 }, fontSize: { md: '0.75rem' }, color: 'text.secondary' }}>
+                        <PlaceIcon sx={{ height: { md: 12 }, width: { md: 12 } }} />
                         <span>{event.location}</span>
-                      </div>
+                      </Box>
                     )}
-                  </div>
-                  <div className="flex flex-col items-end gap-3 sm:gap-2.5 md:gap-2 shrink-0">
-                    <Badge 
-                      variant="outline" 
-                      className={cn(
-                        "text-base sm:text-sm md:text-xs px-4 sm:px-3 md:px-2 py-2 sm:py-1.5 md:py-0.5",
-                        isToday(event.date) && "border-primary text-primary"
-                      )}
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: { md: 1 }, flexShrink: 0 }}>
+                    <Badge
+                      variant="outline"
+                      sx={{ fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' }, px: { xs: 2, sm: 1.5, md: 1 }, py: { xs: 1, sm: 0.75, md: 0.25 }, ...(isToday(event.date) && { borderColor: 'primary.main', color: 'primary.main' }) }}
                     >
                       {getDaysUntil(event.date)}
                     </Badge>
-                    <ArrowForwardIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
-                  </div>
-                </div>
+                    <ArrowForwardIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary', transition: 'all 150ms' }} />
+                  </Box>
+                </Box>
               ))}
-              
+
               <Button 
                 variant="outline" 
-                className="w-full group min-h-[56px] sm:min-h-[52px] md:min-h-[40px] text-xl sm:text-lg md:text-sm touch-manipulation"
+                sx={{ width: '100%', minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
                 onClick={() => navigate("/calendar")}
               >
                 View All Events
-                <ArrowForwardIcon className="ml-3 sm:ml-2 h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 group-hover:translate-x-1 transition-transform" />
+                <ArrowForwardIcon sx={{ ml: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
               </Button>
             </>
           )}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

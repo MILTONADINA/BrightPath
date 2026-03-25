@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -28,29 +29,29 @@ export function AttendanceStatsCard({
       label: "Present",
       value: presentCount,
       icon: CheckCircleIcon,
-      color: "text-success",
-      bgColor: "bg-success/10",
+      iconColor: 'success.main',
+      bgSx: { bgcolor: 'success.light', opacity: 0.1 },
     },
     {
       label: "Absent",
       value: absentCount,
       icon: CancelIcon,
-      color: "text-destructive",
-      bgColor: "bg-destructive/10",
+      iconColor: 'error.main',
+      bgSx: { bgcolor: 'error.light', opacity: 0.1 },
     },
     {
       label: "Late",
       value: lateCount,
       icon: AccessTimeIcon,
-      color: "text-warning",
-      bgColor: "bg-warning/10",
+      iconColor: 'warning.main',
+      bgSx: { bgcolor: 'warning.light', opacity: 0.1 },
     },
     {
       label: "Excused",
       value: excusedCount,
       icon: ErrorIcon,
-      color: "text-blue-500",
-      bgColor: "bg-blue-500/10",
+      iconColor: 'primary.main',
+      bgSx: { bgcolor: 'primary.light', opacity: 0.1 },
     },
   ];
 
@@ -60,37 +61,37 @@ export function AttendanceStatsCard({
         <CardTitle>Attendance Overview</CardTitle>
         <CardDescription>Summary of attendance records</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Attendance Rate</span>
-            <span className="text-2xl font-bold">{attendanceRate.toFixed(1)}%</span>
-          </div>
-          <Progress value={attendanceRate} className="h-3" />
-          <p className="text-xs text-muted-foreground">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Attendance Rate</Box>
+            <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{attendanceRate.toFixed(1)}%</Box>
+          </Box>
+          <Progress value={attendanceRate} sx={{ height: 12 }} />
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             {presentCount} out of {totalSessions} sessions attended
-          </p>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="grid grid-cols-2 gap-3">
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1.5 }}>
           {stats.map((stat, index) => {
             const Icon = stat.icon;
             return (
-              <div
+              <Box
                 key={stat.label}
-                className={`flex items-center gap-3 p-3 rounded-lg border ${stat.bgColor}`}
+                sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, borderRadius: 1, border: 1, borderColor: 'divider', ...stat.bgSx }}
               >
-                <Icon className={`h-5 w-5 ${stat.color}`} />
-                <div>
-                  <p className="text-sm text-muted-foreground">{stat.label}</p>
-                  <p className="text-xl font-bold">{stat.value}</p>
-                </div>
-              </div>
+                <Icon sx={{ height: 20, width: 20, color: stat.iconColor }} />
+                <Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{stat.label}</Box>
+                  <Box component="p" sx={{ fontSize: '1.25rem', fontWeight: 700 }}>{stat.value}</Box>
+                </Box>
+              </Box>
             );
           })}
-        </div>
+        </Box>
 
-        <div className="pt-4 border-t">
+        <Box sx={{  pt: 2 ,  borderTop: 1, borderColor: 'divider'  }}>
           <Badge
             variant={
               attendanceRate >= 90
@@ -99,7 +100,7 @@ export function AttendanceStatsCard({
                 ? "secondary"
                 : "destructive"
             }
-            className="text-sm"
+            sx={{ fontSize: '0.875rem' }}
           >
             {attendanceRate >= 90
               ? "Excellent Attendance"
@@ -107,7 +108,7 @@ export function AttendanceStatsCard({
               ? "Good Attendance"
               : "Attendance Alert"}
           </Badge>
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

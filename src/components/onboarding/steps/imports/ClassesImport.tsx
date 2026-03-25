@@ -40,6 +40,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import ExcelJS from "exceljs";
 import { exportAOAToExcel, readExcelFile } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
+import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 interface ValidationError {
   row: number;
@@ -120,7 +122,7 @@ export function ClassesImport({
           }
         }
       } catch (error) {
-        console.warn("Could not add program dropdown:", error);
+        prodConsole.warn("Could not add program dropdown:", error);
       }
       
       await exportAOAToExcel(data, "classes_template", "Classes");
@@ -438,14 +440,14 @@ export function ClassesImport({
           "Form 1A", "Grade 10B")
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex gap-2 flex-wrap">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           <Button variant="outline" onClick={() => downloadTemplate("csv")}>
-            <DownloadIcon className="h-4 w-4 mr-2" />
+            <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Download CSV Template
           </Button>
           <Button variant="outline" onClick={() => downloadTemplate("xlsx")}>
-            <TableChartIcon className="h-4 w-4 mr-2" />
+            <TableChartIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Download Excel Template
           </Button>
           <Button
@@ -453,29 +455,29 @@ export function ClassesImport({
             onClick={() => fileInputRef.current?.click()}
             disabled={isValidating || isImporting}
           >
-            <UploadIcon className="h-4 w-4 mr-2" />
+            <UploadIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Upload File
           </Button>
-          <input
+          <Box component="input"
             ref={fileInputRef}
             type="file"
             accept=".csv,.xlsx,.xls"
-            className="hidden"
+            sx={{ display: 'none' }}
             onChange={handleFileUpload}
             aria-label="Upload classes file"
           />
-        </div>
+        </Box>
 
         {isValidating && (
           <Alert>
-            <CircularProgress className="h-4 w-4 animate-spin" />
+            <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
             <AlertDescription>Validating file...</AlertDescription>
           </Alert>
         )}
 
         {parsedData.length > 0 && !importResult && (
           <Alert>
-            <DescriptionIcon className="h-4 w-4" />
+            <DescriptionIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Parsed {parsedData.length} rows from file
             </AlertDescription>
@@ -484,7 +486,7 @@ export function ClassesImport({
 
         {validationErrors.length > 0 && (
           <Alert variant="destructive">
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Found {validationErrors.length} validation errors. Please fix them
               before importing.
@@ -495,10 +497,10 @@ export function ClassesImport({
         {validationErrors.length > 0 && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Validation Errors</CardTitle>
+              <CardTitle sx={{ fontSize: '1rem' }}>Validation Errors</CardTitle>
             </CardHeader>
             <CardContent>
-              <ScrollArea className="h-[300px]">
+              <ScrollArea sx={{ height: '300px' }}>
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -512,11 +514,11 @@ export function ClassesImport({
                     {validationErrors.map((error) => (
                       <TableRow key={`${error.row}-${error.field}`}>
                         <TableCell>{error.row}</TableCell>
-                        <TableCell className="font-mono text-sm">
+                        <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                           {error.field}
                         </TableCell>
                         <TableCell>{error.message}</TableCell>
-                        <TableCell className="text-muted-foreground">
+                        <TableCell sx={{ color: 'text.secondary' }}>
                           {error.value || "-"}
                         </TableCell>
                       </TableRow>
@@ -533,12 +535,12 @@ export function ClassesImport({
           !importResult && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">
+                <CardTitle sx={{ fontSize: '1rem' }}>
                   Preview ({parsedData.length} classes)
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <ScrollArea className="h-[300px]">
+                <ScrollArea sx={{ height: '300px' }}>
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -562,9 +564,9 @@ export function ClassesImport({
                     </TableBody>
                   </Table>
                   {parsedData.length > 10 && (
-                    <p className="text-sm text-muted-foreground text-center py-2">
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', textAlign: 'center', py: 1 }}>
                       Showing first 10 of {parsedData.length} classes
-                    </p>
+                    </Box>
                   )}
                 </ScrollArea>
               </CardContent>
@@ -572,12 +574,12 @@ export function ClassesImport({
           )}
 
         {isImporting && (
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Progress value={progress} />
-            <p className="text-sm text-center text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', textAlign: 'center', color: 'text.secondary' }}>
               Importing... {Math.round(progress)}%
-            </p>
-          </div>
+            </Box>
+          </Box>
         )}
 
         {importResult && (
@@ -585,15 +587,15 @@ export function ClassesImport({
             variant={importResult.failed === 0 ? "success" : "destructive"}
           >
             {importResult.failed === 0 ? (
-              <CheckCircleIcon className="h-4 w-4" />
+              <CheckCircleIcon sx={{ height: 16, width: 16 }} />
             ) : (
-              <CancelIcon className="h-4 w-4" />
+              <CancelIcon sx={{ height: 16, width: 16 }} />
             )}
             <AlertDescription>
               Import complete: {importResult.successful} successful,{" "}
               {importResult.failed} failed
               {importResult.errors.length > 0 && (
-                <div className="mt-2 text-xs space-y-1">
+                <Box sx={{ mt: 1, fontSize: '0.75rem', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                   {importResult.errors.slice(0, 3).map((error) => (
                     <div key={`${error.row}-${error.field || 'err'}`}>
                       Row {error.row}: {error.message}
@@ -604,7 +606,7 @@ export function ClassesImport({
                       ...and {importResult.errors.length - 3} more errors
                     </div>
                   )}
-                </div>
+                </Box>
               )}
             </AlertDescription>
           </Alert>
@@ -613,14 +615,14 @@ export function ClassesImport({
         {parsedData.length > 0 &&
           validationErrors.length === 0 &&
           !importResult && (
-            <div className="flex justify-end">
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
               <Button onClick={handleImport} disabled={isImporting}>
                 {isImporting && (
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                 )}
                 Import {parsedData.length} Classes
               </Button>
-            </div>
+            </Box>
           )}
       </CardContent>
     </Card>

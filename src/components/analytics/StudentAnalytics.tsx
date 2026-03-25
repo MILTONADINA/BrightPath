@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import PeopleIcon from "@mui/icons-material/People";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
@@ -23,67 +24,67 @@ export function StudentAnalytics() {
   }
 
   return (
-    <div className="space-y-6 sm:space-y-5 md:space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Overview Stats */}
-      <div className="grid gap-5 sm:gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' } }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
-            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Total Students</CardTitle>
-            <PeopleIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 }, p: { md: 3 } }}>
+            <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Total Students</CardTitle>
+            <PeopleIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
-          <CardContent className="p-5 sm:p-4 md:p-6">
-            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">850</div>
-            <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
+          <CardContent sx={{ p: { md: 3 } }}>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>850</Box>
+            <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
               +12 from last month
-            </p>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
-            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">New Enrollments</CardTitle>
-            <PersonAddIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 }, p: { md: 3 } }}>
+            <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>New Enrollments</CardTitle>
+            <PersonAddIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
-          <CardContent className="p-5 sm:p-4 md:p-6">
-            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">23</div>
-            <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
+          <CardContent sx={{ p: { md: 3 } }}>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>23</Box>
+            <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
               This month
-            </p>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
-            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Withdrawals</CardTitle>
-            <PersonRemoveIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 }, p: { md: 3 } }}>
+            <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Withdrawals</CardTitle>
+            <PersonRemoveIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
-          <CardContent className="p-5 sm:p-4 md:p-6">
-            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">5</div>
-            <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
+          <CardContent sx={{ p: { md: 3 } }}>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>5</Box>
+            <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
               This month
-            </p>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
-            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Graduation Rate</CardTitle>
-            <SchoolIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 }, p: { md: 3 } }}>
+            <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Graduation Rate</CardTitle>
+            <SchoolIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
-          <CardContent className="p-5 sm:p-4 md:p-6">
-            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">94.2%</div>
-            <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
+          <CardContent sx={{ p: { md: 3 } }}>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>94.2%</Box>
+            <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
               Last academic year
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Detailed Analytics */}
-      <div className="grid gap-6 sm:gap-5 grid-cols-1 md:grid-cols-2">
+      <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5 }, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
         <StudentAtRiskCard />
         <StudentEngagementCard />
-      </div>
+      </Box>
 
       {/* Class Comparison */}
       <ClassComparisonCard />
-    </div>
+    </Box>
   );
 }

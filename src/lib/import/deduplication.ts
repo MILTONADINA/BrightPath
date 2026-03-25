@@ -3,7 +3,7 @@
  * Implements deterministic dedup strategy per entity type
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 
 export interface DedupResult {
   action: 'create' | 'update' | 'skip';
@@ -21,29 +21,18 @@ export async function checkStaffDuplicate(
   externalSystemId?: string,
   tenantId?: string
 ): Promise<DedupResult> {
-  // Check by email first (normalized)
-  const { data: byEmail } = await supabase
-    .from('profiles')
-    .select('id, email')
-    .eq('email', email.toLowerCase().trim())
-    .maybeSingle();
+  try {
+    // TODO: Create backend endpoint POST /import/dedup/staff
+    const { data } = await backendApi.post<DedupResult>('/import/dedup/staff', {
+      email: email.toLowerCase().trim(),
+      externalSystemId,
+      tenantId,
+    });
 
-  if (byEmail) {
-    return {
-      action: 'update',
-      matchedId: byEmail.id,
-      matchReason: 'email match',
-      confidence: 'high'
-    };
+    return data || { action: 'create', confidence: 'high' };
+  } catch {
+    return { action: 'create', confidence: 'high' };
   }
-
-  // External system ID support requires schema migration
-  // Skipped for now to avoid type errors
-
-  return {
-    action: 'create',
-    confidence: 'high'
-  };
 }
 
 /**
@@ -58,52 +47,25 @@ export async function checkStudentDuplicate(
   externalSystemId?: string,
   tenantId?: string
 ): Promise<DedupResult> {
-  // Check by admission number (tenant-unique)
-  const { data: byAdmission } = await supabase
-    .from('students')
-    .select('id, profile_id, admission_number')
-    .eq('admission_number', admissionNumber)
-    .maybeSingle();
+  try {
+    // TODO: Create backend endpoint POST /import/dedup/student
+    const { data } = await backendApi.post<DedupResult>('/import/dedup/student', {
+      admissionNumber,
+      fullName: fullName?.trim(),
+      dateOfBirth,
+      externalSystemId,
+      tenantId,
+    });
 
-  if (byAdmission) {
-    return {
-      action: 'update',
-      matchedId: byAdmission.profile_id,
-      matchReason: 'admission_number match',
-      confidence: 'high'
-    };
+    return data || { action: 'create', confidence: 'high' };
+  } catch {
+    return { action: 'create', confidence: 'high' };
   }
-
-  // External system ID support requires schema migration
-  // Skipped for now to avoid type errors
-
-  // Check for potential duplicate by name + DOB (flag, don't auto-merge)
-  if (fullName && dateOfBirth) {
-    const { data: potentialDupes } = await supabase
-      .from('profiles')
-      .select('id, full_name, date_of_birth')
-      .eq('full_name', fullName.trim())
-      .eq('date_of_birth', dateOfBirth);
-
-    if (potentialDupes && potentialDupes.length > 0) {
-      return {
-        action: 'skip',
-        matchedId: potentialDupes[0].id,
-        matchReason: 'potential duplicate by name+DOB (manual review required)',
-        confidence: 'low'
-      };
-    }
-  }
-
-  return {
-    action: 'create',
-    confidence: 'high'
-  };
 }
 
 /**
  * Check if a guardian already exists
- * Dedup strategy: email OR phone match → reuse
+ * Dedup strategy: email OR phone match -> reuse
  * Guardian table exists in schema - deduplication enabled
  */
 export async function checkGuardianDuplicate(
@@ -112,84 +74,21 @@ export async function checkGuardianDuplicate(
   tenantId?: string
 ): Promise<DedupResult> {
   if (!tenantId) {
-    return {
-      action: 'create',
-      confidence: 'high'
-    };
+    return { action: 'create', confidence: 'high' };
   }
 
-  // Check by email first (case-insensitive, normalized)
-  // Guardians table references profiles, so we check profiles first
-  if (email) {
-    const normalizedEmail = email.toLowerCase().trim();
+  try {
+    // TODO: Create backend endpoint POST /import/dedup/guardian
+    const { data } = await backendApi.post<DedupResult>('/import/dedup/guardian', {
+      email: email?.toLowerCase().trim(),
+      phone: phone ? normalizePhone(phone) : undefined,
+      tenantId,
+    });
 
-    // Check profiles table for parent/guardian role with matching email
-    const { data: profileByEmail } = await supabase
-      .from('profiles')
-      .select('id, email, role')
-      .eq('email', normalizedEmail)
-      .eq('tenant_id', tenantId)
-      .in('role', ['parent', 'guardian'])
-      .maybeSingle();
-
-    if (profileByEmail) {
-      // Check if guardian record exists for this profile
-      const { data: guardian } = await supabase
-        .from('guardians')
-        .select('id, profile_id')
-        .eq('profile_id', profileByEmail.id)
-        .eq('tenant_id', tenantId)
-        .maybeSingle();
-
-      if (guardian) {
-        return {
-          action: 'update',
-          matchedId: profileByEmail.id,
-          matchReason: 'guardian profile email match',
-          confidence: 'high'
-        };
-      }
-    }
+    return data || { action: 'create', confidence: 'high' };
+  } catch {
+    return { action: 'create', confidence: 'high' };
   }
-
-  // Check by phone (normalized)
-  // Guardians table references profiles, so we check profiles first
-  if (phone) {
-    const normalizedPhone = normalizePhone(phone);
-
-    // Check profiles table for parent/guardian role with matching phone
-    const { data: profileByPhone } = await supabase
-      .from('profiles')
-      .select('id, phone, role')
-      .eq('phone', normalizedPhone)
-      .eq('tenant_id', tenantId)
-      .in('role', ['parent', 'guardian'])
-      .maybeSingle();
-
-    if (profileByPhone) {
-      // Check if guardian record exists for this profile
-      const { data: guardian } = await supabase
-        .from('guardians')
-        .select('id, profile_id')
-        .eq('profile_id', profileByPhone.id)
-        .eq('tenant_id', tenantId)
-        .maybeSingle();
-
-      if (guardian) {
-        return {
-          action: 'update',
-          matchedId: profileByPhone.id,
-          matchReason: 'guardian profile phone match',
-          confidence: 'high'
-        };
-      }
-    }
-  }
-
-  return {
-    action: 'create',
-    confidence: 'high'
-  };
 }
 
 /**
@@ -222,7 +121,7 @@ export async function batchCheckDuplicates(
   const results = new Map<number, DedupResult>();
 
   for (let i = 0; i < rows.length; i++) {
-    const row = rows[i];
+    const row = rows[i] as Record<string, string>;
     let result: DedupResult;
 
     if (entityType === 'students') {

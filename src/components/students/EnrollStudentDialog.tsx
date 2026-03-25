@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -74,29 +75,29 @@ export function EnrollStudentDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="text-2xl sm:text-xl font-bold">Enroll Student</DialogTitle>
-          <DialogDescription className="text-lg sm:text-sm">
+          <DialogTitle sx={{ fontSize: { sm: '1.25rem' }, fontWeight: 700 }}>Enroll Student</DialogTitle>
+          <DialogDescription sx={{ fontSize: { sm: '0.875rem' } }}>
             Enroll <strong>{studentName}</strong> in a class section
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="space-y-5 sm:space-y-4 py-5 sm:py-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 ,  display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, py: { sm: 2 } }}>
             {!academicYears || academicYears.length === 0 ? (
-              <div className="rounded-md border border-destructive/50 bg-destructive/10 p-5 sm:p-4">
-                <p className="text-base sm:text-sm text-destructive">
+              <Box sx={{ borderRadius: 1, border: 1, borderColor: 'error.main', p: 2, bgcolor: 'error.light', opacity: 0.9 }}>{/* TODO: bg-destructive/10 alpha color - approximated */}
+                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                   No academic years found. Please create an academic year first in Academic Setup.
-                </p>
-              </div>
+                </Box>
+              </Box>
             ) : !classSections || classSections.length === 0 ? (
-              <div className="rounded-md border border-destructive/50 bg-destructive/10 p-5 sm:p-4">
-                <p className="text-base sm:text-sm text-destructive">
+              <Box sx={{ borderRadius: 1, border: 1, borderColor: 'error.main', p: 2, bgcolor: 'error.light', opacity: 0.9 }}>{/* TODO: bg-destructive/10 alpha color - approximated */}
+                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                   No class sections found. Please create class sections first in Academic Setup.
-                </p>
-              </div>
+                </Box>
+              </Box>
             ) : (
               <>
-                <div className="space-y-2.5 sm:space-y-2">
-                  <Label htmlFor="class_section_id" className="text-base sm:text-sm">Class Section *</Label>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Label htmlFor="class_section_id" sx={{ fontSize: { sm: '0.875rem' } }}>Class Section *</Label>
                   <Select
                     value={formData.class_section_id}
                     onValueChange={(value) =>
@@ -115,9 +116,9 @@ export function EnrollStudentDialog({
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="academic_year_id">Academic Year</Label>
                   <Select
                     value={formData.academic_year_id || currentYear?.id || ""}
@@ -136,12 +137,12 @@ export function EnrollStudentDialog({
                       ))}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Defaults to current academic year
-                  </p>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="enrollment_date">Enrollment Date</Label>
                   <Input
                     id="enrollment_date"
@@ -151,16 +152,16 @@ export function EnrollStudentDialog({
                       setFormData({ ...formData, enrollment_date: e.target.value })
                     }
                   />
-                </div>
+                </Box>
               </>
             )}
-          </div>
+          </Box>
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="min-h-[52px] sm:min-h-[40px] text-lg sm:text-sm w-full sm:w-auto touch-manipulation"
+              sx={{ minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' }, width: { sm: 'auto' }, touchAction: 'manipulation' }}
             >
               Cancel
             </Button>
@@ -173,7 +174,7 @@ export function EnrollStudentDialog({
                 !classSections ||
                 classSections.length === 0
               }
-              className="min-h-[52px] sm:min-h-[40px] text-lg sm:text-sm w-full sm:w-auto touch-manipulation"
+              sx={{ minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' }, width: { sm: 'auto' }, touchAction: 'manipulation' }}
             >
               {createEnrollment.isPending ? "Enrolling..." : "Enroll Student"}
             </Button>

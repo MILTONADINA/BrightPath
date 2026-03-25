@@ -1,3 +1,5 @@
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import CircularProgress from "@mui/material/CircularProgress";
 import ReceiptIcon from "@mui/icons-material/Receipt";
@@ -36,8 +38,8 @@ export function PaymentHistoryCard({ invoiceId }: PaymentHistoryCardProps) {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="flex items-center justify-center py-8">
-          <CircularProgress className="h-6 w-6 animate-spin text-muted-foreground" />
+        <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
+          <CircularProgress sx={{  height: '1.5rem', width: '1.5rem', color: 'text.secondary' ,  animation: 'spin 1s linear infinite'  }} />
         </CardContent>
       </Card>
     );
@@ -47,13 +49,13 @@ export function PaymentHistoryCard({ invoiceId }: PaymentHistoryCardProps) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ReceiptIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ReceiptIcon sx={{ height: '1.25rem', width: '1.25rem' }} />
             Payment History
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">No payments recorded yet</p>
+          <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No payments recorded yet</Typography>
         </CardContent>
       </Card>
     );
@@ -62,8 +64,8 @@ export function PaymentHistoryCard({ invoiceId }: PaymentHistoryCardProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ReceiptIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <ReceiptIcon sx={{ height: '1.25rem', width: '1.25rem' }} />
           Payment History
         </CardTitle>
       </CardHeader>
@@ -86,11 +88,11 @@ export function PaymentHistoryCard({ invoiceId }: PaymentHistoryCardProps) {
                 </TableCell>
                 <TableCell>{getMethodDisplay(payment.method)}</TableCell>
                 <TableCell>
-                  <span className="font-mono text-xs">
+                  <Box component="span" sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
                     {payment.transaction_ref || payment.payment_reference}
-                  </span>
+                  </Box>
                 </TableCell>
-                <TableCell className="font-medium">
+                <TableCell sx={{ fontWeight: 500 }}>
                   KES {Number(payment.amount).toLocaleString()}
                 </TableCell>
                 <TableCell>{getStatusBadge(payment.status)}</TableCell>

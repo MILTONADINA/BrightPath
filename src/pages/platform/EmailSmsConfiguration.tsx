@@ -27,6 +27,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface EmailSettings {
   provider: "smtp" | "sendgrid" | "mailgun" | "ses";
@@ -145,9 +146,9 @@ export default function EmailSmsConfiguration() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -165,30 +166,30 @@ export default function EmailSmsConfiguration() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Email & SMS Configuration</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Email & SMS Configuration</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Configure email and SMS providers for system notifications
-          </p>
+          </Box>
         </div>
 
-        <Tabs defaultValue="email" className="space-y-4">
+        <Tabs defaultValue="email" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TabsList>
-            <TabsTrigger value="email" className="gap-2">
-              <EmailIcon className="h-4 w-4" /> Email
+            <TabsTrigger value="email" sx={{ gap: 1 }}>
+              <EmailIcon sx={{ height: 16, width: 16 }} /> Email
             </TabsTrigger>
-            <TabsTrigger value="sms" className="gap-2">
-              <SmsIcon className="h-4 w-4" /> SMS
+            <TabsTrigger value="sms" sx={{ gap: 1 }}>
+              <SmsIcon sx={{ height: 16, width: 16 }} /> SMS
             </TabsTrigger>
           </TabsList>
 
           {/* Email Settings */}
           <TabsContent value="email">
-            <div className="grid gap-6 md:grid-cols-2">
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
               <Card>
                 <CardHeader>
-                  <div className="flex items-center justify-between">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                       <CardTitle>Email Provider</CardTitle>
                       <CardDescription>Configure how emails are sent</CardDescription>
@@ -197,10 +198,10 @@ export default function EmailSmsConfiguration() {
                       checked={emailSettings.enabled}
                       onCheckedChange={(v) => setEmailSettings({ ...emailSettings, enabled: v })}
                     />
-                  </div>
+                  </Box>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Provider</Label>
                     <Select
                       value={emailSettings.provider}
@@ -216,53 +217,53 @@ export default function EmailSmsConfiguration() {
                         <SelectItem value="ses">Amazon SES</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
+                  </Box>
 
                   {emailSettings.provider === "smtp" ? (
                     <>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
+                      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                           <Label>SMTP Host</Label>
                           <Input
                             value={emailSettings.smtp_host || ""}
                             onChange={(e) => setEmailSettings({ ...emailSettings, smtp_host: e.target.value })}
                             placeholder="smtp.example.com"
                           />
-                        </div>
-                        <div className="space-y-2">
+                        </Box>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                           <Label>Port</Label>
                           <Input
                             type="number"
                             value={emailSettings.smtp_port || 587}
                             onChange={(e) => setEmailSettings({ ...emailSettings, smtp_port: parseInt(e.target.value) })}
                           />
-                        </div>
-                      </div>
-                      <div className="space-y-2">
+                        </Box>
+                      </Box>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Username</Label>
                         <Input
                           value={emailSettings.smtp_user || ""}
                           onChange={(e) => setEmailSettings({ ...emailSettings, smtp_user: e.target.value })}
                         />
-                      </div>
-                      <div className="space-y-2">
+                      </Box>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Password</Label>
                         <Input
                           type="password"
                           value={emailSettings.smtp_password || ""}
                           onChange={(e) => setEmailSettings({ ...emailSettings, smtp_password: e.target.value })}
                         />
-                      </div>
-                      <div className="flex items-center gap-2">
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Switch
                           checked={emailSettings.smtp_secure}
                           onCheckedChange={(v) => setEmailSettings({ ...emailSettings, smtp_secure: v })}
                         />
                         <Label>Use TLS/SSL</Label>
-                      </div>
+                      </Box>
                     </>
                   ) : (
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label>API Key</Label>
                       <Input
                         type="password"
@@ -270,29 +271,29 @@ export default function EmailSmsConfiguration() {
                         onChange={(e) => setEmailSettings({ ...emailSettings, api_key: e.target.value })}
                         placeholder="Enter API key"
                       />
-                    </div>
+                    </Box>
                   )}
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label>From Email</Label>
                       <Input
                         value={emailSettings.from_email}
                         onChange={(e) => setEmailSettings({ ...emailSettings, from_email: e.target.value })}
                         placeholder="noreply@example.com"
                       />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label>From Name</Label>
                       <Input
                         value={emailSettings.from_name}
                         onChange={(e) => setEmailSettings({ ...emailSettings, from_name: e.target.value })}
                       />
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
 
                   <Button onClick={handleSaveEmail} disabled={saveMutation.isPending}>
-                    {saveMutation.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : null}
+                    {saveMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
                     Save Email Settings
                   </Button>
                 </CardContent>
@@ -303,44 +304,44 @@ export default function EmailSmsConfiguration() {
                   <CardTitle>Test Email</CardTitle>
                   <CardDescription>Send a test email to verify configuration</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Test Email Address</Label>
                     <Input
                       value={testEmail}
                       onChange={(e) => setTestEmail(e.target.value)}
                       placeholder="test@example.com"
                     />
-                  </div>
+                  </Box>
                   <Button onClick={handleTestEmail} disabled={testingEmail || !emailSettings.enabled}>
-                    {testingEmail ? <CircularProgress className="h-4 w-4 mr-2" /> : <SendIcon className="h-4 w-4 mr-2" />}
+                    {testingEmail ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <SendIcon sx={{ height: 16, width: 16, mr: 1 }} />}
                     Send Test Email
                   </Button>
 
                   <Alert>
                     <AlertDescription>
                       {emailSettings.enabled ? (
-                        <span className="flex items-center gap-2 text-green-600">
-                          <CheckCircleIcon className="h-4 w-4" /> Email is enabled
-                        </span>
+                        <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'success.main' }}>
+                          <CheckCircleIcon sx={{ height: 16, width: 16 }} /> Email is enabled
+                        </Box>
                       ) : (
-                        <span className="flex items-center gap-2 text-amber-600">
-                          <ErrorIcon className="h-4 w-4" /> Email is disabled
-                        </span>
+                        <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.dark' }}>
+                          <ErrorIcon sx={{ height: 16, width: 16 }} /> Email is disabled
+                        </Box>
                       )}
                     </AlertDescription>
                   </Alert>
                 </CardContent>
               </Card>
-            </div>
+            </Box>
           </TabsContent>
 
           {/* SMS Settings */}
           <TabsContent value="sms">
-            <div className="grid gap-6 md:grid-cols-2">
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
               <Card>
                 <CardHeader>
-                  <div className="flex items-center justify-between">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                       <CardTitle>SMS Provider</CardTitle>
                       <CardDescription>Configure SMS gateway for notifications</CardDescription>
@@ -349,10 +350,10 @@ export default function EmailSmsConfiguration() {
                       checked={smsSettings.enabled}
                       onCheckedChange={(v) => setSmsSettings({ ...smsSettings, enabled: v })}
                     />
-                  </div>
+                  </Box>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Provider</Label>
                     <Select
                       value={smsSettings.provider}
@@ -368,63 +369,63 @@ export default function EmailSmsConfiguration() {
                         <SelectItem value="termii">Termii</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
+                  </Box>
 
                   {smsSettings.provider === "twilio" ? (
                     <>
-                      <div className="space-y-2">
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Account SID</Label>
                         <Input
                           value={smsSettings.account_sid || ""}
                           onChange={(e) => setSmsSettings({ ...smsSettings, account_sid: e.target.value })}
                         />
-                      </div>
-                      <div className="space-y-2">
+                      </Box>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Auth Token</Label>
                         <Input
                           type="password"
                           value={smsSettings.auth_token || ""}
                           onChange={(e) => setSmsSettings({ ...smsSettings, auth_token: e.target.value })}
                         />
-                      </div>
+                      </Box>
                     </>
                   ) : (
                     <>
-                      <div className="space-y-2">
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>API Key</Label>
                         <Input
                           type="password"
                           value={smsSettings.api_key || ""}
                           onChange={(e) => setSmsSettings({ ...smsSettings, api_key: e.target.value })}
                         />
-                      </div>
+                      </Box>
                       {smsSettings.provider === "africas_talking" && (
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                           <Label>Username</Label>
                           <Input
                             value={smsSettings.api_secret || ""}
                             onChange={(e) => setSmsSettings({ ...smsSettings, api_secret: e.target.value })}
                             placeholder="sandbox or your username"
                           />
-                        </div>
+                        </Box>
                       )}
                     </>
                   )}
 
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Sender ID</Label>
                     <Input
                       value={smsSettings.sender_id || ""}
                       onChange={(e) => setSmsSettings({ ...smsSettings, sender_id: e.target.value })}
                       placeholder="BRIGHTPATH"
                     />
-                    <p className="text-xs text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       Alphanumeric sender ID (max 11 characters)
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
 
                   <Button onClick={handleSaveSms} disabled={saveMutation.isPending}>
-                    {saveMutation.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : null}
+                    {saveMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
                     Save SMS Settings
                   </Button>
                 </CardContent>
@@ -435,39 +436,39 @@ export default function EmailSmsConfiguration() {
                   <CardTitle>Test SMS</CardTitle>
                   <CardDescription>Send a test SMS to verify configuration</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Test Phone Number</Label>
                     <Input
                       value={testPhone}
                       onChange={(e) => setTestPhone(e.target.value)}
                       placeholder="+254712345678"
                     />
-                  </div>
+                  </Box>
                   <Button onClick={handleTestSms} disabled={testingSms || !smsSettings.enabled}>
-                    {testingSms ? <CircularProgress className="h-4 w-4 mr-2" /> : <SendIcon className="h-4 w-4 mr-2" />}
+                    {testingSms ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <SendIcon sx={{ height: 16, width: 16, mr: 1 }} />}
                     Send Test SMS
                   </Button>
 
                   <Alert>
                     <AlertDescription>
                       {smsSettings.enabled ? (
-                        <span className="flex items-center gap-2 text-green-600">
-                          <CheckCircleIcon className="h-4 w-4" /> SMS is enabled
-                        </span>
+                        <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'success.main' }}>
+                          <CheckCircleIcon sx={{ height: 16, width: 16 }} /> SMS is enabled
+                        </Box>
                       ) : (
-                        <span className="flex items-center gap-2 text-amber-600">
-                          <ErrorIcon className="h-4 w-4" /> SMS is disabled
-                        </span>
+                        <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.dark' }}>
+                          <ErrorIcon sx={{ height: 16, width: 16 }} /> SMS is disabled
+                        </Box>
                       )}
                     </AlertDescription>
                   </Alert>
                 </CardContent>
               </Card>
-            </div>
+            </Box>
           </TabsContent>
         </Tabs>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

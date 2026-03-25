@@ -8,9 +8,9 @@ export class TimetableService {
 
   // ========== TIMETABLES ==========
 
-  async create(data: Prisma.timetablesUncheckedCreateInput) {
+  async create(data: Prisma.timetablesUncheckedCreateInput, tenantId: string) {
     return this.prisma.timetables.create({
-      data,
+      data: { ...data, tenant_id: tenantId },
       include: { academic_years: true, terms: true },
     });
   }
@@ -32,6 +32,7 @@ export class TimetableService {
 
     return this.prisma.timetables.findMany({
       where,
+      take: 100,
       include: {
         academic_years: true,
         terms: true,
@@ -108,9 +109,9 @@ export class TimetableService {
 
   // ========== TIMETABLE ENTRIES ==========
 
-  async createEntry(data: Prisma.timetable_entriesUncheckedCreateInput) {
+  async createEntry(data: Prisma.timetable_entriesUncheckedCreateInput, tenantId: string) {
     return this.prisma.timetable_entries.create({
-      data,
+      data: { ...data, tenant_id: tenantId },
       include: {
         class_sections: true,
         subjects: true,
@@ -138,6 +139,7 @@ export class TimetableService {
 
     return this.prisma.timetable_entries.findMany({
       where,
+      take: 100,
       include: {
         class_sections: true,
         subjects: true,
@@ -190,9 +192,11 @@ export class TimetableService {
 
   async bulkCreateEntries(
     entries: Prisma.timetable_entriesUncheckedCreateInput[],
+    tenantId: string,
   ) {
+    const withTenant = entries.map((e) => ({ ...e, tenant_id: tenantId }));
     return this.prisma.timetable_entries.createMany({
-      data: entries,
+      data: withTenant,
       skipDuplicates: true,
     });
   }
@@ -215,6 +219,7 @@ export class TimetableService {
         timetable_id: activeTimetable.id,
         teacher_id: teacherId,
       },
+      take: 100,
       include: {
         class_sections: true,
         subjects: true,
@@ -233,6 +238,7 @@ export class TimetableService {
         timetable_id: activeTimetable.id,
         class_section_id: classSectionId,
       },
+      take: 100,
       include: {
         subjects: true,
         staff: { include: { profiles: true } },
@@ -319,23 +325,62 @@ export class TimetableService {
     return { hasConflict: count > 0 };
   }
 
-  getAvailableSlots(
-    _tenantId: string,
-    _filters: { classId: string; teacherId: string; dayOfWeek: string },
+  async getAvailableSlots(
+    tenantId: string,
+    filters: { classId?: string; teacherId?: string; dayOfWeek: string },
   ) {
-    // Return hardcoded standard slots for now, could be dynamic
-    // In a real implementation, would filter out booked slots
+    // Standard time periods — these are the school's possible slots
     const standardSlots = [
-      { start: '08:00', end: '08:40', name: 'Period 1' },
-      { start: '08:40', end: '09:20', name: 'Period 2' },
-      { start: '09:20', end: '10:00', name: 'Period 3' },
-      { start: '10:20', end: '11:00', name: 'Period 4' },
-      { start: '11:00', end: '11:40', name: 'Period 5' },
-      { start: '11:40', end: '12:20', name: 'Period 6' },
-      { start: '13:00', end: '13:40', name: 'Period 7' },
-      { start: '13:40', end: '14:20', name: 'Period 8' },
+      { periodNumber: 1, start: '08:00', end: '08:40', name: 'Period 1' },
+      { periodNumber: 2, start: '08:40', end: '09:20', name: 'Period 2' },
+      { periodNumber: 3, start: '09:20', end: '10:00', name: 'Period 3' },
+      { periodNumber: 4, start: '10:20', end: '11:00', name: 'Period 4' },
+      { periodNumber: 5, start: '11:00', end: '11:40', name: 'Period 5' },
+      { periodNumber: 6, start: '11:40', end: '12:20', name: 'Period 6' },
+      { periodNumber: 7, start: '13:00', end: '13:40', name: 'Period 7' },
+      { periodNumber: 8, start: '13:40', end: '14:20', name: 'Period 8' },
     ];
-    return standardSlots;
+
+    // Find the active timetable — if none exists, all slots are available
+    const activeTimetable = await this.findActive(tenantId);
+    if (!activeTimetable) {
+      return standardSlots.map((s) => ({ start: s.start, end: s.end, name: s.name }));
+    }
+
+    // Build filter for booked entries on the given day
+    // A slot is booked if EITHER the class OR the teacher already has an entry at that period
+    const bookedConditions: Prisma.timetable_entriesWhereInput[] = [];
+    if (filters.classId) {
+      bookedConditions.push({ class_section_id: filters.classId });
+    }
+    if (filters.teacherId) {
+      bookedConditions.push({ teacher_id: filters.teacherId });
+    }
+
+    // If no class or teacher specified, return all slots (nothing to filter against)
+    if (bookedConditions.length === 0) {
+      return standardSlots.map((s) => ({ start: s.start, end: s.end, name: s.name }));
+    }
+
+    const bookedEntries = await this.prisma.timetable_entries.findMany({
+      where: {
+        tenant_id: tenantId,
+        timetable_id: activeTimetable.id,
+        day_of_week: filters.dayOfWeek,
+        OR: bookedConditions,
+      },
+      select: { period_number: true, start_time: true, end_time: true },
+    });
+
+    // Collect booked period numbers
+    const bookedPeriods = new Set(bookedEntries.map((e) => e.period_number));
+
+    // Filter out booked slots
+    const available = standardSlots
+      .filter((slot) => !bookedPeriods.has(slot.periodNumber))
+      .map((s) => ({ start: s.start, end: s.end, name: s.name }));
+
+    return available;
   }
 
   async assignTeacher(

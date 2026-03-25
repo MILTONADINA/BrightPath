@@ -29,6 +29,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Milestone {
   id: string;
@@ -129,19 +130,19 @@ const DevelopmentMilestones: React.FC = () => {
 
   return (
     <>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+        <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <StarIcon className="h-8 w-8 text-yellow-500" />
+            <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <StarIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
               Developmental Milestones
-            </h1>
-            <p className="text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Track child development across key domains
-            </p>
+            </Box>
           </div>
-        </div>
+        </Box>
 
         {/* Child Selection */}
         <Card>
@@ -150,39 +151,39 @@ const DevelopmentMilestones: React.FC = () => {
             <CardDescription>Choose a child to view and record milestones</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-wrap gap-2">
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {children?.map(child => (
                 <Button
                   key={child.id}
                   variant={selectedChild === child.id ? 'default' : 'outline'}
                   onClick={() => setSelectedChild(child.id)}
-                  className="flex items-center gap-2"
+                  sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
                 >
-                  <ChildCareIcon className="h-4 w-4" />
+                  <ChildCareIcon sx={{ height: 16, width: 16 }} />
                   {child.first_name} {child.last_name}
                 </Button>
               ))}
               {!children?.length && (
-                <p className="text-muted-foreground">No children enrolled</p>
+                <Box component="p" sx={{ color: 'text.secondary' }}>No children enrolled</Box>
               )}
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         {/* Filters */}
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="flex-1 relative">
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ flex: 1, position: 'relative' }}>
+            <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
             <Input
               placeholder="Search milestones..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              sx={{ pl: 5 }}
             />
-          </div>
+          </Box>
           <Select value={selectedDomain} onValueChange={setSelectedDomain}>
-            <SelectTrigger className="w-[200px]">
-              <FilterListIcon className="h-4 w-4 mr-2" />
+            <SelectTrigger sx={{ width: '200px' }}>
+              <FilterListIcon sx={{ height: 16, width: 16, mr: 1 }} />
               <SelectValue placeholder="All Domains" />
             </SelectTrigger>
             <SelectContent>
@@ -192,19 +193,19 @@ const DevelopmentMilestones: React.FC = () => {
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
         {/* Progress Overview (if child selected) */}
         {selectedChild && (
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUpIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <TrendingUpIcon sx={{ height: 20, width: 20 }} />
                 Progress Overview
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(6, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 {Object.entries(domainConfig).map(([domain, config]) => {
                   const domainMilestones = milestones?.filter(m => m.domain === domain) || [];
                   const achieved = childProgress?.filter(
@@ -217,76 +218,75 @@ const DevelopmentMilestones: React.FC = () => {
                   return (
                     <div key={domain} className={`p-4 rounded-lg ${config.bgColor}`}>
                       <config.icon className={`h-6 w-6 ${config.color} mb-2`} />
-                      <p className="text-sm font-medium">{config.label}</p>
-                      <p className="text-2xl font-bold">{percent}%</p>
-                      <p className="text-xs text-muted-foreground">{achieved}/{total} achieved</p>
+                      <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{config.label}</Box>
+                      <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{percent}%</Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{achieved}/{total} achieved</Box>
                     </div>
                   );
                 })}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         )}
 
         {/* Milestones by Domain */}
         {isLoading ? (
-          <div className="text-center py-8">Loading milestones...</div>
+          <Box sx={{ textAlign: 'center', py: 4 }}>Loading milestones...</Box>
         ) : (
-          <div className="space-y-6">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {Object.entries(groupedMilestones || {}).map(([domain, domainMilestones]) => {
               const config = domainConfig[domain as keyof typeof domainConfig];
               return (
                 <Card key={domain}>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
+                    <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       {config && <config.icon className={`h-5 w-5 ${config.color}`} />}
                       {config?.label || domain}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                    <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 1.5 }}>
                       {domainMilestones?.map((milestone: Milestone) => {
                         const status = getProgressStatus(milestone.id);
                         const statusInfo = statusConfig[status as keyof typeof statusConfig];
                         
                         return (
-                          <div 
-                            key={milestone.id}
-                            className="p-4 border rounded-lg hover:shadow-md transition-shadow cursor-pointer"
+                          <Box 
+                            key={milestone.id} className="hover:shadow-md transition-shadow" sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer' }}
                             onClick={() => handleRecordProgress(milestone)}
                           >
-                            <div className="flex items-start justify-between">
-                              <div className="flex-1">
-                                <h4 className="font-medium">{milestone.milestone_name}</h4>
-                                <p className="text-sm text-muted-foreground mt-1">
+                            <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                              <Box sx={{ flex: 1 }}>
+                                <Box component="h4" sx={{ fontWeight: 500 }}>{milestone.milestone_name}</Box>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                                   {milestone.description}
-                                </p>
-                                <p className="text-xs text-muted-foreground mt-2">
+                                </Box>
+                                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
                                   Age: {milestone.age_range_months_min}-{milestone.age_range_months_max} months
-                                </p>
-                              </div>
-                              <div className="ml-2">
+                                </Box>
+                              </Box>
+                              <Box sx={{ ml: 1 }}>
                                 {status === 'achieved' || status === 'exceeded' ? (
-                                  <CheckCircleIcon className="h-6 w-6 text-green-500" />
+                                  <CheckCircleIcon sx={{ height: 24, width: 24, color: 'success.main' }} />
                                 ) : (
                                   <CircleIcon className={`h-6 w-6 ${statusInfo?.color.replace('bg-', 'text-')}`} />
                                 )}
-                              </div>
-                            </div>
+                              </Box>
+                            </Box>
                             {selectedChild && (
                               <Badge className={`mt-2 ${statusInfo?.color}`}>
                                 {statusInfo?.label}
                               </Badge>
                             )}
-                          </div>
+                          </Box>
                         );
                       })}
-                    </div>
+                    </Box>
                   </CardContent>
                 </Card>
               );
             })}
-          </div>
+          </Box>
         )}
 
         {/* Record Progress Dialog */}
@@ -298,7 +298,7 @@ const DevelopmentMilestones: React.FC = () => {
                 {selectedMilestone?.milestone_name}
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div>
                 <Label>Progress Status</Label>
                 <Select 
@@ -323,7 +323,7 @@ const DevelopmentMilestones: React.FC = () => {
                   onChange={(e) => setRecordForm(prev => ({ ...prev, notes: e.target.value }))}
                 />
               </div>
-            </div>
+            </Box>
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsRecordDialogOpen(false)}>
                 Cancel
@@ -337,7 +337,7 @@ const DevelopmentMilestones: React.FC = () => {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
     </>
   );
 };

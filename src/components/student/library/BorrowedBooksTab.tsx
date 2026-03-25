@@ -15,6 +15,7 @@ import {
 } from "@mui/icons-material";
 import { format, isPast, parseISO, differenceInDays } from "date-fns";
 import { BorrowedBook } from "./types";
+import { Box } from "@mui/material";
 
 interface BorrowedStats {
   total: number;
@@ -58,64 +59,56 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Stats Summary */}
       {borrowedBooks && borrowedBooks.length > 0 && (
-        <div className="grid gap-4 md:grid-cols-3">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                 Currently Borrowed
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{borrowedStats.total}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{borrowedStats.total}</Box>
             </CardContent>
           </Card>
           <Card
-            className={borrowedStats.overdue > 0 ? "border-destructive" : ""}
+            sx={borrowedStats.overdue > 0 ? { borderColor: 'error.main' } : {}}
           >
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                <WarningIcon className="h-4 w-4" />
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <WarningIcon sx={{ height: 16, width: 16 }} />
                 Overdue Items
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div
-                className={`text-2xl font-bold ${
-                  borrowedStats.overdue > 0 ? "text-destructive" : ""
-                }`}
-              >
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: borrowedStats.overdue > 0 ? 'error.main' : 'inherit' }}>
                 {borrowedStats.overdue}
-              </div>
+              </Box>
             </CardContent>
           </Card>
           <Card
-            className={borrowedStats.totalFines > 0 ? "border-yellow-500" : ""}
+            sx={borrowedStats.totalFines > 0 ? { borderColor: 'warning.main' } : {}}
           >
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                <AttachMoneyIcon className="h-4 w-4" />
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <AttachMoneyIcon sx={{ height: 16, width: 16 }} />
                 Outstanding Fines
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div
-                className={`text-2xl font-bold ${
-                  borrowedStats.totalFines > 0 ? "text-yellow-600" : ""
-                }`}
-              >
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: borrowedStats.totalFines > 0 ? 'warning.dark' : 'inherit' }}>
                 ${borrowedStats.totalFines.toFixed(2)}
-              </div>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
       )}
 
       {/* Borrowed Books List */}
       {borrowedBooks && borrowedBooks.length > 0 ? (
-        <div className="grid gap-4">
+        <Box sx={{ display: 'grid', gap: 2 }}>
           {borrowedBooks.map((transaction) => {
             const dueStatus = getDueStatus(transaction.due_date);
             const isOverdue = isPast(new Date(transaction.due_date));
@@ -123,35 +116,35 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
             return (
               <Card
                 key={transaction.id}
-                className={isOverdue ? "border-destructive" : ""}
+                sx={isOverdue ? { borderColor: 'error.main' } : {}}
               >
-                <CardContent className="pt-6">
-                  <div className="flex gap-4">
+                <CardContent sx={{ pt: 3 }}>
+                  <Box sx={{ display: 'flex', gap: 2 }}>
                     {transaction.book?.cover_url ? (
-                      <div className="w-20 h-28 bg-muted rounded overflow-hidden flex-shrink-0">
+                      <Box sx={{ width: 80, height: 112, bgcolor: 'grey.100', borderRadius: 1, overflow: 'hidden', flexShrink: 0 }}>
                         <img
                           src={transaction.book.cover_url}
                           alt={transaction.book.title}
-                          className="w-full h-full object-cover"
+                          sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
                         />
-                      </div>
+                      </Box>
                     ) : (
-                      <div className="w-20 h-28 bg-gradient-to-br from-primary/20 to-primary/5 rounded flex items-center justify-center flex-shrink-0">
-                        <MenuBookIcon className="h-8 w-8 text-primary/40" />
-                      </div>
+                      <Box sx={{ width: 80, height: 112, borderRadius: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, background: 'linear-gradient(to bottom right, rgba(var(--mui-palette-primary-mainChannel) / 0.2), rgba(var(--mui-palette-primary-mainChannel) / 0.05))' }}>
+                        <MenuBookIcon sx={{ height: 32, width: 32, color: 'primary.main', opacity: 0.4 }} />
+                      </Box>
                     )}
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-semibold text-lg truncate">
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {transaction.book?.title || "Unknown Book"}
-                      </h3>
-                      <p className="text-sm text-muted-foreground mb-2">
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                         {transaction.book?.author ||
                           transaction.book?.authors?.join(", ") ||
                           "Unknown Author"}
-                      </p>
-                      <div className="flex flex-wrap gap-3 text-sm">
-                        <div className="flex items-center gap-1 text-muted-foreground">
-                          <CalendarTodayIcon className="h-4 w-4" />
+                      </Box>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, fontSize: '0.875rem' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'text.secondary' }}>
+                          <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                           <span>
                             Issued:{" "}
                             {format(
@@ -159,50 +152,50 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
                               "MMM d, yyyy"
                             )}
                           </span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <AccessTimeIcon className="h-4 w-4" />
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <AccessTimeIcon sx={{ height: 16, width: 16 }} />
                           <Badge variant={dueStatus.variant}>
                             {dueStatus.text}
                           </Badge>
-                        </div>
-                      </div>
+                        </Box>
+                      </Box>
                       {transaction.fine_amount &&
                         transaction.fine_amount > 0 && (
-                          <div className="mt-2 flex items-center gap-1 text-destructive text-sm">
-                            <ErrorIcon className="h-4 w-4" />
+                          <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 0.5, color: 'error.main', fontSize: '0.875rem' }}>
+                            <ErrorIcon sx={{ height: 16, width: 16 }} />
                             <span>
                               Fine: ${transaction.fine_amount.toFixed(2)}
                             </span>
-                          </div>
+                          </Box>
                         )}
                       {isOverdue && (
-                        <div className="mt-2 p-2 bg-destructive/10 rounded-md text-destructive text-sm">
-                          <WarningIcon className="h-4 w-4 inline mr-1" />
+                        <Box sx={{ mt: 1, p: 1, borderRadius: 1, color: 'error.main', fontSize: '0.875rem', bgcolor: 'error.light', opacity: 0.9 }}>
+                          <WarningIcon sx={{ height: 16, width: 16, display: 'inline', mr: 0.5 }} />
                           Please return this book to the library immediately to
                           avoid additional fines.
-                        </div>
+                        </Box>
                       )}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 </CardContent>
               </Card>
             );
           })}
-        </div>
+        </Box>
       ) : (
         <Card>
-          <CardContent className="py-12 text-center">
-            <MenuBookIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p className="text-muted-foreground">
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <MenuBookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               You haven't borrowed any books
-            </p>
-            <p className="text-sm text-muted-foreground mt-2">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
               Visit the library to borrow physical books
-            </p>
+            </Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

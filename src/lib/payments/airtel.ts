@@ -6,6 +6,7 @@
 
 import axios from 'axios';
 import { supabase } from '@/integrations/supabase/client';
+import { prodConsole } from "@/lib/production-logger";
 
 // Configuration
 const AIRTEL_CLIENT_ID = import.meta.env.VITE_AIRTEL_CLIENT_ID || '';
@@ -76,7 +77,7 @@ async function getAirtelAccessToken(): Promise<string> {
 
         return response.data.access_token;
     } catch (error) {
-        console.error('[Airtel] Failed to get access token:', error);
+        prodConsole.error('[Airtel] Failed to get access token:', error);
         throw new Error('Failed to authenticate with Airtel Money');
     }
 }
@@ -118,7 +119,7 @@ export async function initiateAirtelPayment(request: AirtelPaymentRequest): Prom
         return response.data;
     } catch (error: unknown) {
         const axiosError = error as { response?: { data?: unknown } };
-        console.error('[Airtel] Payment initiation failed:', axiosError.response?.data || error);
+        prodConsole.error('[Airtel] Payment initiation failed:', axiosError.response?.data || error);
         throw error;
     }
 }
@@ -143,7 +144,7 @@ export async function checkAirtelPaymentStatus(transactionId: string): Promise<A
 
         return response.data;
     } catch (error) {
-        console.error('[Airtel] Status check failed:', error);
+        prodConsole.error('[Airtel] Status check failed:', error);
         throw error;
     }
 }

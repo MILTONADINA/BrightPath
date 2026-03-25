@@ -27,6 +27,7 @@ import { DAYS_OF_WEEK, STANDARD_PERIODS } from "@/types/timetable";
 import { useClassSections, useCourses } from "@/hooks/useAcademicData";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { prodConsole } from "@/lib/production-logger";
+import { Box } from "@mui/material";
 
 interface CreateSlotDialogProps {
   open: boolean;
@@ -120,7 +121,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
           <DialogTitle>{slot ? "Edit Timetable Slot" : "Create Timetable Slot"}</DialogTitle>
           <DialogDescription>
@@ -130,16 +131,16 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="space-y-4 py-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
             <Alert>
-              <ErrorIcon className="h-4 w-4" />
-              <AlertDescription className="text-xs">
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
+              <AlertDescription sx={{ fontSize: '0.75rem' }}>
                 The system will automatically detect conflicts with existing slots (same teacher, same time, or same room).
               </AlertDescription>
             </Alert>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="class_section_id">Class *</Label>
                 <Select
                   value={formData.class_section_id}
@@ -159,9 +160,9 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="course_id">Course *</Label>
                 <Select
                   value={formData.course_id}
@@ -181,10 +182,10 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="teacher_id">Teacher ID (Optional)</Label>
               <Input
                 id="teacher_id"
@@ -194,13 +195,13 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                   setFormData({ ...formData, teacher_id: e.target.value })
                 }
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 In a production system, this would be a dropdown of teachers. For now, enter the teacher's ID from the profiles table.
-              </p>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="day_of_week">Day of Week *</Label>
                 <Select
                   value={formData.day_of_week}
@@ -220,9 +221,9 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="room">Room Number (Optional)</Label>
                 <Input
                   id="room"
@@ -232,10 +233,10 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                     setFormData({ ...formData, room: e.target.value })
                   }
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Period (Quick Select)</Label>
               <Select onValueChange={handlePeriodSelect}>
                 <SelectTrigger>
@@ -249,10 +250,10 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="start_time">Start Time *</Label>
                 <Input
                   id="start_time"
@@ -263,9 +264,9 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                   }
                   required
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="end_time">End Time *</Label>
                 <Input
                   id="end_time"
@@ -276,9 +277,9 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
                   }
                   required
                 />
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel

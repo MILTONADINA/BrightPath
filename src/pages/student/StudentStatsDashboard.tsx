@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useStudentStats } from "@/hooks/useStudentStats";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface SubjectStat { code: string; name: string; averageScore: number; assessmentCount: number; }
 
@@ -31,66 +32,66 @@ export default function StudentStatsDashboard() {
   const typedStats = stats as { totalAssessments?: number; averagePercentage?: number; passRate?: number; trend?: string; trendPercentage?: number; subjectStats?: SubjectStat[]; classComparison?: { studentAverage: number; classAverage: number; position?: number; totalStudents?: number } } | null;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Student Statistics" description="View comprehensive student performance" />
 
-      <div className="space-y-2 max-w-md">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
         <Label>Student ID</Label>
         <Input value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder="Enter student ID to view stats..." />
-      </div>
+      </Box>
 
       {studentId && isLoading && (
-        <div className="flex items-center justify-center min-h-[200px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>
       )}
 
       {studentId && !isLoading && typedStats && (
         <>
-          <div className="grid gap-4 md:grid-cols-4">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Assessments</CardTitle>
-                <SchoolIcon className="h-4 w-4 text-blue-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Assessments</CardTitle>
+                <SchoolIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold">{typedStats.totalAssessments || 0}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.totalAssessments || 0}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Average</CardTitle>
-                <BarChartIcon className="h-4 w-4 text-green-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Average</CardTitle>
+                <BarChartIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-green-600">{typedStats.averagePercentage?.toFixed(1) || 0}%</div><Progress value={typedStats.averagePercentage || 0} className="mt-2 h-2" /></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.averagePercentage?.toFixed(1) || 0}%</Box><Progress value={typedStats.averagePercentage || 0} sx={{ mt: 1, height: 8 }} /></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Pass Rate</CardTitle>
-                <BarChartIcon className="h-4 w-4 text-purple-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pass Rate</CardTitle>
+                <BarChartIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-purple-600">{typedStats.passRate?.toFixed(0) || 0}%</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.passRate?.toFixed(0) || 0}%</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Trend</CardTitle>
-                {typedStats.trend === "improving" ? <TrendingUpIcon className="h-4 w-4 text-green-500" /> : <TrendingDownIcon className="h-4 w-4 text-red-500" />}
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Trend</CardTitle>
+                {typedStats.trend === "improving" ? <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} /> : <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />}
               </CardHeader>
               <CardContent>
                 <div className={`text-2xl font-bold ${typedStats.trend === "improving" ? "text-green-600" : typedStats.trend === "declining" ? "text-red-600" : "text-gray-600"}`}>
                   {typedStats.trend || "stable"}
                 </div>
-                {typedStats.trendPercentage && <p className="text-xs text-muted-foreground">{typedStats.trendPercentage > 0 ? "+" : ""}{typedStats.trendPercentage.toFixed(1)}%</p>}
+                {typedStats.trendPercentage && <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{typedStats.trendPercentage > 0 ? "+" : ""}{typedStats.trendPercentage.toFixed(1)}%</Box>}
               </CardContent>
             </Card>
-          </div>
+          </Box>
 
           {typedStats.classComparison && (
             <Card>
               <CardHeader><CardTitle>Class Comparison</CardTitle></CardHeader>
               <CardContent>
-                <div className="grid gap-4 md:grid-cols-4 text-center">
-                  <div className="p-4 bg-blue-50 rounded-lg"><div className="text-2xl font-bold text-blue-600">{typedStats.classComparison.studentAverage?.toFixed(1)}%</div><div className="text-sm text-muted-foreground">Your Average</div></div>
-                  <div className="p-4 bg-muted rounded-lg"><div className="text-2xl font-bold">{typedStats.classComparison.classAverage?.toFixed(1)}%</div><div className="text-sm text-muted-foreground">Class Average</div></div>
-                  <div className="p-4 bg-green-50 rounded-lg"><div className="text-2xl font-bold text-green-600">#{typedStats.classComparison.position || "-"}</div><div className="text-sm text-muted-foreground">Position</div></div>
-                  <div className="p-4 bg-purple-50 rounded-lg"><div className="text-2xl font-bold text-purple-600">{typedStats.classComparison.totalStudents || 0}</div><div className="text-sm text-muted-foreground">Students</div></div>
-                </div>
+                <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, textAlign: 'center' }}>
+                  <Box sx={{ p: 2, bgcolor: 'blue.50', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{typedStats.classComparison.studentAverage?.toFixed(1)}%</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Your Average</Box></Box>
+                  <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.classComparison.classAverage?.toFixed(1)}%</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Class Average</Box></Box>
+                  <Box sx={{ p: 2, bgcolor: 'green.50', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>#{typedStats.classComparison.position || "-"}</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Position</Box></Box>
+                  <Box sx={{ p: 2, bgcolor: 'purple.50', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.classComparison.totalStudents || 0}</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Students</Box></Box>
+                </Box>
               </CardContent>
             </Card>
           )}
@@ -100,14 +101,14 @@ export default function StudentStatsDashboard() {
               <CardHeader><CardTitle>Subject Performance</CardTitle><CardDescription>{typedStats.subjectStats.length} subjects</CardDescription></CardHeader>
               <CardContent>
                 <Table>
-                  <TableHeader><TableRow><TableHead>Subject</TableHead><TableHead>Code</TableHead><TableHead className="text-center">Assessments</TableHead><TableHead className="text-right">Average</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Subject</TableHead><TableHead>Code</TableHead><TableHead sx={{ textAlign: 'center' }}>Assessments</TableHead><TableHead sx={{ textAlign: 'right' }}>Average</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedStats.subjectStats.map((subj) => (
                       <TableRow key={subj.code}>
-                        <TableCell className="font-medium">{subj.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{subj.name}</TableCell>
                         <TableCell><Badge variant="outline">{subj.code}</Badge></TableCell>
-                        <TableCell className="text-center">{subj.assessmentCount}</TableCell>
-                        <TableCell className="text-right font-bold">{subj.averageScore?.toFixed(1)}%</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{subj.assessmentCount}</TableCell>
+                        <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{subj.averageScore?.toFixed(1)}%</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -120,13 +121,13 @@ export default function StudentStatsDashboard() {
 
       {!studentId && (
         <Card>
-          <CardContent className="py-12 text-center">
-            <BarChartIcon className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-30" />
-            <h3 className="text-lg font-semibold mb-2">Enter Student ID</h3>
-            <p className="text-muted-foreground">Enter a student ID above to view their performance statistics.</p>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <BarChartIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, color: 'text.secondary', opacity: 0.3 }} />
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>Enter Student ID</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Enter a student ID above to view their performance statistics.</Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

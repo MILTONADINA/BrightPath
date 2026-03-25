@@ -1,6 +1,15 @@
 /**
  * Offline Queue Manager using IndexedDB
- * Provides persistent operation queue with conflict resolution
+ * Provides persistent operation queue with conflict resolution.
+ *
+ * NOTE: This is the primary queue implementation used by the useOfflineSync hook,
+ * ConflictResolutionDialog, and SyncStatusPanel. It stores operations in its own
+ * "BrightPathOfflineQueue" IndexedDB database.
+ *
+ * The canonical offline module directory is src/lib/offline/. New offline-first
+ * features should use src/lib/offline/sync-service.ts (DataSyncService) which
+ * uses the "brightpath-offline" database defined in src/lib/offline/indexedDB.ts.
+ * This file is kept for existing consumers.
  */
 
 import { prodConsole } from "@/lib/production-logger";

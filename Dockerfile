@@ -8,12 +8,15 @@ FROM node:20-alpine AS deps
 
 WORKDIR /app
 
+# Install pnpm
+RUN npm install -g pnpm
+
 # Copy package files
-COPY package.json package-lock.json ./
+COPY package.json pnpm-lock.yaml ./
 
 # Install dependencies
-RUN npm ci --only=production && \
-    npm cache clean --force
+RUN pnpm install --frozen-lockfile --prod && \
+    pnpm store prune
 
 # ============================================
 # Stage 2: Builder
@@ -21,6 +24,9 @@ RUN npm ci --only=production && \
 FROM node:20-alpine AS builder
 
 WORKDIR /app
+
+# Install pnpm
+RUN npm install -g pnpm
 
 # Copy dependencies from deps stage
 COPY --from=deps /app/node_modules ./node_modules
@@ -46,7 +52,7 @@ ENV VITE_ENV=production
 ENV NODE_ENV=production
 
 # Build application
-RUN npm run build
+RUN pnpm run build
 
 # ============================================
 # Stage 3: Production with Nginx

@@ -3,6 +3,7 @@
  * Usage: <PageHeader title="Fees" subtitle="Track invoices and payments" actions={<Button>...</Button>} />
  */
 
+import Box from "@mui/material/Box";
 import { ReactNode } from "react";
 import { Breadcrumbs } from "./Breadcrumbs";
 
@@ -20,23 +21,23 @@ export function PageHeader({
   showBreadcrumbs = true,
 }: PageHeaderProps) {
   return (
-    <div className="space-y-5 sm:space-y-4 pb-6 sm:pb-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2.5, sm: 2 }, pb: 3 }}>
       {showBreadcrumbs && <Breadcrumbs />}
-      
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-5 sm:gap-4">
-        <div className="space-y-3 sm:space-y-1 min-w-0 flex-1">
-          <h1 className="text-3xl sm:text-2xl font-semibold tracking-tight truncate">{title}</h1>
+
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'flex-start' }, justifyContent: { sm: 'space-between' }, gap: { xs: 2.5, sm: 2 } }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 0.5 }, minWidth: 0, flex: 1 }}>
+          <Box component="h1" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 600, letterSpacing: '-0.025em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</Box>
           {subtitle && (
-            <p className="text-lg sm:text-sm text-muted-foreground">{subtitle}</p>
+            <Box component="p" sx={{ fontSize: { xs: '1.125rem', sm: '0.875rem' }, color: 'text.secondary' }}>{subtitle}</Box>
           )}
-        </div>
+        </Box>
 
         {actions && (
-          <div className="flex items-center gap-4 sm:gap-2 shrink-0">
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 2, sm: 1 }, flexShrink: 0 }}>
             {actions}
-          </div>
+          </Box>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

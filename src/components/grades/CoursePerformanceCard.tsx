@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import RemoveIcon from "@mui/icons-material/Remove";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
@@ -25,11 +26,11 @@ export function CoursePerformanceCard({ courses }: CoursePerformanceCardProps) {
   const getTrendIcon = (trend: "up" | "down" | "stable") => {
     switch (trend) {
       case "up":
-        return <TrendingUpIcon className="h-4 w-4 text-success" />;
+        return <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
       case "down":
-        return <TrendingDownIcon className="h-4 w-4 text-destructive" />;
+        return <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
       default:
-        return <RemoveIcon className="h-4 w-4 text-muted-foreground" />;
+        return <RemoveIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
     }
   };
 
@@ -40,32 +41,32 @@ export function CoursePerformanceCard({ courses }: CoursePerformanceCardProps) {
         <CardDescription>Average performance across all courses</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {courses.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">
+            <Box component="p" sx={{  textAlign: 'center', py: 4 ,  color: 'text.secondary'  }}>
               No course data available
-            </p>
+            </Box>
           ) : (
             courses.map((course) => (
-              <div
+              <Box
                 key={course.courseId}
-                className="space-y-2 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+                sx={{ display: 'flex', flexDirection: 'column', gap: 1, p: 2, borderRadius: 2, '&:hover': { bgcolor: 'action.hover' }, transition: 'background-color 0.2s' ,  border: 1, borderColor: 'divider' }}
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-semibold">{course.courseName}</h4>
-                      <Badge variant="outline" className="text-xs">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ flex: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Box component="h4" sx={{ fontWeight: 600 }}>{course.courseName}</Box>
+                      <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                         {course.courseCode}
                       </Badge>
                       {getTrendIcon(course.trend)}
-                    </div>
-                    <p className="text-sm text-muted-foreground">
+                    </Box>
+                    <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>
                       {course.totalStudents} students
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-2xl font-bold">{course.averageScore.toFixed(1)}%</p>
+                    </Box>
+                  </Box>
+                  <Box sx={{ textAlign: 'right' }}>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{course.averageScore.toFixed(1)}%</Box>
                     <Badge
                       variant={
                         course.averageScore >= 70
@@ -81,35 +82,35 @@ export function CoursePerformanceCard({ courses }: CoursePerformanceCardProps) {
                         ? "Good"
                         : "Needs Improvement"}
                     </Badge>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className="space-y-1">
-                  <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>Pass Rate</span>
-                    <span>{course.passRate.toFixed(1)}%</span>
-                  </div>
-                  <Progress value={course.passRate} className="h-2" />
-                </div>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  <Box sx={{  display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem' ,  color: 'text.secondary'  }}>
+                    <Box component="span">Pass Rate</Box>
+                    <Box component="span">{course.passRate.toFixed(1)}%</Box>
+                  </Box>
+                  <Progress value={course.passRate} sx={{ height: 8 }} />
+                </Box>
 
-                <div className="grid grid-cols-2 gap-4 pt-2 text-sm">
-                  <div>
-                    <p className="text-muted-foreground">Highest</p>
-                    <p className="font-semibold text-success">
+                <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, pt: 1, fontSize: '0.875rem' }}>
+                  <Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>Highest</Box>
+                    <Box component="p" sx={{  fontWeight: 600 ,  color: 'success.main'  }}>
                       {course.highestScore.toFixed(1)}%
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-muted-foreground">Lowest</p>
-                    <p className="font-semibold text-destructive">
+                    </Box>
+                  </Box>
+                  <Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>Lowest</Box>
+                    <Box component="p" sx={{  fontWeight: 600 ,  color: 'error.main'  }}>
                       {course.lowestScore.toFixed(1)}%
-                    </p>
-                  </div>
-                </div>
-              </div>
+                    </Box>
+                  </Box>
+                </Box>
+              </Box>
             ))
           )}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

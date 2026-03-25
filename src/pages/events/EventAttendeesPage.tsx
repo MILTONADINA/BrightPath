@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useEventAttendees, useEventStatistics, useMarkEventAttendance } from "@/hooks/queries/useEvents";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Attendee { id: string; name: string; email: string; rsvp_status: string; attended?: boolean; checked_in_at?: string; }
 interface EventStats { totalInvited: number; attending: number; declined: number; checkedIn: number; }
@@ -41,65 +42,65 @@ export default function EventAttendeesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Event Attendees" description="View and manage event attendance" />
 
-      <div className="space-y-2 max-w-md">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
         <Label>Event ID</Label>
         <Input value={eventId} onChange={(e) => setEventId(e.target.value)} placeholder="Enter event ID to view attendees..." />
-      </div>
+      </Box>
 
       {eventId && isLoading && (
-        <div className="flex items-center justify-center min-h-[200px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>
       )}
 
       {eventId && !isLoading && (
         <>
-          <div className="grid gap-4 md:grid-cols-4">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Invited</CardTitle>
-                <GroupIcon className="h-4 w-4 text-blue-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Invited</CardTitle>
+                <GroupIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold">{typedStats.totalInvited || typedAttendees.length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.totalInvited || typedAttendees.length}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Attending</CardTitle>
-                <CheckCircleIcon className="h-4 w-4 text-green-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Attending</CardTitle>
+                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-green-600">{typedStats.attending || typedAttendees.filter(a => a.rsvp_status === "attending").length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.attending || typedAttendees.filter(a => a.rsvp_status === "attending").length}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Declined</CardTitle>
-                <CancelIcon className="h-4 w-4 text-red-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Declined</CardTitle>
+                <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-red-600">{typedStats.declined || typedAttendees.filter(a => a.rsvp_status === "declined").length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedStats.declined || typedAttendees.filter(a => a.rsvp_status === "declined").length}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Checked In</CardTitle>
-                <EventIcon className="h-4 w-4 text-purple-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Checked In</CardTitle>
+                <EventIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-purple-600">{typedStats.checkedIn || typedAttendees.filter(a => a.attended).length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.checkedIn || typedAttendees.filter(a => a.attended).length}</Box></CardContent>
             </Card>
-          </div>
+          </Box>
 
           <Card>
             <CardHeader><CardTitle>Attendees</CardTitle><CardDescription>{typedAttendees.length} people</CardDescription></CardHeader>
             <CardContent>
               {typedAttendees.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead className="text-center">RSVP</TableHead><TableHead className="text-center">Attended</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead sx={{ textAlign: 'center' }}>RSVP</TableHead><TableHead sx={{ textAlign: 'center' }}>Attended</TableHead><TableHead sx={{ textAlign: 'right' }}>Actions</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedAttendees.map((attendee) => (
                       <TableRow key={attendee.id}>
-                        <TableCell className="font-medium">{attendee.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{attendee.name}</TableCell>
                         <TableCell>{attendee.email}</TableCell>
-                        <TableCell className="text-center"><Badge className={statusColors[attendee.rsvp_status] || ""}>{attendee.rsvp_status}</Badge></TableCell>
-                        <TableCell className="text-center">{attendee.attended ? <CheckCircleIcon className="h-5 w-5 text-green-500 inline" /> : <CancelIcon className="h-5 w-5 text-gray-300 inline" />}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[attendee.rsvp_status] || ""}>{attendee.rsvp_status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{attendee.attended ? <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', display: 'inline' }} /> : <CancelIcon sx={{ height: 20, width: 20, color: 'text.disabled', display: 'inline' }} />}</TableCell>
+                        <TableCell sx={{ textAlign: 'right' }}>
                           <Button size="sm" variant="ghost" onClick={() => handleMarkAttendance(attendee.id, !attendee.attended)} disabled={markAttendance.isPending}>
                             {attendee.attended ? "Uncheck" : "Check In"}
                           </Button>
@@ -108,7 +109,7 @@ export default function EventAttendeesPage() {
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-12 text-muted-foreground"><GroupIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No attendees</p></div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><GroupIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No attendees</p></Box>)}
             </CardContent>
           </Card>
         </>
@@ -116,13 +117,13 @@ export default function EventAttendeesPage() {
 
       {!eventId && (
         <Card>
-          <CardContent className="py-12 text-center">
-            <EventIcon className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-30" />
-            <h3 className="text-lg font-semibold mb-2">Enter Event ID</h3>
-            <p className="text-muted-foreground">Enter an event ID above to view attendees.</p>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <EventIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, color: 'text.secondary', opacity: 0.3 }} />
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>Enter Event ID</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Enter an event ID above to view attendees.</Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

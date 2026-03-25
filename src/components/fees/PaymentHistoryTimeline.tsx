@@ -1,3 +1,5 @@
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useQuery } from "@tanstack/react-query";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -48,11 +50,11 @@ export function PaymentHistoryTimeline({
           <CardTitle>Payment History</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {[...Array(3)].map((_, i) => (
-              <Skeleton key={`skeleton-${i}`} className="h-20 w-full" />
+              <Skeleton key={`skeleton-${i}`} sx={{ height: 80, width: '100%' }} />
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
     );
@@ -64,42 +66,42 @@ export function PaymentHistoryTimeline({
         <CardTitle>Payment History</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="relative space-y-4">
+        <Box sx={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* Timeline line */}
-          <div className="absolute left-4 top-0 bottom-0 w-0.5 bg-muted" />
+          <Box sx={{ position: 'absolute', left: '1rem', top: 0, bottom: 0, width: '2px', bgcolor: 'action.hover' }} />
 
           {payments && payments.length > 0 ? (
             payments.map((payment) => (
-            <div key={payment.id} className="relative pl-10">
+            <Box key={payment.id} sx={{ position: 'relative', pl: 5 }}>
               {/* Timeline dot */}
-              <div className="absolute left-2.5 top-1 h-3 w-3 rounded-full bg-primary border-2 border-background" />
+              <Box sx={{ position: 'absolute', left: '0.625rem', top: '0.25rem', height: '0.75rem', width: '0.75rem', borderRadius: '50%', bgcolor: 'primary.main', border: 2, borderColor: 'background.default' }} />
 
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <p className="font-semibold">{formatCurrency(payment.amount)}</p>
+              <Box sx={{ '& > * + *': { mt: 0.5 } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Typography sx={{ fontWeight: 600 }}>{formatCurrency(payment.amount)}</Typography>
                   <Badge variant="outline">
-                    <CheckCircleIcon className="h-3 w-3 mr-1" />
+                    <CheckCircleIcon sx={{ height: '0.75rem', width: '0.75rem', mr: 0.5 }} />
                     {payment.status}
                   </Badge>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {payment.payment_method.toUpperCase()} • {payment.transaction_id}
-                </p>
-                <p className="text-xs text-muted-foreground">
+                </Box>
+                <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                  {payment.payment_method.toUpperCase()} - {payment.transaction_id}
+                </Typography>
+                <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   {formatDistanceToNow(new Date(payment.payment_date), {
                     addSuffix: true,
                   })}
-                </p>
-              </div>
-            </div>
+                </Typography>
+              </Box>
+            </Box>
             ))
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <AccessTimeIcon className="h-12 w-12 mx-auto mb-3 opacity-50" />
-              <p>No payment history available</p>
-            </div>
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <AccessTimeIcon sx={{ height: '3rem', width: '3rem', mx: 'auto', mb: 1.5, opacity: 0.5 }} />
+              <Typography>No payment history available</Typography>
+            </Box>
           )}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

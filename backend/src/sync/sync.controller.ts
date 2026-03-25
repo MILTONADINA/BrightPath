@@ -7,9 +7,12 @@ import {
   Request,
   BadRequestException,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma } from '@prisma/client';
+import { SyncPushDto } from './dto/sync-push.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -29,8 +32,11 @@ type SyncableTable = (typeof ALLOWED_SYNC_TABLES)[number];
  * Handles offline sync operations for PWA.
  * Uses parameterized Prisma queries — no raw SQL to prevent injection.
  */
+@ApiTags('Sync')
+@ApiBearerAuth('supabase-jwt')
 @Controller('sync')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, RolesGuard)
+@SkipRoles()
 export class SyncController {
   constructor(private readonly prisma: PrismaService) {}
 
@@ -38,10 +44,11 @@ export class SyncController {
    * Sync table data (generic handler)
    */
   @Post(':table')
+  @ApiOperation({ summary: 'Sync table data for offline PWA' })
   async syncTable(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
-    @Body() data: Record<string, unknown>,
+    @Body() data: SyncPushDto,
   ) {
     const tenantId = req.user.tenant_id;
 
@@ -54,12 +61,14 @@ export class SyncController {
     }
 
     try {
-      const id = data.id as string | undefined;
+      const id = data.id;
 
       if (id) {
-        // Use parameterized raw query for update (safe: table is validated against allowlist)
-        await this.prisma.$executeRaw(
-          Prisma.sql`UPDATE ${Prisma.raw(table)} SET updated_at = NOW() WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid`,
+        // Safe: table is validated against allowlist above
+        await this.prisma.$executeRawUnsafe(
+          `UPDATE ${table} SET updated_at = NOW() WHERE id = $1::uuid AND tenant_id = $2::uuid`,
+          id,
+          tenantId,
         );
       }
 
@@ -76,6 +85,7 @@ export class SyncController {
    * Get offline data pack
    */
   @Post('offline-pack')
+  @ApiOperation({ summary: 'Get offline data pack for PWA' })
   async getOfflinePack(
     @Request() req: AuthenticatedRequest,
     @Body() data: { tables: string[]; since?: string },
@@ -104,14 +114,17 @@ export class SyncController {
       }
 
       try {
-        // Use parameterized queries (table name is validated against allowlist)
+        // Safe: table name is validated against allowlist above
         if (since) {
-          result[table] = await this.prisma.$queryRaw(
-            Prisma.sql`SELECT * FROM ${Prisma.raw(table)} WHERE tenant_id = ${tenantId}::uuid AND updated_at > ${since}`,
+          result[table] = await this.prisma.$queryRawUnsafe(
+            `SELECT * FROM ${table} WHERE tenant_id = $1::uuid AND updated_at > $2 LIMIT 100`,
+            tenantId,
+            since,
           );
         } else {
-          result[table] = await this.prisma.$queryRaw(
-            Prisma.sql`SELECT * FROM ${Prisma.raw(table)} WHERE tenant_id = ${tenantId}::uuid`,
+          result[table] = await this.prisma.$queryRawUnsafe(
+            `SELECT * FROM ${table} WHERE tenant_id = $1::uuid LIMIT 100`,
+            tenantId,
           );
         }
       } catch {

@@ -29,6 +29,7 @@ import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import { VoidInvoiceDialog } from "@/components/fees/VoidInvoiceDialog";
 import { SendInvoiceReminder } from "@/components/fees/SendInvoiceReminder";
 import { PaymentHistoryCard } from "@/components/fees/PaymentHistoryCard";
+import Box from "@mui/material/Box";
 
 const InvoiceDetail = () => {
   const { invoiceId } = useParams<{ invoiceId: string }>();
@@ -76,10 +77,10 @@ const InvoiceDetail = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Button
               variant="outline"
               size="icon"
@@ -94,31 +95,26 @@ const InvoiceDetail = () => {
                         error
                       );
                     })
-                    .catch(() =>
-                      console.error(
-                        "[InvoiceDetail] Logger import failed, error:",
-                        error
-                      )
-                    );
+                    .catch(() => {});
                 }
               }}
               aria-label="Go back to fees"
             >
-              <ArrowBackIcon className="h-4 w-4" aria-hidden="true" />
+              <ArrowBackIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
             </Button>
             <div>
-              <h1 className="text-3xl font-bold">{invoice.invoice_number}</h1>
-              <p className="text-muted-foreground">Invoice Details</p>
+              <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{invoice.invoice_number}</Box>
+              <Box component="p" sx={{ color: 'text.secondary' }}>Invoice Details</Box>
             </div>
-          </div>
-          <div className="flex gap-2">
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1 }}>
             {!isPaid && invoice.status !== "cancelled" && (
               <>
                 <Button
                   variant="outline"
                   onClick={() => setIsPaymentDialogOpen(true)}
                 >
-                  <CreditCardIcon className="mr-2 h-4 w-4" />
+                  <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Record Payment
                 </Button>
                 <Button onClick={() => setIsMpesaDialogOpen(true)}>
@@ -138,95 +134,95 @@ const InvoiceDetail = () => {
               <Button
                 variant="outline"
                 onClick={() => setIsVoidDialogOpen(true)}
-                className="text-destructive hover:text-destructive"
+                sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}
               >
-                <Ban className="mr-2 h-4 w-4" />
+                <Ban sx={{ mr: 1, height: 16, width: 16 }} />
                 Void Invoice
               </Button>
             )}
             <Button variant="outline">
-              <DownloadIcon className="mr-2 h-4 w-4" />
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Download PDF
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
           {/* Invoice Details */}
-          <Card className="md:col-span-2">
+          <Card sx={{ gridColumn: { md: 'span 2' } }}>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <CardTitle>Invoice Details</CardTitle>
                 <Badge variant={getStatusColor(invoice.status)}>
                   {invoice.status.toUpperCase()}
                 </Badge>
-              </div>
+              </Box>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               {/* Student Info */}
-              <div className="grid grid-cols-2 gap-4">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 <div>
-                  <p className="text-sm text-muted-foreground">Student</p>
-                  <p className="font-medium">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Student</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>
                     {invoice.students?.profiles?.full_name}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {invoice.students?.admission_number}
-                  </p>
+                  </Box>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Guardian</p>
-                  <p className="font-medium">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Guardian</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>
                     {invoice.students?.guardian_name || "N/A"}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {invoice.students?.guardian_phone || "N/A"}
-                  </p>
+                  </Box>
                 </div>
-              </div>
+              </Box>
 
               <Separator />
 
               {/* Invoice Info */}
-              <div className="grid grid-cols-2 gap-4">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 <div>
-                  <p className="text-sm text-muted-foreground">Term</p>
-                  <p className="font-medium">{invoice.terms?.name || "N/A"}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Term</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{invoice.terms?.name || "N/A"}</Box>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground">Due Date</p>
-                  <p className="font-medium">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Due Date</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>
                     {invoice.due_date
                       ? format(new Date(invoice.due_date), "MMM d, yyyy")
                       : "N/A"}
-                  </p>
+                  </Box>
                 </div>
-              </div>
+              </Box>
 
               <Separator />
 
               {/* Invoice Items */}
               <div>
-                <p className="text-sm font-medium mb-3">Invoice Items</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1.5 }}>Invoice Items</Box>
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Description</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead sx={{ textAlign: 'right' }}>Amount</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {invoice.invoice_items?.map((item) => (
                       <TableRow key={item.id}>
                         <TableCell>{item.description}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell sx={{ textAlign: 'right' }}>
                           KES {item.amount.toLocaleString()}
                         </TableCell>
                       </TableRow>
                     ))}
-                    <TableRow className="font-medium">
+                    <TableRow sx={{ fontWeight: 500 }}>
                       <TableCell>Total</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell sx={{ textAlign: 'right' }}>
                         KES {invoice.total_amount.toLocaleString()}
                       </TableCell>
                     </TableRow>
@@ -238,8 +234,8 @@ const InvoiceDetail = () => {
                 <>
                   <Separator />
                   <div>
-                    <p className="text-sm text-muted-foreground">Notes</p>
-                    <p className="text-sm">{invoice.notes}</p>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Notes</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem' }}>{invoice.notes}</Box>
                   </div>
                 </>
               )}
@@ -247,49 +243,48 @@ const InvoiceDetail = () => {
           </Card>
 
           {/* Payment Summary */}
-          <div className="space-y-6">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Card>
               <CardHeader>
                 <CardTitle>Payment Summary</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Total Amount
-                    </span>
-                    <span className="font-medium">
+                    </Box>
+                    <Box component="span" sx={{ fontWeight: 500 }}>
                       KES {invoice.total_amount.toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-muted-foreground">
+                    </Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Amount Paid
-                    </span>
-                    <span className="font-medium text-success">
+                    </Box>
+                    <Box component="span" sx={{ fontWeight: 500, color: 'success.main' }}>
                       KES {(invoice.paid_amount || 0).toLocaleString()}
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                   <Separator />
-                  <div className="flex justify-between">
-                    <span className="font-medium">Balance Due</span>
-                    <span
-                      className={`text-xl font-bold ${
-                        balance > 0 ? "text-destructive" : "text-success"
-                      }`}
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Box component="span" sx={{ fontWeight: 500 }}>Balance Due</Box>
+                    <Box
+                      component="span"
+                      sx={{ fontSize: '1.25rem', fontWeight: 700, color: balance > 0 ? 'error.main' : 'success.main' }}
                     >
                       KES {balance.toLocaleString()}
-                    </span>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                </Box>
               </CardContent>
             </Card>
 
             {/* Payment History */}
             <PaymentHistoryCard invoiceId={invoice.id} />
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
 
       <RecordPaymentDialog
         open={isPaymentDialogOpen}

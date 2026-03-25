@@ -1,11 +1,18 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards, Request } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SearchService } from './search.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
+interface AuthenticatedRequest extends Request {
+  user: { sub: string; tenant_id?: string };
+}
+
 /**
  * Search Controller - API endpoints for search functionality
  */
+@ApiTags('Search')
+@ApiBearerAuth('supabase-jwt')
 @Controller('search')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class SearchController {
@@ -15,11 +22,15 @@ export class SearchController {
    * Global search across all entities
    */
   @Get()
+  @ApiOperation({ summary: 'Global search across all entities' })
   async globalSearch(
+    @Request() req: AuthenticatedRequest,
     @Query('q') query: string,
-    @Query('tenantId') tenantId: string,
     @Query('limit') limit?: number,
   ) {
+    // tenantId is always taken from the verified JWT — never from query params
+    const tenantId = req.user?.tenant_id;
+
     // Search across multiple indexes
     const results = await this.searchService.multiSearch([
       {
@@ -56,13 +67,16 @@ export class SearchController {
    * Search students specifically
    */
   @Get('students')
+  @ApiOperation({ summary: 'Search students' })
   async searchStudents(
+    @Request() req: AuthenticatedRequest,
     @Query('q') query: string,
-    @Query('tenantId') tenantId: string,
     @Query('status') status?: string,
     @Query('limit') limit?: number,
     @Query('offset') offset?: number,
   ) {
+    // tenantId is always taken from the verified JWT — never from query params
+    const tenantId = req.user?.tenant_id;
     return this.searchService.searchStudents(tenantId, query, {
       status,
       limit: limit ? parseInt(limit.toString()) : undefined,
@@ -74,6 +88,7 @@ export class SearchController {
    * Get search statistics
    */
   @Get('stats')
+  @ApiOperation({ summary: 'Get search statistics' })
   async getStats() {
     return this.searchService.getStats();
   }
@@ -82,6 +97,7 @@ export class SearchController {
    * Health check
    */
   @Get('health')
+  @ApiOperation({ summary: 'Search service health check' })
   async health() {
     const isHealthy = await this.searchService.healthCheck();
     return { status: isHealthy ? 'ok' : 'error' };

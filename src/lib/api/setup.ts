@@ -1,4 +1,4 @@
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from './backendApi';
 
 export interface InitializeTenantInput {
   p_user_id: string;
@@ -43,56 +43,61 @@ export const setupService = {
    * Initializes a new tenant for a standalone school signup.
    */
   async initializeTenant(params: InitializeTenantInput): Promise<void> {
-    const { error } = await supabase.rpc('initialize_tenant_for_signup', params);
-    if (error) throw error;
+    await backendApi.post('/organization/initialize', {
+      setupType: 'standalone',
+      schoolName: params.p_school_name,
+      countryCode: params.p_country_code,
+      currency: params.p_currency,
+      schoolType: params.p_school_type,
+      principalName: params.p_full_name,
+      email: params.p_email,
+    });
   },
 
   /**
    * Initializes a new tenant/organization for a group signup.
    */
   async initializeGroupTenant(params: InitializeGroupTenantInput): Promise<void> {
-    const { error } = await supabase.rpc('initialize_tenant_for_group_signup', params);
-    if (error) throw error;
+    await backendApi.post('/organization/initialize', {
+      setupType: 'group',
+      orgName: params.p_organization_name,
+      countryCode: params.p_country_code,
+      currency: params.p_currency,
+      principalName: params.p_full_name,
+      email: params.p_email,
+    });
   },
 
   /**
    * Fetches an invitation by token.
+   * Routes through backend API (server-side Prisma query).
    */
   async getInvitationByToken(token: string): Promise<InvitationData> {
-    const { data, error } = await supabase
-      .from("user_invitations_v2")
-      .select("id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, invitation_token, expires_at, accepted_at, created_at, tenant_note")
-      .eq("invitation_token", token)
-      .eq("status", "pending")
-      .single();
-
-    if (error) throw error;
+    const { data } = await backendApi.get(`/onboarding/invitation/${token}`);
+    if (data.error) throw new Error(data.error);
     return data as InvitationData;
   },
 
   /**
-   * Accepts a user invitation via RPC.
+   * Accepts a user invitation via backend API.
+   * Server-side calls the accept_user_invitation RPC.
    */
-  async acceptInvitation(invitationToken: string, userId: string): Promise<void> {
-    const { error } = await supabase.rpc('accept_user_invitation', {
-      p_invitation_token: invitationToken,
-      p_user_id: userId,
+  async acceptInvitation(invitationToken: string, _userId: string): Promise<void> {
+    const { data } = await backendApi.post('/onboarding/invitation/accept', {
+      invitationToken,
     });
-    if (error) throw error;
+    if (data.error) throw new Error(data.error);
   },
 
   /**
    * Polls until the user's profile has a tenant_id assigned.
+   * Routes through backend API for profile status check.
    */
-  async waitForTenantSetup(userId: string): Promise<void> {
+  async waitForTenantSetup(_userId: string): Promise<void> {
     let retries = 0;
     const maxRetries = 25;
     while (retries < maxRetries) {
-      const { data: profileCheck } = await supabase
-        .from("profiles")
-        .select("tenant_id, school_id")
-        .eq("id", userId)
-        .maybeSingle();
+      const { data: profileCheck } = await backendApi.get('/onboarding/profile-status');
 
       if (profileCheck?.tenant_id) {
         return;

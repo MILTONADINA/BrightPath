@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function LecturerDashboard() {
   const { t } = useTranslation('pages');
@@ -48,41 +49,41 @@ export default function LecturerDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Lecturer Dashboard</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Lecturer Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Welcome, {user?.email?.split("@")[0]}. Manage your courses and students.
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <UploadIcon className="mr-2 h-4 w-4" />
+            <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Upload Materials
           </Button>
           <Button>
-            <AssignmentTurnedInIcon className="mr-2 h-4 w-4" />
+            <AssignmentTurnedInIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Enter Grades
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -93,19 +94,19 @@ export default function LecturerDashboard() {
           <TabsTrigger value="materials">Course Materials</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="courses" className="space-y-4">
+        <TabsContent value="courses" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {coursesLoading ? (
             <Card>
-              <CardContent className="py-8 text-center">Loading courses...</CardContent>
+              <CardContent sx={{ py: 4, textAlign: 'center' }}>Loading courses...</CardContent>
             </Card>
           ) : myCourses && myCourses.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
               {myCourses.map((section: CourseSection) => (
                 <Card key={section.id} className="hover:shadow-md transition-shadow">
                   <CardHeader>
-                    <div className="flex justify-between items-start">
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <div>
-                        <CardTitle className="text-lg">
+                        <CardTitle sx={{ fontSize: '1.125rem' }}>
                           {section.university_courses?.name || "Course"}
                         </CardTitle>
                         <CardDescription>
@@ -113,50 +114,50 @@ export default function LecturerDashboard() {
                         </CardDescription>
                       </div>
                       <Badge>{section.university_courses?.credits || 3} CR</Badge>
-                    </div>
+                    </Box>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {/* Enrollment Progress */}
                     <div>
-                      <div className="flex justify-between text-sm mb-1">
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', mb: 0.5 }}>
                         <span>Enrollment</span>
                         <span>
                           {section.current_enrollment}/{section.max_enrollment}
                         </span>
-                      </div>
+                      </Box>
                       <Progress
                         value={(section.current_enrollment / section.max_enrollment) * 100}
-                        className="h-2"
+                        sx={{ height: 8 }}
                       />
                     </div>
 
                     {/* Quick Actions */}
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm" className="flex-1">
-                        <VisibilityIcon className="h-4 w-4 mr-1" />
+                    <Box sx={{ display: 'flex', gap: 1 }}>
+                      <Button variant="outline" size="sm" sx={{ flex: 1 }}>
+                        <VisibilityIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         View
                       </Button>
-                      <Button variant="outline" size="sm" className="flex-1">
-                        <PeopleIcon className="h-4 w-4 mr-1" />
+                      <Button variant="outline" size="sm" sx={{ flex: 1 }}>
+                        <PeopleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         Roster
                       </Button>
-                      <Button variant="outline" size="sm" className="flex-1">
-                        <EditIcon className="h-4 w-4 mr-1" />
+                      <Button variant="outline" size="sm" sx={{ flex: 1 }}>
+                        <EditIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         Grades
                       </Button>
-                    </div>
+                    </Box>
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </Box>
           ) : (
             <Card>
-              <CardContent className="py-12 text-center">
-                <MenuBookIcon className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                <h3 className="text-lg font-medium mb-2">No Courses Assigned</h3>
-                <p className="text-muted-foreground">
+              <CardContent sx={{ py: 6, textAlign: 'center' }}>
+                <MenuBookIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 500, mb: 1 }}>No Courses Assigned</Box>
+                <Box component="p" sx={{ color: 'text.secondary' }}>
                   You don't have any courses assigned for this semester.
-                </p>
+                </Box>
               </CardContent>
             </Card>
           )}
@@ -165,17 +166,17 @@ export default function LecturerDashboard() {
         <TabsContent value="schedule">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CalendarTodayIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
                 Weekly Schedule
               </CardTitle>
               <CardDescription>Your teaching schedule for this week</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-center py-8 text-muted-foreground">
-                <CalendarTodayIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                <CalendarTodayIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                 {/* <p>Weekly schedule view coming soon</p> */}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -183,32 +184,32 @@ export default function LecturerDashboard() {
         <TabsContent value="grades">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <AssignmentTurnedInIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AssignmentTurnedInIcon sx={{ height: 20, width: 20 }} />
                 Grade Entry
               </CardTitle>
               <CardDescription>Enter and manage student grades</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                <div className="flex gap-4">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', gap: 2 }}>
                   <Button>
-                    <DescriptionIcon className="mr-2 h-4 w-4" />
+                    <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     CAT Grades
                   </Button>
                   <Button variant="outline">
-                    <DescriptionIcon className="mr-2 h-4 w-4" />
+                    <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Assignment Grades
                   </Button>
                   <Button variant="outline">
-                    <DescriptionIcon className="mr-2 h-4 w-4" />
+                    <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Final Exam Grades
                   </Button>
-                </div>
-                <p className="text-muted-foreground">
+                </Box>
+                <Box component="p" sx={{ color: 'text.secondary' }}>
                   Select a course from "My Courses" tab to enter grades for students.
-                </p>
-              </div>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -216,27 +217,27 @@ export default function LecturerDashboard() {
         <TabsContent value="materials">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <UploadIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <UploadIcon sx={{ height: 20, width: 20 }} />
                 Course Materials
               </CardTitle>
               <CardDescription>Upload and manage learning materials</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-center py-8">
-                <UploadIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p className="text-muted-foreground mb-4">
+              <Box sx={{ textAlign: 'center', py: 4 }}>
+                <UploadIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                   Upload lecture notes, slides, and other materials
-                </p>
+                </Box>
                 <Button>
-                  <UploadIcon className="mr-2 h-4 w-4" />
+                  <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Upload Materials
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

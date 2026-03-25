@@ -20,6 +20,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
+import { Box } from "@mui/material";
 
 export function SyncStatusIndicator() {
   const {
@@ -46,97 +47,97 @@ export function SyncStatusIndicator() {
         <Button
           variant="outline"
           size="sm"
-          className="relative"
+          sx={{ position: 'relative' }}
           disabled={isSyncing}
         >
           {isOnline ? (
-            <WifiIcon className="h-4 w-4 mr-2" />
+            <WifiIcon sx={{ height: 16, width: 16, mr: 1 }} />
           ) : (
-            <WifiOffIcon className="h-4 w-4 mr-2" />
+            <WifiOffIcon sx={{ height: 16, width: 16, mr: 1 }} />
           )}
           {isSyncing ? (
-            <CircularProgress className="h-4 w-4 mr-2 animate-spin" />
+            <CircularProgress sx={{ height: 16, width: 16, mr: 1, animation: 'spin 1s linear infinite' }} />
           ) : (
             <span>{totalPending}</span>
           )}
           {totalPending > 0 && (
             <Badge
               variant="destructive"
-              className="absolute -top-2 -right-2 h-5 w-5 rounded-full p-0 flex items-center justify-center text-xs"
+              className="-top-2 -right-2" sx={{ position: 'absolute', height: 20, width: 20, borderRadius: '50%', p: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem' }}
             >
               {totalPending}
             </Badge>
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80" align="end">
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+      <PopoverContent sx={{ width: 320 }} align="end">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               {isOnline ? (
-                <CheckCircleIcon className="h-4 w-4 text-green-500" />
+                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               ) : (
-                <ErrorIcon className="h-4 w-4 text-yellow-500" />
+                <ErrorIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
               )}
-              <span className="font-semibold">
+              <Box component="span" sx={{ fontWeight: 600 }}>
                 {isOnline ? "Online" : "Offline"}
-              </span>
-            </div>
+              </Box>
+            </Box>
             {isSyncing && (
-              <Badge variant="secondary" className="gap-1">
-                <CircularProgress className="h-3 w-3 animate-spin" />
+              <Badge variant="secondary" sx={{ gap: 0.5 }}>
+                <CircularProgress sx={{ height: 12, width: 12, animation: 'spin 1s linear infinite' }} />
                 Syncing...
               </Badge>
             )}
-          </div>
+          </Box>
 
           {isSyncing && syncProgress.total > 0 && (
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                 <span>Syncing operations</span>
                 <span>
                   {syncProgress.current} / {syncProgress.total}
                 </span>
-              </div>
+              </Box>
               <Progress
                 value={(syncProgress.current / syncProgress.total) * 100}
               />
-            </div>
+            </Box>
           )}
 
           <Separator />
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
               <span>Pending</span>
               <Badge variant="outline">{pendingCount}</Badge>
-            </div>
+            </Box>
             {failedCount > 0 && (
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-destructive">Failed</span>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                <Box component="span" sx={{ color: 'error.main' }}>Failed</Box>
                 <Badge variant="destructive">{failedCount}</Badge>
-              </div>
+              </Box>
             )}
             {conflictedCount > 0 && (
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-yellow-600">Conflicts</span>
-                <Badge variant="outline" className="bg-yellow-50 text-yellow-700">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                <Box component="span" sx={{ color: 'warning.main' }}>Conflicts</Box>
+                <Badge variant="outline" sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>
                   {conflictedCount}
                 </Badge>
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
 
           <Separator />
 
-          <div className="flex gap-2">
+          <Box sx={{ display: 'flex', gap: 1 }}>
             {isOnline && totalPending > 0 && !isSyncing && (
               <Button
                 size="sm"
                 onClick={syncQueue}
-                className="flex-1"
+                sx={{ flex: 1 }}
               >
-                <RefreshIcon className="h-4 w-4 mr-2" />
+                <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Sync Now
               </Button>
             )}
@@ -145,7 +146,7 @@ export function SyncStatusIndicator() {
                 size="sm"
                 variant="outline"
                 onClick={retryFailed}
-                className="flex-1"
+                sx={{ flex: 1 }}
               >
                 Retry Failed
               </Button>
@@ -155,19 +156,19 @@ export function SyncStatusIndicator() {
                 size="sm"
                 variant="ghost"
                 onClick={clearQueue}
-                className="text-destructive hover:text-destructive"
+                className="hover:text-destructive" sx={{ color: 'error.main' }}
               >
-                <CloseIcon className="h-4 w-4" />
+                <CloseIcon sx={{ height: 16, width: 16 }} />
               </Button>
             )}
-          </div>
+          </Box>
 
           {!isOnline && (
-            <div className="text-xs text-muted-foreground bg-yellow-50 p-2 rounded">
+            <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', bgcolor: 'warning.light', p: 1, borderRadius: 1 }}>
               Changes will sync automatically when you're back online.
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       </PopoverContent>
     </Popover>
   );
@@ -184,14 +185,14 @@ export function SyncStatusBadge() {
   return (
     <Badge
       variant={isOnline ? "secondary" : "destructive"}
-      className="gap-1"
+      sx={{ gap: 0.5 }}
     >
       {isSyncing ? (
-        <CircularProgress className="h-3 w-3 animate-spin" />
+        <CircularProgress sx={{ height: 12, width: 12, animation: 'spin 1s linear infinite' }} />
       ) : isOnline ? (
-        <WifiIcon className="h-3 w-3" />
+        <WifiIcon sx={{ height: 12, width: 12 }} />
       ) : (
-        <WifiOffIcon className="h-3 w-3" />
+        <WifiOffIcon sx={{ height: 12, width: 12 }} />
       )}
       {pendingCount > 0 && <span>{pendingCount}</span>}
     </Badge>

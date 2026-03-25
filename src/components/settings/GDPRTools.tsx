@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import DeleteIcon from "@mui/icons-material/Delete";
 import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -70,15 +71,15 @@ export function GDPRTools() {
   const isDeleteConfirmed = confirmText === "DELETE MY DATA";
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Alert>
-        <SecurityIcon className="h-4 w-4" />
+        <SecurityIcon sx={{ height: 16, width: 16 }} />
         <AlertDescription>
           <strong>Data Privacy & GDPR Compliance Tools</strong>
-          <p className="mt-2 text-sm">
+          <Box component="p" sx={{ mt: 1, fontSize: '0.875rem' }}>
             These tools help you comply with data protection regulations like
             GDPR. Use with caution as some actions are irreversible.
-          </p>
+          </Box>
         </AlertDescription>
       </Alert>
 
@@ -91,9 +92,9 @@ export function GDPRTools() {
             organization
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert>
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               This export includes students, grades, financial records, and all
               other data. The file will be in JSON format.
@@ -104,36 +105,36 @@ export function GDPRTools() {
             onClick={() => exportTenantData.mutate()}
             disabled={exportTenantData.isPending}
           >
-            <DownloadIcon className="mr-2 h-4 w-4" />
+            <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             {exportTenantData.isPending ? "Exporting..." : "Export All Data"}
           </Button>
         </CardContent>
       </Card>
 
       {/* Delete Data */}
-      <Card className="border-destructive">
+      <Card sx={{ borderColor: 'error.main', border: 1 }}>
         <CardHeader>
-          <CardTitle className="text-destructive">
+          <CardTitle sx={{ color: 'error.main' }}>
             Delete All Tenant Data
           </CardTitle>
           <CardDescription>
             Permanently delete all data associated with your organization
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert variant="destructive">
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               <strong>Warning: This action cannot be undone!</strong>
-              <p className="mt-2">
+              <Box component="p" sx={{ mt: 1 }}>
                 This will permanently delete all students, grades, financial
                 records, and all other data. Your account will be closed and you
                 will lose access to the system.
-              </p>
+              </Box>
             </AlertDescription>
           </Alert>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="confirm-delete">
               Type <strong>DELETE MY DATA</strong> to confirm
             </Label>
@@ -143,7 +144,7 @@ export function GDPRTools() {
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
             />
-          </div>
+          </Box>
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -151,7 +152,7 @@ export function GDPRTools() {
                 variant="destructive"
                 disabled={!isDeleteConfirmed || deleteTenantData.isPending}
               >
-                <DeleteIcon className="mr-2 h-4 w-4" />
+                <DeleteIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 {deleteTenantData.isPending
                   ? "Processing..."
                   : "Delete All Data"}
@@ -178,7 +179,7 @@ export function GDPRTools() {
                   onClick={() =>
                     deleteTenantData.mutate("User requested full data deletion")
                   }
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
                 >
                   Submit Deletion Request
                 </AlertDialogAction>
@@ -187,6 +188,6 @@ export function GDPRTools() {
           </AlertDialog>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

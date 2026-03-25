@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import SendIcon from "@mui/icons-material/Send";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -54,17 +55,17 @@ export function MessageScheduler() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <AccessTimeIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <AccessTimeIcon sx={{ height: 20, width: 20 }} />
           Schedule Message
         </CardTitle>
         <CardDescription>
           Schedule messages to be sent at a specific date and time
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="channel">Channel</Label>
             <Select value={channel} onValueChange={(v) => setChannel(v as MessageChannel)}>
               <SelectTrigger id="channel">
@@ -76,9 +77,9 @@ export function MessageScheduler() {
                 <SelectItem value="whatsapp">WhatsApp</SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="recipients">Recipients</Label>
             <Select value={recipients} onValueChange={setRecipients}>
               <SelectTrigger id="recipients">
@@ -92,10 +93,10 @@ export function MessageScheduler() {
                 <SelectItem value="custom">Custom List</SelectItem>
               </SelectContent>
             </Select>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="subject">Subject</Label>
           <Input
             id="subject"
@@ -103,9 +104,9 @@ export function MessageScheduler() {
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
           />
-        </div>
+        </Box>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="message">Message</Label>
           <Textarea
             id="message"
@@ -114,21 +115,21 @@ export function MessageScheduler() {
             onChange={(e) => setMessage(e.target.value)}
             rows={5}
           />
-        </div>
+        </Box>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Schedule Date</Label>
             <Calendar
               mode="single"
               selected={date}
               onSelect={setDate}
-              className="rounded-md border"
+              sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}
               disabled={(date) => date < new Date()}
             />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="time">Schedule Time</Label>
             <Input
               id="time"
@@ -137,18 +138,18 @@ export function MessageScheduler() {
               onChange={(e) => setTime(e.target.value)}
             />
             {date && time && (
-              <div className="p-3 bg-muted rounded-lg">
-                <p className="text-sm font-medium">Scheduled for:</p>
-                <p className="text-sm text-muted-foreground">
+              <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 2 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Scheduled for:</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {format(date, "PPP")} at {time}
-                </p>
-              </div>
+                </Box>
+              </Box>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <Button onClick={handleSchedule} className="w-full" size="lg">
-          <SendIcon className="mr-2 h-4 w-4" />
+        <Button onClick={handleSchedule} sx={{ width: '100%' }} size="lg">
+          <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Schedule Message
         </Button>
       </CardContent>

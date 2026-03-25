@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 // Configuration
 const SUPABASE_URL = 'https://goyccjlekcczyyjipcqx.supabase.co';
 const SERVICE_ROLE_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdveWNjamxla2Njenl5amlwY3F4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2NDI4MDg2OSwiZXhwIjoyMDc5ODU2ODY5fQ.5r9huwx4_cAYUD_QowH5OdbsBOuVWyKC_gEQ3e2RBK4';
+  'process.env.SUPABASE_SERVICE_ROLE_KEY';
 
 if (!SERVICE_ROLE_KEY) {
   console.error('Error: SUPABASE_SERVICE_ROLE_KEY missing');

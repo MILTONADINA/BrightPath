@@ -10,12 +10,14 @@ import {
   Query,
   Request,
   Res,
+  ParseUUIDPipe,
+  BadRequestException,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { FeeStructuresService } from './finance/fee-structures.service';
 import { InvoicesService } from './finance/invoices.service';
 import { PaymentsService } from './finance/payments.service';
 import { ReconciliationService } from './finance/reconciliation.service';
-import { Prisma } from '@prisma/client';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
@@ -23,6 +25,9 @@ import { PrismaService } from './prisma/prisma.service';
 import { CreateFeeStructureDto } from './finance/dto/create-fee-structure.dto';
 import { CreateInvoiceWithItemsDto } from './finance/dto/create-invoice.dto';
 import { CreatePaymentDto } from './finance/dto/create-payment.dto';
+import { VerifyReceiptDto } from './finance/dto/verify-receipt.dto';
+import { UpdateFeeStructureDto } from './finance/dto/update-fee-structure.dto';
+import { UpdateInvoiceDto } from './finance/dto/update-invoice.dto';
 import * as ExcelJS from 'exceljs';
 import { Response } from 'express';
 
@@ -33,6 +38,8 @@ interface AuthenticatedRequest {
   };
 }
 
+@ApiTags('Finance')
+@ApiBearerAuth('supabase-jwt')
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceController {
@@ -45,6 +52,7 @@ export class FinanceController {
   ) {}
 
   @Get('reports/export')
+  @ApiOperation({ summary: 'Export financial report as Excel' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   async exportReport(
     @Request() req: AuthenticatedRequest,
@@ -60,7 +68,7 @@ export class FinanceController {
       select: { tenant_id: true },
     });
     const tenantId = profile?.tenant_id;
-    if (!tenantId) throw new Error('Tenant not found');
+    if (!tenantId) throw new BadRequestException('Tenant not found');
 
     // Date filters
     const dateFilter: { gte?: Date; lte?: Date } = {};
@@ -147,6 +155,7 @@ export class FinanceController {
 
   // Fee Structures
   @Post('fee-structures')
+  @ApiOperation({ summary: 'Create a fee structure' })
   @Roles(UserRole.ADMIN)
   createFeeStructure(
     @Request() req: AuthenticatedRequest,
@@ -154,11 +163,12 @@ export class FinanceController {
   ) {
     return this.feeService.create(
       req.user.sub,
-      data as Prisma.fee_structuresUncheckedCreateInput,
+      data as any,
     );
   }
 
   @Get('fee-structures')
+  @ApiOperation({ summary: 'List all fee structures' })
   findAllFeeStructures(
     @Request() req: AuthenticatedRequest,
     @Query('academic_year_id') academicYearId?: string,
@@ -168,34 +178,38 @@ export class FinanceController {
   }
 
   @Get('fee-structures/:id')
+  @ApiOperation({ summary: 'Get a fee structure by ID' })
   findOneFeeStructure(
     @Request() req: AuthenticatedRequest,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.feeService.findOne(req.user.sub, id);
   }
 
   @Patch('fee-structures/:id')
+  @ApiOperation({ summary: 'Update a fee structure' })
   @Roles(UserRole.ADMIN)
   updateFeeStructure(
     @Request() req: AuthenticatedRequest,
-    @Param('id') id: string,
-    @Body() data: Prisma.fee_structuresUncheckedUpdateInput,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateFeeStructureDto,
   ) {
-    return this.feeService.update(req.user.sub, id, data);
+    return this.feeService.update(req.user.sub, id, data as any);
   }
 
   @Delete('fee-structures/:id')
+  @ApiOperation({ summary: 'Delete a fee structure' })
   @Roles(UserRole.ADMIN)
   removeFeeStructure(
     @Request() req: AuthenticatedRequest,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.feeService.remove(req.user.sub, id);
   }
 
   // Invoices
   @Post('invoices')
+  @ApiOperation({ summary: 'Create an invoice' })
   @Roles(UserRole.ADMIN)
   createInvoice(
     @Request() req: AuthenticatedRequest,
@@ -205,6 +219,7 @@ export class FinanceController {
   }
 
   @Get('invoices')
+  @ApiOperation({ summary: 'List all invoices' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   findAllInvoices(
     @Request() req: AuthenticatedRequest,
@@ -216,6 +231,7 @@ export class FinanceController {
 
   // Specific routes MUST come before :id to avoid matching 'recent' as an ID
   @Get('invoices/recent')
+  @ApiOperation({ summary: 'Get recent invoices' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   getRecentInvoices(
     @Request() req: AuthenticatedRequest,
@@ -225,31 +241,35 @@ export class FinanceController {
   }
 
   @Get('invoices/unpaid')
+  @ApiOperation({ summary: 'Get unpaid invoices' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   getUnpaidInvoices(@Request() req: AuthenticatedRequest) {
     return this.invoiceService.findUnpaid(req.user.sub);
   }
 
   @Get('invoices/:id')
+  @ApiOperation({ summary: 'Get an invoice by ID' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   findOneInvoice(
     @Request() req: AuthenticatedRequest,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.invoiceService.findOne(req.user.sub, id);
   }
 
   @Patch('invoices/:id')
+  @ApiOperation({ summary: 'Update an invoice' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   updateInvoice(
     @Request() req: AuthenticatedRequest,
-    @Param('id') id: string,
-    @Body() data: Prisma.invoicesUncheckedUpdateInput,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateInvoiceDto,
   ) {
-    return this.invoiceService.update(req.user.sub, id, data);
+    return this.invoiceService.update(req.user.sub, id, data as any);
   }
 
   @Get('stats')
+  @ApiOperation({ summary: 'Get financial statistics' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   getStats(@Request() req: AuthenticatedRequest) {
     return this.invoiceService.getStats(req.user.sub);
@@ -257,6 +277,7 @@ export class FinanceController {
 
   // Alias for stats - frontend uses /summary
   @Get('summary')
+  @ApiOperation({ summary: 'Get financial summary' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.PLATFORM_ADMIN)
   getSummary(@Request() req: AuthenticatedRequest) {
     return this.invoiceService.getStats(req.user.sub);
@@ -264,6 +285,7 @@ export class FinanceController {
 
   // Payments
   @Post('payments')
+  @ApiOperation({ summary: 'Record a payment' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   createPayment(
     @Request() req: AuthenticatedRequest,
@@ -271,21 +293,23 @@ export class FinanceController {
   ) {
     return this.paymentService.create(
       req.user.sub,
-      data as Prisma.paymentsUncheckedCreateInput,
+      data as any,
     );
   }
 
   @Post('payments/:id/reconcile')
+  @ApiOperation({ summary: 'Reconcile a payment with a receipt' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   reconcilePayment(
     @Request() req: AuthenticatedRequest,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body('receiptNumber') receiptNumber: string,
   ) {
     return this.paymentService.reconcile(req.user.sub, id, receiptNumber);
   }
 
   @Get('payments')
+  @ApiOperation({ summary: 'List all payments' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   findAllPayments(
     @Request() req: AuthenticatedRequest,
@@ -298,6 +322,7 @@ export class FinanceController {
 
   // Specific routes MUST come before :id to avoid matching 'recent' as an ID
   @Get('payments/recent')
+  @ApiOperation({ summary: 'Get recent payments' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   getRecentPayments(
     @Request() req: AuthenticatedRequest,
@@ -307,22 +332,25 @@ export class FinanceController {
   }
 
   @Get('payments/unmatched')
+  @ApiOperation({ summary: 'Get unmatched payments' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   getUnmatchedPayments(@Request() req: AuthenticatedRequest) {
     return this.paymentService.findUnmatched(req.user.sub);
   }
 
   @Get('payments/:id')
+  @ApiOperation({ summary: 'Get a payment by ID' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   findOnePayment(
     @Request() req: AuthenticatedRequest,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.paymentService.findOne(req.user.sub, id);
   }
 
   // Reconciliation
   @Get('reconciliation/history')
+  @ApiOperation({ summary: 'Get reconciliation history' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   getReconciliationHistory(
     @Request() req: AuthenticatedRequest,
@@ -335,6 +363,7 @@ export class FinanceController {
   }
 
   @Post('reconciliation')
+  @ApiOperation({ summary: 'Manually reconcile a payment to an invoice' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   reconcilePaymentManual(
     @Request() req: AuthenticatedRequest,
@@ -344,20 +373,23 @@ export class FinanceController {
       data.paymentId,
       data.invoiceId,
       data.amount,
+      req.user.tenant_id,
     );
   }
 
   @Post('reconciliation/auto-match')
+  @ApiOperation({ summary: 'Auto-match unreconciled payments' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   autoMatchPayments(@Request() req: AuthenticatedRequest) {
     return this.reconciliationService.autoMatchAll(req.user.sub);
   }
 
   @Get('students/:studentId/summary')
+  @ApiOperation({ summary: 'Get financial summary for a student' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   async getStudentFinancialSummary(
     @Request() req: AuthenticatedRequest,
-    @Param('studentId') studentId: string,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
   ) {
     const [invoices, payments] = await Promise.all([
       this.invoiceService.findAll(req.user.sub, studentId),
@@ -386,20 +418,22 @@ export class FinanceController {
   }
 
   @Post('payments/verify-receipt')
+  @ApiOperation({ summary: 'Verify receipt number uniqueness' })
   @Roles(UserRole.ADMIN, UserRole.BURSAR)
   async verifyReceiptUniqueness(
-    @Body() body: { receipt_number: string },
+    @Body() dto: VerifyReceiptDto,
     @Request() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id ?? '';
     const isUnique = await this.paymentService.verifyReceiptUniqueness(
-      body.receipt_number,
+      dto.receipt_number,
       tenantId,
     );
     return { unique: isUnique };
   }
 
   @Post('payment-plans')
+  @ApiOperation({ summary: 'Create a payment plan' })
   @Roles(UserRole.ADMIN, UserRole.BURSAR, UserRole.PARENT)
   async createPaymentPlan(
     @Body()

@@ -69,6 +69,7 @@ export class MedicalRecordsService {
       orderBy: {
         created_at: 'desc',
       },
+      take: 100,
     });
   }
 

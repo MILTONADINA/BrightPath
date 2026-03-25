@@ -16,6 +16,7 @@ import { Link } from 'react-router-dom';
 import { fetchStudentPathwaySelection } from '@/lib/api/institution';
 import { useSubjectPathways } from "@/hooks/jss/useSubjectPathways";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const SubjectStreaming: React.FC = () => {
   const { profile } = useAuth();
@@ -65,61 +66,61 @@ const SubjectStreaming: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <ExploreIcon className="h-8 w-8 text-blue-500" />
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ExploreIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             Subject Pathways
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             CBC Junior Secondary subject streaming and pathway selection
-          </p>
+          </Box>
         </div>
         <Button asChild>
           <Link to="/jss/career-exploration">
-            <WorkIcon className="mr-2 h-4 w-4" />
+            <WorkIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Career Exploration
           </Link>
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Available Pathways</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Available Pathways</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{cbcPathways.length}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{cbcPathways.length}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">STEM Students</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>STEM Students</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">85</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>85</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Arts Students</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Arts Students</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">62</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>62</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Pending Selection</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Selection</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">23</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>23</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Pathways Overview */}
       <Card>
@@ -130,52 +131,52 @@ const SubjectStreaming: React.FC = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 3 }}>
             {cbcPathways.map((pathway) => (
-              <div key={pathway.code} className="border rounded-lg overflow-hidden">
+              <Box key={pathway.code} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', overflow: 'hidden' }}>
                 <div className={`${pathway.color} p-4 text-white`}>
-                  <div className="flex items-center gap-3">
-                    <pathway.icon className="h-8 w-8" />
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <pathway.icon sx={{ height: 32, width: 32 }} />
                     <div>
-                      <h3 className="text-xl font-bold">{pathway.name}</h3>
-                      <p className="text-sm opacity-90">{pathway.description}</p>
+                      <Box component="h3" sx={{ fontSize: '1.25rem', fontWeight: 700 }}>{pathway.name}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', opacity: 0.9 }}>{pathway.description}</Box>
                     </div>
-                  </div>
+                  </Box>
                 </div>
-                <div className="p-4 space-y-4">
+                <Box sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <div>
-                    <h4 className="text-sm font-medium text-muted-foreground mb-2">Core Subjects</h4>
-                    <div className="flex flex-wrap gap-2">
+                    <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 1 }}>Core Subjects</Box>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                       {pathway.subjects.map((subject) => (
                         <Badge key={subject} variant="secondary">{subject}</Badge>
                       ))}
-                    </div>
+                    </Box>
                   </div>
                   <div>
-                    <h4 className="text-sm font-medium text-muted-foreground mb-2">Career Paths</h4>
-                    <div className="flex flex-wrap gap-2">
+                    <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 1 }}>Career Paths</Box>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                       {pathway.careers.map((career) => (
                         <Badge key={career} variant="outline">{career}</Badge>
                       ))}
-                    </div>
+                    </Box>
                   </div>
-                </div>
-              </div>
+                </Box>
+              </Box>
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Selection Process */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <GpsFixedIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <GpsFixedIcon sx={{ height: 20, width: 20 }} />
             Pathway Selection Process
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-col md:flex-row gap-4 items-start">
+          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}>
             {[
               { step: 1, title: 'Self Assessment', description: 'Students complete interest and aptitude assessments' },
               { step: 2, title: 'Career Exploration', description: 'Explore career options and required qualifications' },
@@ -183,18 +184,18 @@ const SubjectStreaming: React.FC = () => {
               { step: 4, title: 'Parent Consultation', description: 'Discuss pathway choice with parents/guardians' },
               { step: 5, title: 'Final Selection', description: 'Submit pathway choice for approval' }
             ].map((step, index) => (
-              <div key={step.step} className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
+              <Box key={step.step} sx={{ flex: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                  <Box sx={{ width: '32px', height: '32px', borderRadius: '9999px', bgcolor: 'primary.main', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.875rem', fontWeight: 700 }}>
                     {step.step}
-                  </div>
-                  {index < 4 && <ArrowForwardIcon className="h-4 w-4 text-muted-foreground hidden md:block" />}
-                </div>
-                <h4 className="font-medium">{step.title}</h4>
-                <p className="text-sm text-muted-foreground">{step.description}</p>
-              </div>
+                  </Box>
+                  {index < 4 && <ArrowForwardIcon sx={{ height: 16, width: 16, color: 'text.secondary', display: { md: 'block' } }} />}
+                </Box>
+                <Box component="h4" sx={{ fontWeight: 500 }}>{step.title}</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{step.description}</Box>
+              </Box>
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -204,7 +205,7 @@ const SubjectStreaming: React.FC = () => {
           <CardTitle>Recent Pathway Selections</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-3">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {[
               { student: 'John Mwangi', class: 'Grade 7A', pathway: 'STEM', status: 'approved', date: 'Jan 3, 2026' },
               { student: 'Grace Wanjiku', class: 'Grade 7B', pathway: 'Arts & Sports', status: 'pending', date: 'Jan 2, 2026' },
@@ -212,27 +213,27 @@ const SubjectStreaming: React.FC = () => {
               { student: 'Faith Njeri', class: 'Grade 7C', pathway: 'Applied Sciences', status: 'pending', date: 'Jan 1, 2026' },
               { student: 'David Kamau', class: 'Grade 7B', pathway: 'STEM', status: 'approved', date: 'Dec 30, 2025' }
             ].map((selection) => (
-              <div key={`${selection.student}-${selection.date}`} className="flex items-center justify-between p-3 bg-muted rounded-lg">
+              <Box key={`${selection.student}-${selection.date}`} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'action.hover', borderRadius: '8px' }}>
                 <div>
-                  <p className="font-medium">{selection.student}</p>
-                  <p className="text-sm text-muted-foreground">{selection.class}</p>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{selection.student}</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{selection.class}</Box>
                 </div>
-                <div className="text-center">
+                <Box sx={{ textAlign: 'center' }}>
                   <Badge variant="secondary">{selection.pathway}</Badge>
-                </div>
-                <div className="text-right">
+                </Box>
+                <Box sx={{ textAlign: 'right' }}>
                   <Badge variant={selection.status === 'approved' ? 'default' : 'outline'}>
-                    {selection.status === 'approved' && <CheckCircleIcon className="mr-1 h-3 w-3" />}
+                    {selection.status === 'approved' && <CheckCircleIcon sx={{ mr: 0.5, height: 12, width: 12 }} />}
                     {selection.status}
                   </Badge>
-                  <p className="text-xs text-muted-foreground mt-1">{selection.date}</p>
-                </div>
-              </div>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>{selection.date}</Box>
+                </Box>
+              </Box>
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 };
 

@@ -9,156 +9,218 @@ import {
   Query,
   Req,
   Delete,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { AttendanceService } from './attendance.service';
-import { Prisma } from '@prisma/client';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  CreateAttendanceRecordDto,
+  UpsertAttendanceEntryDto,
+  BulkMarkAttendanceDto,
+  UpdateAttendanceRecordDto,
+  AttendanceRecordsQueryDto,
+  AttendanceStatsQueryDto,
+  AttendanceTrendsQueryDto,
+  ClassStatsQueryDto,
+} from './dto';
 
+@ApiTags('Attendance')
+@ApiBearerAuth('supabase-jwt')
 @Controller('attendance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AttendanceController {
   constructor(private readonly attendanceService: AttendanceService) {}
 
+  // ============ RECORDS ============
+
   @Post('records')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Create an attendance record for a class on a date' })
+  @ApiResponse({ status: 201, description: 'Attendance record created' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 409, description: 'Attendance record already exists for this class/date' })
   createRecord(
     @Req() req: Request,
-    @Body() data: Prisma.attendance_recordsUncheckedCreateInput,
+    @Body() dto: CreateAttendanceRecordDto,
   ) {
-    return this.attendanceService.createRecord(req.user.sub, data);
+    return this.attendanceService.createRecord(req.user.sub, dto as any);
   }
 
   @Post('entries')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  upsertEntry(@Body() data: Prisma.attendance_entriesUncheckedCreateInput) {
-    return this.attendanceService.upsertEntry(data);
+  @ApiOperation({ summary: 'Create or update a single attendance entry for a student' })
+  @ApiResponse({ status: 201, description: 'Entry created or updated' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  upsertEntry(@Body() dto: UpsertAttendanceEntryDto, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.attendanceService.upsertEntry(dto as any, tenantId);
   }
 
   @Post('entries/bulk')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  bulkUpsertEntries(
-    @Body() data: Prisma.attendance_entriesUncheckedCreateInput[],
-  ) {
-    return this.attendanceService.bulkUpsertEntries(data);
+  @ApiOperation({ summary: 'Bulk upsert attendance entries for multiple students' })
+  @ApiResponse({ status: 201, description: 'Entries created/updated in transaction' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  bulkUpsertEntries(@Body() dtos: UpsertAttendanceEntryDto[], @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.attendanceService.bulkUpsertEntries(dtos as any, tenantId);
   }
 
   @Post('records/bulk')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({
+    summary: 'Mark attendance for multiple students at once',
+    description: 'Primary endpoint for the Flutter attendance screen. Marks all listed students with the same status for a class on a date.',
+  })
+  @ApiResponse({ status: 201, description: 'Bulk attendance marked' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   markBulkAttendance(
     @Req() req: Request,
-    @Body()
-    data: {
-      classId: string;
-      date: string;
-      studentIds: string[];
-      status: string;
-    },
+    @Body() dto: BulkMarkAttendanceDto,
   ) {
     return this.attendanceService.markBulkAttendance(
       req.user.sub,
-      data.classId,
-      new Date(data.date),
-      data.studentIds,
-      data.status,
+      dto.classId,
+      new Date(dto.date),
+      dto.studentIds,
+      dto.status,
     );
   }
 
+  // ============ QUERIES ============
+
   @Get('records')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List attendance records with optional filters' })
+  @ApiResponse({ status: 200, description: 'List of attendance records with entries and student data' })
   findAllRecords(
     @Req() req: Request,
-    @Query('class_id') classId?: string,
-    @Query('date') date?: string,
-    @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string,
+    @Query() query: AttendanceRecordsQueryDto,
   ) {
     return this.attendanceService.findAllRecords(
       req.user.sub,
-      classId,
-      date ? new Date(date) : undefined,
-      startDate ? new Date(startDate) : undefined,
-      endDate ? new Date(endDate) : undefined,
+      query.class_id,
+      query.date ? new Date(query.date) : undefined,
+      query.startDate ? new Date(query.startDate) : undefined,
+      query.endDate ? new Date(query.endDate) : undefined,
     );
   }
 
   @Get('records/:id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  findOneRecord(@Param('id') id: string) {
-    return this.attendanceService.findOneRecord(id);
+  @ApiOperation({ summary: 'Get a single attendance record by ID' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Attendance record with entries' })
+  @ApiResponse({ status: 404, description: 'Record not found' })
+  findOneRecord(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.attendanceService.findOneRecord(id, tenantId);
   }
 
   @Patch('records/:id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Update an attendance record' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Record updated' })
+  @ApiResponse({ status: 404, description: 'Record not found or access denied' })
   updateRecord(
-    @Param('id') id: string,
-    @Body() data: Prisma.attendance_recordsUncheckedUpdateInput,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateAttendanceRecordDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.attendanceService.updateRecord(id, data, tenantId);
+    return this.attendanceService.updateRecord(id, dto as any, tenantId);
   }
+
+  @Delete('records/:id')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Delete an attendance record' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Record deleted' })
+  @ApiResponse({ status: 404, description: 'Record not found or access denied' })
+  removeRecord(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.attendanceService.removeRecord(id, tenantId);
+  }
+
+  // ============ STATISTICS ============
 
   @Get('stats/student/:studentId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @ApiOperation({ summary: 'Get attendance statistics for a specific student' })
+  @ApiParam({ name: 'studentId', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Student attendance stats (present, absent, late counts and rates)' })
   getStudentStats(
     @Req() req: Request,
-    @Param('studentId') studentId: string,
-    @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query() query: AttendanceStatsQueryDto,
   ) {
     return this.attendanceService.getStudentStats(
       req.user.sub,
       studentId,
-      startDate ? new Date(startDate) : undefined,
-      endDate ? new Date(endDate) : undefined,
+      query.startDate ? new Date(query.startDate) : undefined,
+      query.endDate ? new Date(query.endDate) : undefined,
     );
   }
 
   @Get('stats/class/:classId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Get attendance statistics for a class' })
+  @ApiParam({ name: 'classId', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Class attendance stats (per-student breakdown)' })
   getClassStats(
     @Req() req: Request,
-    @Param('classId') classId: string,
-    @Query('date') date?: string,
+    @Param('classId', ParseUUIDPipe) classId: string,
+    @Query() query: ClassStatsQueryDto,
   ) {
     return this.attendanceService.getClassStats(
       req.user.sub,
       classId,
-      date ? new Date(date) : undefined,
+      query.date ? new Date(query.date) : undefined,
     );
   }
 
   @Get('stats/school')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  getSchoolStats(@Req() req: Request, @Query('date') date?: string) {
+  @ApiOperation({ summary: 'Get school-wide attendance statistics' })
+  @ApiResponse({ status: 200, description: 'School attendance summary' })
+  getSchoolStats(@Req() req: Request, @Query() query: ClassStatsQueryDto) {
     return this.attendanceService.getSchoolStats(
       req.user.sub,
-      date ? new Date(date) : undefined,
+      query.date ? new Date(query.date) : undefined,
     );
   }
 
   @Get('stats/teacher/:teacherId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
-  getTeacherStats(@Req() req: Request, @Param('teacherId') teacherId: string) {
+  @ApiOperation({ summary: 'Get attendance statistics for classes taught by a teacher' })
+  @ApiParam({ name: 'teacherId', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Teacher attendance stats across their classes' })
+  getTeacherStats(
+    @Req() req: Request,
+    @Param('teacherId', ParseUUIDPipe) teacherId: string,
+  ) {
     return this.attendanceService.getTeacherStats(req.user.sub, teacherId);
   }
 
   @Get('trends')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  getTrends(@Req() req: Request, @Query('days') days?: string) {
+  @ApiOperation({ summary: 'Get attendance trends over a period' })
+  @ApiResponse({ status: 200, description: 'Daily attendance rates over the specified period' })
+  getTrends(@Req() req: Request, @Query() query: AttendanceTrendsQueryDto) {
     return this.attendanceService.getTrends(
       req.user.sub,
-      days ? parseInt(days) : 7,
+      query.days ? parseInt(query.days) : 7,
     );
-  }
-
-  @Delete('records/:id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  removeRecord(@Param('id') id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.attendanceService.removeRecord(id, tenantId);
   }
 }

@@ -11,6 +11,7 @@ import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useMessaging } from "@/hooks/useMessaging";
+import { Box } from "@mui/material";
 
 export function MessageOptInSettings() {
   const { optIns, updateOptIn, isUpdating } = useMessaging();
@@ -45,54 +46,54 @@ export function MessageOptInSettings() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center gap-3">
-          <ChatIcon className="h-6 w-6 text-primary" />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <ChatIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
           <div>
             <CardTitle>Messaging Preferences</CardTitle>
             <CardDescription>
               Choose how you'd like to receive notifications
             </CardDescription>
           </div>
-        </div>
+        </Box>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {(Object.keys(channelConfig) as Array<keyof typeof channelConfig>).map((channel) => {
           const config = channelConfig[channel];
           const Icon = config.icon;
           const isOptedIn = getOptInStatus(channel);
 
           return (
-            <div
+            <Box
               key={channel}
-              className="flex items-center justify-between space-x-4"
+              sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexDirection: 'row', gap: 2 }}
             >
-              <div className="flex items-start gap-3 flex-1">
-                <Icon className="h-5 w-5 text-muted-foreground mt-0.5" />
-                <div className="space-y-0.5">
-                  <Label htmlFor={channel} className="text-base cursor-pointer">
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, flex: 1 }}>
+                <Icon sx={{ height: 20, width: 20, color: 'text.secondary', mt: 0.25 }} />
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                  <Label htmlFor={channel} sx={{ fontSize: '1rem', cursor: 'pointer' }}>
                     {config.label}
                   </Label>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {config.description}
-                  </p>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
               <Switch
                 id={channel}
                 checked={isOptedIn}
                 onCheckedChange={(checked) => handleToggle(channel, checked)}
                 disabled={isUpdating}
               />
-            </div>
+            </Box>
           );
         })}
 
-        <div className="pt-4 border-t">
-          <p className="text-xs text-muted-foreground">
+        <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             💡 Tip: We recommend keeping at least one notification method enabled to stay updated
             on important school information.
-          </p>
-        </div>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

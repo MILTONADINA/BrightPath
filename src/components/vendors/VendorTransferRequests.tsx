@@ -31,6 +31,7 @@ import {
   useDecideTransferRequest,
 } from "@/hooks/usePrincipalTransfer";
 import { format } from "date-fns";
+import { Box } from "@mui/material";
 
 export function VendorTransferRequests() {
   const { data: requests, isLoading } = usePendingTransferRequests();
@@ -71,10 +72,10 @@ export function VendorTransferRequests() {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-center py-12">
-            <CircularProgress className="h-8 w-8 animate-spin text-muted-foreground" />
-          </div>
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+            <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'text.secondary' }} />
+          </Box>
         </CardContent>
       </Card>
     );
@@ -84,22 +85,22 @@ export function VendorTransferRequests() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-2">
-            <ManageAccountsIcon className="h-5 w-5" />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ManageAccountsIcon sx={{ height: 20, width: 20 }} />
             <CardTitle>Principal Transfer Requests</CardTitle>
-          </div>
+          </Box>
           <CardDescription>
             Review and approve principal transfer requests from tenants
           </CardDescription>
         </CardHeader>
         <CardContent>
           {!requests || requests.length === 0 ? (
-            <div className="text-center py-12">
-              <AccessTimeIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-sm text-muted-foreground">No pending transfer requests</p>
-            </div>
+            <Box sx={{ textAlign: 'center', py: 6 }}>
+              <AccessTimeIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No pending transfer requests</Box>
+            </Box>
           ) : (
-            <div className="rounded-md border">
+            <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -108,44 +109,44 @@ export function VendorTransferRequests() {
                     <TableHead>Requested By</TableHead>
                     <TableHead>Reason</TableHead>
                     <TableHead>Requested At</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {requests.map((request: RequestRow) => (
                     <TableRow key={request.id}>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <BusinessIcon className="h-4 w-4 text-muted-foreground" />
-                          <span className="font-medium">{request.tenant?.name}</span>
-                        </div>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <BusinessIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                          <Box component="span" sx={{ fontWeight: 500 }}>{request.tenant?.name}</Box>
+                        </Box>
                       </TableCell>
                       <TableCell>
-                        <span className="font-mono text-sm">{request.new_email}</span>
+                        <Box component="span" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{request.new_email}</Box>
                       </TableCell>
                       <TableCell>
-                        <div className="space-y-1">
-                          <p className="text-sm font-medium">{request.requester?.full_name}</p>
-                          <p className="text-xs text-muted-foreground">{request.requester?.email}</p>
-                        </div>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{request.requester?.full_name}</Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{request.requester?.email}</Box>
+                        </Box>
                       </TableCell>
-                      <TableCell className="max-w-xs">
-                        <p className="text-sm line-clamp-2">{request.reason || "—"}</p>
+                      <TableCell sx={{ maxWidth: 'xs' }}>
+                        <Box component="p" className="line-clamp-2" sx={{ fontSize: '0.875rem' }}>{request.reason || "—"}</Box>
                       </TableCell>
                       <TableCell>
-                        <span className="text-sm text-muted-foreground">
+                        <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {format(new Date(request.created_at), "MMM d, yyyy")}
-                        </span>
+                        </Box>
                       </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
+                      <TableCell sx={{ textAlign: 'right' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                           <Button
                             size="sm"
                             variant="default"
                             onClick={() => openDecisionDialog(request, "APPROVED")}
                             disabled={decideMutation.isPending}
                           >
-                            <CheckCircleIcon className="h-4 w-4 mr-1" />
+                            <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                             Approve
                           </Button>
                           <Button
@@ -154,16 +155,16 @@ export function VendorTransferRequests() {
                             onClick={() => openDecisionDialog(request, "REJECTED")}
                             disabled={decideMutation.isPending}
                           >
-                            <CancelIcon className="h-4 w-4 mr-1" />
+                            <CancelIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                             Reject
                           </Button>
-                        </div>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -192,42 +193,42 @@ export function VendorTransferRequests() {
           </DialogHeader>
 
           {selectedRequest && (
-            <div className="space-y-4">
-              <div className="rounded-lg border p-4 space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ borderRadius: 2, border: 1, borderColor: 'divider', p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <div>
-                  <Label className="text-xs text-muted-foreground">Tenant</Label>
-                  <p className="text-sm font-medium">{selectedRequest.tenant?.name}</p>
+                  <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Tenant</Label>
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{selectedRequest.tenant?.name}</Box>
                 </div>
                 <div>
-                  <Label className="text-xs text-muted-foreground">New Principal</Label>
-                  <p className="text-sm font-medium">{selectedRequest.new_email}</p>
+                  <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>New Principal</Label>
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{selectedRequest.new_email}</Box>
                 </div>
                 {selectedRequest.reason && (
                   <div>
-                    <Label className="text-xs text-muted-foreground">Reason</Label>
-                    <p className="text-sm">{selectedRequest.reason}</p>
+                    <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Reason</Label>
+                    <Box component="p" sx={{ fontSize: '0.875rem' }}>{selectedRequest.reason}</Box>
                   </div>
                 )}
-              </div>
+              </Box>
 
               {decision === "APPROVED" && (
-                <div className="flex items-start space-x-2 rounded-lg border p-4">
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', flexDirection: 'row', gap: 1, borderRadius: 2, border: 1, borderColor: 'divider', p: 2 }}>
                   <Checkbox
                     id="retire"
                     checked={retirePrevious}
                     onCheckedChange={(checked) => setRetirePrevious(checked as boolean)}
                   />
-                  <div className="space-y-1">
-                    <Label htmlFor="retire" className="text-sm font-medium cursor-pointer">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                    <Label htmlFor="retire" sx={{ fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer' }}>
                       Retire previous Principal (deactivate access)
                     </Label>
-                    <p className="text-xs text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       If unchecked, the previous Principal will be demoted to Admin role
-                    </p>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                </Box>
               )}
-            </div>
+            </Box>
           )}
 
           <DialogFooter>
@@ -249,19 +250,19 @@ export function VendorTransferRequests() {
             >
               {decideMutation.isPending ? (
                 <>
-                  <CircularProgress className="h-4 w-4 mr-2 animate-spin" />
+                  <CircularProgress sx={{ height: 16, width: 16, mr: 1, animation: 'spin 1s linear infinite' }} />
                   Processing...
                 </>
               ) : (
                 <>
                   {decision === "APPROVED" ? (
                     <>
-                      <CheckCircleIcon className="h-4 w-4 mr-2" />
+                      <CheckCircleIcon sx={{ height: 16, width: 16, mr: 1 }} />
                       Confirm Approval
                     </>
                   ) : (
                     <>
-                      <CancelIcon className="h-4 w-4 mr-2" />
+                      <CancelIcon sx={{ height: 16, width: 16, mr: 1 }} />
                       Confirm Rejection
                     </>
                   )}

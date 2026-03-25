@@ -27,6 +27,7 @@ import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const CATManagement: React.FC = () => {
   const { profile } = useAuth();
@@ -101,9 +102,9 @@ const CATManagement: React.FC = () => {
   // Loading state
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
@@ -120,67 +121,67 @@ const CATManagement: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <AssignmentTurnedInIcon className="h-8 w-8 text-blue-500" />
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <AssignmentTurnedInIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             CAT Management
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Continuous Assessment Tests for Primary School
-          </p>
+          </Box>
         </div>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create New CAT
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total CATs</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total CATs</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Pending Grading</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Grading</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{stats.pending}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{stats.pending}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Graded</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Graded</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats.graded}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats.graded}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Avg Score</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Score</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.avgScore}%</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.avgScore}%</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Filters */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col md:flex-row gap-4">
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Select value={selectedClass} onValueChange={setSelectedClass}>
-              <SelectTrigger className="w-[200px]">
-                <FilterListIcon className="h-4 w-4 mr-2" />
+              <SelectTrigger sx={{ width: '200px' }}>
+                <FilterListIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 <SelectValue placeholder="All Classes" />
               </SelectTrigger>
               <SelectContent>
@@ -191,8 +192,8 @@ const CATManagement: React.FC = () => {
               </SelectContent>
             </Select>
             <Select value={selectedTerm} onValueChange={setSelectedTerm}>
-              <SelectTrigger className="w-[200px]">
-                <CalendarTodayIcon className="h-4 w-4 mr-2" />
+              <SelectTrigger sx={{ width: '200px' }}>
+                <CalendarTodayIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 <SelectValue placeholder="All Terms" />
               </SelectTrigger>
               <SelectContent>
@@ -202,7 +203,7 @@ const CATManagement: React.FC = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -213,7 +214,7 @@ const CATManagement: React.FC = () => {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="text-center py-8">Loading...</div>
+            <Box sx={{ textAlign: 'center', py: 4 }}>Loading...</Box>
           ) : cats?.length ? (
             <Table>
               <TableHeader>
@@ -230,7 +231,7 @@ const CATManagement: React.FC = () => {
               <TableBody>
                 {cats.map((cat) => (
                   <TableRow key={cat.id}>
-                    <TableCell className="font-medium">{cat.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{cat.name}</TableCell>
                     <TableCell>{cat.class_id || '-'}</TableCell>
                     <TableCell>{cat.subject_id || '-'}</TableCell>
                     <TableCell>{cat.date ? format(new Date(cat.date), 'MMM d, yyyy') : '-'}</TableCell>
@@ -248,23 +249,23 @@ const CATManagement: React.FC = () => {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               No CATs found. Create your first CAT to get started.
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent sx={{ maxWidth: 'lg' }}>
           <DialogHeader>
             <DialogTitle>Create New CAT</DialogTitle>
             <DialogDescription>
               Create a new Continuous Assessment Test
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
               <Label>CAT Name *</Label>
               <Input 
@@ -273,7 +274,7 @@ const CATManagement: React.FC = () => {
                 onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               <div>
                 <Label>Class *</Label>
                 <Select
@@ -308,8 +309,8 @@ const CATManagement: React.FC = () => {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               <div>
                 <Label>Assessment Date</Label>
                 <Input 
@@ -327,8 +328,8 @@ const CATManagement: React.FC = () => {
                   onChange={(e) => setFormData(prev => ({ ...prev, maxScore: e.target.value }))}
                 />
               </div>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
@@ -342,7 +343,7 @@ const CATManagement: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

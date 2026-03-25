@@ -5,6 +5,7 @@ import {
   IsDateString,
   IsUUID,
 } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 // Enums matching DB constraints
 export enum BloodGroup {
@@ -28,147 +29,184 @@ export enum Genotype {
 
 export class CreateStudentDto {
   // === Personal Information ===
+  @ApiProperty({ description: 'Student first name', example: 'John' })
   @IsString()
   first_name: string;
 
+  @ApiPropertyOptional({ description: 'Student middle name', example: 'Ochieng' })
   @IsString()
   @IsOptional()
   middle_name?: string;
 
+  @ApiProperty({ description: 'Student last name', example: 'Doe' })
   @IsString()
   last_name: string;
 
+  @ApiPropertyOptional({ description: 'Preferred / nickname', example: 'Johnny' })
   @IsString()
   @IsOptional()
   preferred_name?: string;
 
+  @ApiProperty({ description: 'Unique admission number', example: 'ADM-2025-001' })
   @IsString()
   admission_number: string;
 
+  @ApiProperty({ description: 'Date of birth (ISO 8601)', example: '2010-03-15' })
   @IsDateString()
   date_of_birth: string;
 
+  @ApiProperty({ description: 'Gender', example: 'male' })
   @IsString()
   gender: string;
 
+  @ApiPropertyOptional({ description: 'Nationality', example: 'Kenyan' })
   @IsString()
   @IsOptional()
   nationality?: string;
 
+  @ApiPropertyOptional({ description: 'National ID or birth certificate number', example: '12345678' })
   @IsString()
   @IsOptional()
   national_id?: string;
 
+  @ApiPropertyOptional({ description: 'Student email address', example: 'john.doe@school.edu' })
   @IsEmail()
   @IsOptional()
   email?: string;
 
+  @ApiPropertyOptional({ description: 'Student phone number', example: '+254700000000' })
   @IsString()
   @IsOptional()
   phone?: string;
 
+  @ApiPropertyOptional({ description: 'Special needs description', example: 'Dyslexia support required' })
   @IsString()
   @IsOptional()
   special_needs?: string;
 
+  @ApiProperty({ description: 'Enrollment date (ISO 8601)', example: '2025-01-10' })
   @IsDateString()
   enrollment_date: string;
 
   // === Guardian Information (Structured) ===
+  @ApiPropertyOptional({ description: 'Guardian title', example: 'Mr' })
   @IsString()
   @IsOptional()
   guardian_title?: string;
 
+  @ApiPropertyOptional({ description: 'Guardian first name', example: 'James' })
   @IsString()
   @IsOptional()
   guardian_first_name?: string;
 
+  @ApiPropertyOptional({ description: 'Guardian last name', example: 'Doe' })
   @IsString()
   @IsOptional()
   guardian_last_name?: string;
 
+  @ApiPropertyOptional({ description: 'Guardian primary phone', example: '+254711111111' })
   @IsString()
   @IsOptional()
   guardian_phone?: string;
 
+  @ApiPropertyOptional({ description: 'Guardian secondary phone', example: '+254722222222' })
   @IsString()
   @IsOptional()
   guardian_phone_secondary?: string;
 
+  @ApiPropertyOptional({ description: 'Guardian email address', example: 'james.doe@email.com' })
   @IsEmail()
   @IsOptional()
   guardian_email?: string;
 
+  @ApiPropertyOptional({ description: 'Guardian physical address', example: '123 Main St, Nairobi' })
   @IsString()
   @IsOptional()
   guardian_address?: string;
 
+  @ApiPropertyOptional({ description: 'Guardian occupation', example: 'Engineer' })
   @IsString()
   @IsOptional()
   guardian_occupation?: string;
 
+  @ApiPropertyOptional({ description: 'Guardian employer name', example: 'Safaricom PLC' })
   @IsString()
   @IsOptional()
   guardian_employer?: string;
 
+  @ApiPropertyOptional({ description: 'Relationship to student', example: 'father' })
   @IsString()
   @IsOptional()
   guardian_relationship?: string;
 
   // === Medical Information (Structured) ===
+  @ApiPropertyOptional({ description: 'Blood group', example: 'O+' })
   @IsString()
   @IsOptional()
   blood_group?: string;
 
+  @ApiPropertyOptional({ description: 'Genotype', example: 'AA' })
   @IsString()
   @IsOptional()
   genotype?: string;
 
+  @ApiPropertyOptional({ description: 'Known allergies', example: 'Peanuts, Dust' })
   @IsString()
   @IsOptional()
   known_allergies?: string;
 
+  @ApiPropertyOptional({ description: 'Current medications', example: 'Ventolin inhaler' })
   @IsString()
   @IsOptional()
   current_medications?: string;
 
+  @ApiPropertyOptional({ description: 'Medical conditions', example: 'Asthma' })
   @IsString()
   @IsOptional()
   medical_conditions?: string;
 
+  @ApiPropertyOptional({ description: 'Disabilities', example: 'None' })
   @IsString()
   @IsOptional()
   disabilities?: string;
 
+  @ApiPropertyOptional({ description: 'Insurance provider name', example: 'NHIF' })
   @IsString()
   @IsOptional()
   insurance_provider?: string;
 
+  @ApiPropertyOptional({ description: 'Insurance policy number', example: 'POL-123456' })
   @IsString()
   @IsOptional()
   insurance_policy_number?: string;
 
+  @ApiPropertyOptional({ description: 'Emergency medical contact', example: '+254733333333' })
   @IsString()
   @IsOptional()
   emergency_medical_contact?: string;
 
+  @ApiPropertyOptional({ description: 'Special dietary requirements', example: 'Vegetarian' })
   @IsString()
   @IsOptional()
   special_dietary_requirements?: string;
 
   // === Academic Assignment ===
+  @ApiPropertyOptional({ description: 'Class section UUID', example: 'c3d4e5f6-a7b8-9012-cdef-123456789012' })
   @IsUUID()
   @IsOptional()
   class_section_id?: string;
 
+  @ApiPropertyOptional({ description: 'Academic year UUID', example: 'd4e5f6a7-b8c9-0123-defa-234567890123' })
   @IsUUID()
   @IsOptional()
   academic_year_id?: string;
 
   // === Tenant context (injected from controller) ===
+  @ApiProperty({ description: 'Tenant UUID', example: 'e5f6a7b8-c9d0-1234-efab-345678901234' })
   @IsUUID()
   tenant_id: string;
 
+  @ApiProperty({ description: 'Organization UUID', example: 'f6a7b8c9-d0e1-2345-fabc-456789012345' })
   @IsUUID()
   organization_id: string;
 }

@@ -5,6 +5,7 @@ import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { CHART_COLORS } from "@/lib/chart-colors";
 import { Payment } from "@/types/common";
+import { Box } from "@mui/material";
 
 interface PaymentMethodStatsProps {
   payments?: Payment[];
@@ -42,11 +43,11 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
       </CardHeader>
       <CardContent>
         {chartData.length === 0 ? (
-          <div className="text-center text-muted-foreground py-12">
+          <Box sx={{ textAlign: 'center', color: 'text.secondary', py: 6 }}>
             No payment data available
-          </div>
+          </Box>
         ) : (
-          <div className="space-y-6">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <ResponsiveContainer width="100%" height={250}>
               <PieChart>
                 <Pie
@@ -80,35 +81,35 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
             </ResponsiveContainer>
 
             {/* Method Details */}
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {Object.entries(methodStats).map(([method, amount]) => {
                 const Icon = methodIcons[method] || Wallet;
                 const color = COLORS[method as keyof typeof COLORS] || COLORS.unknown;
 
                 return (
-                  <div
+                  <Box
                     key={method}
-                    className="flex items-center justify-between p-3 border rounded-lg"
+                    sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}
                   >
-                  <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-full bg-muted" style={{ color }}>
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      <span className="font-medium capitalize">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      <Box sx={{ p: 1, borderRadius: '50%', bgcolor: 'grey.100' }} style={{ color }}>
+                        <Icon sx={{ height: 16, width: 16 }} />
+                      </Box>
+                      <Box component="span" sx={{ fontWeight: 500, textTransform: 'capitalize' }}>
                         {method.replace(/_/g, " ")}
-                      </span>
-                    </div>
-                    <span className="font-semibold">
+                      </Box>
+                    </Box>
+                    <Box component="span" sx={{ fontWeight: 600 }}>
                       {new Intl.NumberFormat("en-KE", {
                         style: "currency",
                         currency: "KES",
                       }).format(amount as number)}
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                 );
               })}
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
       </CardContent>
     </Card>

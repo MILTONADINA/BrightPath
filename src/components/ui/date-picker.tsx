@@ -1,6 +1,5 @@
 import { format } from "date-fns";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -9,6 +8,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { DateRange } from "react-day-picker";
+import { Box } from "@mui/material";
 
 interface DatePickerProps {
   date?: Date;
@@ -35,17 +35,23 @@ export function DatePicker({
         <Button
           variant="outline"
           disabled={disabled}
-          className={cn(
-            "w-full justify-start text-left font-normal h-14 sm:h-10 min-h-[56px] sm:min-h-[40px] text-base sm:text-sm",
-            !date && "text-muted-foreground",
-            className
-          )}
+          className={className}
+          sx={{
+            width: "100%",
+            justifyContent: "flex-start",
+            textAlign: "left",
+            fontWeight: 400,
+            height: { xs: 56, sm: 40 },
+            minHeight: { xs: 56, sm: 40 },
+            fontSize: { xs: "1rem", sm: "0.875rem" },
+            ...(!date && { color: "text.secondary" }),
+          }}
         >
-          <CalendarTodayIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+          <CalendarTodayIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
           {date ? format(date, "PPP") : <span>{placeholder}</span>}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0 bg-popover z-50" align="start">
+      <PopoverContent sx={{ width: "auto", p: 0, zIndex: 50 }} align="start">
         <Calendar
           mode="single"
           selected={date}
@@ -56,7 +62,6 @@ export function DatePicker({
             if (toDate && date > toDate) return true;
             return false;
           }}
-          className={cn("p-4 sm:p-3 pointer-events-auto")}
         />
       </PopoverContent>
     </Popover>
@@ -84,13 +89,19 @@ export function DateRangePicker({
         <Button
           variant="outline"
           disabled={disabled}
-          className={cn(
-            "w-full justify-start text-left font-normal h-14 sm:h-10 min-h-[56px] sm:min-h-[40px] text-base sm:text-sm",
-            !dateRange?.from && "text-muted-foreground",
-            className
-          )}
+          className={className}
+          sx={{
+            width: "100%",
+            justifyContent: "flex-start",
+            textAlign: "left",
+            fontWeight: 400,
+            height: { xs: 56, sm: 40 },
+            minHeight: { xs: 56, sm: 40 },
+            fontSize: { xs: "1rem", sm: "0.875rem" },
+            ...(!dateRange?.from && { color: "text.secondary" }),
+          }}
         >
-          <CalendarTodayIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+          <CalendarTodayIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
           {dateRange?.from ? (
             dateRange.to ? (
               <>
@@ -105,14 +116,13 @@ export function DateRangePicker({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0 bg-popover z-50" align="start">
+      <PopoverContent sx={{ width: "auto", p: 0, zIndex: 50 }} align="start">
         <Calendar
           mode="range"
           selected={dateRange}
           onSelect={onDateRangeChange}
           initialFocus
           numberOfMonths={2}
-          className={cn("p-4 sm:p-3 pointer-events-auto")}
         />
       </PopoverContent>
     </Popover>

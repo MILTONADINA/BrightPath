@@ -8,15 +8,40 @@ import { renderHook } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
 
 // Mock dependencies
 vi.mock('@/contexts/AuthContext');
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
-    from: vi.fn(),
     auth: {
-      getUser: vi.fn(),
+      getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+      refreshSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+    },
+  },
+}));
+
+// Mock axios / backendApi so performance tests don't make real HTTP calls
+const mockGet = vi.fn();
+const mockPost = vi.fn();
+
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    interceptors: {
+      request: { use: vi.fn() },
+      response: { use: vi.fn() },
+    },
+  },
+}));
+
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    interceptors: {
+      request: { use: vi.fn() },
+      response: { use: vi.fn() },
     },
   },
 }));
@@ -39,7 +64,7 @@ describe('Performance Tests - Load and Stress', () => {
   };
 
   describe('Query Performance', () => {
-    it('should handle multiple concurrent queries efficiently', async () => {
+    it('should handle multiple concurrent API calls efficiently', async () => {
       const mockProfile = {
         id: 'user-1',
         tenant_id: 'tenant-1',
@@ -54,22 +79,15 @@ describe('Performance Tests - Load and Stress', () => {
         signOut: vi.fn(),
       });
 
-      const mockQueryBuilder = {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        mockResolvedValue: vi.fn().mockResolvedValue({
-          data: [],
-          error: null,
-        }),
-      };
+      mockGet.mockResolvedValue({ data: [], status: 200 });
 
-      vi.mocked(supabase.from).mockReturnValue(mockQueryBuilder as never);
+      const { backendApi } = await import('@/lib/api/backend-api-client');
 
       const startTime = performance.now();
 
-      // Simulate multiple concurrent queries
+      // Simulate multiple concurrent API calls via backendApi
       const queries = Array.from({ length: 10 }, () =>
-        supabase.from('students').select('*').eq('school_id', 'school-1')
+        backendApi.get('/students?school_id=school-1')
       );
 
       await Promise.all(queries);
@@ -161,21 +179,14 @@ describe('Performance Tests - Load and Stress', () => {
   });
 
   describe('Response Time', () => {
-    it('should respond to queries within acceptable time', async () => {
-      const mockQueryBuilder = {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: { id: 'test' },
-          error: null,
-        }),
-      };
+    it('should respond to API calls within acceptable time', async () => {
+      mockGet.mockResolvedValue({ data: { id: 'test' }, status: 200 });
 
-      vi.mocked(supabase.from).mockReturnValue(mockQueryBuilder as never);
+      const { backendApi } = await import('@/lib/api/backend-api-client');
 
       const startTime = performance.now();
 
-      await supabase.from('test').select('*').eq('id', 'test').single();
+      await backendApi.get('/test?id=test');
 
       const endTime = performance.now();
       const duration = endTime - startTime;
@@ -201,16 +212,7 @@ describe('Performance Tests - Load and Stress', () => {
         signOut: vi.fn(),
       });
 
-      const mockQueryBuilder = {
-        insert: vi.fn().mockReturnThis(),
-        select: vi.fn().mockReturnThis(),
-        maybeSingle: vi.fn().mockResolvedValue({
-          data: { id: 'test' },
-          error: null,
-        }),
-      };
-
-      vi.mocked(supabase.from).mockReturnValue(mockQueryBuilder as never);
+      mockPost.mockResolvedValue({ data: { id: 'test' }, status: 201 });
 
       // Simulate concurrent mutations
       const mutations = Array.from({ length: 5 }, async () => {
@@ -229,4 +231,3 @@ describe('Performance Tests - Load and Stress', () => {
     }, 15000);
   });
 });
-

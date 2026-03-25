@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAssignmentSubmissions, useGradeSubmission } from "@/hooks/queries/useLMS";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Submission { id: string; student_name: string; submitted_at: string; status: string; score?: number; max_score?: number; feedback?: string; file_urls?: string[]; submission_text?: string; }
 
@@ -50,70 +51,70 @@ export default function AssignmentSubmissions() {
   const statusColors: Record<string, string> = { submitted: "bg-blue-100 text-blue-800", graded: "bg-green-100 text-green-800", late: "bg-yellow-100 text-yellow-800", missing: "bg-red-100 text-red-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Assignment Submissions" description="View and grade student submissions" />
 
-      <div className="space-y-2 max-w-md">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
         <Label>Assignment ID</Label>
         <Input value={assignmentId} onChange={(e) => setAssignmentId(e.target.value)} placeholder="Enter assignment ID to view submissions..." />
-      </div>
+      </Box>
 
       {assignmentId && isLoading && (
-        <div className="flex items-center justify-center min-h-[200px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>
       )}
 
       {assignmentId && !isLoading && (
         <>
-          <div className="grid gap-4 md:grid-cols-4">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Submissions</CardTitle>
-                <AssignmentIcon className="h-4 w-4 text-blue-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Submissions</CardTitle>
+                <AssignmentIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold">{typedSubmissions.length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedSubmissions.length}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Graded</CardTitle>
-                <CheckCircleIcon className="h-4 w-4 text-green-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Graded</CardTitle>
+                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-green-600">{graded.length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{graded.length}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Pending</CardTitle>
-                <AccessTimeIcon className="h-4 w-4 text-orange-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending</CardTitle>
+                <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-orange-600">{pending.length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{pending.length}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Average Score</CardTitle>
-                <GradeIcon className="h-4 w-4 text-purple-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Average Score</CardTitle>
+                <GradeIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-purple-600">{graded.length > 0 ? (graded.reduce((sum, s) => sum + (s.score || 0), 0) / graded.length).toFixed(1) : 0}%</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{graded.length > 0 ? (graded.reduce((sum, s) => sum + (s.score || 0), 0) / graded.length).toFixed(1) : 0}%</Box></CardContent>
             </Card>
-          </div>
+          </Box>
 
           <Card>
             <CardHeader><CardTitle>Submissions</CardTitle><CardDescription>{typedSubmissions.length} submissions</CardDescription></CardHeader>
             <CardContent>
               {typedSubmissions.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Submitted</TableHead><TableHead className="text-center">Status</TableHead><TableHead className="text-center">Score</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Submitted</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'center' }}>Score</TableHead><TableHead sx={{ textAlign: 'right' }}>Actions</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedSubmissions.map((sub) => (
                       <TableRow key={sub.id}>
-                        <TableCell className="font-medium">{sub.student_name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{sub.student_name}</TableCell>
                         <TableCell>{format(new Date(sub.submitted_at), "MMM d, yyyy HH:mm")}</TableCell>
-                        <TableCell className="text-center"><Badge className={statusColors[sub.status] || ""}>{sub.status}</Badge></TableCell>
-                        <TableCell className="text-center font-bold">{sub.score !== null && sub.score !== undefined ? `${sub.score}/${sub.max_score || 100}` : "-"}</TableCell>
-                        <TableCell className="text-right"><Button size="sm" variant="ghost" onClick={() => { setGradeDialog({ show: true, submission: sub }); setGradeInput({ score: sub.score || 0, feedback: sub.feedback || "" }); }}><GradeIcon className="h-4 w-4 mr-1" />Grade</Button></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[sub.status] || ""}>{sub.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{sub.score !== null && sub.score !== undefined ? `${sub.score}/${sub.max_score || 100}` : "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'right' }}><Button size="sm" variant="ghost" onClick={() => { setGradeDialog({ show: true, submission: sub }); setGradeInput({ score: sub.score || 0, feedback: sub.feedback || "" }); }}><GradeIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Grade</Button></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-12 text-muted-foreground"><AssignmentIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No submissions</p></div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><AssignmentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No submissions</p></Box>)}
             </CardContent>
           </Card>
         </>
@@ -121,10 +122,10 @@ export default function AssignmentSubmissions() {
 
       {!assignmentId && (
         <Card>
-          <CardContent className="py-12 text-center">
-            <AssignmentIcon className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-30" />
-            <h3 className="text-lg font-semibold mb-2">Enter Assignment ID</h3>
-            <p className="text-muted-foreground">Enter an assignment ID above to view submissions.</p>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <AssignmentIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, color: 'text.secondary', opacity: 0.3 }} />
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>Enter Assignment ID</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Enter an assignment ID above to view submissions.</Box>
           </CardContent>
         </Card>
       )}
@@ -132,16 +133,16 @@ export default function AssignmentSubmissions() {
       <Dialog open={gradeDialog.show} onOpenChange={(open) => setGradeDialog({ show: open })}>
         <DialogContent>
           <DialogHeader><DialogTitle>Grade Submission - {gradeDialog.submission?.student_name}</DialogTitle></DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2"><Label>Score</Label><Input type="number" min={0} max={100} value={gradeInput.score} onChange={(e) => setGradeInput({ ...gradeInput, score: parseInt(e.target.value) || 0 })} /></div>
-            <div className="space-y-2"><Label>Feedback</Label><Textarea value={gradeInput.feedback} onChange={(e) => setGradeInput({ ...gradeInput, feedback: e.target.value })} placeholder="Enter feedback..." rows={4} /></div>
-          </div>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Score</Label><Input type="number" min={0} max={100} value={gradeInput.score} onChange={(e) => setGradeInput({ ...gradeInput, score: parseInt(e.target.value) || 0 })} /></Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Feedback</Label><Textarea value={gradeInput.feedback} onChange={(e) => setGradeInput({ ...gradeInput, feedback: e.target.value })} placeholder="Enter feedback..." rows={4} /></Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setGradeDialog({ show: false })}>Cancel</Button>
             <Button onClick={handleGrade} disabled={gradeSubmission.isPending}>{gradeSubmission.isPending ? "Saving..." : "Save Grade"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

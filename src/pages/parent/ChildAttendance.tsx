@@ -21,7 +21,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { studentPortalService, type AttendanceRecord, type AttendanceStatus } from "@/lib/api/student-portal";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isWeekend } from "date-fns";
-import { cn } from "@/lib/utils";
+import Box from "@mui/material/Box";
 
 const ChildAttendance = () => {
   const { profile } = useAuth();
@@ -131,13 +131,13 @@ const ChildAttendance = () => {
   const getStatusIcon = (status: AttendanceStatus) => {
     switch (status) {
       case "present":
-        return <CheckCircleIcon className="h-4 w-4 text-green-600" />;
+        return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
       case "absent":
-        return <CancelIcon className="h-4 w-4 text-red-600" />;
+        return <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
       case "late":
-        return <AccessTimeIcon className="h-4 w-4 text-yellow-600" />;
+        return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
       case "excused":
-        return <ErrorIcon className="h-4 w-4 text-blue-600" />;
+        return <ErrorIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />;
       default:
         return null;
     }
@@ -156,39 +156,39 @@ const ChildAttendance = () => {
 
   if (childrenLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-32 w-full" />
-      </div>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Skeleton sx={{ height: 32, width: 256 }} />
+        <Skeleton sx={{ height: 128, width: '100%' }} />
+      </Box>
     );
   }
 
   if (children.length === 0) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">My Child's Attendance</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>My Child's Attendance</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             View attendance history and notes
-          </p>
+          </Box>
         </div>
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             No children found. Please contact the school administrator to link your child's account.
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">My Child's Attendance</h1>
-        <p className="text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>My Child's Attendance</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           View attendance history and notes
-        </p>
+        </Box>
       </div>
 
       {/* Child Selector (if multiple children) */}
@@ -216,7 +216,7 @@ const ChildAttendance = () => {
 
       {!selectedChildId ? (
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             Please select a child to view their attendance.
           </AlertDescription>
@@ -224,18 +224,18 @@ const ChildAttendance = () => {
       ) : (
         <>
           {/* Student Info and Month Selector */}
-          <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
-            <Card className="w-full md:w-auto">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-3">
-                  <PersonIcon className="h-8 w-8 text-muted-foreground" />
+          <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' } ,  display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start', justifyContent: 'space-between' }}>
+            <Card sx={{ width: { md: 'auto' } }}>
+              <CardContent sx={{ pt: 3 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <PersonIcon sx={{ height: 32, width: 32, color: 'text.secondary' }} />
                   <div>
-                    <p className="font-semibold">{selectedChild?.name}</p>
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontWeight: 600 }}>{selectedChild?.name}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {selectedChild?.class} • {selectedChild?.admissionNumber}
-                    </p>
+                    </Box>
                   </div>
-                </div>
+                </Box>
               </CardContent>
             </Card>
 
@@ -243,7 +243,7 @@ const ChildAttendance = () => {
               value={format(selectedMonth, "yyyy-MM")}
               onValueChange={(value) => setSelectedMonth(new Date(value + "-01"))}
             >
-              <SelectTrigger className="w-[200px]">
+              <SelectTrigger sx={{ width: '200px' }}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -254,93 +254,93 @@ const ChildAttendance = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {/* Statistics Cards */}
-          <div className="grid gap-4 md:grid-cols-5">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Attendance Rate</CardTitle>
-                <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Attendance Rate</CardTitle>
+                <TrendingUpIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stats.rate}%</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.rate}%</Box>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Present</CardTitle>
-                <CheckCircleIcon className="h-4 w-4 text-green-600" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Present</CardTitle>
+                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-600">{stats.present}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats.present}</Box>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Absent</CardTitle>
-                <CancelIcon className="h-4 w-4 text-red-600" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Absent</CardTitle>
+                <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-red-600">{stats.absent}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{stats.absent}</Box>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Late</CardTitle>
-                <AccessTimeIcon className="h-4 w-4 text-yellow-600" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Late</CardTitle>
+                <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-yellow-600">{stats.late}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{stats.late}</Box>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Excused</CardTitle>
-                <ErrorIcon className="h-4 w-4 text-blue-600" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Excused</CardTitle>
+                <ErrorIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-blue-600">{stats.excused}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{stats.excused}</Box>
               </CardContent>
             </Card>
-          </div>
+          </Box>
 
           {/* Attendance Calendar */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CalendarTodayIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
                 Attendance Calendar - {format(selectedMonth, "MMMM yyyy")}
               </CardTitle>
               <CardDescription>Daily attendance status with notes</CardDescription>
             </CardHeader>
             <CardContent>
               {attendanceLoading ? (
-                <div className="grid grid-cols-7 gap-2">
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 1 }}>
                   {Array.from({ length: 35 }).map((_, i) => (
-                    <Skeleton key={i} className="h-16 w-full" />
+                    <Skeleton key={i} sx={{ height: 64, width: '100%' }} />
                   ))}
-                </div>
+                </Box>
               ) : (
                 <>
                   {/* Day headers */}
-                  <div className="grid grid-cols-7 gap-2 mb-2">
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 1, mb: 1 }}>
                     {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
-                      <div key={day} className="text-center text-sm font-medium text-muted-foreground py-2">
+                      <Box key={day} sx={{ textAlign: 'center', fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', py: 1 }}>
                         {day}
-                      </div>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
 
                   {/* Calendar grid */}
-                  <div className="grid grid-cols-7 gap-2">
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 1 }}>
                     {/* Empty cells for days before the month starts */}
                     {Array.from({ length: calendarDays[0].getDay() }).map((_, i) => (
-                      <div key={`empty-${i}`} className="h-16" />
+                      <Box key={`empty-${i}`} sx={{ height: '64px' }}/>
                     ))}
 
                     {/* Calendar days */}
@@ -352,57 +352,45 @@ const ChildAttendance = () => {
                       return (
                         <div
                           key={date.toISOString()}
-                          className={cn(
-                            "h-16 p-1 border rounded-lg flex flex-col",
-                            isWeekendDay && "bg-muted/50",
-                            isFuture && "opacity-50"
-                          )}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="text-sm font-medium">{format(date, "d")}</span>
+                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{format(date, "d")}</Box>
                             {attendance && getStatusIcon(attendance.status)}
-                          </div>
+                          </Box>
                           {attendance && (
-                            <div className="mt-auto">
+                            <Box sx={{ mt: 'auto' }}>
                               <Badge
                                 variant="outline"
-                                className={cn(
-                                  "text-xs w-full justify-center",
-                                  attendance.status === "present" && "bg-green-100 text-green-800 border-green-300",
-                                  attendance.status === "absent" && "bg-red-100 text-red-800 border-red-300",
-                                  attendance.status === "late" && "bg-yellow-100 text-yellow-800 border-yellow-300",
-                                  attendance.status === "excused" && "bg-blue-100 text-blue-800 border-blue-300"
-                                )}
                               >
                                 {attendance.status}
                               </Badge>
-                            </div>
+                            </Box>
                           )}
                         </div>
                       );
                     })}
-                  </div>
+                  </Box>
 
                   {/* Legend */}
-                  <div className="flex items-center gap-4 mt-4 pt-4 border-t">
-                    <span className="text-sm font-medium">Legend:</span>
-                    <div className="flex items-center gap-1">
-                      <div className="w-3 h-3 rounded-full bg-green-500" />
-                      <span className="text-sm">Present</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <div className="w-3 h-3 rounded-full bg-red-500" />
-                      <span className="text-sm">Absent</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <div className="w-3 h-3 rounded-full bg-yellow-500" />
-                      <span className="text-sm">Late</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <div className="w-3 h-3 rounded-full bg-blue-500" />
-                      <span className="text-sm">Excused</span>
-                    </div>
-                  </div>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+                    <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Legend:</Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'green.500' }}/>
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>Present</Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'red.500' }}/>
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>Absent</Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'yellow.500' }}/>
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>Late</Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <Box sx={{ width: '12px', height: '12px', borderRadius: '9999px', bgcolor: 'blue.500' }}/>
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>Excused</Box>
+                    </Box>
+                  </Box>
                 </>
               )}
             </CardContent>
@@ -416,44 +404,42 @@ const ChildAttendance = () => {
             </CardHeader>
             <CardContent>
               {attendanceLoading ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                </div>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Skeleton sx={{ height: 48, width: '100%' }} />
+                  <Skeleton sx={{ height: 48, width: '100%' }} />
+                  <Skeleton sx={{ height: 48, width: '100%' }} />
+                </Box>
               ) : !attendanceRecords || attendanceRecords.length === 0 ? (
                 <Alert>
-                  <ErrorIcon className="h-4 w-4" />
+                  <ErrorIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>
                     No attendance records found for this month.
                   </AlertDescription>
                 </Alert>
               ) : (
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   {attendanceRecords.map((record) => (
-                    <div
-                      key={record.id}
-                      className="flex items-center justify-between p-3 border rounded-lg"
-                    >
-                      <div className="flex items-center gap-3">
+                    <Box
+                      key={record.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                         {getStatusIcon(record.status)}
                         <div>
-                          <p className="font-medium">{format(new Date(record.date), "EEEE, MMMM d, yyyy")}</p>
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          <Box component="p" sx={{ fontWeight: 500 }}>{format(new Date(record.date), "EEEE, MMMM d, yyyy")}</Box>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                             {record.check_in_time && (
                               <span>Check-in: {record.check_in_time}</span>
                             )}
                             {record.check_out_time && (
                               <span>• Check-out: {record.check_out_time}</span>
                             )}
-                          </div>
+                          </Box>
                           {record.notes && (
-                            <p className="text-sm text-muted-foreground mt-1 italic">
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5, fontStyle: 'italic' }}>
                               Note: {record.notes}
-                            </p>
+                            </Box>
                           )}
                         </div>
-                      </div>
+                      </Box>
                       <Badge
                         variant={
                           record.status === "present" ? "default" :
@@ -463,15 +449,15 @@ const ChildAttendance = () => {
                       >
                         {record.status}
                       </Badge>
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
         </>
       )}
-    </div>
+    </Box>
   );
 };
 

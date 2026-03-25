@@ -3,6 +3,8 @@
  * Handles currency conversion and formatting
  */
 
+import { prodConsole } from "@/lib/production-logger";
+
 export const SUPPORTED_CURRENCIES = {
   USD: { symbol: '$', name: 'US Dollar', decimals: 2 },
   KES: { symbol: 'KSh', name: 'Kenyan Shilling', decimals: 2 },
@@ -83,7 +85,7 @@ export async function getExchangeRate(
     return approximateRates.USD[to] / approximateRates.USD[from];
   }
 
-  console.warn(`No exchange rate found for ${from} to ${to}, using 1:1`);
+  prodConsole.warn(`No exchange rate found for ${from} to ${to}, using 1:1`);
   return 1;
 }
 

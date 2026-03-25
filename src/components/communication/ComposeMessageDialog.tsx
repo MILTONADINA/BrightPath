@@ -32,6 +32,7 @@ import { useToast } from "@/hooks/useToast";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { sendBroadcastByRecipientType } from "@/lib/api/communication";
+import { Box } from "@mui/material";
 
 const messageSchema = z.object({
   recipient_type: z.string().min(1, "Recipient type is required"),
@@ -95,18 +96,18 @@ export default function ComposeMessageDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Compose Message
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
           <DialogTitle>Compose New Message</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form
+          <Box component="form"
             onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-4"
+            sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
           >
             <FormField
               control={form.control}
@@ -178,7 +179,7 @@ export default function ComposeMessageDialog() {
                   <FormControl>
                     <Textarea
                       placeholder="Type your message here..."
-                      className="min-h-[200px]"
+                      sx={{ minHeight: '200px' }}
                       {...field}
                     />
                   </FormControl>
@@ -187,7 +188,7 @@ export default function ComposeMessageDialog() {
               )}
             />
 
-            <div className="flex justify-end gap-2 pt-4">
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, pt: 2 }}>
               <Button
                 type="button"
                 variant="outline"
@@ -198,8 +199,8 @@ export default function ComposeMessageDialog() {
               <Button type="submit" disabled={createMutation.isPending}>
                 {createMutation.isPending ? "Sending..." : "Send Message"}
               </Button>
-            </div>
-          </form>
+            </Box>
+          </Box>
         </Form>
       </DialogContent>
     </Dialog>

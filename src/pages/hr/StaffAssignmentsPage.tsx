@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useStaffAssignments } from "@/hooks/queries/useStaff";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Assignment { id: string; subject_name: string; class_name: string; academic_year?: string; periods_per_week?: number; room?: string; }
 
@@ -32,63 +33,63 @@ export default function StaffAssignmentsPage() {
   const uniqueClasses = new Set(typedAssignments.map(a => a.class_name)).size;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Staff Assignments" description="View teaching assignments" />
 
-      <div className="space-y-2 max-w-md">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
         <Label>Staff ID</Label>
         <Input value={staffId} onChange={(e) => setStaffId(e.target.value)} placeholder="Enter staff ID to view assignments..." />
-      </div>
+      </Box>
 
       {staffId && isLoading && (
-        <div className="flex items-center justify-center min-h-[200px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>
       )}
 
       {staffId && !isLoading && (
         <>
-          <div className="grid gap-4 md:grid-cols-3">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Subjects</CardTitle>
-                <MenuBookIcon className="h-4 w-4 text-blue-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Subjects</CardTitle>
+                <MenuBookIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold">{typedAssignments.length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedAssignments.length}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Classes</CardTitle>
-                <ClassIcon className="h-4 w-4 text-green-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Classes</CardTitle>
+                <ClassIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-green-600">{uniqueClasses}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{uniqueClasses}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Periods/Week</CardTitle>
-                <AssignmentIcon className="h-4 w-4 text-purple-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Periods/Week</CardTitle>
+                <AssignmentIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-purple-600">{totalPeriods}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{totalPeriods}</Box></CardContent>
             </Card>
-          </div>
+          </Box>
 
           <Card>
             <CardHeader><CardTitle>Assignments</CardTitle><CardDescription>{typedAssignments.length} assignments</CardDescription></CardHeader>
             <CardContent>
               {typedAssignments.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Subject</TableHead><TableHead>Class</TableHead><TableHead>Year</TableHead><TableHead className="text-center">Periods/Week</TableHead><TableHead>Room</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Subject</TableHead><TableHead>Class</TableHead><TableHead>Year</TableHead><TableHead sx={{ textAlign: 'center' }}>Periods/Week</TableHead><TableHead>Room</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedAssignments.map((assignment) => (
                       <TableRow key={assignment.id}>
-                        <TableCell className="font-medium">{assignment.subject_name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{assignment.subject_name}</TableCell>
                         <TableCell><Badge variant="outline">{assignment.class_name}</Badge></TableCell>
                         <TableCell>{assignment.academic_year || "-"}</TableCell>
-                        <TableCell className="text-center">{assignment.periods_per_week || "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{assignment.periods_per_week || "-"}</TableCell>
                         <TableCell>{assignment.room || "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-12 text-muted-foreground"><AssignmentIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No assignments found</p></div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><AssignmentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No assignments found</p></Box>)}
             </CardContent>
           </Card>
         </>
@@ -96,13 +97,13 @@ export default function StaffAssignmentsPage() {
 
       {!staffId && (
         <Card>
-          <CardContent className="py-12 text-center">
-            <PersonIcon className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-30" />
-            <h3 className="text-lg font-semibold mb-2">Enter Staff ID</h3>
-            <p className="text-muted-foreground">Enter a staff ID above to view their assignments.</p>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <PersonIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, color: 'text.secondary', opacity: 0.3 }} />
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>Enter Staff ID</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Enter a staff ID above to view their assignments.</Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

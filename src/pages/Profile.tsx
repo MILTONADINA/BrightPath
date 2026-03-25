@@ -19,6 +19,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { getUserIdentity } from "@/lib/auth/usernameAuth";
+import Box from "@mui/material/Box";
 
 export default function Profile() {
   const { user, profile } = useAuth();
@@ -88,17 +89,17 @@ export default function Profile() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">My Profile</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>My Profile</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage your personal information and account settings
-          </p>
+          </Box>
         </div>
 
         {isEmailTemporal && (
           <Alert>
-            <MailIcon className="h-4 w-4" />
+            <MailIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               <strong>Add your email address</strong> to enable email-based login and receive notifications.
               Currently, you can only login using your username.
@@ -106,68 +107,68 @@ export default function Profile() {
           </Alert>
         )}
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
           {/* Account Information */}
           <Card>
             <CardHeader>
-              <div className="flex items-center gap-2">
-                <SecurityIcon className="h-5 w-5 text-primary" />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <SecurityIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
                 <CardTitle>Account Information</CardTitle>
-              </div>
+              </Box>
               <CardDescription>
                 Your account credentials and login details
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div>
-                <Label className="text-sm font-medium">Username</Label>
-                <div className="flex items-center gap-2 mt-1">
-                  <Input value={username} disabled className="font-mono" />
+                <Label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Username</Label>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
+                  <Input value={username} disabled sx={{ fontFamily: 'monospace' }} />
                   <Badge variant="secondary">Cannot change</Badge>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                   Use this to login to your account
-                </p>
+                </Box>
               </div>
 
               <Separator />
 
               <div>
-                <Label className="text-sm font-medium">Login Methods</Label>
-                <div className="mt-2 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <PersonIcon className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm">Username + Password</span>
-                    <Badge variant="default" className="ml-auto">Active</Badge>
-                  </div>
+                <Label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Login Methods</Label>
+                <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                    <Box component="span" sx={{ fontSize: '0.875rem' }}>Username + Password</Box>
+                    <Badge variant="default" sx={{ ml: 'auto' }}>Active</Badge>
+                  </Box>
                   {!isEmailTemporal && formData.email && (
-                    <div className="flex items-center gap-2">
-                      <MailIcon className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm">Email + Password</span>
-                      <Badge variant="default" className="ml-auto">Active</Badge>
-                    </div>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <MailIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>Email + Password</Box>
+                      <Badge variant="default" sx={{ ml: 'auto' }}>Active</Badge>
+                    </Box>
                   )}
-                </div>
+                </Box>
               </div>
 
               <Separator />
 
               <div>
-                <Label className="text-sm font-medium">Account Created</Label>
-                <div className="flex items-center gap-2 mt-1">
-                  <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm">
+                <Label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Account Created</Label>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
+                  <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                  <Box component="span" sx={{ fontSize: '0.875rem' }}>
                     {(profile as { created_at?: string }).created_at ? new Date((profile as { created_at: string }).created_at).toLocaleDateString() : "N/A"}
-                  </span>
-                </div>
+                  </Box>
+                </Box>
               </div>
 
               <Button
                 variant="outline"
-                className="w-full"
+                sx={{ width: '100%' }}
                 onClick={() => window.location.href = "/settings?tab=security"}
               >
-                <VpnKeyIcon className="mr-2 h-4 w-4" />
+                <VpnKeyIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Change Password
               </Button>
             </CardContent>
@@ -176,16 +177,16 @@ export default function Profile() {
           {/* Personal Information */}
           <Card>
             <CardHeader>
-              <div className="flex items-center gap-2">
-                <PersonIcon className="h-5 w-5 text-primary" />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PersonIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
                 <CardTitle>Personal Information</CardTitle>
-              </div>
+              </Box>
               <CardDescription>
                 Update your personal details
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <div>
                   <Label htmlFor="full_name">Full Name *</Label>
                   <Input
@@ -211,12 +212,12 @@ export default function Profile() {
                     }
                     placeholder="your.email@example.com"
                   />
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                     {isEmailTemporal
                       ? "Add your email to enable email-based login"
                       : "Used for notifications and alternative login method"
                     }
-                  </p>
+                  </Box>
                 </div>
 
                 <div>
@@ -230,9 +231,9 @@ export default function Profile() {
                     }
                     placeholder="+254712345678"
                   />
-                  <p className="text-xs text-muted-foreground mt-1">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                     Include country code (e.g., +254)
-                  </p>
+                  </Box>
                 </div>
 
                 <div>
@@ -260,15 +261,15 @@ export default function Profile() {
                   />
                 </div>
 
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                <Button type="submit" sx={{ width: '100%' }} disabled={isLoading}>
+                  {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                   Save Changes
                 </Button>
-              </form>
+              </Box>
             </CardContent>
           </Card>
-        </div>
-      </div>
+        </Box>
+      </Box>
     </DashboardLayout>
   );
 }

@@ -22,18 +22,19 @@ import { useToast } from "@/hooks/useToast";
 import { DeploymentReadinessPanel } from "./DeploymentReadinessPanel";
 import { getErrorMessage } from "@/lib/error-utils";
 import { downloadBlob } from "@/lib/utils/download";
-import { Rocket } from "lucide-react";
+import RocketLaunchIcon from "@mui/icons-material/RocketLaunch";
+import { Box } from "@mui/material";
 
 export function ProductionReadinessPanel() {
   return (
-    <Tabs defaultValue="overview" className="space-y-6">
+    <Tabs defaultValue="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <TabsList>
         <TabsTrigger value="overview">
-          <SettingsIcon className="h-4 w-4 mr-2" />
+          <SettingsIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Quick Check
         </TabsTrigger>
         <TabsTrigger value="deployment">
-          <Rocket className="h-4 w-4 mr-2" />
+          <RocketLaunchIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Deployment Testing
         </TabsTrigger>
       </TabsList>
@@ -98,11 +99,11 @@ function QuickValidationPanel() {
   const getStatusIcon = (status: ValidationResult["status"]) => {
     switch (status) {
       case "pass":
-        return <CheckCircleIcon className="h-5 w-5 text-green-600" />;
+        return <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />;
       case "warning":
-        return <WarningIcon className="h-5 w-5 text-yellow-600" />;
+        return <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />;
       case "fail":
-        return <CancelIcon className="h-5 w-5 text-red-600" />;
+        return <CancelIcon sx={{ height: 20, width: 20, color: 'error.main' }} />;
     }
   };
 
@@ -114,7 +115,7 @@ function QuickValidationPanel() {
     };
 
     return (
-      <Badge variant={variants[status]} className="ml-2">
+      <Badge variant={variants[status]} sx={{ ml: 1 }}>
         {status.toUpperCase()}
       </Badge>
     );
@@ -133,21 +134,21 @@ function QuickValidationPanel() {
           deployment
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex gap-2">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
             onClick={runValidation}
             disabled={isRunning}
-            className="flex-1"
+            sx={{ flex: 1 }}
           >
             {isRunning ? (
               <>
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                 Running Validation...
               </>
             ) : (
               <>
-                <PlayArrowIcon className="mr-2 h-4 w-4" />
+                <PlayArrowIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Run Validation
               </>
             )}
@@ -155,58 +156,58 @@ function QuickValidationPanel() {
 
           {results.length > 0 && (
             <Button onClick={downloadReport} variant="outline">
-              <DownloadIcon className="mr-2 h-4 w-4" />
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Download Report
             </Button>
           )}
-        </div>
+        </Box>
 
         {results.length > 0 && (
           <>
             <Alert>
               <AlertDescription>
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box component="span" sx={{ fontWeight: 600 }}>
                     Overall Status:{" "}
                     {failed === 0
                       ? warnings === 0
                         ? "✅ READY"
                         : "⚠️ READY WITH WARNINGS"
                       : "❌ NOT READY"}
-                  </span>
-                  <div className="flex gap-4 text-sm">
-                    <span className="text-green-600">✅ {passed}</span>
-                    <span className="text-yellow-600">⚠️ {warnings}</span>
-                    <span className="text-red-600">❌ {failed}</span>
-                  </div>
-                </div>
+                  </Box>
+                  <Box sx={{ display: 'flex', gap: 2, fontSize: '0.875rem' }}>
+                    <Box component="span" sx={{ color: 'success.main' }}>✅ {passed}</Box>
+                    <Box component="span" sx={{ color: 'warning.main' }}>⚠️ {warnings}</Box>
+                    <Box component="span" sx={{ color: 'error.main' }}>❌ {failed}</Box>
+                  </Box>
+                </Box>
               </AlertDescription>
             </Alert>
 
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {results.map((result) => (
                 <Card key={result.category}>
-                  <CardHeader className="pb-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-2">
+                  <CardHeader sx={{ pb: 1.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {getStatusIcon(result.status)}
-                        <CardTitle className="text-base">
+                        <CardTitle sx={{ fontSize: '1rem' }}>
                           {result.category}
                         </CardTitle>
                         {getStatusBadge(result.status)}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   </CardHeader>
-                  <CardContent className="pb-3">
-                    <p className="text-sm text-muted-foreground mb-2">
+                  <CardContent sx={{ pb: 1.5 }}>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                       {result.message}
-                    </p>
+                    </Box>
                     {!!result.details && (
-                      <details className="text-xs">
-                        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                      <details sx={{ fontSize: '0.75rem' }}>
+                        <summary sx={{ cursor: 'pointer', color: 'text.secondary' }}>
                           View details
                         </summary>
-                        <pre className="mt-2 p-2 bg-muted rounded overflow-x-auto">
+                        <Box component="pre" sx={{ mt: 1, p: 1, bgcolor: 'grey.100', borderRadius: 1, overflowX: 'auto' }}>
                           {
                             (() => {
                               try {
@@ -218,13 +219,13 @@ function QuickValidationPanel() {
                               }
                             })() as string
                           }
-                        </pre>
+                        </Box>
                       </details>
                     )}
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </Box>
           </>
         )}
 
@@ -233,7 +234,7 @@ function QuickValidationPanel() {
             <AlertDescription>
               Click "Run Validation" to check production readiness. This will
               verify:
-              <ul className="list-disc list-inside mt-2 space-y-1">
+              <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', mt: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                 <li>Database connectivity</li>
                 <li>RLS policies</li>
                 <li>Data integrity</li>
@@ -245,7 +246,7 @@ function QuickValidationPanel() {
                 <li>Error handling</li>
                 <li>Accessibility</li>
                 <li>Responsive design</li>
-              </ul>
+              </Box>
             </AlertDescription>
           </Alert>
         )}

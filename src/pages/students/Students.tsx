@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useStudents } from "@/hooks/useStudents";
+import Box from "@mui/material/Box";
 
 const Students = () => {
   const { hasRole } = useAuth();
@@ -74,15 +75,15 @@ const Students = () => {
   if (!isLoading && studentsCount === 0 && !error) {
     return (
       <DashboardLayout>
-        <div className="space-y-6 pb-20 md:pb-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <Box sx={{ pb: { md: 3 } ,  display: 'flex', flexDirection: 'column', gap: 3, pb: 10 }}>
+          <Box sx={{ flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
-              <h1 className="text-2xl sm:text-3xl font-bold">Students</h1>
-              <p className="text-sm sm:text-base text-muted-foreground">
+              <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Students</Box>
+              <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary' }}>
                 Manage student enrollment and information
-              </p>
+              </Box>
             </div>
-          </div>
+          </Box>
 
           <StudentsEmptyState
             onAddStudent={() => setIsAddDialogOpen(true)}
@@ -94,14 +95,14 @@ const Students = () => {
             open={isAddDialogOpen}
             onOpenChange={setIsAddDialogOpen}
           />
-        </div>
+        </Box>
       </DashboardLayout>
     );
   }
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 sm:space-y-6 pb-20 md:pb-6">
+      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 }, pb: { md: 3 } ,  display: 'flex', flexDirection: 'column', gap: 2, pb: 10 }}>
         {/* Quota Warning */}
         <QuotaWarningBanner
           featureKey="max_students"
@@ -110,78 +111,78 @@ const Students = () => {
         />
 
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <Box sx={{ flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold">Students</h1>
-            <p className="text-sm sm:text-base text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Students</Box>
+            <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary' }}>
               Manage student enrollment and information
-            </p>
+            </Box>
           </div>
           {canManageStudents && !isMobile && (
-            <div className="flex gap-2">
+            <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
                 variant="outline"
                 onClick={() => navigate("/csv-management")}
-                className="min-h-[44px]"
+                sx={{ minHeight: '44px' }}
               >
-                <UploadIcon className="mr-2 h-4 w-4" />
+                <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Import
               </Button>
               <Button
                 onClick={() => setIsAddDialogOpen(true)}
-                className="min-h-[44px]"
+                sx={{ minHeight: '44px' }}
               >
-                <AddIcon className="mr-2 h-4 w-4" />
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Add Student
               </Button>
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
 
         {/* Mobile FAB */}
         {canManageStudents && isMobile && (
           <Button
             onClick={() => setIsAddDialogOpen(true)}
-            className="fixed bottom-20 right-4 h-14 w-14 rounded-full shadow-lg z-40 p-0"
+            sx={{ position: 'fixed', bottom: 80, right: 16, height: 56, width: 56, borderRadius: '50%', boxShadow: 3, zIndex: 40, p: 0 }}
             size="icon"
           >
-            <AddIcon className="h-6 w-6" />
+            <AddIcon sx={{ height: 24, width: 24 }} />
           </Button>
         )}
 
         {/* Search and Filters */}
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative flex-1">
-            <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Box sx={{ flexDirection: { sm: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Box sx={{ position: 'relative', flex: 1 }}>
+            <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
             <Input
               ref={searchInputRef}
               placeholder="Search students... (Ctrl+K)"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9 min-h-[44px]"
+              sx={{ pl: 4.5, minHeight: '44px' }}
             />
-          </div>
+          </Box>
 
           <Button
             variant="outline"
             onClick={() => setShowFilters(!showFilters)}
-            className="min-h-[44px] w-full sm:w-auto"
+            sx={{ minHeight: '44px', width: { sm: 'auto' } }}
           >
-            <FilterListIcon className="mr-2 h-4 w-4" />
+            <FilterListIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Filters
             {(classFilter !== "all" || statusFilter !== "all") && (
-              <Badge variant="secondary" className="ml-2">
+              <Badge variant="secondary" sx={{ ml: 1 }}>
                 {[classFilter !== "all", statusFilter !== "all"].filter(Boolean).length}
               </Badge>
             )}
           </Button>
-        </div>
+        </Box>
 
         {/* Filters Panel */}
         {showFilters && (
-          <div className="flex flex-col sm:flex-row gap-3 p-4 bg-muted/30 rounded-lg border animate-accordion-down">
+          <Box className="bg-muted/30 animate-accordion-down" sx={{ flexDirection: { sm: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 1.5, p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
             <Select value={classFilter} onValueChange={setClassFilter}>
-              <SelectTrigger className="w-full sm:w-[200px] min-h-[44px]">
+              <SelectTrigger sx={{ width: { sm: '200px' }, minHeight: '44px' }}>
                 <SelectValue placeholder="Filter by class" />
               </SelectTrigger>
               <SelectContent>
@@ -193,7 +194,7 @@ const Students = () => {
             </Select>
 
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full sm:w-[200px] min-h-[44px]">
+              <SelectTrigger sx={{ width: { sm: '200px' }, minHeight: '44px' }}>
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
@@ -210,41 +211,40 @@ const Students = () => {
                 onClick={() => {
                   setClassFilter("all");
                   setStatusFilter("all");
-                }}
-                className="min-h-[44px]"
+                ,  minHeight: '44px' }}
               >
-                <CloseIcon className="mr-2 h-4 w-4" />
+                <CloseIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Clear
               </Button>
             )}
-          </div>
+          </Box>
         )}
 
         {/* Batch Actions */}
         {selectedStudents.length > 0 && (
-          <div className="flex items-center gap-3 p-3 bg-primary/10 rounded-lg border border-primary/20 animate-fade-in">
-            <span className="text-sm font-medium">
+          <Box className="bg-primary/10 border-primary/20 animate-fade-in" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
+            <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
               {selectedStudents.length} selected
-            </span>
-            <div className="flex gap-2 ml-auto">
-              <Button variant="outline" size="sm" className="min-h-[40px]">
-                <DownloadIcon className="mr-2 h-4 w-4" />
+            </Box>
+            <Box sx={{ display: 'flex', gap: 1, ml: 'auto' }}>
+              <Button variant="outline" size="sm" sx={{ minHeight: '40px' }}>
+                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Export
               </Button>
-              <Button variant="outline" size="sm" className="min-h-[40px]">
-                <DeleteIcon className="mr-2 h-4 w-4" />
+              <Button variant="outline" size="sm" sx={{ minHeight: '40px' }}>
+                <DeleteIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Delete
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => setSelectedStudents([])}
-                className="min-h-[40px]"
+                sx={{ minHeight: '40px' }}
               >
                 Clear
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
         {/* Students Table/Cards */}
@@ -258,7 +258,7 @@ const Students = () => {
           open={isAddDialogOpen}
           onOpenChange={setIsAddDialogOpen}
         />
-      </div>
+      </Box>
     </DashboardLayout>
   );
 };

@@ -27,6 +27,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
+import Box from "@mui/material/Box";
 
 const getMenuItems = (): Array<{
   title: string;
@@ -158,27 +159,17 @@ export function AppSidebar() {
   return (
     <Sidebar
       collapsible="icon"
-      className="border-r bg-sidebar flex flex-col group/sidebar relative h-full"
+      sx={{ borderRight: 1, borderColor: 'divider', display: 'flex', flexDirection: 'column', position: 'relative', height: '100%' }}
       aria-label="Main navigation sidebar"
     >
       {/* Keep content pinned to top in all states */}
           <SidebarContent
-        className="
-          flex-1 px-0 pr-5 sm:pr-4 md:pr-3 gap-0
-          flex flex-col !justify-start !items-start
-          pt-[88px] sm:pt-[84px] md:pt-[80px] lg:pt-[72px]
-          data-[collapsible=icon]:!justify-start
-          data-[collapsible=icon]:!items-start
-        "
+        sx={{ flex: 1, px: 0, pr: { md: 1.5 }, gap: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'flex-start', pt: { xs: '88px', sm: '84px', md: '80px', lg: '72px' } }}
       >
-        <SidebarGroup className="p-0 m-0 !items-start">
+        <SidebarGroup sx={{ p: 0, m: 0, alignItems: 'flex-start' }}>
           <SidebarGroupContent>
             <SidebarMenu
-              className="
-                gap-3 sm:gap-2 md:gap-1 mt-0
-                !justify-start
-                data-[collapsible=icon]:!justify-start
-              "
+              sx={{ gap: { md: 0.5 }, mt: 0, justifyContent: 'flex-start' }}
             >
               {visibleMenuItems.map((item) => {
                 const Icon = item.icon;
@@ -190,27 +181,29 @@ export function AppSidebar() {
                       asChild={!item.isLogout}
                       isActive={active}
                       tooltip={collapsed ? item.title : undefined}
-                      className={`
-                        min-h-[64px] sm:min-h-[56px] md:min-h-[48px] lg:min-h-[44px] group relative transition-all duration-200 touch-manipulation
-                        ${collapsed ? "pl-0" : "pl-6 sm:pl-5 md:pl-4 lg:pl-3"}
-                        ${active ? "bg-accent text-accent-foreground shadow-sm" : "hover:bg-accent/50"}
-                        ${item.isLogout ? "text-destructive hover:text-destructive hover:bg-destructive/10" : ""}
-                      `}
+                      sx={{
+                        minHeight: { xs: '64px', sm: '56px', md: '48px', lg: '44px' },
+                        position: 'relative',
+                        transition: 'all 200ms',
+                        pl: collapsed ? 0 : { xs: 3, sm: 2.5, md: 2, lg: 1.5 },
+                        ...(active ? { bgcolor: 'action.selected', boxShadow: 1 } : { '&:hover': { bgcolor: 'action.hover' } }),
+                        ...(item.isLogout ? { color: 'error.main', '&:hover': { color: 'error.main', bgcolor: 'error.light' } } : {}),
+                      }}
                       onClick={item.isLogout ? handleLogout : undefined}
                     >
                       {item.isLogout ? (
                         <>
-                          <Icon className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5 shrink-0 transition-transform group-hover:scale-110" />
-                          {!collapsed && <span className="truncate text-xl sm:text-lg md:text-base lg:text-sm font-medium">{item.title}</span>}
+                          <Icon sx={{ height: { lg: 20 }, width: { lg: 20 }, flexShrink: 0 }} />
+                          {!collapsed && <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: { lg: '0.875rem' }, fontWeight: 500 }}>{item.title}</Box>}
                         </>
                       ) : (
                         <NavLink
                           to={item.url}
-                          className={`flex items-center ${collapsed ? "gap-0" : "gap-5 sm:gap-4 md:gap-3"} w-full`}
+                          style={{ display: 'flex', alignItems: 'center', gap: collapsed ? 0 : '20px', width: '100%' }}
                           aria-label={item.title}
                         >
-                          <Icon className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5 shrink-0 transition-transform group-hover:scale-110" />
-                          {!collapsed && <span className="truncate text-xl sm:text-lg md:text-base lg:text-sm font-medium">{item.title}</span>}
+                          <Icon sx={{ height: { lg: 20 }, width: { lg: 20 }, flexShrink: 0 }} />
+                          {!collapsed && <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: { lg: '0.875rem' }, fontWeight: 500 }}>{item.title}</Box>}
                         </NavLink>
                       )}
                     </SidebarMenuButton>
@@ -225,10 +218,10 @@ export function AppSidebar() {
       {!collapsed && (
         <>
           <Separator />
-          <div className="p-7 sm:p-6 md:p-5 lg:p-4 text-lg sm:text-base md:text-sm lg:text-xs text-muted-foreground shrink-0">
-            <p className="font-medium text-xl sm:text-lg md:text-base lg:text-sm">SchoolHub</p>
-            <p className="mt-3 sm:mt-2.5 md:mt-2 lg:mt-1 text-lg sm:text-base md:text-sm lg:text-xs">School Management System</p>
-          </div>
+          <Box sx={{ p: { lg: 2 }, fontSize: { lg: '0.75rem' } ,  p: 3.5, fontSize: '1.125rem', color: 'text.secondary', flexShrink: 0 }}>
+            <Box component="p" sx={{ fontSize: { lg: '0.875rem' } ,  fontWeight: 500, fontSize: '1.25rem' }}>SchoolHub</Box>
+            <Box component="p" sx={{ mt: { lg: 0.5 }, fontSize: { lg: '0.75rem' } ,  mt: 1.5, fontSize: '1.125rem' }}>School Management System</Box>
+          </Box>
         </>
       )}
     </Sidebar>

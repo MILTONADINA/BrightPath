@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
+import { Box } from "@mui/material";
 
 type AuditLog = {
   id: string;
@@ -48,21 +49,21 @@ export function AuditLogCard({ logs }: { logs: AuditLog[] }) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box>
             <CardTitle>Audit Log</CardTitle>
             <CardDescription>Track all billing-related activities</CardDescription>
-          </div>
-          <DescriptionIcon className="h-5 w-5 text-muted-foreground" />
-        </div>
+          </Box>
+          <DescriptionIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+        </Box>
       </CardHeader>
 
-      <CardContent className="space-y-4">
-        <div className="flex gap-4">
-          <div className="flex-1">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'flex', gap: 2 }}>
+          <Box sx={{ flex: 1 }}>
             <Select value={eventFilter} onValueChange={setEventFilter}>
               <SelectTrigger>
-                <FilterListIcon className="mr-2 h-4 w-4" />
+                <FilterListIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 <SelectValue placeholder="Event Type" />
               </SelectTrigger>
               <SelectContent>
@@ -74,12 +75,12 @@ export function AuditLogCard({ logs }: { logs: AuditLog[] }) {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="flex-1">
+          <Box sx={{ flex: 1 }}>
             <Select value={entityFilter} onValueChange={setEntityFilter}>
               <SelectTrigger>
-                <FilterListIcon className="mr-2 h-4 w-4" />
+                <FilterListIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 <SelectValue placeholder="Entity Type" />
               </SelectTrigger>
               <SelectContent>
@@ -91,7 +92,7 @@ export function AuditLogCard({ logs }: { logs: AuditLog[] }) {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           <Button
             variant="outline"
@@ -102,9 +103,9 @@ export function AuditLogCard({ logs }: { logs: AuditLog[] }) {
           >
             Clear Filters
           </Button>
-        </div>
+        </Box>
 
-        <div className="border rounded-lg">
+        <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}>
           <Table>
             <TableHeader>
               <TableRow>
@@ -117,14 +118,14 @@ export function AuditLogCard({ logs }: { logs: AuditLog[] }) {
             <TableBody>
               {filteredLogs.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                  <TableCell colSpan={4} sx={{ textAlign: 'center', color: 'text.secondary' }}>
                     No audit logs found
                   </TableCell>
                 </TableRow>
               ) : (
                 filteredLogs.map((log) => (
                   <TableRow key={log.id}>
-                    <TableCell className="text-sm">
+                    <TableCell sx={{ fontSize: '0.875rem' }}>
                       {new Date(log.created_at).toLocaleString()}
                     </TableCell>
                     <TableCell>
@@ -135,17 +136,17 @@ export function AuditLogCard({ logs }: { logs: AuditLog[] }) {
                     <TableCell>
                       <Badge variant="outline">{log.entity_type}</Badge>
                     </TableCell>
-                    <TableCell className="max-w-md truncate">{log.description}</TableCell>
+                    <TableCell sx={{ maxWidth: 'md', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{log.description}</TableCell>
                   </TableRow>
                 ))
               )}
             </TableBody>
           </Table>
-        </div>
+        </Box>
 
-        <div className="text-sm text-muted-foreground">
+        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
           Showing {filteredLogs.length} of {logs.length} entries
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

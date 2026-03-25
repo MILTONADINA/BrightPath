@@ -15,6 +15,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTenantPlan } from "@/hooks/usePlanGating";
 import { usePlanDefinitions, useUpgradePlan } from "@/hooks/usePlanSelection";
 import { formatCurrency } from "@/lib/utils";
+import Box from "@mui/material/Box";
 
 type BillingCycle = "monthly" | "yearly";
 
@@ -30,29 +31,29 @@ export default function PlanSelection() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
   const currency = profile?.tenant_id ? "KES" : "USD";
 
   return (
-    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-7xl">
-      <div className="text-center mb-10 sm:mb-8">
-        <h1 className="text-5xl sm:text-3xl font-bold mb-4 sm:mb-2">Choose Your Plan</h1>
-        <p className="text-xl sm:text-base text-muted-foreground mb-8 sm:mb-6">
+    <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
+      <Box sx={{ mb: { sm: 4 } ,  textAlign: 'center', mb: 5 }}>
+        <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, mb: { sm: 1 } }}>Choose Your Plan</Box>
+        <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mb: { sm: 3 } }}>
           Select the plan that best fits your school's needs
-        </p>
+        </Box>
 
         {/* Billing Toggle */}
-        <div className="inline-flex items-center gap-3 sm:gap-2 p-2 sm:p-1 bg-muted rounded-lg">
+        <Box sx={{ gap: { sm: 1 }, p: { sm: 0.5 } ,  display: 'inline-flex', alignItems: 'center', gap: 1.5, p: 1, bgcolor: 'action.hover', borderRadius: '8px' }}>
           <Button
             variant={billingCycle === "monthly" ? "default" : "ghost"}
             size="sm"
             onClick={() => setBillingCycle("monthly")}
-            className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-lg sm:text-sm"
+            sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' } }}
           >
             Monthly
           </Button>
@@ -60,17 +61,17 @@ export default function PlanSelection() {
             variant={billingCycle === "yearly" ? "default" : "ghost"}
             size="sm"
             onClick={() => setBillingCycle("yearly")}
-            className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-lg sm:text-sm"
+            sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' } }}
           >
             Yearly
-            <Badge variant="secondary" className="ml-3 sm:ml-2">
+            <Badge variant="secondary" sx={{ ml: { sm: 1 } }}>
               Save 17%
             </Badge>
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="grid gap-8 sm:gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gap: { sm: 3 }, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 4 }}>
         {plans?.map((plan) => {
           const price =
             billingCycle === "monthly" ? plan.monthly_price : plan.yearly_price / 12;
@@ -80,57 +81,57 @@ export default function PlanSelection() {
           return (
             <Card
               key={plan.id}
-              className={`relative ${isRecommended ? "border-primary shadow-lg" : ""}`}
+              sx={{ position: 'relative', ...(isRecommended ? { border: '1px solid', borderColor: 'primary.main', boxShadow: 3 } : {}) }}
             >
               {isRecommended && (
-                <div className="absolute -top-4 sm:-top-3 left-1/2 -translate-x-1/2">
-                  <Badge className="px-4 sm:px-3 py-2 sm:py-1 text-base sm:text-sm">
-                    <AutoAwesomeIcon className="mr-2 sm:mr-1 h-5 w-5 sm:h-3 sm:w-3" />
+                <Box sx={{ position: 'absolute', top: -2, left: '50%', transform: 'translateX(-50%)' }}>
+                  <Badge sx={{ px: { sm: 1.5 }, py: { sm: 0.5 }, fontSize: { sm: '0.875rem' } }}>
+                    <AutoAwesomeIcon sx={{ mr: { sm: 0.5 }, height: { sm: 12 }, width: { sm: 12 } }} />
                     Recommended
                   </Badge>
-                </div>
+                </Box>
               )}
 
-              <CardHeader className="text-center">
-                <CardTitle className="text-2xl sm:text-lg">{plan.name}</CardTitle>
-                <CardDescription className="text-base sm:text-xs mt-2 sm:mt-1">{plan.description}</CardDescription>
-                <div className="mt-6 sm:mt-4">
-                  <div className="text-5xl sm:text-3xl font-bold">
+              <CardHeader sx={{ textAlign: 'center' }}>
+                <CardTitle sx={{ fontSize: { sm: '1.125rem' } }}>{plan.name}</CardTitle>
+                <CardDescription sx={{ fontSize: { sm: '0.75rem' }, mt: { sm: 0.5 } }}>{plan.description}</CardDescription>
+                <Box sx={{ mt: { sm: 2 } ,  mt: 3 }}>
+                  <Box sx={{ fontSize: { sm: '1.875rem' } ,  fontSize: '3rem', fontWeight: 700 }}>
                     {plan.tier === "free" ? "Free" : formatCurrency(price, currency)}
-                  </div>
+                  </Box>
                   {plan.tier !== "free" && (
-                    <div className="text-base sm:text-xs text-muted-foreground mt-2 sm:mt-1">
+                    <Box sx={{ fontSize: { sm: '0.75rem' }, mt: { sm: 0.5 } ,  fontSize: '1rem', color: 'text.secondary', mt: 1 }}>
                       per month{billingCycle === "yearly" && ", billed annually"}
-                    </div>
+                    </Box>
                   )}
-                </div>
+                </Box>
               </CardHeader>
 
-              <CardContent className="space-y-6 sm:space-y-4">
+              <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
                 {/* Features */}
-                <div className="space-y-3 sm:space-y-2 min-h-[240px] sm:min-h-[200px]">
+                <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 }, minHeight: { sm: '200px' } ,  display: 'flex', flexDirection: 'column', gap: 1.5, minHeight: '240px' }}>
                   {(plan.plan_entitlements || [])
                     .filter((e) => e.is_enabled)
                     .slice(0, 6)
                     .map((entitlement) => (
-                      <div key={entitlement.id} className="flex items-start gap-3 sm:gap-2 text-base sm:text-sm">
-                        <CheckIcon className="h-6 w-6 sm:h-4 sm:w-4 text-primary mt-1 sm:mt-0.5 shrink-0" />
-                        <span className="text-muted-foreground">
+                      <Box key={entitlement.id} sx={{ gap: { sm: 1 }, fontSize: { sm: '0.875rem' } ,  display: 'flex', alignItems: 'flex-start', gap: 1.5, fontSize: '1rem' }}>
+                        <CheckIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'primary.main', mt: { sm: 0.25 }, flexShrink: 0 }} />
+                        <Box component="span" sx={{ color: 'text.secondary' }}>
                           {entitlement.feature_key.replace(/_/g, " ")}
                           {entitlement.limit_value && ` (up to ${entitlement.limit_value})`}
-                        </span>
-                      </div>
+                        </Box>
+                      </Box>
                     ))}
-                </div>
+                </Box>
 
                 <Button
-                  className="w-full touch-manipulation min-h-[56px] sm:min-h-[44px] text-lg sm:text-base"
+                  sx={{ width: '100%', minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}
                   variant={isCurrent ? "outline" : "default"}
                   disabled={isCurrent || upgradeMutation.isPending}
                   onClick={() => upgradeMutation.mutate({ planTier: plan.tier, billingCycle })}
                 >
                   {upgradeMutation.isPending && (
-                    <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />
+                    <CircularProgress sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 }, animation: 'spin 1s linear infinite' }} />
                   )}
                   {isCurrent ? "Current Plan" : plan.tier === "free" ? "Start Free" : "Upgrade"}
                 </Button>
@@ -138,16 +139,16 @@ export default function PlanSelection() {
             </Card>
           );
         })}
-      </div>
+      </Box>
 
-      <div className="mt-16 sm:mt-12 text-center">
-        <p className="text-lg sm:text-sm text-muted-foreground mb-6 sm:mb-4">
+      <Box sx={{ mt: { sm: 6 } ,  mt: 8, textAlign: 'center' }}>
+        <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
           Need a custom plan or managing multiple schools?
-        </p>
-        <Button variant="outline" onClick={() => navigate("/contact")} className="touch-manipulation min-h-[56px] sm:min-h-[44px] text-lg sm:text-base">
+        </Box>
+        <Button variant="outline" onClick={() => navigate("/contact")} sx={{ minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}>
           Contact Sales
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

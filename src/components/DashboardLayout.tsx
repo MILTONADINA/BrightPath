@@ -1,4 +1,4 @@
-import { ReactNode, useState } from "react";
+import { KeyboardEvent, ReactNode, useState } from "react";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import SchoolIcon from "@mui/icons-material/School";
 import SettingsIcon from "@mui/icons-material/Settings";
@@ -6,6 +6,7 @@ import MenuOpenIcon from "@mui/icons-material/MenuOpen";
 import MenuIcon from "@mui/icons-material/Menu";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
 import LightModeIcon from "@mui/icons-material/LightMode";
+import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
@@ -58,28 +59,28 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   });
 
   return (
-    <div className="flex min-h-screen w-full overflow-hidden">
+    <Box sx={{ display: 'flex', minHeight: '100vh', width: '100%', overflow: 'hidden' }}>
       <SkipToContent />
       {/* Desktop Icon Sidebar */}
       {!isMobile && <IconSidebar isExpanded={sidebarExpanded} setIsExpanded={setSidebarExpanded} />}
 
-      <div className={`flex flex-1 flex-col w-full min-w-0 transition-all duration-300 ${!isMobile ? (sidebarExpanded ? 'ml-56' : 'ml-12') : ''}`}>
+      <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', width: '100%', minWidth: 0, transition: 'margin-left 300ms', ml: !isMobile ? (sidebarExpanded ? '14rem' : '3rem') : 0 }}>
           {/* Header - Full width glass effect */}
-          <header className="fixed top-0 inset-x-0 z-50 flex h-20 sm:h-16 items-center justify-between border-b bg-background/80 backdrop-blur-sm supports-[backdrop-filter]:bg-background/60 px-5 sm:px-4 md:px-6 gap-4 sm:gap-3 w-full">
-            <div className="flex items-center gap-4 sm:gap-3">
+          <Box component="header" sx={{ backdropFilter: 'blur(8px)', bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', height: { sm: 64 }, px: { sm: 2 }, gap: { sm: 1.5 } , position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50, display: 'flex', height: '80px', alignItems: 'center', justifyContent: 'space-between', px: 2.5, gap: 2, width: '100%' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
               {/* Desktop: Sidebar Toggle */}
               {!isMobile && (
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setSidebarExpanded(!sidebarExpanded)}
-                  className="h-12 w-12 sm:h-10 sm:w-10 hover-scale-sm -ml-4"
+                  sx={{ height: { xs: '48px', sm: 40 }, width: { xs: '48px', sm: 40 }, ml: -2 }}
                   aria-label={sidebarExpanded ? "Collapse sidebar" : "Expand sidebar"}
                 >
                   {sidebarExpanded ? (
-                    <PanelLeftClose className="h-6 w-6 sm:h-5 sm:w-5" />
+                    <PanelLeftClose sx={{ height: { xs: '24px', sm: 20 }, width: { xs: '24px', sm: 20 } }} />
                   ) : (
-                    <PanelLeftOpen className="h-6 w-6 sm:h-5 sm:w-5" />
+                    <PanelLeftOpen sx={{ height: { xs: '24px', sm: 20 }, width: { xs: '24px', sm: 20 } }} />
                   )}
                 </Button>
               )}
@@ -87,17 +88,36 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               {/* Mobile: FloatingMenu */}
               {isMobile && <FloatingMenu />}
 
-              <div className="flex items-center gap-3 sm:gap-3 hover-scale-sm cursor-pointer" onClick={() => navigate("/dashboard")}>
-                <div className="flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-foreground shrink-0 transition-all duration-200">
-                  <SchoolIcon className="h-6 w-6 sm:h-5 sm:w-5 text-background" />
-                </div>
-                <div className="hidden sm:block">
-                  <span className="text-lg sm:text-base font-semibold">SchoolHub</span>
-                </div>
-              </div>
-            </div>
+              <Box
+                component="button"
+                onClick={() => navigate("/dashboard")}
+                onKeyDown={(e: KeyboardEvent<HTMLButtonElement>) => e.key === "Enter" && navigate("/dashboard")}
+                role="button"
+                tabIndex={0}
+                aria-label="Go to dashboard"
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  cursor: 'pointer',
+                  background: 'none',
+                  border: 'none',
+                  p: 0,
+                  transition: 'transform 150ms',
+                  '&:hover': { transform: 'scale(1.02)' },
+                  '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', borderRadius: '4px' },
+                }}
+              >
+                <Box sx={{ display: 'flex', height: { xs: '40px', sm: '32px' }, width: { xs: '40px', sm: '32px' }, alignItems: 'center', justifyContent: 'center', borderRadius: '6px', flexShrink: 0, transition: 'all 200ms', bgcolor: 'text.primary' }}>
+                  <SchoolIcon sx={{ height: { xs: '24px', sm: '20px' }, width: { xs: '24px', sm: '20px' }, color: 'background.paper' }} />
+                </Box>
+                <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
+                  <Box component="span" sx={{ fontSize: { xs: '1.125rem', sm: '1rem' }, fontWeight: 600 }}>SchoolHub</Box>
+                </Box>
+              </Box>
+            </Box>
 
-            <div className="flex items-center gap-3 sm:gap-3">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <OfflineIndicator />
               <LanguageSelector />
               {/* Dark Mode Toggle */}
@@ -105,14 +125,14 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-12 w-12 sm:h-10 sm:w-10 touch-manipulation btn-interactive"
+                  sx={{ height: { xs: '48px', sm: 40 }, width: { xs: '48px', sm: 40 } }}
                   onClick={colorMode.toggleColorMode}
                   aria-label={colorMode.isDark ? "Switch to light mode" : "Switch to dark mode"}
                 >
                   {colorMode.isDark ? (
-                    <LightModeIcon className="h-6 w-6 sm:h-5 sm:w-5" />
+                    <LightModeIcon sx={{ height: { xs: '24px', sm: 20 }, width: { xs: '24px', sm: 20 } }} />
                   ) : (
-                    <DarkModeIcon className="h-6 w-6 sm:h-5 sm:w-5" />
+                    <DarkModeIcon sx={{ height: { xs: '24px', sm: 20 }, width: { xs: '24px', sm: 20 } }} />
                   )}
                 </Button>
               )}
@@ -120,56 +140,56 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="relative h-12 w-12 sm:h-10 sm:w-10 touch-manipulation btn-interactive"
+                sx={{ position: 'relative', height: { xs: '48px', sm: 40 }, width: { xs: '48px', sm: 40 } }}
                 onClick={() => setNotificationsOpen(true)}
                 aria-label={unreadCount && unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
               >
-                <NotificationsIcon className="h-6 w-6 sm:h-5 sm:w-5 icon-pulse" aria-hidden="true" />
+                <NotificationsIcon sx={{ height: { xs: '24px', sm: 20 }, width: { xs: '24px', sm: 20 } }} aria-hidden="true" />
                 {unreadCount && unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-6 w-6 sm:h-5 sm:w-5 items-center justify-center rounded-full bg-destructive text-xs sm:text-[10px] font-bold text-destructive-foreground animate-bounce-subtle" aria-hidden="true">
+                  <Box component="span" sx={{ bgcolor: 'error.main', color: 'error.contrastText', position: 'absolute', right: -0.5, top: -0.5, display: 'flex', height: '24px', width: '24px', alignItems: 'center', justifyContent: 'center', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 700 }} aria-hidden="true">
                     {unreadCount > 9 ? "9+" : unreadCount}
-                  </span>
+                  </Box>
                 )}
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-12 w-12 sm:h-10 sm:w-10 touch-manipulation btn-interactive"
+                sx={{ height: { xs: '48px', sm: 40 }, width: { xs: '48px', sm: 40 } }}
                 asChild
               >
                 <NavLink to="/settings" aria-label="Settings">
-                  <SettingsIcon className="h-6 w-6 sm:h-5 sm:w-5 icon-pulse" />
+                  <SettingsIcon sx={{ height: { xs: '24px', sm: 20 }, width: { xs: '24px', sm: 20 } }} />
                 </NavLink>
               </Button>
-            </div>
-          </header>
+            </Box>
+          </Box>
 
           {/* Main Content - Full width */}
-          <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto overflow-x-hidden bg-muted/30 pt-[calc(5rem+0.75rem)] sm:pt-[calc(4rem+1rem)] md:pt-[calc(4rem+1.25rem)] lg:pt-[calc(4rem+1.5rem)] px-5 sm:px-4 md:px-5 lg:px-6 pb-5 sm:pb-4 md:pb-5 lg:pb-6 w-full">
-            <div className="mx-auto w-full space-y-6 sm:space-y-5 md:space-y-6 max-w-[calc(100vw-5rem)] sm:max-w-[calc(100vw-5rem)] md:max-w-[calc(100vw-8rem)]">
+          <Box component="main" id="main-content" tabIndex={-1} sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', bgcolor: 'action.hover', pt: { xs: 'calc(5rem + 0.75rem)', sm: 'calc(4rem + 1rem)', md: 'calc(4rem + 1.25rem)', lg: 'calc(4rem + 1.5rem)' }, px: { xs: 2.5, lg: 3 }, pb: { xs: 2.5, lg: 3 }, width: '100%' }}>
+            <Box sx={{ mx: 'auto', width: '100%', display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 }, maxWidth: { xs: 'calc(100vw - 5rem)', md: 'calc(100vw - 8rem)' } }}>
               {children}
-            </div>
-          </main>
+            </Box>
+          </Box>
 
           {/* Notifications Sheet */}
           <Sheet open={notificationsOpen} onOpenChange={setNotificationsOpen}>
-            <SheetContent className="w-full sm:w-[400px] sm:max-w-[90vw]">
+            <SheetContent sx={{ width: { sm: '400px' }, maxWidth: { sm: '90vw' } }}>
               <SheetHeader>
-                <SheetTitle className="text-2xl sm:text-xl">Notifications</SheetTitle>
-                <SheetDescription className="text-base sm:text-sm">
+                <SheetTitle sx={{ fontSize: { sm: '1.25rem' } ,  fontSize: '1.5rem' }}>Notifications</SheetTitle>
+                <SheetDescription sx={{ fontSize: { sm: '0.875rem' } ,  fontSize: '1rem' }}>
                   Stay updated with your latest messages and communications
                 </SheetDescription>
               </SheetHeader>
-              <div className="mt-8 sm:mt-6">
+              <Box sx={{ mt: { sm: 3 } ,  mt: 4 }}>
                 <NotificationsPanel />
-              </div>
+              </Box>
             </SheetContent>
           </Sheet>
           <PWAInstallPrompt />
-        </div>
+        </Box>
 
       {/* Mobile Bottom Navigation */}
       <BottomNav />
-    </div>
+    </Box>
   );
 }

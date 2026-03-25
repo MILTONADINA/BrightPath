@@ -14,6 +14,7 @@ import { fetchNotifications } from "@/lib/api/notifications";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { CreateCommunicationDialog } from "@/components/communication/CommunicationDialog";
+import { Box } from "@mui/material";
 
 interface Notification {
   id: string;
@@ -57,18 +58,14 @@ export function NotificationsPanel() {
   const getIcon = (notificationType: string | null) => {
     switch (notificationType) {
       case "sms":
-        return <ChatIcon className="h-4 w-4" />;
+        return <ChatIcon sx={{ height: 16, width: 16 }} />;
       case "email":
-        return <MailIcon className="h-4 w-4" />;
+        return <MailIcon sx={{ height: 16, width: 16 }} />;
       case "whatsapp":
-        return <ChatIcon className="h-4 w-4" />;
+        return <ChatIcon sx={{ height: 16, width: 16 }} />;
       default:
-        return <NotificationsIcon className="h-4 w-4" />;
+        return <NotificationsIcon sx={{ height: 16, width: 16 }} />;
     }
-  };
-
-  const getReadStatusColor = (isRead: boolean | null) => {
-    return isRead ? "text-muted-foreground" : "text-primary";
   };
 
   const handleReply = (notification: Notification) => {
@@ -82,88 +79,86 @@ export function NotificationsPanel() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-12 sm:py-10 md:py-8 lg:py-6">
-        <div className="animate-spin rounded-full h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 lg:h-6 lg:w-6 border-b-2 border-primary" />
-      </div>
+      <Box sx={{ py: { lg: 3 } ,  display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+        <Box sx={{ animation: 'spin 1s linear infinite', height: { lg: 24 }, width: { lg: 24 } ,  borderRadius: '9999px', height: '48px', width: '48px', borderBottom: '2px solid', borderColor: 'primary.main' }}/>
+      </Box>
     );
   }
 
   if (!notifications || notifications.length === 0) {
     return (
-      <div className="space-y-8 sm:space-y-7 md:space-y-6 lg:space-y-5">
-        <div className="flex flex-col items-center justify-center py-20 sm:py-16 md:py-14 lg:py-10 text-center">
-          <NotificationsIcon className="h-28 w-28 sm:h-24 sm:w-24 md:h-20 md:w-20 lg:h-16 lg:w-16 text-muted-foreground mb-7 sm:mb-6 md:mb-5 lg:mb-4" />
-          <p className="text-2xl sm:text-xl md:text-lg lg:text-base text-muted-foreground mb-4 sm:mb-3 md:mb-2.5 lg:mb-2">
+      <Box sx={{ display: { lg: 'flex' }, flexDirection: { lg: 'column' }, gap: { lg: 2.5 } ,  display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <Box sx={{ py: { lg: 5 } ,  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 10, textAlign: 'center' }}>
+          <NotificationsIcon sx={{ height: { lg: 64 }, width: { lg: 64 }, color: 'text.secondary', mb: { lg: 2 } }} />
+          <Box component="p" sx={{ fontSize: { lg: '1rem' }, color: 'text.secondary', mb: { lg: 1 } }}>
             No notifications yet
-          </p>
-          <p className="text-xl sm:text-lg md:text-base lg:text-sm text-muted-foreground max-w-[300px] sm:max-w-[280px] md:max-w-[260px]">
+          </Box>
+          <Box component="p" sx={{ fontSize: { lg: '0.875rem' }, color: 'text.secondary', maxWidth: { md: '260px' } }}>
             You'll see important updates and messages here
-          </p>
-        </div>
+          </Box>
+        </Box>
         <Separator />
         <Button
           variant="outline"
-          className="w-full text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:touch-target-sm"
+          sx={{ width: '100%', fontSize: { lg: '1rem' }, minHeight: { md: '52px' } }}
           onClick={handleViewAll}
         >
-          <SendIcon className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
+          <SendIcon sx={{ mr: { lg: 1 }, height: { lg: 20 }, width: { lg: 20 } }} />
           Send New Communication
         </Button>
-      </div>
+      </Box>
     );
   }
 
   return (
     <>
-      <div className="space-y-8 sm:space-y-7 md:space-y-6 lg:space-y-5">
-        <div className="flex items-center justify-between gap-6 sm:gap-5 md:gap-4 lg:gap-3">
-          <div className="flex items-center gap-6 sm:gap-5 md:gap-4 lg:gap-3">
+      <Box sx={{ display: { lg: 'flex' }, flexDirection: { lg: 'column' }, gap: { lg: 2.5 } ,  display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <Box sx={{ gap: { lg: 1.5 } ,  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
+          <Box sx={{ gap: { lg: 1.5 } ,  display: 'flex', alignItems: 'center', gap: 3 }}>
             <Badge
               variant="secondary"
-              className="text-xl sm:text-lg md:text-base lg:text-sm px-5 sm:px-4 md:px-3 lg:px-2.5 py-2.5 sm:py-2 md:py-1.5 lg:py-1"
+              sx={{ fontSize: { lg: '0.875rem' }, px: { lg: 1.25 }, py: { lg: 0.5 } }}
             >
               {notifications.length} notifications
             </Badge>
-          </div>
+          </Box>
           <Button
             variant="ghost"
             size="sm"
-            className="text-2xl sm:text-xl md:text-lg lg:text-base min-h-[60px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] touch-manipulation"
+            sx={{ fontSize: { lg: '1rem' }, minHeight: { lg: '40px' } }}
             onClick={handleViewAll}
           >
             View All
           </Button>
-        </div>
+        </Box>
 
-        <ScrollArea className="h-[560px] sm:h-[520px] md:h-[480px] lg:h-[420px] pr-6 sm:pr-5 md:pr-4">
-          <div className="space-y-6 sm:space-y-5 md:space-y-4 lg:space-y-3">
+        <ScrollArea sx={{ height: { lg: '420px' }, pr: { md: 2 } }}>
+          <Box sx={{ display: { lg: 'flex' }, flexDirection: { lg: 'column' }, gap: { lg: 1.5 } ,  display: 'flex', flexDirection: 'column', gap: 3 }}>
             {notifications.map((notification, index) => (
               <div key={notification.id}>
-                <div className="space-y-6 sm:space-y-5 md:space-y-4 lg:space-y-3 p-8 sm:p-7 md:p-6 lg:p-5 rounded-lg hover:bg-muted/50 transition-colors touch-manipulation">
-                  <div className="flex items-start justify-between gap-6 sm:gap-5 md:gap-4 lg:gap-3">
-                    <div className="flex items-start gap-6 sm:gap-5 md:gap-4 lg:gap-3 flex-1 min-w-0">
-                      <div
-                        className={`mt-1 ${getReadStatusColor(
-                          notification.is_read
-                        )}`}
+                <Box sx={{ display: { lg: 'flex' }, flexDirection: { lg: 'column' }, gap: { lg: 1.5 }, p: { lg: 2.5 }, transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } ,  display: 'flex', flexDirection: 'column', gap: 3, p: 4, borderRadius: '8px' }}>
+                  <Box sx={{ gap: { lg: 1.5 } ,  display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 3 }}>
+                    <Box sx={{ gap: { lg: 1.5 } ,  display: 'flex', alignItems: 'flex-start', gap: 3, flex: 1, minWidth: 0 }}>
+                      <Box
+                        sx={{ mt: '4px', color: notification.is_read ? 'text.secondary' : 'primary.main' }}
                       >
                         {getIcon(notification.type)}
-                      </div>
-                      <div className="flex-1 min-w-0 space-y-4 sm:space-y-3 md:space-y-2.5 lg:space-y-2">
-                        <p className="text-2xl sm:text-xl md:text-lg lg:text-base font-medium leading-tight">
+                      </Box>
+                      <Box sx={{ display: { lg: 'flex' }, flexDirection: { lg: 'column' }, gap: { lg: 1 } ,  flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Box component="p" sx={{ fontSize: { lg: '1rem' }, fontWeight: 500, lineHeight: 1.25 }}>
                           {notification.title || "Message"}
-                        </p>
-                        <p className="text-xl sm:text-lg md:text-base lg:text-sm text-muted-foreground line-clamp-2">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: { lg: '0.875rem' }, color: 'text.secondary', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                           {notification.message}
-                        </p>
-                        <div className="flex items-center gap-4 sm:gap-3 md:gap-2.5 lg:gap-2 flex-wrap">
+                        </Box>
+                        <Box sx={{ gap: { lg: 1 } ,  display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
                           <Badge
                             variant="outline"
-                            className="text-lg sm:text-base md:text-sm lg:text-xs px-4 sm:px-3 md:px-2.5 lg:px-2 py-2 sm:py-1.5 md:py-1 lg:py-0.5"
+                            sx={{ fontSize: { lg: '0.75rem' }, px: { lg: 1 }, py: { lg: 0.25 } }}
                           >
                             {(notification.type || "INFO").toUpperCase()}
                           </Badge>
-                          <span className="text-xl sm:text-lg md:text-base lg:text-sm text-muted-foreground">
+                          <Box component="span" sx={{ fontSize: { lg: '0.875rem' }, color: 'text.secondary' }}>
                             {notification.created_at &&
                               formatDistanceToNow(
                                 new Date(notification.created_at),
@@ -171,61 +166,61 @@ export function NotificationsPanel() {
                                   addSuffix: true,
                                 }
                               )}
-                          </span>
+                          </Box>
                           {notification.is_read && (
-                            <CheckCircleIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-success" />
+                            <CheckCircleIcon sx={{ height: { lg: 16 }, width: { lg: 16 }, color: 'success.main' }} />
                           )}
                           {!notification.is_read && (
-                            <Badge variant="secondary" className="text-xs">
+                            <Badge variant="secondary" sx={{ fontSize: '0.75rem' }}>
                               New
                             </Badge>
                           )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                        </Box>
+                      </Box>
+                    </Box>
+                  </Box>
                   {notification.link && (
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="w-full text-2xl sm:text-xl md:text-lg lg:text-base min-h-[64px] sm:min-h-[56px] md:min-h-[48px] lg:min-h-[40px] touch-manipulation"
+                      sx={{ width: '100%', fontSize: { lg: '1rem' }, minHeight: { lg: '40px' } }}
                       onClick={() => handleReply(notification)}
                     >
-                      <SendIcon className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
+                      <SendIcon sx={{ mr: { lg: 1 }, height: { lg: 20 }, width: { lg: 20 } }} />
                       Reply
                     </Button>
                   )}
-                </div>
+                </Box>
                 {index < notifications.length - 1 && (
-                  <Separator className="my-5 sm:my-4 md:my-3 lg:my-2" />
+                  <Separator sx={{ my: { lg: 1 } }} />
                 )}
               </div>
             ))}
-          </div>
+          </Box>
         </ScrollArea>
 
         <Separator />
 
-        <div className="flex gap-6 sm:gap-5 md:gap-4 lg:gap-3">
+        <Box sx={{ gap: { lg: 1.5 } ,  display: 'flex', gap: 3 }}>
           <Button
             variant="outline"
-            className="flex-1 text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:touch-target-sm"
+            sx={{ flex: 1, fontSize: { lg: '1rem' }, minHeight: { md: '52px' } }}
             onClick={handleViewAll}
           >
-            <ChatIcon className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
-            <span className="hidden md:inline">View All Messages</span>
-            <span className="md:hidden">All</span>
+            <ChatIcon sx={{ mr: { lg: 1 }, height: { lg: 20 }, width: { lg: 20 } }} />
+            <Box component="span" sx={{ display: { md: 'inline' } }}>View All Messages</Box>
+            <Box component="span" sx={{ display: { md: 'none' } }}>All</Box>
           </Button>
           <Button
-            className="flex-1 text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:touch-target-sm"
+            sx={{ flex: 1, fontSize: { lg: '1rem' }, minHeight: { md: '52px' } }}
             onClick={() => setShowReplyDialog(true)}
           >
-            <SendIcon className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
-            <span className="hidden md:inline">Send New</span>
-            <span className="md:hidden">New</span>
+            <SendIcon sx={{ mr: { lg: 1 }, height: { lg: 20 }, width: { lg: 20 } }} />
+            <Box component="span" sx={{ display: { md: 'inline' } }}>Send New</Box>
+            <Box component="span" sx={{ display: { md: 'none' } }}>New</Box>
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       <CreateCommunicationDialog
         open={showReplyDialog}

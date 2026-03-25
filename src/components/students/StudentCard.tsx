@@ -1,3 +1,5 @@
+import React from "react";
+import Box from "@mui/material/Box";
 import { Card } from "@/components/ui/card";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
@@ -18,7 +20,7 @@ interface StudentCardProps {
   onDelete?: (id: string) => void;
 }
 
-export function StudentCard({ student, isSelected, onSelect, onDelete }: StudentCardProps) {
+export const StudentCard = React.memo(function StudentCard({ student, isSelected, onSelect, onDelete }: StudentCardProps) {
   const navigate = useNavigate();
 
   const getStatusBadge = (status?: string) => {
@@ -30,107 +32,108 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
     };
 
     return (
-      <Badge variant={variants[status || 'active'] || "default"} className="text-xs">
+      <Badge variant={variants[status || 'active'] || "default"} sx={{ fontSize: '0.75rem' }}>
         {(status || 'active').charAt(0).toUpperCase() + (status || 'active').slice(1)}
       </Badge>
     );
   };
 
   return (
-    <Card className="p-6 sm:p-5 md:p-4 hover:shadow-md transition-shadow animate-fade-in">
-      <div className="flex items-start gap-4 sm:gap-3">
+    {/* TODO: animate-fade-in - Tailwind custom animation, use MUI Fade if needed */}
+    <Card sx={{ p: { md: 2 }, transition: 'box-shadow 150ms', '&:hover': { boxShadow: 4 } }}>
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { xs: 2, sm: 1.5 } }}>
         {onSelect && (
           <Checkbox
             checked={isSelected}
             onCheckedChange={(checked) => onSelect(student.id, checked as boolean)}
-            className="mt-1.5 sm:mt-1 min-h-[36px] min-w-[36px] sm:min-h-[28px] sm:min-w-[28px] md:min-h-[24px] md:min-w-[24px]"
+            sx={{ mt: { sm: 0.5 }, minHeight: { md: '24px' }, minWidth: { md: '24px' } }}
           />
         )}
 
-        <div className="flex-1 min-w-0">
+        <Box sx={{ flex: 1, minWidth: 0 }}>
           {/* Header */}
-          <div className="flex items-start justify-between gap-3 sm:gap-2 mb-4 sm:mb-3">
-            <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-2xl sm:text-xl md:text-lg lg:text-base truncate">
+          <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: { xs: 1.5, sm: 1 }, mb: { xs: 2, sm: 1.5 } }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Box component="h3" sx={{ fontWeight: 600, fontSize: { lg: '1rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {student.first_name} {student.last_name}
-              </h3>
-              <p className="text-lg sm:text-base md:text-sm text-muted-foreground mt-1">
+              </Box>
+              <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary', mt: 0.5 }}>
                 {student.admission_number}
-              </p>
-            </div>
+              </Box>
+            </Box>
             {getStatusBadge(student.status)}
-          </div>
+          </Box>
 
           {/* Details */}
-          <div className="space-y-3 sm:space-y-2 mb-5 sm:mb-4">
-            <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
-              <SchoolIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
-              <span className="text-muted-foreground">Class:</span>
-              <span className="font-medium truncate">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 }, mb: { xs: 2.5, sm: 2 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, fontSize: { md: '0.875rem' } }}>
+              <SchoolIcon sx={{ height: { lg: 16 }, width: { lg: 16 }, color: 'text.secondary', flexShrink: 0 }} />
+              <Box component="span" sx={{ color: 'text.secondary' }}>Class:</Box>
+              <Box component="span" sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {student.student_enrollments?.[0]?.classes?.name || "Not assigned"}
-              </span>
-            </div>
+              </Box>
+            </Box>
 
             {student.email && (
-              <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
-                <MailIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, fontSize: { md: '0.875rem' } }}>
+                <MailIcon sx={{ height: { lg: 16 }, width: { lg: 16 }, color: 'text.secondary', flexShrink: 0 }} />
                 <a
                   href={`mailto:${student.email}`}
-                  className="text-primary hover:underline truncate touch-target-sm sm:min-h-0 flex items-center"
+                  sx={{ color: 'primary.main', touchAction: 'manipulation', '&:hover': { textDecoration: 'underline' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center' }}
                   onClick={(e) => e.stopPropagation()}
                 >
                   {student.email}
                 </a>
-              </div>
+              </Box>
             )}
 
             {student.phone && (
-              <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
-                <PhoneIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, fontSize: { md: '0.875rem' } }}>
+                <PhoneIcon sx={{ height: { lg: 16 }, width: { lg: 16 }, color: 'text.secondary', flexShrink: 0 }} />
                 <a
                   href={`tel:${student.phone}`}
-                  className="text-primary hover:underline touch-target-sm sm:min-h-0 flex items-center"
+                  sx={{ color: 'primary.main', touchAction: 'manipulation', '&:hover': { textDecoration: 'underline' }, display: 'flex', alignItems: 'center' }}
                   onClick={(e) => e.stopPropagation()}
                 >
                   {student.phone}
                 </a>
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
 
           {/* Actions */}
-          <div className="flex gap-3 sm:gap-2">
+          <Box sx={{ display: 'flex', gap: { xs: 1.5, sm: 1 } }}>
             <Button
               size="sm"
               variant="outline"
-              className="flex-1 min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] touch-manipulation text-lg sm:text-base md:text-sm"
+              sx={{ flex: 1, minHeight: { lg: '40px' }, fontSize: { md: '0.875rem' }, touchAction: 'manipulation' }}
               onClick={() => navigate(`/students/${student.id}`)}
             >
-              <VisibilityIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 sm:mr-2 md:mr-2" />
-              <span className="hidden sm:inline">View</span>
+              <VisibilityIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>View</Box>
             </Button>
             <Button
               size="sm"
               variant="outline"
-              className="flex-1 min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] touch-manipulation text-lg sm:text-base md:text-sm"
+              sx={{ flex: 1, minHeight: { lg: '40px' }, fontSize: { md: '0.875rem' }, touchAction: 'manipulation' }}
               onClick={() => navigate(`/students/${student.id}/edit`)}
             >
-              <EditIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 sm:mr-2 md:mr-2" />
-              <span className="hidden sm:inline">Edit</span>
+              <EditIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Edit</Box>
             </Button>
             {onDelete && (
               <Button
                 size="sm"
                 variant="outline"
-                className="min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] min-w-[56px] sm:min-w-[52px] md:min-w-[48px] lg:min-w-[40px] touch-manipulation"
+                sx={{ minHeight: { lg: '40px' }, minWidth: { lg: '40px' }, touchAction: 'manipulation' }}
                 onClick={() => onDelete(student.id)}
               >
-                <DeleteIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                <DeleteIcon sx={{ height: { md: 16 }, width: { md: 16 } }} />
               </Button>
             )}
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
     </Card>
   );
-}
+});

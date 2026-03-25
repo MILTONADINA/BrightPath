@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { saveGradeScaleSettings } from "@/lib/api/grades";
+import { Box } from "@mui/material";
 
 export function GradeScaleSettings() {
   const { profile } = useAuth();
@@ -81,24 +82,24 @@ export function GradeScaleSettings() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <CardTitle>Grading Scale Configuration</CardTitle>
             <CardDescription>
               Configure the grading scale used for assessments
             </CardDescription>
           </div>
-          <div className="flex gap-2">
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Button variant="outline" onClick={addGrade}>
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add Grade
             </Button>
             <Button onClick={handleSave}>
-              <SaveIcon className="h-4 w-4 mr-2" />
+              <SaveIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Save Changes
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardHeader>
       <CardContent>
         <Table>
@@ -109,7 +110,7 @@ export function GradeScaleSettings() {
               <TableHead>Max Score (%)</TableHead>
               <TableHead>Points</TableHead>
               <TableHead>Description</TableHead>
-              <TableHead className="w-[100px]">Actions</TableHead>
+              <TableHead sx={{ width: '100px' }}>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -119,7 +120,7 @@ export function GradeScaleSettings() {
                   <Input
                     value={item.grade}
                     onChange={(e) => updateGrade(index, "grade", e.target.value)}
-                    className="w-20"
+                    sx={{ width: 80 }}
                   />
                 </TableCell>
                 <TableCell>
@@ -129,7 +130,7 @@ export function GradeScaleSettings() {
                     onChange={(e) =>
                       updateGrade(index, "minScore", Number(e.target.value))
                     }
-                    className="w-24"
+                    sx={{ width: 96 }}
                   />
                 </TableCell>
                 <TableCell>
@@ -139,7 +140,7 @@ export function GradeScaleSettings() {
                     onChange={(e) =>
                       updateGrade(index, "maxScore", Number(e.target.value))
                     }
-                    className="w-24"
+                    sx={{ width: 96 }}
                   />
                 </TableCell>
                 <TableCell>
@@ -149,7 +150,7 @@ export function GradeScaleSettings() {
                     onChange={(e) =>
                       updateGrade(index, "points", Number(e.target.value))
                     }
-                    className="w-20"
+                    sx={{ width: 80 }}
                   />
                 </TableCell>
                 <TableCell>
@@ -166,7 +167,7 @@ export function GradeScaleSettings() {
                     size="icon"
                     onClick={() => removeGrade(index)}
                   >
-                    <DeleteIcon className="h-4 w-4" />
+                    <DeleteIcon sx={{ height: 16, width: 16 }} />
                   </Button>
                 </TableCell>
               </TableRow>
@@ -174,23 +175,23 @@ export function GradeScaleSettings() {
           </TableBody>
         </Table>
 
-        <div className="mt-6 p-4 bg-muted rounded-lg">
-          <h4 className="font-medium mb-2">Preview</h4>
-          <div className="grid grid-cols-4 gap-2">
+        <Box sx={{ mt: 3, p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
+          <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Preview</Box>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1 }}>
             {gradeScale.map((item, index) => (
-              <div
+              <Box
                 key={item.id}
-                className="p-2 bg-background rounded text-center border"
+                sx={{ p: 1, bgcolor: 'background.default', borderRadius: 1, textAlign: 'center', border: 1, borderColor: 'divider' }}
               >
-                <div className="font-bold">{item.grade}</div>
-                <div className="text-xs text-muted-foreground">
+                <Box sx={{ fontWeight: 700 }}>{item.grade}</Box>
+                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   {item.minScore}-{item.maxScore}%
-                </div>
-                <div className="text-xs">{item.points} pts</div>
-              </div>
+                </Box>
+                <Box sx={{ fontSize: '0.75rem' }}>{item.points} pts</Box>
+              </Box>
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

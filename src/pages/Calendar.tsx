@@ -3,7 +3,7 @@ import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import PublicIcon from "@mui/icons-material/Public";
-import { Calendar as CalendarIcon } from "lucide-react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +14,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { format, startOfMonth, endOfMonth, isSameDay, isWeekend } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { Box } from "@mui/material";
 
 const Calendar = () => {
   const { hasRole, profile } = useAuth();
@@ -93,41 +94,41 @@ const Calendar = () => {
 
   return (
     <>
-      <div className="space-y-8 sm:space-y-7 md:space-y-6">
-        <div className="flex flex-col gap-5 sm:gap-4 md:gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>
+        <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, gap: { md: 1.5 }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' } }}>
           <div>
-            <h1 className="text-4xl sm:text-3xl md:text-4xl font-bold flex items-center gap-4 sm:gap-3 md:gap-2">
-              <CalendarIcon className="h-10 w-10 sm:h-9 sm:w-9 md:h-8 md:w-8" />
+            <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700, display: 'flex', alignItems: 'center', gap: { md: 1 } }}>
+              <CalendarTodayIcon sx={{ height: { md: 32 }, width: { md: 32 } }} />
               School Calendar
-            </h1>
-            <p className="text-xl sm:text-lg md:text-base text-muted-foreground mt-3 sm:mt-2 md:mt-1">
+            </Box>
+            <Box component="p" sx={{ fontSize: { md: '1rem' }, color: 'text.secondary', mt: { md: 0.5 } }}>
               View holidays, exams, events, and important dates
-            </p>
+            </Box>
           </div>
           {canManage && (
             <Button 
               onClick={handleCreateEvent}
-              className="w-full sm:w-auto text-xl sm:text-lg md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[40px] touch-manipulation"
+               sx={{ width: { sm: 'auto' }, fontSize: { md: '0.875rem' }, minHeight: { md: '40px' } }}
             >
-              <AddIcon className="mr-3 sm:mr-2 h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4" />
+              <AddIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
               Add Event
             </Button>
           )}
-        </div>
+        </Box>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-5 md:gap-6">
+        <Box sx={{ display: 'grid', gridTemplateColumns: { lg: 'repeat(3, 1fr)' }, gap: { md: 3 } }}>
           {/* Calendar View */}
-          <Card className="lg:col-span-2">
-            <CardHeader className="p-6 sm:p-5 md:p-6">
-              <CardTitle className="text-3xl sm:text-2xl md:text-xl">Calendar</CardTitle>
-              <CardDescription className="text-lg sm:text-base md:text-sm">
+          <Card sx={{ gridColumn: { lg: 'span 2' } }}>
+            <CardHeader sx={{ p: { md: 3 } }}>
+              <CardTitle sx={{ fontSize: { md: '1.25rem' } }}>Calendar</CardTitle>
+              <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>
                 Select a date to view events. {calendarSettings?.weekend_days && calendarSettings.weekend_days.length > 0 && (
-                  <span className="flex items-center gap-2 sm:gap-1 mt-2 sm:mt-1">
-                    <PublicIcon className="h-4 w-4 sm:h-3 sm:w-3" />
+                  <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: { sm: 0.5 }, mt: { sm: 0.5 } }}>
+                    <PublicIcon sx={{ height: { sm: 12 }, width: { sm: 12 } }} />
                     Weekends: {calendarSettings.weekend_days.map(d => 
                       ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]
                     ).join(", ")}
-                  </span>
+                  </Box>
                 )}
               </CardDescription>
             </CardHeader>
@@ -150,7 +151,7 @@ const Calendar = () => {
                   weekend: "text-muted-foreground",
                   holiday: "bg-red-50 text-red-700 font-bold",
                 }}
-                className="rounded-md border"
+                sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}
               />
             </CardContent>
           </Card>
@@ -158,134 +159,134 @@ const Calendar = () => {
           {/* Events List */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-xl sm:text-lg md:text-xl">
+              <CardTitle sx={{ fontSize: { md: '1.25rem' } }}>
                 {selectedDate ? format(selectedDate, "MMMM d, yyyy") : "Select a date"}
               </CardTitle>
-              <CardDescription className="text-base sm:text-sm">
+              <CardDescription sx={{ fontSize: { sm: '0.875rem' } }}>
                 {selectedDateEvents.length} event{selectedDateEvents.length !== 1 ? "s" : ""}
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-3 sm:space-y-3">
+            <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
               {selectedDateEvents.length === 0 ? (
-                <div className="text-center py-10 sm:py-8 text-muted-foreground">
-                  <CalendarIcon className="h-14 w-14 sm:h-12 sm:w-12 mx-auto mb-3 sm:mb-2 opacity-50" />
-                  <p className="text-base sm:text-sm">No events on this date</p>
-                </div>
+                <Box sx={{ textAlign: 'center', py: { sm: 4 }, color: 'text.secondary' }}>
+                  <CalendarTodayIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, mx: 'auto', mb: { sm: 1 }, opacity: 0.5 }} />
+                  <Box component="p" sx={{ fontSize: { sm: '0.875rem' } }}>No events on this date</Box>
+                </Box>
               ) : (
                 selectedDateEvents.map((event) => (
-                  <div
+                  <Box
                     key={event.id}
-                    className="p-5 sm:p-4 border rounded-lg space-y-3 sm:space-y-2 hover:bg-accent transition-colors"
+                    className="hover:bg-accent" sx={{ p: { sm: 2 }, border: 1, borderColor: 'divider', borderRadius: 2, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 }, transition: 'color 150ms, background-color 150ms' }}
                   >
-                    <div className="flex items-start justify-between gap-3 sm:gap-2">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 sm:gap-2">
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: { sm: 1 } }}>
+                      <Box sx={{ flex: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 } }}>
                           <div
                             className={`w-4 h-4 sm:w-3 sm:h-3 rounded-full ${getEventTypeColor(event.event_type)}`}
                           />
-                          <h4 className="font-semibold text-lg sm:text-base">{event.title}</h4>
-                        </div>
+                          <Box component="h4" sx={{ fontWeight: 600, fontSize: { sm: '1rem' } }}>{event.title}</Box>
+                        </Box>
                         {event.description && (
-                          <p className="text-base sm:text-sm text-muted-foreground mt-2 sm:mt-1">
+                          <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
                             {event.description}
-                          </p>
+                          </Box>
                         )}
-                        <div className="flex flex-wrap gap-2 mt-3 sm:mt-2">
-                          <Badge variant="outline" className="text-sm sm:text-xs">
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: { sm: 1 } }}>
+                          <Badge variant="outline" sx={{ fontSize: { sm: '0.75rem' } }}>
                             {event.event_type}
                           </Badge>
                           {event.is_public_holiday && (
-                            <Badge variant="destructive" className="text-sm sm:text-xs">
+                            <Badge variant="destructive" sx={{ fontSize: { sm: '0.75rem' } }}>
                               Public Holiday
                             </Badge>
                           )}
                           {event.start_date !== event.end_date && (
-                            <Badge variant="secondary" className="text-sm sm:text-xs">
+                            <Badge variant="secondary" sx={{ fontSize: { sm: '0.75rem' } }}>
                               {format(new Date(event.start_date), "MMM d")} - {format(new Date(event.end_date), "MMM d")}
                             </Badge>
                           )}
-                        </div>
-                      </div>
+                        </Box>
+                      </Box>
                       {canManage && !event.is_public_holiday && (
-                        <div className="flex gap-2 sm:gap-1">
+                        <Box sx={{ display: 'flex', gap: { sm: 0.5 } }}>
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="touch-manipulation"
+                            
                             onClick={() => handleEditEvent(event)}
                           >
-                            <EditIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                            <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                           </Button>
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="touch-manipulation"
+                            
                             onClick={() => setDeleteConfirm(event.id)}
                           >
-                            <DeleteIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                            <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                           </Button>
-                        </div>
+                        </Box>
                       )}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))
               )}
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Upcoming Events */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-2xl sm:text-xl">All Events This Month</CardTitle>
-            <CardDescription className="text-base sm:text-sm">
+            <CardTitle sx={{ fontSize: { sm: '1.25rem' } }}>All Events This Month</CardTitle>
+            <CardDescription sx={{ fontSize: { sm: '0.875rem' } }}>
               {events.length} event{events.length !== 1 ? "s" : ""} in {format(selectedMonth, "MMMM yyyy")}
             </CardDescription>
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="text-center py-10 sm:py-8 text-muted-foreground">Loading...</div>
+              <Box sx={{ textAlign: 'center', py: { sm: 4 }, color: 'text.secondary' }}>Loading...</Box>
             ) : events.length === 0 ? (
-              <div className="text-center py-10 sm:py-8 text-muted-foreground">
-                <CalendarIcon className="h-16 w-16 sm:h-12 sm:w-12 mx-auto mb-3 sm:mb-2 opacity-50" />
+              <Box sx={{ textAlign: 'center', py: { sm: 4 }, color: 'text.secondary' }}>
+                <CalendarTodayIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, mx: 'auto', mb: { sm: 1 }, opacity: 0.5 }} />
                 <p>No events this month</p>
-              </div>
+              </Box>
             ) : (
-              <div className="space-y-3 sm:space-y-2">
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
                 {events.map((event) => (
-                  <div
+                  <Box
                     key={event.id}
-                    className="flex items-center justify-between p-5 sm:p-3 border rounded-lg hover:bg-accent transition-colors cursor-pointer"
+                    className="hover:bg-accent" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: { sm: 1.5 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'color 150ms, background-color 150ms', cursor: 'pointer' }}
                     onClick={() => setSelectedDate(new Date(event.start_date))}
                   >
-                    <div className="flex items-center gap-4 sm:gap-3">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1.5 } }}>
                       <div className={`w-4 h-4 sm:w-3 sm:h-3 rounded-full ${getEventTypeColor(event.event_type)}`} />
                       <div>
-                        <div className="font-medium text-lg sm:text-base">{event.title}</div>
-                        <div className="text-base sm:text-sm text-muted-foreground">
+                        <Box sx={{ fontWeight: 500, fontSize: { sm: '1rem' } }}>{event.title}</Box>
+                        <Box sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
                           {format(new Date(event.start_date), "MMM d")}
                           {event.start_date !== event.end_date && 
                             ` - ${format(new Date(event.end_date), "MMM d")}`}
-                        </div>
+                        </Box>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="text-sm sm:text-xs">
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Badge variant="outline" sx={{ fontSize: { sm: '0.75rem' } }}>
                         {event.event_type}
                       </Badge>
                       {event.is_public_holiday && (
-                        <Badge variant="destructive" className="text-sm sm:text-xs">
+                        <Badge variant="destructive" sx={{ fontSize: { sm: '0.75rem' } }}>
                           Holiday
                         </Badge>
                       )}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       <CalendarEventDialog
         open={eventDialogOpen}
@@ -303,7 +304,7 @@ const Calendar = () => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction onClick={handleDelete} className="text-destructive-foreground hover:bg-destructive/90" sx={{ bgcolor: 'error.main' }}>
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

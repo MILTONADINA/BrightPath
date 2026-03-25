@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Box } from "@mui/material";
 
 const SAMPLE_PAYLOADS = {
   mpesa: {
@@ -100,9 +101,9 @@ export function WebhookTestingPanel() {
         <CardDescription>Test webhook handlers with sample payloads</CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Provider Selection */}
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Payment Provider</Label>
           <Select value={provider} onValueChange={handleProviderChange}>
             <SelectTrigger>
@@ -113,99 +114,99 @@ export function WebhookTestingPanel() {
               <SelectItem value="stripe">Stripe Invoice</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
         {/* Payload Editor */}
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Webhook Payload (JSON)</Label>
           <Textarea
             value={payload}
             onChange={(e) => setPayload(e.target.value)}
-            className="font-mono text-sm"
+            sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}
             rows={12}
           />
-        </div>
+        </Box>
 
         {/* Test Button */}
-        <Button onClick={handleTestWebhook} disabled={testing} className="w-full">
-          <SendIcon className="mr-2 h-4 w-4" />
+        <Button onClick={handleTestWebhook} disabled={testing} sx={{ width: '100%' }}>
+          <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
           {testing ? "Testing..." : "Test Webhook"}
         </Button>
 
         {/* Results */}
         {lastResult && (
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               {lastResult.success ? (
                 <>
-                  <CheckCircleIcon className="h-5 w-5 text-green-600" />
-                  <span className="font-medium text-green-600">Test Passed</span>
+                  <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
+                  <Box component="span" sx={{ fontWeight: 500, color: 'success.main' }}>Test Passed</Box>
                 </>
               ) : (
                 <>
-                  <CancelIcon className="h-5 w-5 text-red-600" />
-                  <span className="font-medium text-red-600">Test Failed</span>
+                  <CancelIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
+                  <Box component="span" sx={{ fontWeight: 500, color: 'error.main' }}>Test Failed</Box>
                 </>
               )}
-            </div>
+            </Box>
 
-            <div className="p-4 bg-muted rounded-lg space-y-2">
+            <Box sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
               {lastResult.success ? (
                 <>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Processed in:</span>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Processed in:</Box>
                     <Badge variant="outline">{lastResult.processed_in as string}</Badge>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Invoice updated:</span>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Invoice updated:</Box>
                     <Badge variant={lastResult.invoice_updated as boolean ? "default" : "secondary"}>
                       {lastResult.invoice_updated as boolean ? "Yes" : "No"}
                     </Badge>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Payment recorded:</span>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Payment recorded:</Box>
                     <Badge variant={lastResult.payment_recorded as boolean ? "default" : "secondary"}>
                       {lastResult.payment_recorded as boolean ? "Yes" : "No"}
                     </Badge>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Receipt generated:</span>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Receipt generated:</Box>
                     <Badge variant={lastResult.receipt_generated as boolean ? "default" : "secondary"}>
                       {lastResult.receipt_generated as boolean ? "Yes" : "No"}
                     </Badge>
-                  </div>
+                  </Box>
                 </>
               ) : (
-                <div className="text-sm text-red-600">
-                  <div className="font-medium">Error:</div>
-                  <code className="block mt-2 p-2 bg-background rounded">
+                <Box sx={{ fontSize: '0.875rem', color: 'error.main' }}>
+                  <Box sx={{ fontWeight: 500 }}>Error:</Box>
+                  <code sx={{ display: 'block', mt: 1, p: 1, bgcolor: 'background.default', borderRadius: 1 }}>
                     {String(lastResult.error)}
                   </code>
-                </div>
+                </Box>
               )}
 
-              <div className="text-xs text-muted-foreground pt-2 border-t">
+              <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', pt: 1, borderTop: 1, borderColor: 'divider' }}>
                 Tested at: {new Date(lastResult.timestamp as string).toLocaleString()}
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
         )}
 
         {/* Webhook Logs Preview */}
-        <div className="p-4 border rounded-lg">
-          <div className="text-sm font-medium mb-2">Recent Webhook Events</div>
-          <div className="space-y-2">
+        <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+          <Box sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>Recent Webhook Events</Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {[1, 2, 3].map((i) => (
-              <div key={i} className="flex items-center justify-between text-sm p-2 bg-muted rounded">
-                <div className="flex items-center gap-2">
-                  <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
+              <Box key={i} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem', p: 1, bgcolor: 'grey.100', borderRadius: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                   <span>M-Pesa Payment - RKJ{i}234{i}KL</span>
-                </div>
+                </Box>
                 <Badge variant="default">Success</Badge>
-              </div>
+              </Box>
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

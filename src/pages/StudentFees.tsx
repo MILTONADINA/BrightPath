@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/formatters";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
+import Box from "@mui/material/Box";
 
 export default function StudentFees() {
   const { profile } = useAuth();
@@ -56,7 +57,7 @@ export default function StudentFees() {
   if (!studentData) {
     return (
       <Alert variant="destructive">
-        <ErrorIcon className="h-4 w-4" />
+        <ErrorIcon sx={{ height: 16, width: 16 }} />
         <AlertDescription>Student profile not found</AlertDescription>
       </Alert>
     );
@@ -73,157 +74,155 @@ export default function StudentFees() {
   ) || 0;
 
   return (
-    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 space-y-8 sm:space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ px: { sm: 2 }, py: { sm: 4 }, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  maxWidth: 'lg', mx: 'auto', px: 3, py: 5, display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-5xl sm:text-3xl font-bold">My Fees</h1>
-          <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">View your fee statements and payments</p>
+          <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>My Fees</Box>
+          <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>View your fee statements and payments</Box>
         </div>
-      </div>
+      </Box>
 
       {/* Stats Overview */}
-      <div className="grid gap-6 sm:gap-4 md:grid-cols-3">
+      <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-2">
-            <CardTitle className="text-lg sm:text-sm font-medium">Total Paid</CardTitle>
-            <AttachMoneyIcon className="h-8 w-8 sm:h-4 sm:w-4 text-success" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { sm: 1 } }}>
+            <CardTitle sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>Total Paid</CardTitle>
+            <AttachMoneyIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-4xl sm:text-2xl font-bold text-success">
+            <Box sx={{ fontSize: { sm: '1.5rem' } ,  fontSize: '2.25rem', fontWeight: 700, color: 'success.main' }}>
               {formatCurrency(totalPaid, "KES")}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-2">
-            <CardTitle className="text-lg sm:text-sm font-medium">Balance</CardTitle>
-            <ErrorIcon className="h-8 w-8 sm:h-4 sm:w-4 text-warning" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { sm: 1 } }}>
+            <CardTitle sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>Balance</CardTitle>
+            <ErrorIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-4xl sm:text-2xl font-bold text-warning">
+            <Box sx={{ fontSize: { sm: '1.5rem' } ,  fontSize: '2.25rem', fontWeight: 700, color: 'warning.main' }}>
               {formatCurrency(totalOwed, "KES")}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-2">
-            <CardTitle className="text-lg sm:text-sm font-medium">Total Invoices</CardTitle>
-            <ReceiptIcon className="h-8 w-8 sm:h-4 sm:w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { sm: 1 } }}>
+            <CardTitle sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>Total Invoices</CardTitle>
+            <ReceiptIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-4xl sm:text-2xl font-bold">{invoices?.length || 0}</div>
+            <Box sx={{ fontSize: { sm: '1.5rem' } ,  fontSize: '2.25rem', fontWeight: 700 }}>{invoices?.length || 0}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Invoices List */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl sm:text-xl">Fee Statements</CardTitle>
-          <CardDescription className="text-lg sm:text-base">Your invoices and payment history</CardDescription>
+          <CardTitle sx={{ fontSize: { sm: '1.25rem' } }}>Fee Statements</CardTitle>
+          <CardDescription sx={{ fontSize: { sm: '1rem' } }}>Your invoices and payment history</CardDescription>
         </CardHeader>
         <CardContent>
           {!invoices || invoices.length === 0 ? (
-            <div className="text-center py-16 sm:py-12 text-xl sm:text-base text-muted-foreground">
+            <Box sx={{ py: { sm: 6 }, fontSize: { sm: '1rem' } ,  textAlign: 'center', py: 8, fontSize: '1.25rem', color: 'text.secondary' }}>
               No invoices found
-            </div>
+            </Box>
           ) : (
-            <div className="space-y-6 sm:space-y-4">
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } ,  display: 'flex', flexDirection: 'column', gap: 3 }}>
               {invoices.map((invoice) => {
                 const balance = Number(invoice.total_amount) - Number(invoice.paid_amount || 0);
                 return (
-                  <div
-                    key={invoice.id}
-                    className="border rounded-lg p-6 sm:p-4 space-y-5 sm:space-y-3"
-                  >
-                    <div className="flex items-center justify-between gap-4 sm:gap-2">
-                      <div className="flex-1 min-w-0">
-                        <h3 className="text-xl sm:text-base font-semibold">{invoice.invoice_number}</h3>
-                        <p className="text-base sm:text-sm text-muted-foreground mt-1">
+                  <Box
+                    key={invoice.id} sx={{ p: { sm: 2 }, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } ,  border: 1, borderColor: 'divider', borderRadius: '8px', p: 3, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+                    <Box sx={{ gap: { sm: 1 } ,  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Box component="h3" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600 }}>{invoice.invoice_number}</Box>
+                        <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mt: 0.5 }}>
                           {invoice.terms?.name} • Due: {new Date(invoice.due_date).toLocaleDateString()}
-                        </p>
-                      </div>
-                      <Badge variant={invoice.status === "paid" ? "default" : "secondary"} className="shrink-0">
+                        </Box>
+                      </Box>
+                      <Badge variant={invoice.status === "paid" ? "default" : "secondary"} sx={{ flexShrink: 0 }}>
                         {invoice.status}
                       </Badge>
-                    </div>
+                    </Box>
 
-                    <div className="grid grid-cols-3 gap-6 sm:gap-4 text-base sm:text-sm">
+                    <Box sx={{ gap: { sm: 2 }, fontSize: { sm: '0.875rem' } ,  display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 3, fontSize: '1rem' }}>
                       <div>
-                        <p className="text-muted-foreground">Total Amount</p>
-                        <p className="text-xl sm:text-base font-semibold mt-1">
+                        <Box component="p" sx={{ color: 'text.secondary' }}>Total Amount</Box>
+                        <Box component="p" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600, mt: 0.5 }}>
                           {formatCurrency(Number(invoice.total_amount), "KES")}
-                        </p>
+                        </Box>
                       </div>
                       <div>
-                        <p className="text-muted-foreground">Paid</p>
-                        <p className="text-xl sm:text-base font-semibold text-success mt-1">
+                        <Box component="p" sx={{ color: 'text.secondary' }}>Paid</Box>
+                        <Box component="p" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600, color: 'success.main', mt: 0.5 }}>
                           {formatCurrency(Number(invoice.paid_amount || 0), "KES")}
-                        </p>
+                        </Box>
                       </div>
                       <div>
-                        <p className="text-muted-foreground">Balance</p>
-                        <p className="text-xl sm:text-base font-semibold text-warning mt-1">
+                        <Box component="p" sx={{ color: 'text.secondary' }}>Balance</Box>
+                        <Box component="p" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600, color: 'warning.main', mt: 0.5 }}>
                           {formatCurrency(balance, "KES")}
-                        </p>
+                        </Box>
                       </div>
-                    </div>
+                    </Box>
 
                     {/* Invoice Items */}
-                    <div className="border-t pt-5 sm:pt-3 space-y-3 sm:space-y-2">
-                      <p className="text-base sm:text-sm font-medium">Items:</p>
+                    <Box sx={{ pt: { sm: 1.5 }, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  borderTop: 1, borderColor: 'divider', pt: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                      <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>Items:</Box>
                       {invoice.invoice_items?.map((item, idx) => (
-                        <div key={idx} className="flex justify-between text-base sm:text-sm">
-                          <span className="text-muted-foreground">{item.description}</span>
+                        <Box key={idx} sx={{ fontSize: { sm: '0.875rem' } ,  display: 'flex', justifyContent: 'space-between', fontSize: '1rem' }}>
+                          <Box component="span" sx={{ color: 'text.secondary' }}>{item.description}</Box>
                           <span>{formatCurrency(Number(item.amount), "KES")}</span>
-                        </div>
+                        </Box>
                       ))}
-                    </div>
+                    </Box>
 
                     {/* Payment History */}
                     {invoice.payments && invoice.payments.length > 0 && (
-                      <div className="border-t pt-5 sm:pt-3 space-y-3 sm:space-y-2">
-                        <p className="text-base sm:text-sm font-medium flex items-center gap-2">
-                          <CreditCardIcon className="h-6 w-6 sm:h-4 sm:w-4" />
+                      <Box sx={{ pt: { sm: 1.5 }, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  borderTop: 1, borderColor: 'divider', pt: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                        <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <CreditCardIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                           Payment History:
-                        </p>
+                        </Box>
                         {invoice.payments.map((payment) => (
-                          <div key={payment.id} className="flex justify-between text-base sm:text-sm">
+                          <Box key={payment.id} sx={{ fontSize: { sm: '0.875rem' } ,  display: 'flex', justifyContent: 'space-between', fontSize: '1rem' }}>
                             <div>
-                              <span className="text-muted-foreground">
+                              <Box component="span" sx={{ color: 'text.secondary' }}>
                                 {new Date(payment.paid_at).toLocaleDateString()} • {payment.method}
-                              </span>
-                              <p className="text-sm sm:text-xs text-muted-foreground mt-1">
+                              </Box>
+                              <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary', mt: 0.5 }}>
                                 Ref: {payment.payment_reference}
-                              </p>
+                              </Box>
                             </div>
-                            <span className="font-medium text-success">
+                            <Box component="span" sx={{ fontWeight: 500, color: 'success.main' }}>
                               {formatCurrency(Number(payment.amount), "KES")}
-                            </span>
-                          </div>
+                            </Box>
+                          </Box>
                         ))}
-                      </div>
+                      </Box>
                     )}
 
                     {/* Payment Actions */}
                     {balance > 0 && (
-                      <div className="border-t pt-5 sm:pt-3">
+                      <Box sx={{ pt: { sm: 1.5 } ,  borderTop: 1, borderColor: 'divider', pt: 2.5 }}>
                         <Button
-                          className="w-full touch-manipulation min-h-[56px] sm:min-h-[44px]"
+                          sx={{ width: '100%', minHeight: { sm: '44px' } }}
                           onClick={() => {
                             setSelectedInvoice(invoice);
                             setMpesaDialogOpen(true);
                           }}
                         >
-                          <SmartphoneIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+                          <SmartphoneIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
                           Pay with M-Pesa
                         </Button>
-                      </div>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
                 );
               })}
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -237,6 +236,6 @@ export default function StudentFees() {
           balance={Number(selectedInvoice.total_amount) - Number(selectedInvoice.paid_amount || 0)}
         />
       )}
-    </div>
+    </Box>
   );
 }

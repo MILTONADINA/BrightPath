@@ -6,6 +6,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchIncompleteOnboardingState } from "@/lib/api/settings";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
+import { prodConsole } from "@/lib/production-logger";
+import Box from "@mui/material/Box";
 
 /**
  * Setup Required Page
@@ -15,7 +17,7 @@ import { useEffect, useState } from "react";
  */
 export default function SetupRequired() {
   const navigate = useNavigate();
-  const { logout, user } = useAuth();
+  const { signOut, user } = useAuth();
   const [checking, setChecking] = useState(true);
   const [hasOnboardingState, setHasOnboardingState] = useState(false);
 
@@ -27,12 +29,12 @@ export default function SetupRequired() {
       }
       
       // DEBUG: Trace execution
-      console.error(`[SetupRequired] Checking state for user ${user.id}`);
+      prodConsole.log(`[SetupRequired] Checking state for user ${user.id}`);
 
       try {
         // Check if user has incomplete onboarding state for ANY persona
         const onboardingState = await fetchIncompleteOnboardingState();
-        console.error(`[SetupRequired] Found state: ${JSON.stringify(onboardingState)}`);
+        prodConsole.log(`[SetupRequired] Found state: ${JSON.stringify(onboardingState)}`);
 
         if (onboardingState) {
           // User started onboarding but didn't finish - redirect to resume
@@ -56,19 +58,19 @@ export default function SetupRequired() {
           
           const routePersona = personaToRoute[persona] || persona.replace(/_/g, "-");
           
-          console.error(`[SetupRequired] Persona: ${persona}, Route: /onboarding/${routePersona}`);
+          prodConsole.log(`[SetupRequired] Persona: ${persona}, Route: /onboarding/${routePersona}`);
           
           setTimeout(() => {
             navigate(`/onboarding/${routePersona}`, { replace: true });
           }, 1000);
         } else {
           // No onboarding state - truly needs setup
-          console.error(`[SetupRequired] No incomplete state found. Staying here.`);
+          prodConsole.log(`[SetupRequired] No incomplete state found. Staying here.`);
           setHasOnboardingState(false);
           setChecking(false);
         }
       } catch (error) {
-        console.error("Error checking onboarding state:", error);
+        prodConsole.error("Error checking onboarding state:", error);
         setChecking(false);
       }
     }
@@ -77,7 +79,7 @@ export default function SetupRequired() {
   }, [user, navigate]);
 
   const handleLogout = async () => {
-    await logout();
+    await signOut();
     navigate("/auth");
   };
 
@@ -88,84 +90,84 @@ export default function SetupRequired() {
   // Show loading state while checking
   if (checking || hasOnboardingState) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
-        <div className="max-w-md w-full bg-white rounded-lg shadow-xl p-8">
-          <div className="flex flex-col items-center text-center">
-            <div className="h-16 w-16 bg-blue-100 rounded-full flex items-center justify-center mb-6">
-              <RefreshIcon className="h-8 w-8 text-blue-600 animate-spin" />
-            </div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-3">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', p: 2 }}>
+        <Box sx={{ maxWidth: '28rem', width: '100%', bgcolor: 'white', borderRadius: '8px', boxShadow: 4, p: 4 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
+            <Box sx={{ height: '64px', width: '64px', bgcolor: 'blue.100', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 3 }}>
+              <RefreshIcon sx={{ height: 32, width: 32, color: 'primary.main', animation: 'spin 1s linear infinite' }} />
+            </Box>
+            <Box component="h1" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'text.primary', mb: 1.5 }}>
               {hasOnboardingState ? "Resuming Onboarding..." : "Checking Account Status..."}
-            </h1>
-            <p className="text-gray-600">
+            </Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               {hasOnboardingState
                 ? "Redirecting you to continue your setup..."
                 : "Please wait while we check your account setup..."}
-            </p>
-          </div>
-        </div>
-      </div>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
     );
   }
 
   // Show error only if truly no onboarding was started
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-4">
-      <div className="max-w-md w-full bg-white rounded-lg shadow-xl p-8">
-        <div className="flex flex-col items-center text-center">
+    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', p: 2, bgcolor: 'background.default' }}>
+      <Box sx={{ maxWidth: '28rem', width: '100%', bgcolor: 'white', borderRadius: '8px', boxShadow: 4, p: 4 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
           {/* Icon */}
-          <div className="h-16 w-16 bg-amber-100 rounded-full flex items-center justify-center mb-6">
-            <ErrorIcon className="h-8 w-8 text-amber-600" />
-          </div>
+          <Box sx={{ height: '64px', width: '64px', bgcolor: 'amber.100', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 3 }}>
+            <ErrorIcon sx={{ height: 32, width: 32, color: 'warning.dark' }} />
+          </Box>
 
           {/* Heading */}
-          <h1 className="text-2xl font-bold text-gray-900 mb-3">
+          <Box component="h1" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'text.primary', mb: 1.5 }}>
             Account Setup Required
-          </h1>
+          </Box>
 
           {/* Description */}
-          <p className="text-gray-600 mb-2">
+          <Box component="p" sx={{ color: 'text.secondary', mb: 1 }}>
             Your account has been created, but role assignment is still pending.
-          </p>
-          <p className="text-gray-600 mb-8">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary', mb: 4 }}>
             Please contact your school administrator or our support team to complete your account setup.
-          </p>
+          </Box>
 
           {/* Actions */}
-          <div className="flex flex-col gap-3 w-full">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, width: '100%' }}>
             <Button
               onClick={handleContactSupport}
-              className="w-full"
+              sx={{ width: '100%' }}
               size="lg"
             >
-              <MailIcon className="mr-2 h-5 w-5" />
+              <MailIcon sx={{ mr: 1, height: 20, width: 20 }} />
               Contact Support
             </Button>
 
             <Button
               onClick={handleLogout}
               variant="outline"
-              className="w-full"
+              sx={{ width: '100%' }}
               size="lg"
             >
               Sign Out
             </Button>
-          </div>
+          </Box>
 
           {/* Additional Info */}
-          <div className="mt-8 pt-6 border-t border-gray-200 w-full">
-            <p className="text-sm text-gray-500">
+          <Box sx={{ mt: 4, pt: 3, borderTop: 1, borderColor: 'gray.200', width: '100%' }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               If you believe this is an error, please contact us at{" "}
               <a
                 href="mailto:support@brightpath.school"
-                className="text-blue-600 hover:underline"
+                style={{ color: 'inherit', textDecoration: 'underline' }}
               >
                 support@brightpath.school
               </a>
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }

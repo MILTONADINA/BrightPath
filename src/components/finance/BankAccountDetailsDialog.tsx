@@ -33,6 +33,7 @@ import {
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
 import type { BankTransaction } from "@/types/database";
+import { Box } from "@mui/material";
 
 interface BankAccountDetailsDialogProps {
   open: boolean;
@@ -107,7 +108,7 @@ export function BankAccountDetailsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[900px] max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: { sm: '900px' }, maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Account Details: {accountName}</DialogTitle>
           <DialogDescription>
@@ -116,74 +117,74 @@ export function BankAccountDetailsDialog({
         </DialogHeader>
 
         {isLoadingAccount ? (
-          <div className="flex items-center justify-center py-8">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
             <LoadingSpinner />
-          </div>
+          </Box>
         ) : account ? (
-          <div className="space-y-6 py-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
             {/* Account Summary */}
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                   Bank Name
-                </p>
-                <p className="text-lg">{account.bank_name || "N/A"}</p>
+                </Box>
+                <Box component="p" sx={{ fontSize: '1.125rem' }}>{account.bank_name || "N/A"}</Box>
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                   Account Number
-                </p>
-                <p className="text-lg font-mono">
+                </Box>
+                <Box component="p" sx={{ fontSize: '1.125rem', fontFamily: 'monospace' }}>
                   •••• {account.account_number?.slice(-4) || "N/A"}
-                </p>
+                </Box>
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                   Account Type
-                </p>
-                <p className="text-lg capitalize">
+                </Box>
+                <Box component="p" sx={{ fontSize: '1.125rem', textTransform: 'capitalize' }}>
                   {account.account_type || "N/A"}
-                </p>
+                </Box>
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                   Current Balance
-                </p>
-                <p className="text-2xl font-bold">
+                </Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                   {formatCurrency(
                     account.balance || 0,
                     account.currency || "KES"
                   )}
-                </p>
+                </Box>
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                   Status
-                </p>
+                </Box>
                 <Badge variant={account.is_active ? "default" : "secondary"}>
                   {account.is_active ? "Active" : "Inactive"}
                 </Badge>
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                   Last Sync
-                </p>
-                <p className="text-sm">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>
                   {account.last_sync_at
                     ? format(
                         new Date(account.last_sync_at),
                         "MMM dd, yyyy HH:mm"
                       )
                     : "Never"}
-                </p>
+                </Box>
               </div>
-            </div>
+            </Box>
 
             {/* Transactions */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold">Recent Transactions</h3>
-                <div className="flex gap-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Recent Transactions</Box>
+                <Box sx={{ display: 'flex', gap: 1 }}>
                   <Button
                     variant="outline"
                     size="sm"
@@ -191,9 +192,7 @@ export function BankAccountDetailsDialog({
                     disabled={syncMutation.isPending}
                   >
                     <RefreshIcon
-                      className={`mr-2 h-4 w-4 ${
-                        syncMutation.isPending ? "animate-spin" : ""
-                      }`}
+                      sx={{ mr: 1, height: 16, width: 16, ...(syncMutation.isPending ? { animation: 'spin 1s linear infinite' } : {}) }}
                     />
                     Sync
                   </Button>
@@ -204,29 +203,27 @@ export function BankAccountDetailsDialog({
                     disabled={isExporting || !transactions?.length}
                   >
                     <DownloadIcon
-                      className={`mr-2 h-4 w-4 ${
-                        isExporting ? "animate-spin" : ""
-                      }`}
+                      sx={{ mr: 1, height: 16, width: 16, ...(isExporting ? { animation: 'spin 1s linear infinite' } : {}) }}
                     />
                     Export
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
 
               {isLoadingTransactions ? (
-                <div className="flex items-center justify-center py-8">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
                   <LoadingSpinner />
-                </div>
+                </Box>
               ) : transactions && transactions.length > 0 ? (
-                <div className="rounded-md border">
+                <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}>
                   <Table>
                     <TableHeader>
                       <TableRow>
                         <TableHead>Date</TableHead>
                         <TableHead>Description</TableHead>
                         <TableHead>Reference</TableHead>
-                        <TableHead className="text-right">Amount</TableHead>
-                        <TableHead className="text-right">Balance</TableHead>
+                        <TableHead sx={{ textAlign: 'right' }}>Amount</TableHead>
+                        <TableHead sx={{ textAlign: 'right' }}>Balance</TableHead>
                         <TableHead>Status</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -234,7 +231,7 @@ export function BankAccountDetailsDialog({
                       {transactions.map((txn: BankTransaction) => {
                         return (
                           <TableRow key={txn.id}>
-                            <TableCell className="text-sm">
+                            <TableCell sx={{ fontSize: '0.875rem' }}>
                               {txn.transaction_date
                                 ? format(
                                     new Date(txn.transaction_date),
@@ -242,34 +239,30 @@ export function BankAccountDetailsDialog({
                                   )
                                 : "N/A"}
                               <br />
-                              <span className="text-xs text-muted-foreground">
+                              <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                 {txn.transaction_date
                                   ? format(
                                       new Date(txn.transaction_date),
                                       "HH:mm"
                                     )
                                   : ""}
-                              </span>
+                              </Box>
                             </TableCell>
                             <TableCell>
-                              <div className="flex items-center gap-2">
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 {txn.type === "credit" ? (
-                                  <TrendingUpIcon className="h-4 w-4 text-success" />
+                                  <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                                 ) : (
-                                  <TrendingDownIcon className="h-4 w-4 text-destructive" />
+                                  <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                                 )}
                                 <span>{txn.description || "N/A"}</span>
-                              </div>
+                              </Box>
                             </TableCell>
-                            <TableCell className="font-mono text-xs">
+                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
                               {txn.reference_number || "N/A"}
                             </TableCell>
                             <TableCell
-                              className={`text-right font-semibold ${
-                                txn.type === "credit"
-                                  ? "text-success"
-                                  : "text-destructive"
-                              }`}
+                              sx={{ textAlign: 'right', fontWeight: 600, color: txn.type === 'credit' ? 'success.main' : 'error.main' }}
                             >
                               {txn.type === "credit" ? "+" : "-"}
                               {formatCurrency(
@@ -277,7 +270,7 @@ export function BankAccountDetailsDialog({
                                 account.currency || "KES"
                               )}
                             </TableCell>
-                            <TableCell className="text-right font-medium">
+                            <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
                               {formatCurrency(
                                 txn.balance_after || 0,
                                 account.currency || "KES"
@@ -297,18 +290,18 @@ export function BankAccountDetailsDialog({
                       })}
                     </TableBody>
                   </Table>
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                   <p>No transactions found for this account.</p>
-                </div>
+                </Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
         ) : (
-          <div className="text-center py-8 text-muted-foreground">
+          <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
             <p>Account not found.</p>
-          </div>
+          </Box>
         )}
 
         <DialogFooter>

@@ -40,7 +40,6 @@ jobs:
   typecheck:
     needs: setup
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -55,7 +54,6 @@ jobs:
   lint:
     needs: setup
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -70,7 +68,6 @@ jobs:
   test:
     needs: setup
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -97,11 +94,10 @@ jobs:
           path: test-results/
           retention-days: 30
 
-  # Job 5: Test Coverage
+  # Job 5: Test Coverage (advisory — not included in all-checks-passed gate)
   coverage:
     needs: setup
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -130,7 +126,6 @@ jobs:
   build:
     needs: setup
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -176,17 +171,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Run npm audit (non-blocking)
+      - name: Run npm audit
         run: |
           echo "Running security audit..."
-          npm audit --audit-level=high || echo "⚠️ Security audit found issues (non-blocking)"
-        continue-on-error: true
+          npm audit --audit-level=high
 
   # Job 8: Accessibility tests
   accessibility:
     needs: setup
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -220,8 +213,7 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
       - name: Run E2E tests
-        run: npm run test:e2e || echo "E2E tests failed but continuing..."
-        continue-on-error: true  # Don't fail CI if E2E tests fail
+        run: npm run test:e2e
         env:
           CI: true
           NODE_ENV: test
@@ -254,20 +246,39 @@ jobs:
           echo "Build: ${{ needs.build.result }}"
           echo "Accessibility: ${{ needs.accessibility.result }}"
 
-          # Setup must succeed first
+          FAILED=0
+
+          # Critical jobs — any failure blocks the build
           if [[ "${{ needs.setup.result }}" != "success" ]]; then
-            echo "❌ Setup failed - cannot proceed"
+            echo "❌ Setup failed"
+            FAILED=1
+          fi
+          if [[ "${{ needs.typecheck.result }}" != "success" ]]; then
+            echo "❌ TypeCheck failed"
+            FAILED=1
+          fi
+          if [[ "${{ needs.lint.result }}" != "success" ]]; then
+            echo "❌ Lint failed"
+            FAILED=1
+          fi
+          if [[ "${{ needs.test.result }}" != "success" ]]; then
+            echo "❌ Tests failed"
+            FAILED=1
+          fi
+          if [[ "${{ needs.build.result }}" != "success" ]]; then
+            echo "❌ Build failed"
+            FAILED=1
+          fi
+
+          # Advisory jobs — report only, do not block
+          [[ "${{ needs.accessibility.result }}" == "success" ]] && echo "- Accessibility: ✅" || echo "- Accessibility: ⚠️ (advisory)"
+
+          if [[ "$FAILED" -eq 1 ]]; then
+            echo ""
+            echo "❌ One or more critical checks failed — build blocked."
             exit 1
           fi
 
-          # Report status (jobs have continue-on-error so we just report)
-          echo "✅ All checks completed!"
           echo ""
-          echo "Summary:"
-          echo "- Setup: ✅"
-          [[ "${{ needs.typecheck.result }}" == "success" ]] && echo "- TypeCheck: ✅" || echo "- TypeCheck: ⚠️ (warnings)"
-          [[ "${{ needs.lint.result }}" == "success" ]] && echo "- Lint: ✅" || echo "- Lint: ⚠️ (warnings)"
-          [[ "${{ needs.test.result }}" == "success" ]] && echo "- Test: ✅" || echo "- Test: ⚠️ (warnings)"
-          [[ "${{ needs.build.result }}" == "success" ]] && echo "- Build: ✅" || echo "- Build: ⚠️ (warnings)"
-          [[ "${{ needs.accessibility.result }}" == "success" ]] && echo "- Accessibility: ✅" || echo "- Accessibility: ⚠️ (warnings)"
+          echo "✅ All critical checks passed!"
 

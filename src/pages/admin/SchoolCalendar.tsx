@@ -32,6 +32,7 @@ import {
 } from "@/hooks/useCalendarEvents";
 import { format, addMonths, subMonths, startOfMonth, endOfMonth } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const eventTypeColors: Record<string, string> = {
   academic: "bg-blue-500",
@@ -97,9 +98,9 @@ export default function SchoolCalendar() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -124,28 +125,28 @@ export default function SchoolCalendar() {
   }, {} as Record<string, typeof events>);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader
           title="School Calendar"
           description="View and manage school events and activities"
         />
         <Button onClick={() => setShowCreateDialog(true)}>
-          <AddIcon className="h-4 w-4 mr-2" />
+          <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Add Event
         </Button>
-      </div>
+      </Box>
 
       {/* Month Navigation */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between py-3">
+        <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', py: 1.5 }}>
           <Tooltip title="Previous Month">
             <IconButton onClick={handlePrevMonth} aria-label="Previous Month">
               <ChevronLeftIcon />
             </IconButton>
           </Tooltip>
-          <CardTitle className="flex items-center gap-2">
-            <CalendarMonthIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <CalendarMonthIcon sx={{ height: 20, width: 20 }} />
             {format(currentDate, "MMMM yyyy")}
           </CardTitle>
           <Tooltip title="Next Month">
@@ -156,48 +157,46 @@ export default function SchoolCalendar() {
         </CardHeader>
         <CardContent>
           {Object.keys(eventsByDate).length > 0 ? (
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {Object.entries(eventsByDate)
                 .sort(([a], [b]) => a.localeCompare(b))
                 .map(([date, dayEvents]) => (
-                  <div key={date} className="border rounded-lg p-4">
-                    <div className="font-medium text-sm text-muted-foreground mb-2">
+                  <Box key={date} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
+                    <Box sx={{ fontWeight: 500, fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                       {format(new Date(date), "EEEE, MMMM d")}
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       {dayEvents?.map((event) => (
-                        <div
-                          key={event.id}
-                          className="flex items-center gap-3 p-2 rounded-md hover:bg-muted/50"
-                        >
+                        <Box
+                          key={event.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1, borderRadius: '6px', '&:hover': { bgcolor: 'action.hover' } }}>
                           <div
                             className={`w-2 h-2 rounded-full ${
                               eventTypeColors[event.event_type || "other"]
                             }`}
                           />
-                          <div className="flex-1">
-                            <div className="font-medium">{event.title}</div>
+                          <Box sx={{ flex: 1 }}>
+                            <Box sx={{ fontWeight: 500 }}>{event.title}</Box>
                             {event.description && (
-                              <div className="text-xs text-muted-foreground truncate max-w-[200px]">
+                              <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '200px' }}>
                                 {event.description}
-                              </div>
+                              </Box>
                             )}
-                          </div>
-                          <Badge variant="outline" className="text-xs">
+                          </Box>
+                          <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                             {event.event_type}
                           </Badge>
-                        </div>
+                        </Box>
                       ))}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <EventIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <EventIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No events this month</p>
-              <p className="text-sm mt-2">Add events to see them on the calendar</p>
-            </div>
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>Add events to see them on the calendar</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -208,8 +207,8 @@ export default function SchoolCalendar() {
           <DialogHeader>
             <DialogTitle>Add Calendar Event</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="title">Event Title</Label>
               <Input
                 id="title"
@@ -217,8 +216,8 @@ export default function SchoolCalendar() {
                 onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })}
                 placeholder="e.g., Mid-Term Exams"
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -228,9 +227,9 @@ export default function SchoolCalendar() {
                 }
                 placeholder="Event details..."
               />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="start_date">Start Date</Label>
                 <Input
                   id="start_date"
@@ -240,8 +239,8 @@ export default function SchoolCalendar() {
                     setNewEvent({ ...newEvent, start_date: e.target.value })
                   }
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="end_date">End Date</Label>
                 <Input
                   id="end_date"
@@ -251,10 +250,10 @@ export default function SchoolCalendar() {
                     setNewEvent({ ...newEvent, end_date: e.target.value })
                   }
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
               Cancel
@@ -268,6 +267,6 @@ export default function SchoolCalendar() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

@@ -1,0 +1,350 @@
+/**
+ * Auth Flow Integration Tests
+ *
+ * Verifies the authentication contract that all surfaces (web portal, Flutter
+ * native app) depend on:
+ *   - JWT issuance and claim structure
+ *   - 401 rejection for missing or expired tokens
+ *   - Rate limiting (429) after the configured burst threshold
+ *
+ * Strategy:
+ *   - Build a minimal NestJS TestingModule (no real DB / Supabase needed)
+ *   - Use supertest to drive HTTP requests against the running NestJS app
+ *   - The SupabaseStrategy uses passport-jwt; we sign test tokens with the
+ *     same secret the strategy is initialised with so they validate correctly
+ *   - Guards and Prisma calls that would need a real DB are mocked at the
+ *     module level
+ *   - Rate-limit tests use their own isolated app instance with tight limits
+ *     to avoid interfering with other tests
+ */
+
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication, ValidationPipe, BadRequestException } from '@nestjs/common';
+import { APP_FILTER, APP_INTERCEPTOR, APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { PassportModule } from '@nestjs/passport';
+import { ConfigModule } from '@nestjs/config';
+import request = require('supertest');
+import * as jwt from 'jsonwebtoken';
+import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
+import { AuthController } from './auth.controller';
+import { SupabaseStrategy } from './supabase.strategy';
+import { SupabaseGuard } from './supabase.guard';
+import { RolesGuard } from './roles.guard';
+import { PrismaService } from '../prisma/prisma.service';
+import { Reflector } from '@nestjs/core';
+
+// ── Constants ──────────────────────────────────────────────────────────────
+
+const JWT_SECRET = 'integration-test-secret';
+
+// Helper: sign a valid test JWT using the same secret the strategy uses
+function signTestToken(
+  payload: Record<string, unknown> = {},
+  options: jwt.SignOptions = {},
+): string {
+  return jwt.sign(
+    {
+      sub: 'user-test-001',
+      email: 'test@brightpath.school',
+      role: 'authenticated',
+      ...payload,
+    },
+    JWT_SECRET,
+    { expiresIn: '1h', ...options },
+  );
+}
+
+// ── Factory to build an app instance with configurable throttle limits ─────
+
+async function buildApp(
+  prismaOverride: Record<string, jest.Mock>,
+  throttleLimits: { short: number; medium: number; long: number } = {
+    short: 200,
+    medium: 500,
+    long: 1000,
+  },
+): Promise<INestApplication> {
+  process.env.SUPABASE_JWT_SECRET = JWT_SECRET;
+
+  const module: TestingModule = await Test.createTestingModule({
+    imports: [
+      ConfigModule.forRoot({ isGlobal: true }),
+      PassportModule.register({ defaultStrategy: 'jwt' }),
+      ThrottlerModule.forRoot([
+        { name: 'short', ttl: 1000, limit: throttleLimits.short },
+        { name: 'medium', ttl: 10000, limit: throttleLimits.medium },
+        { name: 'long', ttl: 60000, limit: throttleLimits.long },
+      ]),
+    ],
+    controllers: [AuthController],
+    providers: [
+      SupabaseStrategy,
+      SupabaseGuard,
+      RolesGuard,
+      Reflector,
+      { provide: PrismaService, useValue: prismaOverride },
+      { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+      { provide: APP_FILTER, useClass: HttpExceptionFilter },
+      { provide: APP_GUARD, useClass: ThrottlerGuard },
+    ],
+  }).compile();
+
+  const app = module.createNestApplication();
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      exceptionFactory: (errors) =>
+        new BadRequestException({
+          message: 'Validation failed',
+          errors: errors.map((e) => ({
+            field: e.property,
+            constraints: e.constraints,
+          })),
+        }),
+    }),
+  );
+
+  app.setGlobalPrefix('api/v1');
+  await app.init();
+  return app;
+}
+
+// ── Main test suite (generous throttle limits — never hit during normal tests)
+
+describe('Auth flow integration (contract tests)', () => {
+  let app: INestApplication;
+  let mockPrisma: Record<string, jest.Mock>;
+
+  beforeAll(async () => {
+    mockPrisma = {
+      $queryRaw: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([{ role: 'admin', tenant_id: 'tenant-001' }]),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+    };
+
+    // Very high limits — these tests should never hit the rate limit
+    app = await buildApp(mockPrisma, { short: 200, medium: 500, long: 1000 });
+  });
+
+  afterAll(async () => {
+    await app.close();
+    delete process.env.SUPABASE_JWT_SECRET;
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+    // Re-prime mocks after clearAllMocks removes the mock implementations
+    mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+    mockPrisma.$executeRaw.mockResolvedValue(1);
+    (mockPrisma.user_roles as Record<string, jest.Mock>).findMany.mockResolvedValue([
+      { role: 'admin', tenant_id: 'tenant-001' },
+    ]);
+    (mockPrisma.user_roles as Record<string, jest.Mock>).findFirst.mockResolvedValue(null);
+  });
+
+  // ── 1. Protected endpoint rejects missing token ──────────────────────────
+
+  describe('POST /api/v1/auth/roles — auth guard enforcement', () => {
+    it('returns 401 when Authorization header is absent', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/auth/roles')
+        .expect(401);
+
+      // Contract: error responses always have { success: false, error: { code, message } }
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toBeDefined();
+      expect(res.body.error.code).toBeDefined();
+    });
+
+    it('returns 401 when Authorization header is malformed (not Bearer)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/auth/roles')
+        .set('Authorization', 'Basic dXNlcjpwYXNz')
+        .expect(401);
+
+      expect(res.body.success).toBe(false);
+    });
+
+    it('returns 401 when Bearer token is a random string (not a JWT)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/auth/roles')
+        .set('Authorization', 'Bearer not-a-valid-jwt')
+        .expect(401);
+
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toBeDefined();
+    });
+  });
+
+  // ── 2. Protected endpoint rejects expired token ──────────────────────────
+
+  describe('expired JWT rejection', () => {
+    it('returns 401 when JWT has expired', async () => {
+      // Sign with a negative expiry so it is immediately expired
+      const expiredToken = signTestToken({}, { expiresIn: -1 });
+
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/auth/roles')
+        .set('Authorization', `Bearer ${expiredToken}`)
+        .expect(401);
+
+      expect(res.body.success).toBe(false);
+      expect(res.body.error).toBeDefined();
+    });
+  });
+
+  // ── 3. Valid JWT is accepted and claims flow through ─────────────────────
+
+  describe('valid JWT acceptance', () => {
+    it('returns 200 and roles when a valid JWT is presented', async () => {
+      const token = signTestToken({ sub: 'user-test-001' });
+
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/auth/roles')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      // Contract: success responses are { success: true, data: ... }
+      expect(res.body.success).toBe(true);
+      expect(res.body.data).toBeDefined();
+      // The controller returns { roles: [...] }; the response interceptor wraps it
+      expect(res.body.data).toHaveProperty('roles');
+      expect(Array.isArray(res.body.data.roles)).toBe(true);
+    });
+
+    it('JWT sub claim is available in the controller (roles query uses userId from token)', async () => {
+      const userId = 'user-contract-test-42';
+      const token = signTestToken({ sub: userId });
+
+      await request(app.getHttpServer())
+        .get('/api/v1/auth/roles')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      // The controller queries Prisma using req.user.sub — verify Prisma was called
+      expect(mockPrisma.$queryRaw).toHaveBeenCalled();
+    });
+  });
+
+  // ── 4. Public endpoint is callable without a token ───────────────────────
+
+  describe('public endpoint (no auth required)', () => {
+    it('POST /api/v1/auth/username/lookup-email is accessible without a token', async () => {
+      // This endpoint is decorated with @Public()
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/username/lookup-email')
+        .send({ username: 'someuser' });
+
+      // 200 or any application-level response (not 401) means the guard passed
+      expect(res.status).not.toBe(401);
+    });
+  });
+
+  // ── 5. Response envelope contract ────────────────────────────────────────
+
+  describe('response envelope', () => {
+    it('successful responses always include { success: true, data, meta }', async () => {
+      const token = signTestToken();
+
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/auth/roles')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(res.body).toMatchObject({
+        success: true,
+        data: expect.anything(),
+      });
+      expect(res.body.meta).toBeDefined();
+      expect(typeof res.body.meta.timestamp).toBe('string');
+    });
+
+    it('error responses always include { success: false, error: { code, message } }', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/auth/roles')
+        // No token — guaranteed 401
+        .expect(401);
+
+      expect(res.body).toMatchObject({
+        success: false,
+        error: {
+          code: expect.any(String),
+          message: expect.any(String),
+        },
+      });
+    });
+  });
+});
+
+// ── Rate limiting suite — isolated app with tight limits ───────────────────
+// Isolated in its own describe + beforeAll/afterAll so it does NOT share the
+// throttle state with the auth tests above.
+
+describe('Auth rate limiting enforcement (isolated throttle limits)', () => {
+  let rateLimitApp: INestApplication;
+
+  beforeAll(async () => {
+    const prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      $executeRaw: jest.fn().mockResolvedValue(0),
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([]),
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+    };
+
+    // Very tight limits: 3 requests per second burst, 5 per minute
+    rateLimitApp = await buildApp(prisma, { short: 3, medium: 10, long: 15 });
+  });
+
+  afterAll(async () => {
+    await rateLimitApp.close();
+  });
+
+  it('POST /api/v1/auth/username/validate returns 429 after burst threshold is reached', async () => {
+    const responses: number[] = [];
+
+    // 6 rapid requests — exceeds the burst limit of 3/sec
+    for (let i = 0; i < 6; i++) {
+      const res = await request(rateLimitApp.getHttpServer())
+        .post('/api/v1/auth/username/validate')
+        .set('Authorization', `Bearer ${signTestToken()}`)
+        .send({ username: 'testuser' });
+      responses.push(res.status);
+    }
+
+    // At least one request should have been rate-limited
+    expect(responses).toContain(429);
+  });
+
+  it('429 response body matches the standard error format { success: false, error }', async () => {
+    // Fire requests until we hit a 429 (should happen quickly given limit: 3)
+    let rateLimitedBody: Record<string, unknown> | null = null;
+
+    for (let i = 0; i < 10; i++) {
+      const res = await request(rateLimitApp.getHttpServer())
+        .post('/api/v1/auth/username/validate')
+        .set('Authorization', `Bearer ${signTestToken()}`)
+        .send({ username: 'anotheruser' });
+
+      if (res.status === 429) {
+        rateLimitedBody = res.body as Record<string, unknown>;
+        break;
+      }
+    }
+
+    // We should have hit a 429 given the tight limits
+    expect(rateLimitedBody).not.toBeNull();
+    if (rateLimitedBody) {
+      expect(rateLimitedBody.success).toBe(false);
+    }
+  });
+});

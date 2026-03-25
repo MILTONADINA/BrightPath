@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import PeopleIcon from "@mui/icons-material/People";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -62,16 +63,16 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <PeopleIcon className="h-5 w-5" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <PeopleIcon sx={{ height: 20, width: 20 }} />
             Bulk Enroll Students
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Academic Year</Label>
             <Select value={academicYearId} onValueChange={setAcademicYearId}>
               <SelectTrigger>
@@ -85,9 +86,9 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Class Section</Label>
             <Select value={classSectionId} onValueChange={setClassSectionId}>
               <SelectTrigger>
@@ -101,41 +102,41 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Label>Select Students ({selectedStudentIds.length} selected)</Label>
               <Button variant="outline" size="sm" onClick={handleSelectAll}>
                 {selectedStudentIds.length === students.length ? "Deselect All" : "Select All"}
               </Button>
-            </div>
-            <ScrollArea className="h-[300px] border rounded-md p-4">
-              <div className="space-y-2">
+            </Box>
+            <ScrollArea sx={{ height: '300px', border: 1, borderColor: 'divider', borderRadius: 1, p: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {students.map((student) => (
-                  <div
+                  <Box
                     key={student.id}
-                    className="flex items-center justify-between p-2 hover:bg-muted rounded-md"
+                    sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1, borderRadius: 1, '&:hover': { bgcolor: 'action.hover' } }}
                   >
-                    <div className="flex items-center gap-3">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                       <Checkbox
                         checked={selectedStudentIds.includes(student.id)}
                         onCheckedChange={() => handleToggleStudent(student.id)}
                       />
-                       <div>
-                        <p className="font-medium">{student.profile?.full_name}</p>
-                        <p className="text-sm text-muted-foreground">{student.admission_number}</p>
-                      </div>
-                    </div>
+                       <Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.profile?.full_name}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{student.admission_number}</Box>
+                      </Box>
+                    </Box>
                     <Badge variant={student.status === "active" ? "default" : "secondary"}>
                       {student.status}
                     </Badge>
-                  </div>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </ScrollArea>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -152,7 +153,7 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
           >
             {bulkEnrollMutation.isPending ? (
               <>
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                 Enrolling...
               </>
             ) : (

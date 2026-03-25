@@ -42,6 +42,7 @@ import { formatDistanceToNow } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { useToast } from "@/hooks/useToast";
 import { TenantSubscriptionManager } from "@/components/platform/TenantSubscriptionManager";
+import Box from "@mui/material/Box";
 import {
   fetchTenantDirectoryList,
   fetchTenantRegistryList,
@@ -146,49 +147,49 @@ export default function TenantDirectory() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Tenant Directory</h1>
-        <p className="text-muted-foreground">Manage all institutions on the platform</p>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Tenant Directory</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>Manage all institutions on the platform</Box>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Tenants</CardTitle>
-            <BusinessIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Tenants</CardTitle>
+            <BusinessIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{tenants?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{tenants?.length || 0}</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Tenants</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Tenants</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{tenants?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{tenants?.length || 0}</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">This Month</CardTitle>
-            <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>This Month</CardTitle>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {
                 tenants?.filter(
                   (t) =>
@@ -196,10 +197,10 @@ export default function TenantDirectory() {
                     new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
                 ).length || 0
               }
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader>
@@ -216,14 +217,14 @@ export default function TenantDirectory() {
                 <TableHead>Currency</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Created</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {tenants?.map((tenant) => (
                 <TableRow key={tenant.id}>
-                  <TableCell className="font-medium">{tenant.name}</TableCell>
-                  <TableCell className="capitalize">{tenant.institution_level}</TableCell>
+                  <TableCell sx={{ fontWeight: 500 }}>{tenant.name}</TableCell>
+                  <TableCell sx={{ textTransform: 'capitalize' }}>{tenant.institution_level}</TableCell>
                   <TableCell>{tenant.country_code}</TableCell>
                   <TableCell>{tenant.currency}</TableCell>
                   <TableCell>
@@ -231,25 +232,25 @@ export default function TenantDirectory() {
                       {tenant.active === false ? "Suspended" : "Active"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                  <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {formatDistanceToNow(new Date(tenant.created_at), { addSuffix: true })}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell sx={{ textAlign: 'right' }}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="sm">
-                          <MoreHorizIcon className="h-4 w-4" />
+                          <MoreHorizIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => handleViewDetails(tenant)}>
-                          <VisibilityIcon className="mr-2 h-4 w-4" />
+                          <VisibilityIcon sx={{ mr: 1, height: 16, width: 16 }} />
                           View Details
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleManageSubscription(tenant)}>
-                          <CreditCardIcon className="mr-2 h-4 w-4" />
+                          <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />
                           Manage Subscription
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
@@ -273,18 +274,18 @@ export default function TenantDirectory() {
                             }
                           }}
                         >
-                          <ManageAccountsIcon className="mr-2 h-4 w-4" />
+                          <ManageAccountsIcon sx={{ mr: 1, height: 16, width: 16 }} />
                           Impersonate User
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         {tenant.active !== false ? (
                           <DropdownMenuItem onClick={() => handleSuspend(tenant)}>
-                            <BlockIcon className="mr-2 h-4 w-4" />
+                            <BlockIcon sx={{ mr: 1, height: 16, width: 16 }} />
                             Suspend Tenant
                           </DropdownMenuItem>
                         ) : (
                           <DropdownMenuItem onClick={() => activateTenant.mutate(tenant.id)}>
-                            <CheckCircleIcon className="mr-2 h-4 w-4" />
+                            <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                             Activate Tenant
                           </DropdownMenuItem>
                         )}
@@ -300,51 +301,51 @@ export default function TenantDirectory() {
 
       {/* Tenant Details Dialog */}
       <Dialog open={detailsDialogOpen} onOpenChange={setDetailsDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent sx={{ maxWidth: '2xl' }}>
           <DialogHeader>
             <DialogTitle>Tenant Details</DialogTitle>
             <DialogDescription>
               Detailed information about {selectedTenant?.name}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               <div>
-                <Label className="text-sm font-medium">Tenant ID</Label>
-                <p className="text-sm text-muted-foreground">{selectedTenant?.id}</p>
+                <Label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Tenant ID</Label>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{selectedTenant?.id}</Box>
               </div>
               <div>
-                <Label className="text-sm font-medium">Institution Level</Label>
-                <p className="text-sm text-muted-foreground capitalize">{selectedTenant?.institution_level}</p>
+                <Label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Institution Level</Label>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', textTransform: 'capitalize' }}>{selectedTenant?.institution_level}</Box>
               </div>
               <div>
-                <Label className="text-sm font-medium">Country</Label>
-                <p className="text-sm text-muted-foreground">{selectedTenant?.country_code}</p>
+                <Label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Country</Label>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{selectedTenant?.country_code}</Box>
               </div>
               <div>
-                <Label className="text-sm font-medium">Currency</Label>
-                <p className="text-sm text-muted-foreground">{selectedTenant?.currency}</p>
+                <Label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Currency</Label>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{selectedTenant?.currency}</Box>
               </div>
               <div>
-                <Label className="text-sm font-medium">Created</Label>
-                <p className="text-sm text-muted-foreground">
+                <Label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Created</Label>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {selectedTenant?.created_at && new Date(selectedTenant.created_at).toLocaleString()}
-                </p>
+                </Box>
               </div>
               <div>
-                <Label className="text-sm font-medium">Status</Label>
+                <Label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</Label>
                 <Badge variant={selectedTenant?.active === false ? "destructive" : "default"}>
                   {selectedTenant?.active === false ? "Suspended" : "Active"}
                 </Badge>
               </div>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </DialogContent>
       </Dialog>
 
       {/* Subscription Management Dialog */}
       <Dialog open={subscriptionDialogOpen} onOpenChange={setSubscriptionDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent sx={{ maxWidth: '2xl', maxHeight: '80vh', overflowY: 'auto' }}>
           <DialogHeader>
             <DialogTitle>Manage Subscription</DialogTitle>
             <DialogDescription>
@@ -379,7 +380,7 @@ export default function TenantDirectory() {
               onClick={() => selectedTenant && suspendTenant.mutate(selectedTenant.id)}
               disabled={suspendTenant.isPending}
             >
-              {suspendTenant.isPending && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {suspendTenant.isPending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Suspend
             </Button>
           </DialogFooter>
@@ -403,7 +404,7 @@ export default function TenantDirectory() {
           }}
         />
       )}
-    </div>
+    </Box>
     </DashboardLayout>
   );
 }

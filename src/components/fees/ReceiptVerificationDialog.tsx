@@ -14,6 +14,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { verifyReceipt } from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
+import { Box } from "@mui/material";
 
 interface Receipt {
   id: string;
@@ -81,73 +82,73 @@ export function ReceiptVerificationDialog({
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'verified': return <CheckCircleIcon className="h-4 w-4" />;
-      case 'rejected': return <CancelIcon className="h-4 w-4" />;
-      case 'flagged': return <WarningIcon className="h-4 w-4" />;
-      default: return <DescriptionIcon className="h-4 w-4" />;
+      case 'verified': return <CheckCircleIcon sx={{ height: 16, width: 16 }} />;
+      case 'rejected': return <CancelIcon sx={{ height: 16, width: 16 }} />;
+      case 'flagged': return <WarningIcon sx={{ height: 16, width: 16 }} />;
+      default: return <DescriptionIcon sx={{ height: 16, width: 16 }} />;
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
           <DialogTitle>Verify Payment Receipt</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
-              <h3 className="font-semibold text-lg">Receipt #{receipt.receipt_number}</h3>
-              <p className="text-sm text-muted-foreground capitalize">{receipt.receipt_type.replace('_', ' ')}</p>
+              <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>Receipt #{receipt.receipt_number}</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', textTransform: 'capitalize' }}>{receipt.receipt_type.replace('_', ' ')}</Box>
             </div>
-            <Badge variant={getStatusColor(receipt.verification_status)} className="gap-1">
+            <Badge variant={getStatusColor(receipt.verification_status)} sx={{ gap: 0.5 }}>
               {getStatusIcon(receipt.verification_status)}
               {receipt.verification_status}
             </Badge>
-          </div>
+          </Box>
 
-          <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-lg">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2, p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
             <div>
-              <p className="text-sm text-muted-foreground">Amount</p>
-              <p className="font-semibold">KES {receipt.amount.toLocaleString()}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount</Box>
+              <Box component="p" sx={{ fontWeight: 600 }}>KES {receipt.amount.toLocaleString()}</Box>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Transaction Date</p>
-              <p className="font-semibold">{format(new Date(receipt.transaction_date), "PPP")}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Transaction Date</Box>
+              <Box component="p" sx={{ fontWeight: 600 }}>{format(new Date(receipt.transaction_date), "PPP")}</Box>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Payer Name</p>
-              <p className="font-semibold">{receipt.payer_name}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Payer Name</Box>
+              <Box component="p" sx={{ fontWeight: 600 }}>{receipt.payer_name}</Box>
             </div>
             {receipt.bank_name && (
               <div>
-                <p className="text-sm text-muted-foreground">Bank</p>
-                <p className="font-semibold">{receipt.bank_name}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Bank</Box>
+                <Box component="p" sx={{ fontWeight: 600 }}>{receipt.bank_name}</Box>
               </div>
             )}
             {receipt.payer_phone && (
               <div>
-                <p className="text-sm text-muted-foreground">Phone</p>
-                <p className="font-semibold">{receipt.payer_phone}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Phone</Box>
+                <Box component="p" sx={{ fontWeight: 600 }}>{receipt.payer_phone}</Box>
               </div>
             )}
             {receipt.payer_account && (
               <div>
-                <p className="text-sm text-muted-foreground">Account</p>
-                <p className="font-semibold">{receipt.payer_account}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Account</Box>
+                <Box component="p" sx={{ fontWeight: 600 }}>{receipt.payer_account}</Box>
               </div>
             )}
-          </div>
+          </Box>
 
           <Alert>
-            <WarningIcon className="h-4 w-4" />
+            <WarningIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               <strong>Verification Required:</strong> Please verify the receipt details against the actual bank statement or transaction confirmation.
             </AlertDescription>
           </Alert>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Verification Notes</Label>
             <Textarea
               value={notes}
@@ -155,9 +156,9 @@ export function ReceiptVerificationDialog({
               placeholder="Add verification notes (required for rejection or flagging)..."
               rows={4}
             />
-          </div>
+          </Box>
 
-          <div className="flex gap-2 justify-end">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
@@ -179,11 +180,11 @@ export function ReceiptVerificationDialog({
               onClick={() => verifyMutation.mutate({ status: 'verified', notes })}
               disabled={verifyMutation.isPending}
             >
-              <CheckCircleIcon className="mr-2 h-4 w-4" />
+              <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Verify & Approve
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </DialogContent>
     </Dialog>
   );

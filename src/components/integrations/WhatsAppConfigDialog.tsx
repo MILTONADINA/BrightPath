@@ -21,6 +21,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchWhatsappDialogSettings, upsertWhatsappDialogSettings, testWhatsappConnection } from "@/lib/api/settings";
+import { Box } from "@mui/material";
 
 interface WhatsAppConfigDialogProps {
   open: boolean;
@@ -130,7 +131,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: { sm: '600px' }, maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>WhatsApp Business Configuration</DialogTitle>
           <DialogDescription>
@@ -139,35 +140,36 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
         </DialogHeader>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-8">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
             <LoadingSpinner />
-          </div>
+          </Box>
         ) : (
-          <div className="space-y-6 py-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
             <Alert>
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
-                <p className="mb-2">
+                <Box component="p" sx={{ mb: 1 }}>
                   To get started with WhatsApp Business API, you need to:
-                </p>
-                <ol className="list-decimal list-inside space-y-1 text-sm">
+                </Box>
+                <Box component="ol" sx={{ listStyleType: 'decimal', listStylePosition: 'inside', display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem', pl: 0 }}>
                   <li>Create a Meta Business account</li>
                   <li>Set up a WhatsApp Business App</li>
                   <li>Get your Phone Number ID, Business Account ID, and Access Token</li>
-                  <li>Configure webhook URL: <code className="text-xs bg-muted px-1 py-0.5 rounded">{webhookUrl}</code></li>
-                </ol>
-                <a
+                  <li>Configure webhook URL: <Box component="code" sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 0.5, py: 0.25, borderRadius: 1 }}>{webhookUrl}</Box></li>
+                </Box>
+                <Box
+                  component="a"
                   href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-primary hover:underline text-sm mt-2 inline-flex items-center gap-1"
+                  sx={{ color: 'primary.main', fontSize: '0.875rem', mt: 1, display: 'inline-flex', alignItems: 'center', gap: 0.5, '&:hover': { textDecoration: 'underline' } }}
                 >
-                  View Meta Documentation <OpenInNewIcon className="h-3 w-3" />
-                </a>
+                  View Meta Documentation <OpenInNewIcon sx={{ height: 12, width: 12 }} />
+                </Box>
               </AlertDescription>
             </Alert>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="business_account_id">Business Account ID</Label>
               <Input
                 id="business_account_id"
@@ -175,12 +177,12 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
                 onChange={(e) => setFormData({ ...formData, business_account_id: e.target.value })}
                 placeholder="Enter your WhatsApp Business Account ID"
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Found in your Meta Business Manager dashboard
-              </p>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="phone_number_id">Phone Number ID *</Label>
               <Input
                 id="phone_number_id"
@@ -189,12 +191,12 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
                 placeholder="Enter your WhatsApp Phone Number ID"
                 required
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 The WhatsApp Business Phone Number ID from Meta
-              </p>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="access_token">Access Token *</Label>
               <Input
                 id="access_token"
@@ -204,12 +206,12 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
                 placeholder="Enter your WhatsApp Access Token"
                 required
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Temporary or permanent access token from Meta Business Manager
-              </p>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="webhook_verify_token">Webhook Verify Token</Label>
               <Input
                 id="webhook_verify_token"
@@ -217,42 +219,42 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
                 onChange={(e) => setFormData({ ...formData, webhook_verify_token: e.target.value })}
                 placeholder="Enter webhook verify token (optional)"
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Token used to verify webhook requests from Meta
-              </p>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Sandbox Mode</Label>
-                <p className="text-sm text-muted-foreground">Use test credentials for development</p>
-              </div>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Use test credentials for development</Box>
+              </Box>
               <Switch
                 checked={formData.is_sandbox}
                 onCheckedChange={(checked) => setFormData({ ...formData, is_sandbox: checked })}
               />
-            </div>
+            </Box>
 
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Enable WhatsApp</Label>
-                <p className="text-sm text-muted-foreground">Enable WhatsApp messaging for this tenant</p>
-              </div>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Enable WhatsApp messaging for this tenant</Box>
+              </Box>
               <Switch
                 checked={formData.is_enabled}
                 onCheckedChange={(checked) => setFormData({ ...formData, is_enabled: checked })}
               />
-            </div>
+            </Box>
 
             {formData.is_enabled && (
               <Alert>
-                <ErrorIcon className="h-4 w-4" />
+                <ErrorIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription>
                   WhatsApp is enabled. Make sure to configure the webhook URL in Meta Business Manager and test the connection.
                 </AlertDescription>
               </Alert>
             )}
-          </div>
+          </Box>
         )}
 
         <DialogFooter>
@@ -266,12 +268,12 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
           >
             {isTesting ? (
               <>
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                 Testing...
               </>
             ) : (
               <>
-                <CheckCircleIcon className="mr-2 h-4 w-4" />
+                <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Test Connection
               </>
             )}
@@ -282,7 +284,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
           >
             {saveMutation.isPending ? (
               <>
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                 Saving...
               </>
             ) : (

@@ -450,6 +450,7 @@ export class StudentsService {
         },
       },
       orderBy: { issued_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -462,6 +463,7 @@ export class StudentsService {
         },
       },
       orderBy: { achievement_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -491,6 +493,7 @@ export class StudentsService {
         },
       },
       orderBy: { session_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -513,12 +516,12 @@ export class StudentsService {
       } as Prisma.counseling_sessionsUncheckedCreateInput,
     });
   }
-  async getCoursesCount(studentId: string, tenantId?: string) {
+  async getCoursesCount(studentId: string, tenantId: string) {
     const where: Prisma.student_enrollmentsWhereInput = {
       student_id: studentId,
       status: 'active',
+      tenant_id: tenantId,
     };
-    if (tenantId) where.tenant_id = tenantId;
 
     const enrollment = await this.prisma.student_enrollments.findFirst({
       where,
@@ -536,12 +539,12 @@ export class StudentsService {
 
   // ========== ADDITIONAL METHODS ==========
 
-  async getByProfile(profileId: string, tenantId?: string) {
+  async getByProfile(profileId: string, tenantId: string) {
     const where: Prisma.studentsWhereInput = {
       profile_id: profileId,
       deleted_at: null,
+      tenant_id: tenantId,
     };
-    if (tenantId) where.tenant_id = tenantId;
 
     return this.prisma.students.findFirst({
       where,
@@ -556,12 +559,12 @@ export class StudentsService {
     });
   }
 
-  async getByProfileWithEnrollments(profileId: string, tenantId?: string) {
+  async getByProfileWithEnrollments(profileId: string, tenantId: string) {
     const where: Prisma.studentsWhereInput = {
       profile_id: profileId,
       deleted_at: null,
+      tenant_id: tenantId,
     };
-    if (tenantId) where.tenant_id = tenantId;
 
     return this.prisma.students.findFirst({
       where,
@@ -576,12 +579,12 @@ export class StudentsService {
     });
   }
 
-  async getStudentIdByProfile(profileId: string, tenantId?: string) {
+  async getStudentIdByProfile(profileId: string, tenantId: string) {
     const where: Prisma.studentsWhereInput = {
       profile_id: profileId,
       deleted_at: null,
+      tenant_id: tenantId,
     };
-    if (tenantId) where.tenant_id = tenantId;
 
     const student = await this.prisma.students.findFirst({
       where,

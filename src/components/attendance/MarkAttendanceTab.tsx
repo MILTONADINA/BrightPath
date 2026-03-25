@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { useState } from "react";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -38,15 +39,15 @@ export function MarkAttendanceTab() {
 
   return (
     <Card>
-      <CardHeader className="p-6 sm:p-5 md:p-6">
-        <CardTitle className="text-2xl sm:text-xl md:text-lg">Mark Attendance</CardTitle>
-        <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1">
+      <CardHeader sx={{ p: { md: 3 } }}>
+        <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Mark Attendance</CardTitle>
+        <CardDescription sx={{ fontSize: { md: '0.875rem' }, mt: { sm: 0.5 } }}>
           Select a class and date to begin marking attendance
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6 sm:space-y-5 p-6 sm:p-5 md:p-6">
-        <div className="grid md:grid-cols-3 gap-4">
-          <div className="space-y-2">
+      <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2.5 }, p: { md: 3 } }}>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="class">Class *</Label>
             <Select value={selectedClass} onValueChange={setSelectedClass}>
               <SelectTrigger id="class">
@@ -60,23 +61,23 @@ export function MarkAttendanceTab() {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="date">Date *</Label>
-            <div className="relative">
+            <Box sx={{ position: 'relative' }}>
               <input
                 id="date"
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
                 aria-label="Attendance date"
-                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                style={{ display: 'flex', height: 40, width: '100%', borderRadius: 4, border: '1px solid', borderColor: 'var(--border)', backgroundColor: 'var(--background)', paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 8, fontSize: '0.875rem' }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="type">Session Type</Label>
             <Select value={sessionType} onValueChange={setSessionType}>
               <SelectTrigger id="type">
@@ -88,18 +89,18 @@ export function MarkAttendanceTab() {
                 <SelectItem value="event">Event</SelectItem>
               </SelectContent>
             </Select>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <Button onClick={handleStartAttendance} size="lg" className="w-full md:w-auto">
-          <CalendarTodayIcon className="mr-2 h-4 w-4" />
+        <Button onClick={handleStartAttendance} size="lg" sx={{ width: { md: 'auto' } }}>
+          <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Start Attendance
         </Button>
 
         {!classSections || classSections.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground border-2 border-dashed rounded-lg">
-            <p>No classes found. Create classes in Academic Setup first.</p>
-          </div>
+          <Box sx={{ py: 4, textAlign: 'center', color: 'text.secondary', borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>
+            <Box component="p">No classes found. Create classes in Academic Setup first.</Box>
+          </Box>
         ) : null}
       </CardContent>
     </Card>

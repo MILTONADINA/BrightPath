@@ -1,85 +1,182 @@
 import * as React from "react";
+import MuiTable from "@mui/material/Table";
+import MuiTableBody from "@mui/material/TableBody";
+import MuiTableCell from "@mui/material/TableCell";
+import MuiTableFooter from "@mui/material/TableFooter";
+import MuiTableHead from "@mui/material/TableHead";
+import MuiTableRow from "@mui/material/TableRow";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 
-import { cn } from "@/lib/utils";
+// ─── Table ──────────────────────────────────────────────────────────────────
 
-export type TableProps = React.HTMLAttributes<HTMLTableElement>;
+export type TableProps = React.ComponentPropsWithoutRef<typeof MuiTable> & {
+  className?: string;
+};
 
 const Table = React.forwardRef<HTMLTableElement, TableProps>(
-  ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto">
-      <table
+  ({ className, sx, ...props }, ref) => (
+    <Box sx={{ position: "relative", width: "100%", overflow: "auto" }}>
+      <MuiTable
         ref={ref}
-        className={cn("w-full caption-bottom text-sm", className)}
-        role="table"
+        className={className}
+        sx={{ width: "100%", captionSide: "bottom", fontSize: "0.875rem", ...sx }}
         {...props}
       />
-    </div>
+    </Box>
   ),
 );
 Table.displayName = "Table";
 
-const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
-  ({ className, ...props }, ref) => <thead ref={ref} className={cn("[&_tr]:border-b", className)} {...props} />,
+// ─── TableHeader ─────────────────────────────────────────────────────────────
+
+export type TableHeaderProps = React.ComponentPropsWithoutRef<typeof MuiTableHead> & {
+  className?: string;
+};
+
+const TableHeader = React.forwardRef<HTMLTableSectionElement, TableHeaderProps>(
+  ({ className, ...props }, ref) => (
+    <MuiTableHead ref={ref} className={className} {...props} />
+  ),
 );
 TableHeader.displayName = "TableHeader";
 
-const TableBody = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
+// ─── TableBody ───────────────────────────────────────────────────────────────
+
+export type TableBodyProps = React.ComponentPropsWithoutRef<typeof MuiTableBody> & {
+  className?: string;
+};
+
+const TableBody = React.forwardRef<HTMLTableSectionElement, TableBodyProps>(
   ({ className, ...props }, ref) => (
-    <tbody ref={ref} className={cn("[&_tr:last-child]:border-0", className)} {...props} />
+    <MuiTableBody ref={ref} className={className} {...props} />
   ),
 );
 TableBody.displayName = "TableBody";
 
-const TableFooter = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
-  ({ className, ...props }, ref) => (
-    <tfoot ref={ref} className={cn("border-t bg-muted/50 font-medium [&>tr]:last:border-b-0", className)} {...props} />
+// ─── TableFooter ─────────────────────────────────────────────────────────────
+
+export type TableFooterProps = React.ComponentPropsWithoutRef<typeof MuiTableFooter> & {
+  className?: string;
+};
+
+const TableFooter = React.forwardRef<HTMLTableSectionElement, TableFooterProps>(
+  ({ className, sx, ...props }, ref) => (
+    <MuiTableFooter
+      ref={ref}
+      className={className}
+      sx={{ borderTop: "1px solid", borderColor: "divider", fontWeight: 500, ...sx }}
+      {...props}
+    />
   ),
 );
 TableFooter.displayName = "TableFooter";
 
-const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTMLTableRowElement>>(
-  ({ className, ...props }, ref) => (
-    <tr
+// ─── TableRow ────────────────────────────────────────────────────────────────
+
+export type TableRowProps = React.ComponentPropsWithoutRef<typeof MuiTableRow> & {
+  className?: string;
+};
+
+const TableRow = React.forwardRef<HTMLTableRowElement, TableRowProps>(
+  ({ className, sx, ...props }, ref) => (
+    <MuiTableRow
       ref={ref}
-      className={cn(
-        "border-b transition-all duration-200",
-        "data-[state=selected]:bg-muted",
-        "hover:bg-muted/50 hover:shadow-sm",
-        "group",
-        className
-      )}
+      className={className}
+      sx={{
+        borderBottom: "1px solid",
+        borderColor: "divider",
+        transition: "background-color 200ms, box-shadow 200ms",
+        "&:hover": { backgroundColor: "action.hover" },
+        "&[data-state=selected]": { backgroundColor: "action.selected" },
+        ...sx,
+      }}
       {...props}
     />
   ),
 );
 TableRow.displayName = "TableRow";
 
-const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<HTMLTableCellElement>>(
-  ({ className, ...props }, ref) => (
-    <th
+// ─── TableHead ───────────────────────────────────────────────────────────────
+
+export type TableHeadProps = React.ComponentPropsWithoutRef<typeof MuiTableCell> & {
+  className?: string;
+};
+
+const TableHead = React.forwardRef<HTMLTableCellElement, TableHeadProps>(
+  ({ className, sx, ...props }, ref) => (
+    <MuiTableCell
       ref={ref}
-      className={cn(
-        "h-10 sm:h-12 px-2 sm:px-4 text-left align-middle font-medium text-muted-foreground text-xs sm:text-sm [&:has([role=checkbox])]:pr-0",
-        className,
-      )}
+      component="th"
+      className={className}
+      sx={{
+        height: { xs: 40, sm: 48 },
+        px: { xs: 1, sm: 2 },
+        textAlign: "left",
+        verticalAlign: "middle",
+        fontWeight: 500,
+        color: "text.secondary",
+        fontSize: { xs: "0.75rem", sm: "0.875rem" },
+        ...sx,
+      }}
       {...props}
     />
   ),
 );
 TableHead.displayName = "TableHead";
 
-const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(
-  ({ className, ...props }, ref) => (
-    <td ref={ref} className={cn("p-2 sm:p-4 align-middle text-xs sm:text-sm tabular-nums [&:has([role=checkbox])]:pr-0", className)} {...props} />
+// ─── TableCell ───────────────────────────────────────────────────────────────
+
+export type TableCellProps = React.ComponentPropsWithoutRef<typeof MuiTableCell> & {
+  className?: string;
+};
+
+const TableCell = React.forwardRef<HTMLTableCellElement, TableCellProps>(
+  ({ className, sx, ...props }, ref) => (
+    <MuiTableCell
+      ref={ref}
+      className={className}
+      sx={{
+        p: { xs: 1, sm: 2 },
+        verticalAlign: "middle",
+        fontSize: { xs: "0.75rem", sm: "0.875rem" },
+        fontVariantNumeric: "tabular-nums",
+        ...sx,
+      }}
+      {...props}
+    />
   ),
 );
 TableCell.displayName = "TableCell";
 
-const TableCaption = React.forwardRef<HTMLTableCaptionElement, React.HTMLAttributes<HTMLTableCaptionElement>>(
-  ({ className, ...props }, ref) => (
-    <caption ref={ref} className={cn("mt-4 text-sm text-muted-foreground", className)} {...props} />
+// ─── TableCaption ────────────────────────────────────────────────────────────
+
+export type TableCaptionProps = React.HTMLAttributes<HTMLTableCaptionElement> & {
+  className?: string;
+};
+
+const TableCaption = React.forwardRef<HTMLTableCaptionElement, TableCaptionProps>(
+  ({ className, children, ...props }, ref) => (
+    <caption ref={ref} className={className} {...props}>
+      <Typography
+        component="span"
+        variant="body2"
+        sx={{ color: "text.secondary", mt: 2, display: "block" }}
+      >
+        {children}
+      </Typography>
+    </caption>
   ),
 );
 TableCaption.displayName = "TableCaption";
 
-export { Table, TableHeader, TableBody, TableFooter, TableHead, TableRow, TableCell, TableCaption };
+export {
+  Table,
+  TableHeader,
+  TableBody,
+  TableFooter,
+  TableHead,
+  TableRow,
+  TableCell,
+  TableCaption,
+};

@@ -20,6 +20,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { OnboardingStepProps } from "@/types/onboarding";
+import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 const policiesSchema = z.object({
   gradingSystems: z.array(z.enum(["percentage", "letter", "points"])).min(1, "Select at least one grading system"),
@@ -90,7 +92,7 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
 
       onNext();
     } catch (error: unknown) {
-      console.error('Failed to save policies:', error);
+      prodConsole.error('Failed to save policies:', error);
       toast({
         title: "Error",
         description:
@@ -104,7 +106,7 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
   };
 
   return (
-    <Card className="max-w-4xl mx-auto">
+    <Card sx={{ maxWidth: '4xl', mx: 'auto' }}>
       <CardHeader>
         <CardTitle>Policies & Defaults</CardTitle>
         <CardDescription>
@@ -112,30 +114,30 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          <Tabs defaultValue="grading" className="w-full">
-            <TabsList className="grid w-full grid-cols-4">
+        <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Tabs defaultValue="grading" sx={{ width: '100%' }}>
+            <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(4, 1fr)' }}>
               <TabsTrigger value="grading">Grading</TabsTrigger>
               <TabsTrigger value="attendance">Attendance</TabsTrigger>
               <TabsTrigger value="fees">Fees</TabsTrigger>
               <TabsTrigger value="notifications">Notifications</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="grading" className="space-y-4">
+            <TabsContent value="grading" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Grading System</CardTitle>
+                  <CardTitle sx={{ fontSize: '1rem' }}>Grading System</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-3">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     <Label>
                       Grading Systems (Select All That Apply)
                     </Label>
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Schools can use multiple grading systems for different subjects or classes
-                    </p>
-                    <div className="space-y-3">
-                      <div className="flex items-center space-x-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                         <Checkbox
                           id="grading-percentage"
                           checked={formValues.gradingSystems?.includes("percentage")}
@@ -154,14 +156,16 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                             }
                           }}
                         />
-                        <label
+                        {/* TODO: peer-disabled:cursor-not-allowed peer-disabled:opacity-70 — peer pseudo-selectors require CSS Modules or Tailwind, not expressible in MUI sx */}
+                        <Box
+                          component="label"
                           htmlFor="grading-percentage"
-                          className="text-sm font-medium leading-none cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                          sx={{ fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer', lineHeight: 1 }}
                         >
                           Percentage (0-100)
-                        </label>
-                      </div>
-                      <div className="flex items-center space-x-2">
+                        </Box>
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                         <Checkbox
                           id="grading-letter"
                           checked={formValues.gradingSystems?.includes("letter")}
@@ -180,14 +184,15 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                             }
                           }}
                         />
-                        <label
+                        <Box
+                          component="label"
                           htmlFor="grading-letter"
-                          className="text-sm font-medium leading-none cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                          sx={{ fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer', lineHeight: 1 }}
                         >
                           Letter Grades (A-F)
-                        </label>
-                      </div>
-                      <div className="flex items-center space-x-2">
+                        </Box>
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                         <Checkbox
                           id="grading-points"
                           checked={formValues.gradingSystems?.includes("points")}
@@ -206,22 +211,23 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                             }
                           }}
                         />
-                        <label
+                        <Box
+                          component="label"
                           htmlFor="grading-points"
-                          className="text-sm font-medium leading-none cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                          sx={{ fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer', lineHeight: 1 }}
                         >
                           Points-Based
-                        </label>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                     {errors.gradingSystems && (
-                      <p className="text-sm text-destructive">
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                         {errors.gradingSystems.message}
-                      </p>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
 
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label htmlFor="passingGrade">Passing Grade (%)</Label>
                     <Input
                       id="passingGrade"
@@ -231,25 +237,25 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                       {...register("passingGrade", { valueAsNumber: true })}
                     />
                     {errors.passingGrade && (
-                      <p className="text-sm text-destructive">
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                         {errors.passingGrade.message}
-                      </p>
+                      </Box>
                     )}
-                    <p className="text-xs text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       Students scoring below this will be marked as failing
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                 </CardContent>
               </Card>
             </TabsContent>
 
-            <TabsContent value="attendance" className="space-y-4">
+            <TabsContent value="attendance" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Attendance Rules</CardTitle>
+                  <CardTitle sx={{ fontSize: '1rem' }}>Attendance Rules</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label htmlFor="attendanceGracePeriod">
                       Grace Period (minutes)
                     </Label>
@@ -262,12 +268,12 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                         valueAsNumber: true,
                       })}
                     />
-                    <p className="text-xs text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       Time allowed before marking attendance as late
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
 
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label htmlFor="lateArrivalThreshold">
                       Late Arrival Threshold (minutes)
                     </Label>
@@ -280,26 +286,26 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                         valueAsNumber: true,
                       })}
                     />
-                    <p className="text-xs text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       After this time, student is marked absent instead of late
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                 </CardContent>
               </Card>
             </TabsContent>
 
-            <TabsContent value="fees" className="space-y-4">
+            <TabsContent value="fees" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">Fee Collection</CardTitle>
+                  <CardTitle sx={{ fontSize: '1rem' }}>Fee Collection</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Automatic Reminders</Label>
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Send fee reminders before due date (days before)
-                    </p>
-                    <div className="flex gap-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', gap: 1 }}>
                       <Input
                         type="text"
                         value={formValues.feeReminderDays.join(", ")}
@@ -312,33 +318,33 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                         }}
                         placeholder="7, 3, 1"
                       />
-                    </div>
-                    <p className="text-xs text-muted-foreground">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       Comma-separated list (e.g., 7, 3, 1)
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                 </CardContent>
               </Card>
             </TabsContent>
 
-            <TabsContent value="notifications" className="space-y-4">
+            <TabsContent value="notifications" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-base">
+                  <CardTitle sx={{ fontSize: '1rem' }}>
                     Parent Notifications
                   </CardTitle>
                   <CardDescription>
                     Configure which events trigger parent notifications
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                       <Label htmlFor="notifyParentsGrades">Grade Updates</Label>
-                      <p className="text-sm text-muted-foreground">
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         Notify parents when grades are published
-                      </p>
-                    </div>
+                      </Box>
+                    </Box>
                     <Switch
                       id="notifyParentsGrades"
                       checked={formValues.notifyParentsGrades}
@@ -346,17 +352,17 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                         setValue("notifyParentsGrades", checked)
                       }
                     />
-                  </div>
+                  </Box>
 
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                       <Label htmlFor="notifyParentsAttendance">
                         Attendance Issues
                       </Label>
-                      <p className="text-sm text-muted-foreground">
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         Notify parents about absences and late arrivals
-                      </p>
-                    </div>
+                      </Box>
+                    </Box>
                     <Switch
                       id="notifyParentsAttendance"
                       checked={formValues.notifyParentsAttendance}
@@ -364,15 +370,15 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                         setValue("notifyParentsAttendance", checked)
                       }
                     />
-                  </div>
+                  </Box>
 
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                       <Label htmlFor="notifyParentsFees">Fee Reminders</Label>
-                      <p className="text-sm text-muted-foreground">
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         Send fee payment reminders to parents
-                      </p>
-                    </div>
+                      </Box>
+                    </Box>
                     <Switch
                       id="notifyParentsFees"
                       checked={formValues.notifyParentsFees}
@@ -380,13 +386,13 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                         setValue("notifyParentsFees", checked)
                       }
                     />
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
             </TabsContent>
           </Tabs>
 
-          <div className="flex gap-2 justify-end pt-4">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', pt: 2 }}>
             {onSkip && (
               <Button
                 type="button"
@@ -397,11 +403,11 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
               </Button>
             )}
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Save & Continue
             </Button>
-          </div>
-        </form>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

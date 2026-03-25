@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { format } from "date-fns";
+import Box from "@mui/material/Box";
 
 type GradeStatus =
   | "draft"
@@ -84,16 +85,16 @@ export default function AssessmentDetail() {
   if (!assessment) {
     return (
       <DashboardLayout>
-        <div className="text-center py-12">
-          <h2 className="text-2xl font-bold mb-2">Assessment Not Found</h2>
-          <p className="text-muted-foreground mb-4">
+        <Box sx={{ textAlign: 'center', py: 6 }}>
+          <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700, mb: 1 }}>Assessment Not Found</Box>
+          <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
             The assessment you're looking for doesn't exist.
-          </p>
+          </Box>
           <Button onClick={() => navigate("/grades")}>
-            <ArrowBackIcon className="mr-2 h-4 w-4" />
+            <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Back to Grades
           </Button>
-        </div>
+        </Box>
       </DashboardLayout>
     );
   }
@@ -102,146 +103,146 @@ export default function AssessmentDetail() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <div className="flex items-center gap-4">
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => navigate("/grades")}
           >
-            <ArrowBackIcon className="h-4 w-4 mr-2" />
+            <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Back
           </Button>
-          <div className="flex-1">
-            <h1 className="text-3xl font-bold">{assessment.name}</h1>
-            <p className="text-muted-foreground">
+          <Box sx={{ flex: 1 }}>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{assessment.name}</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Assessment details and workflow management
-            </p>
-          </div>
+            </Box>
+          </Box>
           <Button onClick={() => navigate(`/grades/enter/${assessment.id}`)}>
             Enter Grades
           </Button>
-        </div>
+        </Box>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
           {/* Assessment Details */}
-          <Card className="md:col-span-2">
+          <Card sx={{ gridColumn: { md: 'span 2' } }}>
             <CardHeader>
               <CardTitle>Assessment Information</CardTitle>
               <CardDescription>Basic details about this assessment</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Assessment Type</p>
-                  <p className="font-medium capitalize">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Assessment Type</Box>
+                  <Box component="p" sx={{ fontWeight: 500, textTransform: 'capitalize' }}>
                     {assessment.assessment_type}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Date</p>
-                  <div className="flex items-center gap-2">
-                    <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
-                    <p className="font-medium">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Date</Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                    <Box component="p" sx={{ fontWeight: 500 }}>
                       {assessment.date
                         ? format(new Date(assessment.date), "MMM d, yyyy")
                         : "Not set"}
-                    </p>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                </Box>
 
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Course</p>
-                  <div className="flex items-center gap-2">
-                    <MenuBookIcon className="h-4 w-4 text-muted-foreground" />
-                    <p className="font-medium">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Course</Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <MenuBookIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                    <Box component="p" sx={{ fontWeight: 500 }}>
                       {assessment.courses?.name} ({assessment.courses?.code})
-                    </p>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                </Box>
 
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Class</p>
-                  <div className="flex items-center gap-2">
-                    <PeopleIcon className="h-4 w-4 text-muted-foreground" />
-                    <p className="font-medium">{assessment.class_sections?.name}</p>
-                  </div>
-                </div>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Class</Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                    <Box component="p" sx={{ fontWeight: 500 }}>{assessment.class_sections?.name}</Box>
+                  </Box>
+                </Box>
 
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Total Marks</p>
-                  <p className="font-medium">{assessment.total_marks}</p>
-                </div>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Marks</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{assessment.total_marks}</Box>
+                </Box>
 
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Passing Marks</p>
-                  <p className="font-medium">{assessment.passing_marks}</p>
-                </div>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Passing Marks</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{assessment.passing_marks}</Box>
+                </Box>
 
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Term</p>
-                  <p className="font-medium">{assessment.terms?.name}</p>
-                </div>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Term</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{assessment.terms?.name}</Box>
+                </Box>
 
-                <div className="space-y-1">
-                  <p className="text-sm text-muted-foreground">Grades Entered</p>
-                  <div className="flex items-center gap-2">
-                    <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
-                    <p className="font-medium">{gradeCount} students</p>
-                  </div>
-                </div>
-              </div>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Grades Entered</Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                    <Box component="p" sx={{ fontWeight: 500 }}>{gradeCount} students</Box>
+                  </Box>
+                </Box>
+              </Box>
 
               {assessment.created_by_profile && (
-                <div className="pt-4 border-t">
-                  <p className="text-sm text-muted-foreground">Created By</p>
-                  <p className="font-medium">
+                <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Created By</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>
                     {assessment.created_by_profile.full_name}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
               )}
             </CardContent>
           </Card>
 
           {/* Quick Stats */}
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Grade Statistics</CardTitle>
+                <CardTitle sx={{ fontSize: '1rem' }}>Grade Statistics</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <div>
-                    <p className="text-sm text-muted-foreground">Average Score</p>
-                    <p className="text-2xl font-bold">
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Average Score</Box>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                       {gradeStats
                         ? `${gradeStats.average}/${assessment.total_marks}`
                         : "N/A"}
-                    </p>
+                    </Box>
                     {gradeStats && gradeStats.totalGrades > 0 && (
-                      <p className="text-xs text-muted-foreground">
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         Based on {gradeStats.totalGrades} grades
-                      </p>
+                      </Box>
                     )}
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Pass Rate</p>
-                    <p className="text-2xl font-bold">
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Pass Rate</Box>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                       {gradeStats ? `${gradeStats.passRate}%` : "N/A"}
-                    </p>
+                    </Box>
                     {gradeStats && gradeStats.totalGrades > 0 && (
-                      <p className="text-xs text-muted-foreground">
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         Passing mark: {assessment.passing_marks}
-                      </p>
+                      </Box>
                     )}
                   </div>
-                </div>
+                </Box>
               </CardContent>
             </Card>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Workflow Actions */}
         <Card>
@@ -270,35 +271,35 @@ export default function AssessmentDetail() {
             <CardHeader>
               <CardTitle>Workflow Comments</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {assessment.hod_comments && (
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                     HOD Comments
-                  </p>
-                  <p className="mt-1">{assessment.hod_comments}</p>
+                  </Box>
+                  <Box component="p" sx={{ mt: 0.5 }}>{assessment.hod_comments}</Box>
                 </div>
               )}
               {assessment.exam_comments && (
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                     Exam Officer Comments
-                  </p>
-                  <p className="mt-1">{assessment.exam_comments}</p>
+                  </Box>
+                  <Box component="p" sx={{ mt: 0.5 }}>{assessment.exam_comments}</Box>
                 </div>
               )}
               {assessment.release_comments && (
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                     Release Comments
-                  </p>
-                  <p className="mt-1">{assessment.release_comments}</p>
+                  </Box>
+                  <Box component="p" sx={{ mt: 0.5 }}>{assessment.release_comments}</Box>
                 </div>
               )}
             </CardContent>
           </Card>
         )}
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { useBillingDashboard } from "@/hooks/useBillingDashboard";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Invoice { id: string; invoice_number: string; total_amount: number; paid_amount?: number; status: string; due_date: string; created_at: string; }
 
@@ -24,7 +25,7 @@ export default function BillingDashboard() {
   const { stats, recentActivity, upcomingDue, isLoading, error } = useBillingDashboard();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -44,58 +45,58 @@ export default function BillingDashboard() {
   const statusColors: Record<string, string> = { paid: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", overdue: "bg-red-100 text-red-800", cancelled: "bg-gray-100 text-gray-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Billing Dashboard" description="View subscription billing and invoices" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <TrendingUpIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Revenue</CardTitle>
+            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">${(stats?.totalRevenue || 0).toLocaleString()}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${(stats?.totalRevenue || 0).toLocaleString()}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">This Month</CardTitle>
-            <ReceiptIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>This Month</CardTitle>
+            <ReceiptIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-blue-600">${(stats?.thisMonthRevenue || 0).toLocaleString()}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>${(stats?.thisMonthRevenue || 0).toLocaleString()}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending</CardTitle>
-            <PendingActionsIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending</CardTitle>
+            <PendingActionsIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">${(stats?.pendingAmount || 0).toLocaleString()}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>${(stats?.pendingAmount || 0).toLocaleString()}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Overdue</CardTitle>
-            <WarningIcon className="h-4 w-4 text-red-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue</CardTitle>
+            <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-red-600">{stats?.overdueInvoices || 0}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{stats?.overdueInvoices || 0}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader><CardTitle>Recent Activity</CardTitle><CardDescription>Last 10 invoices</CardDescription></CardHeader>
           <CardContent>
             {typedActivity.length > 0 ? (
               <Table>
-                <TableHeader><TableRow><TableHead>Invoice</TableHead><TableHead className="text-right">Amount</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Invoice</TableHead><TableHead sx={{ textAlign: 'right' }}>Amount</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {typedActivity.map((inv) => (
                     <TableRow key={inv.id}>
-                      <TableCell className="font-mono">{inv.invoice_number}</TableCell>
-                      <TableCell className="text-right">${inv.total_amount?.toLocaleString()}</TableCell>
-                      <TableCell className="text-center"><Badge className={statusColors[inv.status] || ""}>{inv.status}</Badge></TableCell>
+                      <TableCell sx={{ fontFamily: 'monospace' }}>{inv.invoice_number}</TableCell>
+                      <TableCell sx={{ textAlign: 'right' }}>${inv.total_amount?.toLocaleString()}</TableCell>
+                      <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[inv.status] || ""}>{inv.status}</Badge></TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            ) : (<div className="text-center py-8 text-muted-foreground">No recent activity</div>)}
+            ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No recent activity</Box>)}
           </CardContent>
         </Card>
 
@@ -104,32 +105,32 @@ export default function BillingDashboard() {
           <CardContent>
             {typedUpcoming.length > 0 ? (
               <Table>
-                <TableHeader><TableRow><TableHead>Invoice</TableHead><TableHead>Due Date</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Invoice</TableHead><TableHead>Due Date</TableHead><TableHead sx={{ textAlign: 'right' }}>Amount</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {typedUpcoming.map((inv) => (
                     <TableRow key={inv.id}>
-                      <TableCell className="font-mono">{inv.invoice_number}</TableCell>
+                      <TableCell sx={{ fontFamily: 'monospace' }}>{inv.invoice_number}</TableCell>
                       <TableCell>{format(new Date(inv.due_date), "MMM d, yyyy")}</TableCell>
-                      <TableCell className="text-right">${((inv.total_amount || 0) - (inv.paid_amount || 0)).toLocaleString()}</TableCell>
+                      <TableCell sx={{ textAlign: 'right' }}>${((inv.total_amount || 0) - (inv.paid_amount || 0)).toLocaleString()}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            ) : (<div className="text-center py-8 text-green-600">✓ No upcoming due invoices</div>)}
+            ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'green.600' }}>✓ No upcoming due invoices</Box>)}
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Invoice Summary</CardTitle></CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="text-center p-4 bg-muted rounded-lg"><div className="text-2xl font-bold">{stats?.totalInvoices || 0}</div><div className="text-sm text-muted-foreground">Total Invoices</div></div>
-            <div className="text-center p-4 bg-green-50 rounded-lg"><div className="text-2xl font-bold text-green-600">{stats?.paidInvoices || 0}</div><div className="text-sm text-muted-foreground">Paid</div></div>
-            <div className="text-center p-4 bg-orange-50 rounded-lg"><div className="text-2xl font-bold text-orange-600">{(stats?.totalInvoices || 0) - (stats?.paidInvoices || 0)}</div><div className="text-sm text-muted-foreground">Outstanding</div></div>
-          </div>
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+            <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalInvoices || 0}</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Invoices</Box></Box>
+            <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'green.50', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.paidInvoices || 0}</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Paid</Box></Box>
+            <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'orange.50', borderRadius: '8px' }}><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{(stats?.totalInvoices || 0) - (stats?.paidInvoices || 0)}</Box><Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Outstanding</Box></Box>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

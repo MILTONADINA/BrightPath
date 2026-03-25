@@ -1,4 +1,5 @@
 import { useEffect, useRef, Suspense } from "react";
+import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
 import { refreshSession } from "@/lib/services/authService";
@@ -82,9 +83,9 @@ export function OnboardingFlow({
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -95,9 +96,9 @@ export function OnboardingFlow({
     const firstStep = steps[0];
     if (!firstStep) {
       return (
-        <div className="flex items-center justify-center min-h-screen">
-          <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+        </Box>
       );
     }
 
@@ -163,11 +164,11 @@ export function OnboardingFlow({
       onBack={goToPreviousStep}
       onSaveAndContinueLater={handleSaveAndContinueLater}
     >
-      <div className="min-h-[400px]">
+      <Box sx={{ minHeight: 400 }}>
         <Suspense fallback={
-          <div className="flex items-center justify-center p-12">
-            <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-          </div>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 6 }}>
+            <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+          </Box>
         }>
           <StepComponent
             onNext={goToNextStep}
@@ -178,7 +179,7 @@ export function OnboardingFlow({
             totalSteps={steps.length}
           />
         </Suspense>
-      </div>
+      </Box>
     </OnboardingLayout>
   );
 }

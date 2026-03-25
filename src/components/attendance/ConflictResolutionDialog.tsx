@@ -4,6 +4,7 @@
  * Includes side-by-side comparison and intelligent merge logic
  */
 
+import Box from "@mui/material/Box";
 import { useState, useMemo } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -31,7 +32,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 
 interface AttendanceRecord {
   student_id: string;
@@ -192,11 +192,11 @@ export function ConflictResolutionDialog({
   const getStatusIcon = (status: string) => {
     switch (status) {
       case ATTENDANCE_STATUS_VALUES.PRESENT:
-        return <CheckCircleIcon className="h-4 w-4 text-success" />;
+        return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
       case ATTENDANCE_STATUS_VALUES.ABSENT:
-        return <CancelIcon className="h-4 w-4 text-destructive" />;
+        return <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
       case ATTENDANCE_STATUS_VALUES.LATE:
-        return <AccessTimeIcon className="h-4 w-4 text-warning" />;
+        return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
       default:
         return null;
     }
@@ -214,7 +214,7 @@ export function ConflictResolutionDialog({
             ? "secondary"
             : "outline"
         }
-        className="text-xs"
+        sx={{ fontSize: '0.75rem' }}
       >
         {status.toUpperCase()}
       </Badge>
@@ -223,27 +223,27 @@ export function ConflictResolutionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[800px] max-h-[90vh] flex flex-col">
+      <DialogContent sx={{ maxWidth: { sm: '800px' }, maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ErrorIcon className="h-5 w-5 text-warning" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ErrorIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
             Data Conflict Detected
           </DialogTitle>
           <DialogDescription>
             {conflictData.description}
             {conflictData.sessionInfo && (
-              <span className="block mt-1 text-xs">
+              <Box component="span" sx={{ display: 'block', mt: 0.5, fontSize: '0.75rem' }}>
                 {conflictData.sessionInfo.class_name} •{" "}
                 {conflictData.sessionInfo.date}
                 {conflictData.sessionInfo.period &&
                   ` • ${conflictData.sessionInfo.period}`}
-              </span>
+              </Box>
             )}
           </DialogDescription>
         </DialogHeader>
 
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             We found {conflicts.length} conflicting record
             {conflicts.length !== 1 ? "s" : ""} where both your offline changes
@@ -255,179 +255,185 @@ export function ConflictResolutionDialog({
         <Tabs
           value={selectedTab}
           onValueChange={(v) => setSelectedTab(v as typeof selectedTab)}
-          className="flex-1 flex flex-col min-h-0"
+          sx={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
         >
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
             <TabsTrigger value="compare">Compare Changes</TabsTrigger>
             <TabsTrigger value="preview">Preview Merge</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="compare" className="flex-1 min-h-0">
-            <ScrollArea className="h-[400px] pr-4">
-              <div className="space-y-4">
+          <TabsContent value="compare" sx={{ flex: 1, minHeight: 0 }}>
+            <ScrollArea sx={{ height: '400px', pr: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {conflicts.length > 0 ? (
                   conflicts.map((conflict, idx) => (
-                    <div key={idx} className="border rounded-lg p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-medium">
+                    <Box key={idx} sx={{  display: 'flex', flexDirection: 'column', gap: 1.5, p: 2 ,  border: 1, borderColor: 'divider', borderRadius: 2  }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Box component="h4" sx={{ fontWeight: 500 }}>
                           {conflict.local.student_name ||
                             `Student ${conflict.local.student_id.slice(0, 8)}`}
-                        </h4>
-                        <Badge variant="outline" className="text-xs">
+                        </Box>
+                        <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                           {conflict.differences.length} difference
                           {conflict.differences.length !== 1 ? "s" : ""}
                         </Badge>
-                      </div>
+                      </Box>
 
-                      <div className="grid grid-cols-2 gap-4">
+                      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
                         {/* Local (Your Changes) */}
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2 text-sm font-medium text-primary">
-                            <UploadIcon className="h-4 w-4" />
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                          <Box sx={{  display: 'flex', alignItems: 'center', gap: 1 ,  fontSize: '0.875rem', fontWeight: 500, color: 'primary.main'  }}>
+                            <UploadIcon sx={{ height: 16, width: 16 }} />
                             Your Offline Changes
-                          </div>
-                          <div className="space-y-2 text-sm">
-                            <div className="flex items-center gap-2">
+                          </Box>
+                          <Box sx={{  display: 'flex', flexDirection: 'column', gap: 1 ,  fontSize: '0.875rem'  }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                               {getStatusIcon(conflict.local.status)}
                               {getStatusBadge(conflict.local.status)}
-                            </div>
+                            </Box>
                             {conflict.local.remarks && (
-                              <p className="text-muted-foreground text-xs">
+                              <Box component="p" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
                                 Remarks: {conflict.local.remarks}
-                              </p>
+                              </Box>
                             )}
-                          </div>
-                        </div>
+                          </Box>
+                        </Box>
 
                         {/* Server */}
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                            <DownloadIcon className="h-4 w-4" />
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                          <Box sx={{  display: 'flex', alignItems: 'center', gap: 1 ,  fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary'  }}>
+                            <DownloadIcon sx={{ height: 16, width: 16 }} />
                             Server Data
-                          </div>
-                          <div className="space-y-2 text-sm">
-                            <div className="flex items-center gap-2">
+                          </Box>
+                          <Box sx={{  display: 'flex', flexDirection: 'column', gap: 1 ,  fontSize: '0.875rem'  }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                               {getStatusIcon(conflict.server.status)}
                               {getStatusBadge(conflict.server.status)}
-                            </div>
+                            </Box>
                             {conflict.server.remarks && (
-                              <p className="text-muted-foreground text-xs">
+                              <Box component="p" sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
                                 Remarks: {conflict.server.remarks}
-                              </p>
+                              </Box>
                             )}
-                          </div>
-                        </div>
-                      </div>
+                          </Box>
+                        </Box>
+                      </Box>
 
                       {/* Differences */}
                       {conflict.differences.length > 0 && (
-                        <div className="pt-2 border-t">
-                          <p className="text-xs font-medium mb-2">
+                        <Box sx={{  pt: 1 ,  borderTop: 1, borderColor: 'divider'  }}>
+                          <Box component="p" sx={{ fontSize: '0.75rem', fontWeight: 500, mb: 1 }}>
                             Differences:
-                          </p>
-                          <div className="space-y-1">
+                          </Box>
+                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                             {conflict.differences.map((diff, diffIdx) => (
-                              <div
+                              <Box
                                 key={diffIdx}
-                                className="text-xs flex items-center gap-2"
+                                sx={{  display: 'flex', alignItems: 'center', gap: 1 ,  fontSize: '0.75rem'  }}
                               >
-                                <span className="text-muted-foreground">
+                                <Box component="span" sx={{ color: 'text.secondary' }}>
                                   {diff.field}:
-                                </span>
-                                <span className="text-primary">
+                                </Box>
+                                <Box component="span" sx={{ color: 'primary.main' }}>
                                   "{diff.local}"
-                                </span>
-                                <span className="text-muted-foreground">→</span>
-                                <span className="text-muted-foreground">
+                                </Box>
+                                <Box component="span" sx={{ color: 'text.secondary' }}>→</Box>
+                                <Box component="span" sx={{ color: 'text.secondary' }}>
                                   "{diff.server}"
-                                </span>
-                              </div>
+                                </Box>
+                              </Box>
                             ))}
-                          </div>
-                        </div>
+                          </Box>
+                        </Box>
                       )}
-                    </div>
+                    </Box>
                   ))
                 ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <PeopleIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <Box sx={{  py: 4 ,  textAlign: 'center', color: 'text.secondary'  }}>
+                    <PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
                     <p>No conflicts found. Records can be safely merged.</p>
-                  </div>
+                  </Box>
                 )}
-              </div>
+              </Box>
             </ScrollArea>
           </TabsContent>
 
-          <TabsContent value="preview" className="flex-1 min-h-0">
-            <ScrollArea className="h-[400px] pr-4">
-              <div className="space-y-2">
-                <p className="text-sm text-muted-foreground mb-4">
+          <TabsContent value="preview" sx={{ flex: 1, minHeight: 0 }}>
+            <ScrollArea sx={{ height: '400px', pr: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
                   Preview of merged data ({mergedRecords.length} total records):
-                </p>
+                </Box>
                 {mergedRecords.map((record, idx) => {
                   const hasConflict = conflicts.some(
                     (c) => c.local.student_id === record.student_id
                   );
                   return (
-                    <div
+                    <Box
                       key={idx}
-                      className={cn(
-                        "border rounded-lg p-3 flex items-center justify-between",
-                        hasConflict && "bg-primary/5 border-primary"
-                      )}
+                      sx={{
+                        border: 1,
+                        borderColor: hasConflict ? 'primary.main' : 'divider',
+                        borderRadius: 1,
+                        p: 1.5,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        ...(hasConflict && { bgcolor: 'primary.light', opacity: 0.95 }),
+                      }}
                     >
-                      <div className="flex items-center gap-3">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                         {getStatusIcon(record.status)}
-                        <div>
-                          <p className="font-medium text-sm">
+                        <Box>
+                          <Box component="p" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>
                             {record.student_name ||
                               `Student ${record.student_id.slice(0, 8)}`}
-                          </p>
+                          </Box>
                           {record.remarks && (
-                            <p className="text-xs text-muted-foreground">
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                               {record.remarks}
-                            </p>
+                            </Box>
                           )}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
+                        </Box>
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {getStatusBadge(record.status)}
                         {hasConflict && (
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                             Merged
                           </Badge>
                         )}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   );
                 })}
-              </div>
+              </Box>
             </ScrollArea>
           </TabsContent>
         </Tabs>
 
-        <DialogFooter className="flex-shrink-0 gap-2">
+        <DialogFooter sx={{ flexShrink: 0, gap: 1 }}>
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
           <Button
             variant="outline"
             onClick={() => onResolve("keep-server")}
-            className="flex items-center gap-2"
+            sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
           >
-            <DownloadIcon className="h-4 w-4" />
+            <DownloadIcon sx={{ height: 16, width: 16 }} />
             Keep Server
           </Button>
           <Button
             variant="outline"
             onClick={() => onResolve("keep-mine")}
-            className="flex items-center gap-2"
+            sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
           >
-            <UploadIcon className="h-4 w-4" />
+            <UploadIcon sx={{ height: 16, width: 16 }} />
             Keep Mine
           </Button>
-          <Button onClick={handleMerge} className="flex items-center gap-2">
-            <RefreshIcon className="h-4 w-4" />
+          <Button onClick={handleMerge} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <RefreshIcon sx={{ height: 16, width: 16 }} />
             Merge ({mergedRecords.length} records)
           </Button>
         </DialogFooter>

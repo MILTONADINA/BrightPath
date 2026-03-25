@@ -47,6 +47,7 @@ export class TransportService {
         },
       },
       orderBy: { vehicle_registration: 'asc' },
+      take: 100,
     });
   }
 
@@ -113,6 +114,7 @@ export class TransportService {
         },
       },
       orderBy: { first_name: 'asc' },
+      take: 100,
     });
   }
 
@@ -172,6 +174,7 @@ export class TransportService {
         _count: { select: { transport_assignments: true } },
       },
       orderBy: { route_name: 'asc' },
+      take: 100,
     });
   }
 
@@ -213,16 +216,26 @@ export class TransportService {
 
   async updateRouteStop(
     id: string,
+    tenantId: string,
     data: Prisma.route_stopsUncheckedUpdateInput,
   ) {
-    // route_stops doesn't have updated_at field
+    // Verify ownership via parent route's tenant_id
+    const stop = await this.prisma.route_stops.findFirst({
+      where: { id, transport_routes: { tenant_id: tenantId } },
+    });
+    if (!stop) throw new NotFoundException('Route stop not found');
     return this.prisma.route_stops.update({
       where: { id },
       data,
     });
   }
 
-  async deleteRouteStop(id: string) {
+  async deleteRouteStop(id: string, tenantId: string) {
+    // Verify ownership via parent route's tenant_id
+    const stop = await this.prisma.route_stops.findFirst({
+      where: { id, transport_routes: { tenant_id: tenantId } },
+    });
+    if (!stop) throw new NotFoundException('Route stop not found');
     return this.prisma.route_stops.delete({ where: { id } });
   }
 
@@ -312,6 +325,7 @@ export class TransportService {
         route_stops: true,
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -337,7 +351,11 @@ export class TransportService {
     });
   }
 
-  async endDriverAssignment(assignmentId: string) {
+  async endDriverAssignment(assignmentId: string, tenantId: string) {
+    const assignment = await this.prisma.driver_vehicle_assignments.findFirst({
+      where: { id: assignmentId, tenant_id: tenantId },
+    });
+    if (!assignment) throw new NotFoundException('Driver assignment not found');
     return this.prisma.driver_vehicle_assignments.update({
       where: { id: assignmentId },
       data: { end_date: new Date() },

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import AddIcon from "@mui/icons-material/Add";
+import CalendarIcon from "@mui/icons-material/CalendarToday";
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -13,7 +14,8 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { createPaymentPlan } from '@/lib/api/financial';
 import { useToast } from '@/hooks/useToast';
-import { cn } from '@/lib/utils';
+import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 const paymentPlanSchema = z.object({
     student_id: z.string().uuid(),
@@ -73,7 +75,7 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
             // Refresh plans list
             window.location.reload();
         } catch (error) {
-            console.error('Error creating payment plan:', error);
+            prodConsole.error('Error creating payment plan:', error);
             toast({
                 title: 'Error',
                 description: 'Failed to create payment plan. Please try again.',
@@ -91,10 +93,10 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
                 <CardDescription>Set up installment payments for student fees</CardDescription>
             </CardHeader>
             <CardContent>
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                    <div className="grid gap-4 md:grid-cols-2">
+                <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
                         {/* Total Amount */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="total_amount">Total Amount</Label>
                             <Input
                                 id="total_amount"
@@ -104,12 +106,12 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
                                 {...register('total_amount', { valueAsNumber: true })}
                             />
                             {errors.total_amount && (
-                                <p className="text-sm text-destructive">{errors.total_amount.message}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.total_amount.message}</Box>
                             )}
-                        </div>
+                        </Box>
 
                         {/* Currency */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="currency">Currency</Label>
                             <Select defaultValue="USD" onValueChange={(value) => setValue('currency', value)}>
                                 <SelectTrigger>
@@ -123,10 +125,10 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
                                     <SelectItem value="GHS">GHS (Ghanaian Cedi)</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
+                        </Box>
 
                         {/* Number of Installments */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="installments_count">Number of Installments</Label>
                             <Input
                                 id="installments_count"
@@ -136,12 +138,12 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
                                 {...register('installments_count', { valueAsNumber: true })}
                             />
                             {errors.installments_count && (
-                                <p className="text-sm text-destructive">{errors.installments_count.message}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.installments_count.message}</Box>
                             )}
-                        </div>
+                        </Box>
 
                         {/* Frequency */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="frequency">Payment Frequency</Label>
                             <Select defaultValue="monthly" onValueChange={(value: 'weekly' | 'biweekly' | 'monthly' | 'termly' | 'quarterly') => setValue('frequency', value)}>
                                 <SelectTrigger>
@@ -155,25 +157,29 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
                                     <SelectItem value="quarterly">Quarterly</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
+                        </Box>
 
                         {/* Start Date */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>Start Date</Label>
                             <Popover>
                                 <PopoverTrigger asChild>
+                                    {/* TODO: text-muted-foreground placeholder color requires CSS — replace cn() with sx when MUI Button supports conditional color */}
                                     <Button
                                         variant="outline"
-                                        className={cn(
-                                            'w-full justify-start text-left font-normal',
-                                            !startDate && 'text-muted-foreground'
-                                        )}
+                                        sx={{
+                                          width: '100%',
+                                          justifyContent: 'flex-start',
+                                          textAlign: 'left',
+                                          fontWeight: 400,
+                                          color: !startDate ? 'text.secondary' : 'text.primary',
+                                        }}
                                     >
-                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        <CalendarIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                         {startDate ? format(startDate, 'PPP') : 'Pick a date'}
                                     </Button>
                                 </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0">
+                                <PopoverContent sx={{ width: 'auto', p: 0 }}>
                                     <Calendar
                                         mode="single"
                                         selected={startDate}
@@ -183,25 +189,25 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
                                 </PopoverContent>
                             </Popover>
                             {errors.start_date && (
-                                <p className="text-sm text-destructive">{errors.start_date.message}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.start_date.message}</Box>
                             )}
-                        </div>
+                        </Box>
 
                         {/* Installment Amount (calculated) */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>Installment Amount</Label>
-                            <div className="text-2xl font-bold text-primary">
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'primary.main' }}>
                                 {watch('currency') || 'USD'} {installmentAmount}
-                            </div>
-                            <p className="text-sm text-muted-foreground">Per installment</p>
-                        </div>
-                    </div>
+                            </Box>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Per installment</Box>
+                        </Box>
+                    </Box>
 
-                    <Button type="submit" disabled={isCreating} className="w-full">
-                        <AddIcon className="mr-2 h-4 w-4" />
+                    <Button type="submit" disabled={isCreating} sx={{ width: '100%' }}>
+                        <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                         {isCreating ? 'Creating...' : 'Create Payment Plan'}
                     </Button>
-                </form>
+                </Box>
             </CardContent>
         </Card>
     );

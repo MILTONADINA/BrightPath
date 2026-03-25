@@ -8,16 +8,15 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import { getChartColor } from "@/lib/chart-colors";
 import { countByPredicates } from "@/lib/array-utils";
 import { BillingInvoice } from "@/types/common";
+import { Box } from "@mui/material";
 
 export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] }) {
-  // Calculate metrics
   const totalRevenue = invoices.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0);
   const totalOutstanding = invoices
     .filter((inv) => inv.status === "pending" || inv.status === "overdue")
     .reduce((sum, inv) => sum + (inv.total_amount - (inv.paid_amount || 0)), 0);
   const totalInvoices = invoices.length;
-  
-  // Efficient status counting
+
   const statusCounts = countByPredicates(invoices, {
     paid: inv => inv.status === "paid",
     pending: inv => inv.status === "pending",
@@ -25,7 +24,6 @@ export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] 
     cancelled: inv => inv.status === "cancelled"
   });
 
-  // Status distribution
   const statusData = [
     { name: "Paid", value: statusCounts.paid, color: getChartColor('success') },
     { name: "Pending", value: statusCounts.pending, color: getChartColor('warning') },
@@ -33,7 +31,6 @@ export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] 
     { name: "Cancelled", value: statusCounts.cancelled, color: getChartColor('neutral') },
   ].filter((item) => item.value > 0);
 
-  // Monthly revenue trend (last 6 months)
   const monthlyData = invoices
     .filter((inv) => inv.status === "paid")
     .reduce((acc, inv) => {
@@ -49,58 +46,58 @@ export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] 
     .slice(-6);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Revenue</CardTitle>
+            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">KES {totalRevenue.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              <TrendingUpIcon className="inline h-3 w-3 text-green-600" /> From paid invoices
-            </p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {totalRevenue.toLocaleString()}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+              <TrendingUpIcon sx={{ display: 'inline', height: 12, width: 12, color: 'success.main' }} /> From paid invoices
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Outstanding</CardTitle>
-            <WarningIcon className="h-4 w-4 text-orange-600" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Outstanding</CardTitle>
+            <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">KES {totalOutstanding.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">Unpaid balance</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {totalOutstanding.toLocaleString()}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Unpaid balance</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Invoices</CardTitle>
-            <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Invoices</CardTitle>
+            <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalInvoices}</div>
-            <p className="text-xs text-muted-foreground mt-1">All time</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalInvoices}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>All time</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Overdue</CardTitle>
-            <TrendingDownIcon className="h-4 w-4 text-red-600" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue</CardTitle>
+            <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{statusCounts.overdue}</div>
-            <p className="text-xs text-muted-foreground mt-1">Requires attention</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{statusCounts.overdue}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Requires attention</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Charts */}
-      <div className="grid gap-6 md:grid-cols-2">
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
         <Card>
           <CardHeader>
             <CardTitle>Revenue Trend</CardTitle>
@@ -138,7 +135,7 @@ export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] 
             </ResponsiveContainer>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

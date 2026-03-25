@@ -8,6 +8,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import HomeIcon from "@mui/icons-material/Home";
 import LockIcon from "@mui/icons-material/Lock";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -32,33 +33,33 @@ export default function Forbidden() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <Card className="max-w-2xl w-full">
+    <Box sx={{  bgcolor: 'background.default' ,  minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2  }}>
+      <Card sx={{ maxWidth: '2xl', width: '100%' }}>
         <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="h-16 w-16 rounded-lg bg-destructive/10 flex items-center justify-center">
-              <LockIcon className="h-8 w-8 text-destructive" />
-            </div>
-            <div>
-              <CardTitle className="text-4xl">403</CardTitle>
-              <CardDescription className="text-lg">
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Box className="bg-destructive/10" sx={{ height: '64px', width: '64px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <LockIcon sx={{  color: 'error.main' ,  height: '32px', width: '32px'  }} />
+            </Box>
+            <Box>
+              <CardTitle sx={{ fontSize: '2.25rem' }}>403</CardTitle>
+              <CardDescription sx={{ fontSize: '1.125rem' }}>
                 Access denied
               </CardDescription>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Alert variant="destructive">
             <AlertDescription>
               You don't have permission to access this page or feature.
             </AlertDescription>
           </Alert>
 
-          <div className="space-y-2">
-            <p className="text-muted-foreground">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               This resource requires additional permissions or a higher plan tier.
-            </p>
-          </div>
+            </Box>
+          </Box>
 
           <FeatureGate
             featureKey="upgrade_prompt"
@@ -70,46 +71,45 @@ export default function Forbidden() {
               </Alert>
             }
           >
-            <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
-              <div className="flex items-start gap-3">
-                <TrendingUpIcon className="h-5 w-5 text-primary mt-0.5" />
-                <div className="flex-1">
-                  <h3 className="font-semibold mb-1">Unlock this feature</h3>
-                  <p className="text-sm text-muted-foreground mb-3">
+            <Box className="border-primary/20 bg-primary/5" sx={{ borderRadius: '8px', border: 1, p: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                <TrendingUpIcon sx={{  color: 'primary.main' ,  height: '20px', width: '20px', mt: 0.25  }} />
+                <Box sx={{ flex: 1 }}>
+                  <Box component="h3" sx={{ fontWeight: 600, mb: 0.5 }}>Unlock this feature</Box>
+                  <Box component="p" sx={{  color: 'text.secondary' ,  fontSize: '0.875rem', mb: 1.5  }}>
                     Upgrade your plan to access this feature and more.
-                  </p>
+                  </Box>
                   <Button asChild size="sm">
                     <Link to="/settings/billing">
                       View Plans
                     </Link>
                   </Button>
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           </FeatureGate>
 
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Button onClick={() => navigate(getHomeRoute())} className="flex-1">
-              <HomeIcon className="h-4 w-4 mr-2" />
+          <Box sx={{ flexDirection: { sm: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Button onClick={() => navigate(getHomeRoute())} sx={{ flex: 1 }}>
+              <HomeIcon sx={{  mr: 1 ,  height: '16px', width: '16px'  }} />
               Go to Dashboard
             </Button>
-            <Button onClick={() => navigate(-1)} variant="outline" className="flex-1">
-              <ArrowBackIcon className="h-4 w-4 mr-2" />
+            <Button onClick={() => navigate(-1)} variant="outline" sx={{ flex: 1 }}>
+              <ArrowBackIcon sx={{  mr: 1 ,  height: '16px', width: '16px'  }} />
               Go Back
             </Button>
-          </div>
+          </Box>
 
-          <div className="rounded-lg bg-muted p-4 text-sm">
-            <p className="font-medium mb-2">Need help?</p>
-            <ul className="space-y-1 text-muted-foreground">
-              <li>• Contact your administrator for access permissions</li>
-              <li>• Upgrade your plan to unlock premium features</li>
-              <li>• Return to your dashboard to continue working</li>
-            </ul>
-          </div>
+          <Box sx={{  bgcolor: 'grey.100' ,  borderRadius: '8px', p: 2, fontSize: '0.875rem'  }}>
+            <Box component="p" sx={{ fontWeight: 500, mb: 1 }}>Need help?</Box>
+            <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, color: 'text.secondary' }}>
+              <li>Contact your administrator for access permissions</li>
+              <li>Upgrade your plan to unlock premium features</li>
+              <li>Return to your dashboard to continue working</li>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }
-

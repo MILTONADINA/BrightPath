@@ -6,7 +6,10 @@ import {
   Request,
   Logger,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 
 interface AuthenticatedRequest extends Request {
@@ -17,8 +20,11 @@ interface AuthenticatedRequest extends Request {
  * Logs Controller
  * Handles error and debug logging from frontend
  */
+@ApiTags('Logs')
+@ApiBearerAuth('supabase-jwt')
 @Controller('logs')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, RolesGuard)
+@Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
 export class LogsController {
   private readonly logger = new Logger(LogsController.name);
 
@@ -28,6 +34,7 @@ export class LogsController {
    * Log errors from frontend
    */
   @Post('errors')
+  @ApiOperation({ summary: 'Log an error from the frontend' })
   async logError(
     @Request() req: AuthenticatedRequest,
     @Body()
@@ -56,19 +63,30 @@ export class LogsController {
   }
 
   /**
-   * Log debug info from frontend
+   * Log debug info from frontend.
+   * Writes to NestJS Logger (stdout/stderr) for observability.
+   * Not persisted to DB to avoid noise — use structured logging aggregator in production.
    */
   @Post('debug')
+  @ApiOperation({ summary: 'Log debug info from the frontend' })
   logDebug(
-    @Request() _req: AuthenticatedRequest,
+    @Request() req: AuthenticatedRequest,
     @Body()
-    _data: {
+    data: {
       message: string;
       level?: string;
       context?: Record<string, unknown>;
     },
   ) {
-    // Debug logs are not persisted by default in production
+    const userId = req.user.sub;
+    const level = data.level || 'debug';
+
+    if (level === 'warn') {
+      this.logger.warn(`[frontend:${userId}] ${data.message}`, data.context);
+    } else {
+      this.logger.debug(`[frontend:${userId}] ${data.message}`, data.context);
+    }
+
     return { success: true };
   }
 }

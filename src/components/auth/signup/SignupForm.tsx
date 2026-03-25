@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import { CircularProgress } from "@mui/material";
+import { Box, CircularProgress } from "@mui/material";
 import { getCurrencyForCountry, getCountryPreset, getTimezoneForCountry } from "@/lib/constants/countryMappings";
 import { SocialSignupButtons } from "./SocialSignupButtons";
 
@@ -52,42 +52,41 @@ export function SignupForm({
 
   return (
     <>
-      <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+      <Box sx={{ mb: 2, display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: 1 }}>
         <Button
           type="button"
           variant="ghost"
           size="sm"
           onClick={onChangeSetupType}
-          className="touch-target-sm"
         >
           ← Change Setup Type
         </Button>
-        <span className="text-xs sm:text-sm text-muted-foreground">
+        <Box component="span" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
           {setupType === "standalone"
             ? "Standalone School"
             : "Group of Schools"}
-        </span>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="space-y-3 sm:space-y-4">
+      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
         <SocialSignupButtons onSocialSignup={onSocialSignup} />
 
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <Separator className="w-full" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background px-2 text-muted-foreground">
+        <Box sx={{ position: 'relative' }}>
+          <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, display: 'flex', alignItems: 'center' }}>
+            <Separator sx={{ width: '100%' }} />
+          </Box>
+          <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+            <Box component="span" sx={{ bgcolor: 'background.default', px: 1, color: 'text.secondary' }}>
               Or continue with email
-            </span>
-          </div>
-        </div>
-      </div>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
 
-      <form onSubmit={onSubmit} className="space-y-4 mt-4" noValidate>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="firstName" className="text-sm sm:text-base">
+      <Box component="form" onSubmit={onSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }} noValidate>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { sm: 2 } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label htmlFor="firstName" sx={{ fontSize: { sm: '1rem' } }}>
               First name *
             </Label>
             <Input
@@ -98,18 +97,18 @@ export function SignupForm({
               onChange={(e) =>
                 setFormData({ ...formData, firstName: e.target.value })
               }
-              className="h-11 sm:h-12 text-base touch-manipulation"
+              sx={{ height: { sm: 48 }, fontSize: '1rem' }}
               required
             />
             {errors.firstName && (
-              <p className="text-xs sm:text-sm text-destructive">
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                 {errors.firstName}
-              </p>
+              </Box>
             )}
-          </div>
+          </Box>
 
-          <div className="space-y-2">
-            <Label htmlFor="lastName" className="text-sm sm:text-base">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label htmlFor="lastName" sx={{ fontSize: { sm: '1rem' } }}>
               Last name *
             </Label>
             <Input
@@ -120,19 +119,19 @@ export function SignupForm({
               onChange={(e) =>
                 setFormData({ ...formData, lastName: e.target.value })
               }
-              className="h-11 sm:h-12 text-base touch-manipulation"
+              sx={{ height: { sm: 48 }, fontSize: '1rem' }}
               required
             />
             {errors.lastName && (
-              <p className="text-xs sm:text-sm text-destructive">
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                 {errors.lastName}
-              </p>
+              </Box>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="space-y-2">
-          <Label htmlFor="email" className="text-sm sm:text-base">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Label htmlFor="email" sx={{ fontSize: { sm: '1rem' } }}>
             Email address *
           </Label>
           <Input
@@ -143,15 +142,15 @@ export function SignupForm({
             onChange={(e) =>
               setFormData({ ...formData, email: e.target.value })
             }
-            className="h-11 sm:h-12 text-base touch-manipulation"
+            sx={{ height: { sm: 48 }, fontSize: '1rem' }}
             required
           />
           {errors.email && (
-            <p className="text-xs sm:text-sm text-destructive">
+            <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
               {errors.email}
-            </p>
+            </Box>
           )}
-        </div>
+        </Box>
 
         <PasswordInput
           id="password"
@@ -181,10 +180,10 @@ export function SignupForm({
 
         {setupType === "standalone" && (
           <>
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label
                 htmlFor="schoolName"
-                className="text-sm sm:text-base"
+                sx={{ fontSize: { sm: '1rem' } }}
               >
                 School name *
               </Label>
@@ -196,18 +195,18 @@ export function SignupForm({
                 onChange={(e) =>
                   setFormData({ ...formData, schoolName: e.target.value })
                 }
-                className="h-11 sm:h-12 text-base touch-manipulation"
+                sx={{ height: { sm: 48 }, fontSize: '1rem' }}
                 required
               />
               {errors.schoolName && (
-                <p className="text-xs sm:text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                   {errors.schoolName}
-                </p>
+                </Box>
               )}
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="schoolType">School Type *</Label>
                 <Select
                   value={formData.schoolType}
@@ -215,7 +214,7 @@ export function SignupForm({
                     setFormData({ ...formData, schoolType: value })
                   }
                 >
-                  <SelectTrigger id="schoolType" className="h-11 sm:h-12">
+                  <SelectTrigger id="schoolType" sx={{ height: { sm: 48 } }}>
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -227,13 +226,13 @@ export function SignupForm({
                   </SelectContent>
                 </Select>
                 {errors.schoolType && (
-                  <p className="text-xs sm:text-sm text-destructive">
+                  <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                     {errors.schoolType}
-                  </p>
+                  </Box>
                 )}
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="country">Country *</Label>
                 <Select
                   value={formData.country}
@@ -241,10 +240,10 @@ export function SignupForm({
                     setFormData({ ...formData, country: value })
                   }
                 >
-                  <SelectTrigger id="country" className="h-11 sm:h-12">
+                  <SelectTrigger id="country" sx={{ height: { sm: 48 } }}>
                     <SelectValue placeholder="Select country" />
                   </SelectTrigger>
-                  <SelectContent className="max-h-[300px]">
+                  <SelectContent sx={{ maxHeight: '300px' }}>
                     {/* All 54 African Countries */}
                     <SelectItem value="DZ">Algeria</SelectItem>
                     <SelectItem value="AO">Angola</SelectItem>
@@ -303,63 +302,63 @@ export function SignupForm({
                   </SelectContent>
                 </Select>
                 {errors.country && (
-                  <p className="text-xs sm:text-sm text-destructive">
+                  <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                     {errors.country}
-                  </p>
+                  </Box>
                 )}
                 {/* Currency & Timezone auto-populated from selected country */}
                 {formData.country && (
-                  <div className="mt-2 sm:mt-3 p-2 sm:p-3 bg-primary/5 rounded-md border border-primary/20">
-                    <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                  <Box sx={{ mt: { sm: 1.5 }, p: { sm: 1.5 }, borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'action.hover' }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: { sm: 1.5 } }}>
                       <div>
-                        <p className="text-xs text-muted-foreground">Currency</p>
-                        <p className="text-sm sm:text-base font-semibold text-primary">
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Currency</Box>
+                        <Box component="p" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600, color: 'primary.main' }}>
                           {getCurrencyForCountry(formData.country)}
-                        </p>
+                        </Box>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Timezone</p>
-                        <p className="text-xs sm:text-sm font-medium text-foreground">
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Timezone</Box>
+                        <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500, color: 'text.primary' }}>
                           {getTimezoneForCountry(formData.country)}
-                        </p>
+                        </Box>
                       </div>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-2 pt-2 border-t border-border/50">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
                       Auto-detected: {getCountryPreset(formData.country)?.name}
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                 )}
-              </div>
-            </div>
+              </Box>
+            </Box>
           </>
         )}
 
         <Button
           type="submit"
-          className="w-full h-11 sm:h-12 text-base touch-manipulation"
+          sx={{ width: '100%', height: { sm: 48 }, fontSize: '1rem' }}
           disabled={isLoading}
         >
           {isLoading && (
-            <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+            <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
           )}
           Create Account & Continue
         </Button>
-      </form>
+      </Box>
 
-      <div className="mt-5 sm:mt-6 text-center">
+      <Box sx={{ mt: { sm: 3 }, textAlign: 'center' }}>
         <Button
           type="button"
           variant="link"
-          className="text-sm sm:text-base touch-target-sm"
+          sx={{ fontSize: { sm: '1rem' } }}
           onClick={() => navigate("/auth")}
         >
           Already have an account? Sign in
         </Button>
-      </div>
+      </Box>
 
-      <div className="mt-2 text-center text-xs sm:text-sm text-muted-foreground">
+      <Box sx={{ mt: 1, textAlign: 'center', fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
         <p>By creating an account, you agree to our Terms of Service</p>
-      </div>
+      </Box>
     </>
   );
 }

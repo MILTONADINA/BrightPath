@@ -9,7 +9,7 @@
  * @example
  * // Icon-only button (requires aria-label)
  * <AccessibleButton variant="ghost" size="icon" aria-label="Close dialog">
- *   <X className="h-4 w-4" />
+ *   <X sx={{ height: 16, width: 16 }} />
  * </AccessibleButton>
  *
  * @example
@@ -20,6 +20,7 @@
  */
 
 import * as React from "react";
+import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import { Button, ButtonProps } from "@/components/ui/button";
 
@@ -69,7 +70,7 @@ export const AccessibleButton = React.forwardRef<
             props
           );
         })
-        .catch(() => console.warn("[AccessibleButton] Logger import failed"));
+        .catch(() => {});
     }
 
     const isDisabled = disabled || isLoading;
@@ -85,8 +86,8 @@ export const AccessibleButton = React.forwardRef<
       >
         {isLoading ? (
           <>
-            <CircularProgress className="h-4 w-4 animate-spin" aria-hidden="true" />
-            <span className="sr-only">{loadingText}</span>
+            <CircularProgress sx={{  height: '1rem', width: '1rem' ,  animation: 'spin 1s linear infinite'  }} aria-hidden="true" />
+            <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', p: '-1px', m: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', borderWidth: 0 }}>{loadingText}</Box>
             {!isIconOnly && children}
           </>
         ) : (

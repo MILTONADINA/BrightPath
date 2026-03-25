@@ -18,6 +18,7 @@ import { useMedicalRecords, useCreateMedicalRecord, useUpdateMedicalRecord, useD
 import { useStudents } from "@/hooks/useStudents";
 import { useToast } from "@/hooks/useToast";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import Box from "@mui/material/Box";
 
 // Type definitions
 interface MedicalRecord {
@@ -116,14 +117,14 @@ export default function MedicalRecords() {
     if (recordsLoading || studentsLoading) return <LoadingSpinner />;
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <PageHeader
                 title="Student Medical Records"
                 description="Manage health information and emergency contacts"
             />
 
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
+                <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <CardTitle>Records Database</CardTitle>
                     <Dialog open={isDialogOpen} onOpenChange={(open) => {
                         setIsDialogOpen(open);
@@ -131,19 +132,19 @@ export default function MedicalRecords() {
                     }}>
                         <DialogTrigger asChild>
                             <Button>
-                                <AddIcon className="h-4 w-4 mr-2" />
+                                <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                 Add Record
                             </Button>
                         </DialogTrigger>
-                        <DialogContent className="sm:max-w-[600px]">
+                        <DialogContent sx={{ maxWidth: { sm: '600px' } }}>
                             <DialogHeader>
                                 <DialogTitle>{editingRecord ? "Edit Medical Record" : "New Medical Record"}</DialogTitle>
                             </DialogHeader>
-                            <div className="grid gap-4 py-4">
-                                <div className="grid gap-2">
+                            <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+                                <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Student</Label>
                                     <select
-                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                        sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                                         value={selectedStudentId}
                                         onChange={(e) => setSelectedStudentId(e.target.value)}
                                         disabled={!!editingRecord}
@@ -155,73 +156,73 @@ export default function MedicalRecords() {
                                             </option>
                                         ))}
                                     </select>
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="grid gap-2">
+                                </Box>
+                                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                                    <Box sx={{ display: 'grid', gap: 1 }}>
                                         <Label>Blood Group</Label>
                                         <Input
                                             value={formData.blood_group}
                                             onChange={(e) => setFormData({ ...formData, blood_group: e.target.value })}
                                             placeholder="e.g. O+"
                                         />
-                                    </div>
-                                    <div className="grid gap-2">
+                                    </Box>
+                                    <Box sx={{ display: 'grid', gap: 1 }}>
                                         <Label>Genotype</Label>
                                         <Input
                                             value={formData.genotype}
                                             onChange={(e) => setFormData({ ...formData, genotype: e.target.value })}
                                             placeholder="e.g. AA"
                                         />
-                                    </div>
-                                </div>
-                                <div className="grid gap-2">
+                                    </Box>
+                                </Box>
+                                <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Known Allergies</Label>
                                     <Input
                                         value={formData.known_allergies}
                                         onChange={(e) => setFormData({ ...formData, known_allergies: e.target.value })}
                                         placeholder="Separate with commas"
                                     />
-                                </div>
-                                <div className="grid gap-2">
+                                </Box>
+                                <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Medical Conditions</Label>
                                     <Input
                                         value={formData.medical_conditions}
                                         onChange={(e) => setFormData({ ...formData, medical_conditions: e.target.value })}
                                         placeholder="Chronic conditions to monitor"
                                     />
-                                </div>
-                                <div className="grid gap-2">
+                                </Box>
+                                <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Current Medications</Label>
                                     <Input
                                         value={formData.current_medications}
                                         onChange={(e) => setFormData({ ...formData, current_medications: e.target.value })}
                                     />
-                                </div>
-                                <div className="grid gap-2">
+                                </Box>
+                                <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Emergency Contact</Label>
                                     <Input
                                         value={formData.emergency_medical_contact}
                                         onChange={(e) => setFormData({ ...formData, emergency_medical_contact: e.target.value })}
                                         placeholder="Name and Phone Number"
                                     />
-                                </div>
-                                <Button onClick={handleSave} className="w-full mt-4">
+                                </Box>
+                                <Button onClick={handleSave} sx={{ width: '100%', mt: 2 }}>
                                     {editingRecord ? "Update Record" : "Save Record"}
                                 </Button>
-                            </div>
+                            </Box>
                         </DialogContent>
                     </Dialog>
                 </CardHeader>
                 <CardContent>
-                    <div className="mb-4 relative">
-                        <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Box sx={{ mb: 2, position: 'relative' }}>
+                        <SearchIcon sx={{ position: 'absolute', left: 12, top: 12, height: 16, width: 16, color: 'text.secondary' }} />
                         <Input
                             placeholder="Search records..."
-                            className="pl-10"
+                            sx={{ pl: 5 }}
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
-                    </div>
+                    </Box>
 
                     <Table>
                         <TableHeader>
@@ -236,7 +237,7 @@ export default function MedicalRecords() {
                         <TableBody>
                             {filteredRecords?.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
+                                    <TableCell colSpan={5} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                                         No records found
                                     </TableCell>
                                 </TableRow>
@@ -245,29 +246,29 @@ export default function MedicalRecords() {
                                     const student = students?.find(s => s.id === record.student_id);
                                     return (
                                         <TableRow key={record.id}>
-                                            <TableCell className="font-medium">
+                                            <TableCell sx={{ fontWeight: 500 }}>
                                                 {student?.profiles?.full_name || "Unknown"}
-                                                <div className="text-xs text-muted-foreground">{student?.admission_number}</div>
+                                                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{student?.admission_number}</Box>
                                             </TableCell>
                                             <TableCell>
-                                                <div className="flex gap-2">
+                                                <Box sx={{ display: 'flex', gap: 1 }}>
                                                     {record.blood_group && <Badge variant="outline">{record.blood_group}</Badge>}
                                                     {record.genotype && <Badge variant="secondary">{record.genotype}</Badge>}
-                                                </div>
+                                                </Box>
                                             </TableCell>
                                             <TableCell>
                                                 {record.medical_conditions ? (
-                                                    <span className="text-destructive font-medium flex items-center gap-1">
-                                                        <WarningIcon className="h-3 w-3" />
+                                                    <Box component="span" sx={{ color: 'error.main', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                                        <WarningIcon sx={{ height: 12, width: 12 }} />
                                                         {record.medical_conditions}
-                                                    </span>
+                                                    </Box>
                                                 ) : (
-                                                    <span className="text-muted-foreground">-</span>
+                                                    <Box component="span" sx={{ color: 'text.secondary' }}>-</Box>
                                                 )}
                                             </TableCell>
                                             <TableCell>{record.known_allergies || "-"}</TableCell>
                                             <TableCell>
-                                                <div className="flex gap-2">
+                                                <Box sx={{ display: 'flex', gap: 1 }}>
                                                     <Button
                                                         variant="ghost"
                                                         size="icon"
@@ -285,16 +286,16 @@ export default function MedicalRecords() {
                                                             setIsDialogOpen(true);
                                                         }}
                                                     >
-                                                        <EditIcon className="h-4 w-4" />
+                                                        <EditIcon sx={{ height: 16, width: 16 }} />
                                                     </Button>
                                                     <Button
                                                         variant="ghost"
                                                         size="icon"
                                                         onClick={() => handleDelete(record.student_id)}
                                                     >
-                                                        <DeleteIcon className="h-4 w-4" />
+                                                        <DeleteIcon sx={{ height: 16, width: 16 }} />
                                                     </Button>
-                                                </div>
+                                                </Box>
                                             </TableCell>
                                         </TableRow>
                                     );
@@ -304,6 +305,6 @@ export default function MedicalRecords() {
                     </Table>
                 </CardContent>
             </Card>
-        </div>
+        </Box>
     );
 }

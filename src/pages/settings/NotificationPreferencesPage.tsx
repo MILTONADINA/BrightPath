@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useNotificationPreferences, useUpdateNotificationPreferences } from "@/hooks/useNotificationPreferences";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface NotificationPreferences { email: boolean; sms: boolean; whatsapp: boolean; push: boolean; categories: { grades: boolean; fees: boolean; attendance: boolean; announcements: boolean } }
 
@@ -31,7 +32,7 @@ export default function NotificationPreferencesPage() {
   }, [prefs]);
 
   if (isLoading || !localPrefs) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
   const handleChannelChange = (channel: keyof Omit<NotificationPreferences, "categories">, value: boolean) => {
@@ -47,64 +48,64 @@ export default function NotificationPreferencesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Notification Preferences" description="Manage how you receive notifications" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Email</CardTitle>
-            <EmailIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Email</CardTitle>
+            <EmailIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent><div className={`text-2xl font-bold ${localPrefs.email ? "text-green-600" : "text-gray-400"}`}>{localPrefs.email ? "On" : "Off"}</div></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">SMS</CardTitle>
-            <SmsIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>SMS</CardTitle>
+            <SmsIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent><div className={`text-2xl font-bold ${localPrefs.sms ? "text-green-600" : "text-gray-400"}`}>{localPrefs.sms ? "On" : "Off"}</div></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">WhatsApp</CardTitle>
-            <WhatsAppIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>WhatsApp</CardTitle>
+            <WhatsAppIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent><div className={`text-2xl font-bold ${localPrefs.whatsapp ? "text-green-600" : "text-gray-400"}`}>{localPrefs.whatsapp ? "On" : "Off"}</div></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Push</CardTitle>
-            <NotificationsIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Push</CardTitle>
+            <NotificationsIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
           <CardContent><div className={`text-2xl font-bold ${localPrefs.push ? "text-green-600" : "text-gray-400"}`}>{localPrefs.push ? "On" : "Off"}</div></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Channels</CardTitle><CardDescription>Enable or disable notification channels</CardDescription></CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between"><Label className="flex items-center gap-2"><EmailIcon className="h-4 w-4" /> Email</Label><Switch checked={localPrefs.email} onCheckedChange={(v) => handleChannelChange("email", v)} /></div>
-          <div className="flex items-center justify-between"><Label className="flex items-center gap-2"><SmsIcon className="h-4 w-4" /> SMS</Label><Switch checked={localPrefs.sms} onCheckedChange={(v) => handleChannelChange("sms", v)} /></div>
-          <div className="flex items-center justify-between"><Label className="flex items-center gap-2"><WhatsAppIcon className="h-4 w-4" /> WhatsApp</Label><Switch checked={localPrefs.whatsapp} onCheckedChange={(v) => handleChannelChange("whatsapp", v)} /></div>
-          <div className="flex items-center justify-between"><Label className="flex items-center gap-2"><NotificationsIcon className="h-4 w-4" /> Push Notifications</Label><Switch checked={localPrefs.push} onCheckedChange={(v) => handleChannelChange("push", v)} /></div>
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><Label sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><EmailIcon sx={{ height: 16, width: 16 }} /> Email</Label><Switch checked={localPrefs.email} onCheckedChange={(v) => handleChannelChange("email", v)} /></Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><Label sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><SmsIcon sx={{ height: 16, width: 16 }} /> SMS</Label><Switch checked={localPrefs.sms} onCheckedChange={(v) => handleChannelChange("sms", v)} /></Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><Label sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><WhatsAppIcon sx={{ height: 16, width: 16 }} /> WhatsApp</Label><Switch checked={localPrefs.whatsapp} onCheckedChange={(v) => handleChannelChange("whatsapp", v)} /></Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><Label sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><NotificationsIcon sx={{ height: 16, width: 16 }} /> Push Notifications</Label><Switch checked={localPrefs.push} onCheckedChange={(v) => handleChannelChange("push", v)} /></Box>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader><CardTitle>Categories</CardTitle><CardDescription>Choose what to be notified about</CardDescription></CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between"><Label>Grades</Label><Switch checked={localPrefs.categories.grades} onCheckedChange={(v) => handleCategoryChange("grades", v)} /></div>
-          <div className="flex items-center justify-between"><Label>Fees</Label><Switch checked={localPrefs.categories.fees} onCheckedChange={(v) => handleCategoryChange("fees", v)} /></div>
-          <div className="flex items-center justify-between"><Label>Attendance</Label><Switch checked={localPrefs.categories.attendance} onCheckedChange={(v) => handleCategoryChange("attendance", v)} /></div>
-          <div className="flex items-center justify-between"><Label>Announcements</Label><Switch checked={localPrefs.categories.announcements} onCheckedChange={(v) => handleCategoryChange("announcements", v)} /></div>
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><Label>Grades</Label><Switch checked={localPrefs.categories.grades} onCheckedChange={(v) => handleCategoryChange("grades", v)} /></Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><Label>Fees</Label><Switch checked={localPrefs.categories.fees} onCheckedChange={(v) => handleCategoryChange("fees", v)} /></Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><Label>Attendance</Label><Switch checked={localPrefs.categories.attendance} onCheckedChange={(v) => handleCategoryChange("attendance", v)} /></Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}><Label>Announcements</Label><Switch checked={localPrefs.categories.announcements} onCheckedChange={(v) => handleCategoryChange("announcements", v)} /></Box>
         </CardContent>
       </Card>
 
       <Button onClick={handleSave} disabled={updatePrefs.isPending}>
-        {updatePrefs.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : null}
+        {updatePrefs.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
         Save Preferences
       </Button>
-    </div>
+    </Box>
   );
 }

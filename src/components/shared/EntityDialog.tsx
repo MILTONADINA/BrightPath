@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Box } from "@mui/material";
 
 interface EntityDialogProps<TFormValues extends FieldValues> {
   open: boolean;
@@ -40,27 +41,27 @@ export function EntityDialog<TFormValues extends FieldValues = FieldValues>({
   isSubmitting,
   size = "md",
 }: EntityDialogProps<TFormValues>) {
-  const sizeClasses = {
-    sm: "max-w-md",
-    md: "max-w-2xl",
-    lg: "max-w-4xl",
-    xl: "max-w-6xl",
+  const sizeMaxWidths = {
+    sm: '28rem',
+    md: '42rem',
+    lg: '56rem',
+    xl: '72rem',
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={sizeClasses[size]}>
+      <DialogContent sx={{ maxWidth: sizeMaxWidths[size] }}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <ScrollArea className="max-h-[60vh] pr-4">
-              <div className="space-y-4">
+          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <ScrollArea sx={{ maxHeight: '60vh', pr: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {children}
-              </div>
+              </Box>
             </ScrollArea>
 
             <DialogFooter>
@@ -73,11 +74,11 @@ export function EntityDialog<TFormValues extends FieldValues = FieldValues>({
                 {cancelLabel}
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                 {submitLabel}
               </Button>
             </DialogFooter>
-          </form>
+          </Box>
         </Form>
       </DialogContent>
     </Dialog>
@@ -131,7 +132,7 @@ export function ConfirmationDialog({
             onClick={onConfirm}
             disabled={isLoading}
           >
-            {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+            {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
             {confirmLabel}
           </Button>
         </DialogFooter>
@@ -158,21 +159,21 @@ export function ViewDialog({
   size = "md",
   footer,
 }: ViewDialogProps) {
-  const sizeClasses = {
-    sm: "max-w-md",
-    md: "max-w-2xl",
-    lg: "max-w-4xl",
-    xl: "max-w-6xl",
+  const sizeMaxWidths = {
+    sm: '28rem',
+    md: '42rem',
+    lg: '56rem',
+    xl: '72rem',
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={sizeClasses[size]}>
+      <DialogContent sx={{ maxWidth: sizeMaxWidths[size] }}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
 
-        <ScrollArea className="max-h-[70vh]">
+        <ScrollArea sx={{ maxHeight: '70vh' }}>
           {children}
         </ScrollArea>
 

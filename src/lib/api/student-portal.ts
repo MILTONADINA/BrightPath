@@ -6,7 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
-import { supabase } from "@/integrations/supabase/client";
+import { prodConsole } from "@/lib/production-logger";
 
 // ============= INTERFACES =============
 
@@ -230,19 +230,18 @@ export const studentPortalService = {
   },
 
   /**
-   * Get signed URL for file download
-   * NOTE: This uses direct Supabase Storage (exception for file operations)
+   * Get signed URL for file download via the backend files API.
+   * The backend verifies tenant ownership before generating the URL.
+   * Expects `path` to be a file record ID (UUID) registered in the files table.
    */
-  async getSignedUrl(path: string): Promise<string | null> {
-    const { data, error } = await supabase.storage
-      .from("course-materials")
-      .createSignedUrl(path, 60);
-
-    if (error) {
-      console.error("Storage error:", error);
+  async getSignedUrl(fileId: string): Promise<string | null> {
+    try {
+      const { data } = await backendApi.get<{ signedUrl?: string }>(`/files/${fileId}`);
+      return data?.signedUrl ?? null;
+    } catch (error) {
+      prodConsole.error("Failed to get signed URL from backend:", error);
       return null;
     }
-    return data?.signedUrl || null;
   },
 
   /**

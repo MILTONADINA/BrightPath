@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import CircularProgress from "@mui/material/CircularProgress";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { formatDistanceToNow } from "date-fns";
+import Box from "@mui/material/Box";
 
 const PlatformTransfers = () => {
   const { data: requests, isLoading, error } = usePendingTransferRequests();
@@ -30,9 +31,9 @@ const PlatformTransfers = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -49,7 +50,7 @@ const PlatformTransfers = () => {
   const pendingRequests = (requests || []) as TransferRequest[];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader 
         title="Principal Transfer Requests" 
         description="Approve or deny principal transfers with audit trail" 
@@ -62,39 +63,39 @@ const PlatformTransfers = () => {
             {pendingRequests.length} transfer {pendingRequests.length === 1 ? 'request' : 'requests'} awaiting platform review
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {pendingRequests.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <PersonIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <PersonIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No pending transfer requests</p>
-            </div>
+            </Box>
           ) : (
             pendingRequests.map((request) => (
-              <div key={request.id} className="flex items-center justify-between p-4 border rounded-lg">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <h3 className="font-semibold">{request.from_principal?.full_name || "Principal"}</h3>
-                    <Badge variant="outline" className="gap-1">
-                      <AccessTimeIcon className="h-3 w-3" />
+              <Box key={request.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                <Box sx={{ flex: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                    <Box component="h3" sx={{ fontWeight: 600 }}>{request.from_principal?.full_name || "Principal"}</Box>
+                    <Badge variant="outline" sx={{ gap: 0.5 }}>
+                      <AccessTimeIcon sx={{ height: 12, width: 12 }} />
                       {request.status || "Pending"}
                     </Badge>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {request.tenant_name}: Transfer to {request.to_principal?.full_name || request.to_principal?.email}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                     Requested {request.created_at ? formatDistanceToNow(new Date(request.created_at), { addSuffix: true }) : "recently"}
                     {request.reason && ` • Reason: ${request.reason}`}
-                  </p>
-                </div>
-                <div className="flex gap-2">
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', gap: 1 }}>
                   <Button 
                     size="sm" 
                     variant="outline"
                     onClick={() => handleDeny(request.id)}
                     disabled={decideTransfer.isPending}
                   >
-                    <CancelIcon className="mr-2 h-4 w-4" />
+                    <CancelIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Deny
                   </Button>
                   <Button 
@@ -102,16 +103,16 @@ const PlatformTransfers = () => {
                     onClick={() => handleApprove(request.id)}
                     disabled={decideTransfer.isPending}
                   >
-                    <CheckCircleIcon className="mr-2 h-4 w-4" />
+                    <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Approve
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             ))
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 };
 

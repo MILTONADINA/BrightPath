@@ -3,7 +3,8 @@
  * Phase 1: Step-up re-auth for sensitive actions
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"; // auth only
+import { backendApi } from "@/lib/api/backendApi";
 import { updateLastReauth, isReauthRequired } from "./usernameAuth";
 
 export interface ReauthResult {
@@ -54,24 +55,20 @@ export async function performReauth(
       };
     }
 
-    // Get user email
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('email')
-      .eq('id', user.id)
-      .single();
+    // Get user email from auth user (email is available on the auth user object)
+    const email = user.email;
 
-    if (!profile?.email) {
+    if (!email) {
       return {
         required: true,
         success: false,
-        error: 'User profile not found'
+        error: 'User email not found'
       };
     }
 
-    // Verify password by attempting sign in
+    // Verify password by attempting sign in (auth call - allowed)
     const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: profile.email,
+      email,
       password
     });
 
@@ -113,28 +110,16 @@ export async function logSensitiveAction(
   reauthCompleted: boolean
 ): Promise<void> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', userId)
-      .single();
-
-    if (!profile) return;
-
-    await (supabase as Record<string, unknown>)
-      .from('sensitive_action_log')
-      .insert({
-        tenant_id: profile.tenant_id,
-        user_id: userId,
-        action_type: actionType,
-        entity_type: entityType,
-        entity_id: entityId,
-        last_reauth_at: new Date().toISOString(),
-        reauth_method: 'password'
-      });
+    // TODO: Create backend endpoint POST /security/sensitive-action-log
+    await backendApi.post('/security/sensitive-action-log', {
+      user_id: userId,
+      action_type: actionType,
+      entity_type: entityType,
+      entity_id: entityId,
+      last_reauth_at: new Date().toISOString(),
+      reauth_method: 'password',
+      reauth_completed: reauthCompleted,
+    });
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Log sensitive action error:', error);

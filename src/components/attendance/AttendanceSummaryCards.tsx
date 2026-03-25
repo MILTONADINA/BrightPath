@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { useQuery } from "@tanstack/react-query";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -15,11 +16,11 @@ export function AttendanceSummaryCards() {
 
   if (isLoading) {
     return (
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
         {[...Array(4)].map((_, i) => (
-          <Skeleton key={i} className="h-32" />
+          <Skeleton key={i} sx={{ height: 128 }} />
         ))}
-      </div>
+      </Box>
     );
   }
 
@@ -51,25 +52,25 @@ export function AttendanceSummaryCards() {
   ];
 
   return (
-    <div className="grid gap-5 sm:gap-4 md:grid-cols-4">
+    <Box sx={{ display: 'grid', gap: { xs: 2.5, sm: 2 }, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
       {cards.map((card) => (
         <Card key={card.title}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 sm:pb-2">
-            <CardTitle className="text-base sm:text-sm font-medium">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { sm: 1 } }}>
+            <CardTitle sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>
               {card.title}
             </CardTitle>
-            <card.icon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
+            <card.icon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary', flexShrink: 0 }} />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">
+            <Box sx={{ fontSize: { lg: '1.125rem' }, fontWeight: 700 }}>
               {card.value}
-            </div>
-            <p className="text-sm sm:text-xs text-muted-foreground mt-2 sm:mt-1">
+            </Box>
+            <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
               {card.description}
-            </p>
+            </Box>
           </CardContent>
         </Card>
       ))}
-    </div>
+    </Box>
   );
 }

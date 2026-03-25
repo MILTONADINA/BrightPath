@@ -21,6 +21,7 @@ import {
 } from "@/hooks/useSubscriptionManagement";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import type { Database } from "@/integrations/supabase/types";
+import { Box } from "@mui/material";
 
 type SubscriptionPlan = Database['public']['Tables']['subscription_plans']['Row'];
 type AddonCatalog = Database['public']['Tables']['addon_catalog']['Row'];
@@ -183,8 +184,8 @@ export function SubscriptionManager() {
   };
 
   return (
-    <div className="space-y-6">
-      <Tabs defaultValue="plans" className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Tabs defaultValue="plans" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <TabsList>
           <TabsTrigger value="plans">Subscription Plans</TabsTrigger>
           <TabsTrigger value="addons">Add-ons</TabsTrigger>
@@ -192,38 +193,38 @@ export function SubscriptionManager() {
 
         <TabsContent value="plans">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
                 <CardTitle>Subscription Plans</CardTitle>
                 <CardDescription>Create and manage subscription tiers</CardDescription>
               </div>
               <Button onClick={() => setCreatePlanOpen(true)}>
-                <AddIcon className="mr-2 h-4 w-4" />
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Create Plan
               </Button>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
                 {isLoading ? (
                   <p>Loading plans...</p>
                 ) : plans && plans.length > 0 ? (
                   plans.map((plan: SubscriptionPlan) => (
-                    <Card key={plan.id} className="overflow-hidden">
+                    <Card key={plan.id} sx={{ overflow: 'hidden' }}>
                       <CardHeader className="bg-muted/50">
-                        <div className="flex items-start justify-between">
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                           <div>
-                            <CardTitle className="text-lg">{plan.name}</CardTitle>
+                            <CardTitle sx={{ fontSize: '1.125rem' }}>{plan.name}</CardTitle>
                             <Badge variant={plan.is_active ? "default" : "secondary"}>
                               {plan.tier}
                             </Badge>
                           </div>
-                          <div className="flex gap-2">
+                          <Box sx={{ display: 'flex', gap: 1 }}>
                             <Button
                               variant="ghost"
                               size="icon"
                               onClick={() => openEditDialog(plan)}
                             >
-                              <EditIcon className="h-4 w-4" />
+                              <EditIcon sx={{ height: 16, width: 16 }} />
                             </Button>
                             <Button
                               variant="ghost"
@@ -233,96 +234,96 @@ export function SubscriptionManager() {
                                 setDeleteConfirmOpen(true);
                               }}
                             >
-                              <DeleteIcon className="h-4 w-4 text-destructive" />
+                              <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                             </Button>
-                          </div>
-                        </div>
+                          </Box>
+                        </Box>
                       </CardHeader>
-                      <CardContent className="pt-4">
-                        <p className="text-sm text-muted-foreground mb-4">
+                      <CardContent sx={{ pt: 2 }}>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
                           {plan.description || ""}
-                        </p>
-                        <div className="space-y-2 text-sm">
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Price:</span>
-                            <span className="font-semibold">
+                        </Box>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <Box component="span" sx={{ color: 'text.secondary' }}>Price:</Box>
+                            <Box component="span" sx={{ fontWeight: 600 }}>
                               KES {plan.monthly_price}/month
-                            </span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Classes:</span>
+                            </Box>
+                          </Box>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <Box component="span" sx={{ color: 'text.secondary' }}>Classes:</Box>
                             <span>{plan.max_classes || 0}</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Students:</span>
+                          </Box>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <Box component="span" sx={{ color: 'text.secondary' }}>Students:</Box>
                             <span>{plan.max_students || 0}</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Teachers:</span>
+                          </Box>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <Box component="span" sx={{ color: 'text.secondary' }}>Teachers:</Box>
                             <span>{plan.max_teachers || 0}</span>
-                          </div>
-                        </div>
+                          </Box>
+                        </Box>
                       </CardContent>
                     </Card>
                   ))
                 ) : (
-                  <p className="col-span-full text-center text-muted-foreground">
+                  <Box component="p" sx={{ gridColumn: '1 / -1', textAlign: 'center', color: 'text.secondary' }}>
                     No subscription plans yet. Create your first plan!
-                  </p>
+                  </Box>
                 )}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="addons">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
                 <CardTitle>Add-ons</CardTitle>
                 <CardDescription>Manage optional add-ons for subscriptions</CardDescription>
               </div>
               <Button onClick={() => setCreateAddonOpen(true)}>
-                <AddIcon className="mr-2 h-4 w-4" />
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Create Add-on
               </Button>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
                 {addons && addons.length > 0 ? (
                   addons.map((addon: AddonCatalog) => (
                     <Card key={addon.id}>
                       <CardHeader>
-                        <CardTitle className="text-lg">{addon.name}</CardTitle>
+                        <CardTitle sx={{ fontSize: '1.125rem' }}>{addon.name}</CardTitle>
                         <Badge>{addon.addon_type}</Badge>
                       </CardHeader>
                       <CardContent>
-                        <p className="text-sm text-muted-foreground mb-4">
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
                           {addon.description}
-                        </p>
-                        <div className="space-y-2 text-sm">
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Price:</span>
-                            <span className="font-semibold">
+                        </Box>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
+                          <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <Box component="span" sx={{ color: 'text.secondary' }}>Price:</Box>
+                            <Box component="span" sx={{ fontWeight: 600 }}>
                               {addon.currency} {addon.base_price}/{addon.billing_cycle}
-                            </span>
-                          </div>
+                            </Box>
+                          </Box>
                           {addon.unit && (
-                            <div className="flex justify-between">
-                              <span className="text-muted-foreground">Unit:</span>
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                              <Box component="span" sx={{ color: 'text.secondary' }}>Unit:</Box>
                               <span>{addon.unit}</span>
-                            </div>
+                            </Box>
                           )}
-                        </div>
+                        </Box>
                       </CardContent>
                     </Card>
                   ))
                 ) : (
-                  <p className="col-span-full text-center text-muted-foreground">
+                  <Box component="p" sx={{ gridColumn: '1 / -1', textAlign: 'center', color: 'text.secondary' }}>
                     No add-ons yet. Create your first add-on!
-                  </p>
+                  </Box>
                 )}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -330,15 +331,15 @@ export function SubscriptionManager() {
 
       {/* Create Plan Dialog */}
       <Dialog open={createPlanOpen} onOpenChange={setCreatePlanOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
           <DialogHeader>
             <DialogTitle>Create Subscription Plan</DialogTitle>
             <DialogDescription>
               Define a new subscription plan with pricing and limits
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
-            <div className="grid grid-cols-2 gap-4">
+          <Box sx={{ display: 'grid', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <div>
                 <Label htmlFor="name">Plan Name</Label>
                 <Input
@@ -362,7 +363,7 @@ export function SubscriptionManager() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
+            </Box>
 
             <div>
               <Label htmlFor="description">Description</Label>
@@ -374,7 +375,7 @@ export function SubscriptionManager() {
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>
               <div>
                 <Label htmlFor="base_price">Base Price</Label>
                 <Input
@@ -411,9 +412,9 @@ export function SubscriptionManager() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <div>
                 <Label htmlFor="max_institutions">Max Institutions</Label>
                 <Input
@@ -434,9 +435,9 @@ export function SubscriptionManager() {
                   placeholder="e.g., 1000"
                 />
               </div>
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <div>
                 <Label htmlFor="max_staff">Max Staff</Label>
                 <Input
@@ -457,7 +458,7 @@ export function SubscriptionManager() {
                   placeholder="e.g., 10"
                 />
               </div>
-            </div>
+            </Box>
 
             <div>
               <Label htmlFor="base_countries">Base Countries (comma-separated)</Label>
@@ -468,7 +469,7 @@ export function SubscriptionManager() {
                 placeholder="KE,UG,TZ,RW"
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreatePlanOpen(false)}>
               Cancel
@@ -482,16 +483,16 @@ export function SubscriptionManager() {
 
       {/* Edit Plan Dialog */}
       <Dialog open={editPlanOpen} onOpenChange={setEditPlanOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
           <DialogHeader>
             <DialogTitle>Edit Subscription Plan</DialogTitle>
             <DialogDescription>
               Update plan details, pricing, and limits
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
+          <Box sx={{ display: 'grid', gap: 2 }}>
             {/* Same form fields as create */}
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <div>
                 <Label htmlFor="edit-name">Plan Name</Label>
                 <Input
@@ -514,7 +515,7 @@ export function SubscriptionManager() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
+            </Box>
 
             <div>
               <Label htmlFor="edit-description">Description</Label>
@@ -525,7 +526,7 @@ export function SubscriptionManager() {
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>
               <div>
                 <Label htmlFor="edit-price">Base Price</Label>
                 <Input
@@ -561,9 +562,9 @@ export function SubscriptionManager() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <div>
                 <Label htmlFor="edit-institutions">Max Institutions</Label>
                 <Input
@@ -582,9 +583,9 @@ export function SubscriptionManager() {
                   onChange={(e) => setFormData({ ...formData, max_students: e.target.value })}
                 />
               </div>
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <div>
                 <Label htmlFor="edit-staff">Max Staff</Label>
                 <Input
@@ -603,8 +604,8 @@ export function SubscriptionManager() {
                   onChange={(e) => setFormData({ ...formData, max_storage_gb: e.target.value })}
                 />
               </div>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditPlanOpen(false)}>
               Cancel
@@ -618,14 +619,14 @@ export function SubscriptionManager() {
 
       {/* Create Add-on Dialog */}
       <Dialog open={createAddonOpen} onOpenChange={setCreateAddonOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent sx={{ maxWidth: 'xl' }}>
           <DialogHeader>
             <DialogTitle>Create Add-on</DialogTitle>
             <DialogDescription>
               Define a new optional add-on for subscriptions
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
+          <Box sx={{ display: 'grid', gap: 2 }}>
             <div>
               <Label htmlFor="addon-name">Add-on Name</Label>
               <Input
@@ -646,7 +647,7 @@ export function SubscriptionManager() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <div>
                 <Label htmlFor="addon-type">Type</Label>
                 <Select value={addonFormData.addon_type} onValueChange={(value) => setAddonFormData({ ...addonFormData, addon_type: value })}>
@@ -669,9 +670,9 @@ export function SubscriptionManager() {
                   placeholder="e.g., GB, users"
                 />
               </div>
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-3 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>
               <div>
                 <Label htmlFor="addon-price">Price</Label>
                 <Input
@@ -705,8 +706,8 @@ export function SubscriptionManager() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreateAddonOpen(false)}>
               Cancel
@@ -729,6 +730,6 @@ export function SubscriptionManager() {
         cancelText="Cancel"
         variant="destructive"
       />
-    </div>
+    </Box>
   );
 }

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useState } from "react";
+import { Box } from "@mui/material";
 
 interface LineItem {
   description: string;
@@ -46,7 +47,7 @@ export function PricingPreview({
     { description: "Base Plan", amount: basePrice, type: "base" },
     ...features.map(f => ({ description: f.name, amount: f.price, type: "feature" as const })),
     ...parameters.map(p => ({
-      description: `${p.name} (${p.value} units × ${p.unitPrice})`,
+      description: `${p.name} (${p.value} units x ${p.unitPrice})`,
       amount: p.value * p.unitPrice,
       type: "parameter" as const
     })),
@@ -63,7 +64,6 @@ export function PricingPreview({
   const total = calculateTotal();
 
   const formatCurrency = (amount: number) => {
-    // Amount is in minor units (cents)
     return `${currency} ${(amount / 100).toLocaleString("en-KE", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2
@@ -93,94 +93,95 @@ export function PricingPreview({
         <CardTitle>Pricing Preview</CardTitle>
         <CardDescription>Detailed breakdown of monthly charges</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Line Items */}
-        <div className="space-y-3">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {lineItems.map((item) => (
-            <div key={item.description} className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
+            <Box key={item.description} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Badge variant={getBadgeVariant(item.type)}>
                   {item.type}
                 </Badge>
-                <span className="text-sm">{item.description}</span>
-              </div>
-              <span className={`text-sm font-medium ${item.amount < 0 ? "text-success" : ""}`}>
-                {item.amount < 0 ? "−" : "+"} {formatCurrency(Math.abs(item.amount))}
-              </span>
-            </div>
+                <Box component="span" sx={{ fontSize: '0.875rem' }}>{item.description}</Box>
+              </Box>
+              <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }} className={item.amount < 0 ? "text-success" : ""}>
+                {item.amount < 0 ? "-" : "+"} {formatCurrency(Math.abs(item.amount))}
+              </Box>
+            </Box>
           ))}
-        </div>
+        </Box>
 
         <Separator />
 
         {/* Subtotal */}
-        <div className="flex items-center justify-between text-sm">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
           <span>Subtotal</span>
-          <span className="font-medium">{formatCurrency(subtotal)}</span>
-        </div>
+          <Box component="span" sx={{ fontWeight: 500 }}>{formatCurrency(subtotal)}</Box>
+        </Box>
 
         {/* Discounts */}
         {discountTotal > 0 && (
-          <div className="flex items-center justify-between text-sm text-success">
+          <Box sx={{  display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' ,  color: 'success.main'  }}>
             <span>Total Discounts</span>
-            <span className="font-medium">− {formatCurrency(discountTotal)}</span>
-          </div>
+            <Box component="span" sx={{ fontWeight: 500 }}>- {formatCurrency(discountTotal)}</Box>
+          </Box>
         )}
 
         <Separator />
 
         {/* Total */}
-        <div className="flex items-center justify-between text-lg font-bold">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '1.125rem', fontWeight: 700 }}>
           <span>Total</span>
           <span>{formatCurrency(total)}</span>
-        </div>
+        </Box>
 
-        <p className="text-xs text-muted-foreground">
+        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
           All amounts shown in minor units. Billed monthly in advance.
-        </p>
+        </Box>
 
         <Separator />
 
         {/* Effective Date Selector */}
-        <div className="space-y-3">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <Label>Effective Date</Label>
           <RadioGroup value={effectiveTiming} onValueChange={(v) => setEffectiveTiming(v as "immediate" | "scheduled")}>
-            <div className="flex items-center space-x-2">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <RadioGroupItem value="immediate" id="immediate" />
-              <Label htmlFor="immediate" className="font-normal">
+              <Label htmlFor="immediate" sx={{ fontWeight: 400 }}>
                 Apply immediately
               </Label>
-            </div>
-            <div className="flex items-center space-x-2">
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <RadioGroupItem value="scheduled" id="scheduled" />
-              <Label htmlFor="scheduled" className="font-normal">
+              <Label htmlFor="scheduled" sx={{ fontWeight: 400 }}>
                 Schedule for future date
               </Label>
-            </div>
+            </Box>
           </RadioGroup>
 
           {effectiveTiming === "scheduled" && (
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="scheduled-date">Effective Date</Label>
-              <div className="flex gap-2">
-                <input
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <Box
+                  component="input"
                   id="scheduled-date"
                   type="date"
                   aria-label="Scheduled effective date"
                   value={scheduledDate}
                   onChange={(e) => setScheduledDate(e.target.value)}
-                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                 />
                 <Button variant="outline" size="icon" aria-label="Select date">
-                  <CalendarTodayIcon className="h-4 w-4" aria-hidden="true" />
+                  <CalendarTodayIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                 </Button>
-              </div>
-              <p className="text-xs text-muted-foreground">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Changes will take effect on the selected date
-              </p>
-            </div>
+              </Box>
+            </Box>
           )}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

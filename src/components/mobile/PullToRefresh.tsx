@@ -2,7 +2,7 @@ import { useState, TouchEvent } from 'react';
 import RefreshIcon from "@mui/icons-material/Refresh";
 import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { useNetworkStatus } from '@/hooks/useOffline';
-import { cn } from '@/lib/utils';
+import { Box } from "@mui/material";
 
 interface PullToRefreshProps {
     onRefresh: () => Promise<void>;
@@ -56,63 +56,60 @@ export function PullToRefresh({ onRefresh, children, threshold = 80 }: PullToRef
     const shouldTrigger = pullDistance >= threshold;
 
     return (
-        <div
+        <Box
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
-            className="relative"
+            sx={{ position: 'relative' }}
         >
             {/* Pull indicator */}
-            <div
-                className={cn(
-                    'absolute top-0 left-0 right-0 flex items-center justify-center transition-all',
-                    'bg-gradient-to-b from-primary/10 to-transparent',
-                    refreshing && 'opacity-100',
-                    !refreshing && pullDistance > 0 && 'opacity-100',
-                    !refreshing && pullDistance === 0 && 'opacity-0'
-                )}
+            <Box
+                sx={{
+                    position: 'absolute', top: 0, left: 0, right: 0,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    transition: 'all 300ms',
+                    background: 'linear-gradient(to bottom, rgba(var(--primary-rgb), 0.1), transparent)',
+                    opacity: refreshing || pullDistance > 0 ? 1 : 0,
+                }}
                 style={{
                     height: `${Math.max(pullDistance, refreshing ? 60 : 0)}px`,
                     transitionDuration: refreshing || pullDistance === 0 ? '300ms' : '0ms',
                 }}
             >
-                <div className="flex flex-col items-center gap-1">
+                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5 }}>
                     {!isOnline ? (
                         <>
-                            <WifiOffIcon className="h-6 w-6 text-muted-foreground" />
-                            <span className="text-xs text-muted-foreground">Offline</span>
+                            <WifiOffIcon sx={{ height: 24, width: 24, color: 'text.secondary' }} />
+                            <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Offline</Box>
                         </>
                     ) : refreshing ? (
                         <>
-                            <RefreshIcon className="h-6 w-6 animate-spin text-primary" />
-                            <span className="text-xs text-primary">Refreshing...</span>
+                            <RefreshIcon sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+                            <Box component="span" sx={{ fontSize: '0.75rem', color: 'primary.main' }}>Refreshing...</Box>
                         </>
                     ) : (
                         <>
                             <RefreshIcon
-                                className={cn(
-                                    'h-6 w-6 transition-all',
-                                    shouldTrigger ? 'text-primary rotate-180' : 'text-muted-foreground'
-                                )}
+                                sx={{ height: 24, width: 24, transition: 'all 150ms', color: shouldTrigger ? 'primary.main' : 'text.secondary' }}
                                 style={{ transform: `rotate(${pullPercentage * 3.6}deg)` }}
                             />
-                            <span className={cn('text-xs', shouldTrigger ? 'text-primary' : 'text-muted-foreground')}>
+                            <Box component="span" sx={{ fontSize: '0.75rem', color: shouldTrigger ? 'primary.main' : 'text.secondary' }}>
                                 {shouldTrigger ? 'Release to refresh' : 'Pull to refresh'}
-                            </span>
+                            </Box>
                         </>
                     )}
-                </div>
-            </div>
+                </Box>
+            </Box>
 
             {/* Content */}
-            <div
+            <Box
                 style={{
                     transform: refreshing ? `translateY(60px)` : `translateY(${pullDistance}px)`,
                     transition: refreshing || pullDistance === 0 ? 'transform 300ms' : 'none',
                 }}
             >
                 {children}
-            </div>
-        </div>
+            </Box>
+        </Box>
     );
 }

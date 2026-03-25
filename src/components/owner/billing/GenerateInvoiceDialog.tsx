@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { useQuery } from "@tanstack/react-query";
 import { fetchActivePlanInstances } from "@/lib/api/owner";
+import { Box } from "@mui/material";
 
 export function GenerateInvoiceDialog({
   open,
@@ -52,7 +53,7 @@ export function GenerateInvoiceDialog({
           <DialogTitle>Generate Subscription Invoice</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
             <Label>Plan Instance</Label>
             <Select value={selectedPlanInstance} onValueChange={setSelectedPlanInstance}>
@@ -89,15 +90,15 @@ export function GenerateInvoiceDialog({
             />
           </div>
 
-          <div className="flex gap-2">
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Button type="submit" disabled={generateInvoice.isPending}>
               {generateInvoice.isPending ? "Generating..." : "Generate Invoice"}
             </Button>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-          </div>
-        </form>
+          </Box>
+        </Box>
       </DialogContent>
     </Dialog>
   );

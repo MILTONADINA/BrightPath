@@ -1,13 +1,23 @@
 # Project Rules for Cursor AI
 
+> **IMPORTANT:** Read `CLAUDE.md` at repo root for the complete operating rules.
+> This file provides a quick reference. CLAUDE.md is the canonical authority.
+
 ## Project Overview
-This is a multi-tenant school management system built with:
-- React 18 + TypeScript
-- Vite for build tooling
-- **Material UI (MUI) v7+ as the sole UI framework** (Material Design 3 / Material You)
-- Supabase for backend (auth, database, edge functions, storage)
-- NestJS backend for API layer
-- PWA with offline support
+BrightPath is a **multi-surface SaaS platform** for African education management with four delivery surfaces:
+1. **Marketing Website** — Next.js SSR (`apps/marketing/`)
+2. **Web Admin Portal** — React 18 + Vite SPA (`apps/portal/`)
+3. **Native Product Apps** — Flutter (Dart), truly native (`apps/flutter/`)
+4. **PWA Fallback** — Same SPA, supplemental fallback
+
+Built with:
+- **Web:** React 18 + TypeScript + MUI v7 (sole web UI framework)
+- **Native:** Flutter 3.x + Dart (truly native, NOT WebView wrappers)
+- Vite for web build tooling
+- Supabase for auth, database, edge functions, storage
+- NestJS backend for API layer (OpenAPI spec as contract)
+- PWA as fallback (not primary installable strategy)
+- pnpm workspaces for web; Flutter managed via pub
 
 ## Key Constraints
 

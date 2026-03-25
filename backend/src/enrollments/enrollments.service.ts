@@ -12,15 +12,30 @@ export class EnrollmentsService {
   constructor(private prisma: PrismaService) {}
 
   // ============================================
+  // TENANT OWNERSHIP VERIFICATION
+  // ============================================
+
+  private async verifyEnrollmentOwnership(id: string, tenantId: string) {
+    const enrollment = await this.prisma.student_enrollments.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!enrollment) {
+      throw new NotFoundException('Enrollment not found');
+    }
+    return enrollment;
+  }
+
+  // ============================================
   // FETCH ENROLLMENTS
   // ============================================
 
-  async findAll(filters?: EnrollmentFilters) {
+  async findAll(tenantId: string, filters?: EnrollmentFilters) {
     const where: {
+      tenant_id: string;
       class_section_id?: string;
       academic_year_id?: string;
       status?: string;
-    } = {};
+    } = { tenant_id: tenantId };
     if (filters?.classSectionId)
       where.class_section_id = filters.classSectionId;
     if (filters?.academicYearId)
@@ -46,12 +61,13 @@ export class EnrollmentsService {
         },
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
-  async findByStudent(studentId: string) {
+  async findByStudent(tenantId: string, studentId: string) {
     return this.prisma.student_enrollments.findMany({
-      where: { student_id: studentId },
+      where: { student_id: studentId, tenant_id: tenantId },
       include: {
         class_sections: {
           select: {
@@ -63,12 +79,13 @@ export class EnrollmentsService {
         academic_years: { select: { id: true, name: true } },
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
-  async findByStudentDetailed(studentId: string) {
+  async findByStudentDetailed(tenantId: string, studentId: string) {
     return this.prisma.student_enrollments.findMany({
-      where: { student_id: studentId },
+      where: { student_id: studentId, tenant_id: tenantId },
       include: {
         students: {
           select: {
@@ -90,12 +107,13 @@ export class EnrollmentsService {
         },
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
-  async findByClass(classSectionId: string, status = 'enrolled') {
+  async findByClass(tenantId: string, classSectionId: string, status = 'enrolled') {
     return this.prisma.student_enrollments.findMany({
-      where: { class_section_id: classSectionId, status },
+      where: { class_section_id: classSectionId, status, tenant_id: tenantId },
       include: {
         students: {
           select: {
@@ -107,12 +125,13 @@ export class EnrollmentsService {
         },
       },
       orderBy: { students: { last_name: 'asc' } },
+      take: 100,
     });
   }
 
-  async findByClassDetailed(classSectionId: string, status = 'enrolled') {
+  async findByClassDetailed(tenantId: string, classSectionId: string, status = 'enrolled') {
     return this.prisma.student_enrollments.findMany({
-      where: { class_section_id: classSectionId, status },
+      where: { class_section_id: classSectionId, status, tenant_id: tenantId },
       include: {
         students: {
           select: {
@@ -132,26 +151,27 @@ export class EnrollmentsService {
         },
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
-  async getClassStats(classSectionId: string) {
+  async getClassStats(tenantId: string, classSectionId: string) {
     const [total, active, pending, withdrawn] = await Promise.all([
       this.prisma.student_enrollments.count({
-        where: { class_section_id: classSectionId },
+        where: { class_section_id: classSectionId, tenant_id: tenantId },
       }),
       this.prisma.student_enrollments.count({
-        where: { class_section_id: classSectionId, status: 'enrolled' },
+        where: { class_section_id: classSectionId, status: 'enrolled', tenant_id: tenantId },
       }),
       this.prisma.student_enrollments.count({
-        where: { class_section_id: classSectionId, status: 'pending' },
+        where: { class_section_id: classSectionId, status: 'pending', tenant_id: tenantId },
       }),
       this.prisma.student_enrollments.count({
-        where: { class_section_id: classSectionId, status: 'withdrawn' },
+        where: { class_section_id: classSectionId, status: 'withdrawn', tenant_id: tenantId },
       }),
     ]);
-    const classSection = await this.prisma.class_sections.findUnique({
-      where: { id: classSectionId },
+    const classSection = await this.prisma.class_sections.findFirst({
+      where: { id: classSectionId, tenant_id: tenantId },
       select: { capacity: true },
     });
     return {
@@ -163,9 +183,9 @@ export class EnrollmentsService {
     };
   }
 
-  async getActiveCount(classSectionId: string) {
+  async getActiveCount(tenantId: string, classSectionId: string) {
     return this.prisma.student_enrollments.count({
-      where: { class_section_id: classSectionId, status: 'enrolled' },
+      where: { class_section_id: classSectionId, status: 'enrolled', tenant_id: tenantId },
     });
   }
 
@@ -173,9 +193,9 @@ export class EnrollmentsService {
   // CRUD
   // ============================================
 
-  async findOne(id: string) {
-    const enrollment = await this.prisma.student_enrollments.findUnique({
-      where: { id },
+  async findOne(tenantId: string, id: string) {
+    const enrollment = await this.prisma.student_enrollments.findFirst({
+      where: { id, tenant_id: tenantId },
       include: {
         students: {
           select: {
@@ -221,14 +241,16 @@ export class EnrollmentsService {
     });
   }
 
-  async update(id: string, updates: { status?: string }) {
+  async update(tenantId: string, id: string, updates: { status?: string }) {
+    await this.verifyEnrollmentOwnership(id, tenantId);
     return this.prisma.student_enrollments.update({
       where: { id },
       data: { status: updates.status },
     });
   }
 
-  async delete(id: string) {
+  async delete(tenantId: string, id: string) {
+    await this.verifyEnrollmentOwnership(id, tenantId);
     return this.prisma.student_enrollments.delete({ where: { id } });
   }
 
@@ -236,8 +258,8 @@ export class EnrollmentsService {
   // WITHDRAWAL / TRANSFER / COMPLETE
   // ============================================
 
-  async withdraw(id: string, reason: string) {
-    // Schema uses transfer_details JSON for withdrawal info
+  async withdraw(tenantId: string, id: string, reason: string) {
+    await this.verifyEnrollmentOwnership(id, tenantId);
     return this.prisma.student_enrollments.update({
       where: { id },
       data: {
@@ -251,40 +273,40 @@ export class EnrollmentsService {
   }
 
   async transfer(
+    tenantId: string,
     id: string,
     newClassSectionId: string,
     newGradeLevelId?: string,
   ) {
-    const existing = await this.prisma.student_enrollments.findUnique({
-      where: { id },
-    });
-    if (!existing) throw new NotFoundException('Enrollment not found');
-    // Update existing to transferred with details
-    await this.prisma.student_enrollments.update({
-      where: { id },
-      data: {
-        status: 'transferred',
-        transfer_details: {
-          transferred_to: newClassSectionId,
-          transferred_at: new Date().toISOString(),
+    const existing = await this.verifyEnrollmentOwnership(id, tenantId);
+    // Wrap update+create in transaction to ensure atomicity
+    return this.prisma.$transaction(async (tx) => {
+      await tx.student_enrollments.update({
+        where: { id },
+        data: {
+          status: 'transferred',
+          transfer_details: {
+            transferred_to: newClassSectionId,
+            transferred_at: new Date().toISOString(),
+          },
         },
-      },
-    });
-    // Create new enrollment
-    return this.prisma.student_enrollments.create({
-      data: {
-        student_id: existing.student_id,
-        class_section_id: newClassSectionId,
-        grade_level_id: newGradeLevelId ?? existing.grade_level_id,
-        academic_year_id: existing.academic_year_id,
-        tenant_id: existing.tenant_id,
-        enrollment_date: new Date(),
-        status: 'enrolled',
-      },
+      });
+      return tx.student_enrollments.create({
+        data: {
+          student_id: existing.student_id,
+          class_section_id: newClassSectionId,
+          grade_level_id: newGradeLevelId ?? existing.grade_level_id,
+          academic_year_id: existing.academic_year_id,
+          tenant_id: existing.tenant_id,
+          enrollment_date: new Date(),
+          status: 'enrolled',
+        },
+      });
     });
   }
 
-  async complete(id: string) {
+  async complete(tenantId: string, id: string) {
+    await this.verifyEnrollmentOwnership(id, tenantId);
     return this.prisma.student_enrollments.update({
       where: { id },
       data: { status: 'completed', completion_date: new Date() },
@@ -320,69 +342,80 @@ export class EnrollmentsService {
     academicYearId: string,
     tenantId: string,
   ) {
-    const results = {
-      enrolled: [] as { id: string }[],
-      failed: [] as string[],
-    };
-    for (const studentId of studentIds) {
-      try {
-        const enrollment = await this.create({
-          student_id: studentId,
-          class_section_id: classSectionId,
-          grade_level_id: gradeLevelId,
-          academic_year_id: academicYearId,
-          tenant_id: tenantId,
-        });
-        results.enrolled.push(enrollment);
-      } catch {
-        results.failed.push(studentId);
+    // Wrap in transaction so partial failures roll back entirely
+    return this.prisma.$transaction(async (tx) => {
+      const results = {
+        enrolled: [] as { id: string }[],
+        failed: [] as string[],
+      };
+      for (const studentId of studentIds) {
+        try {
+          const enrollment = await tx.student_enrollments.create({
+            data: {
+              student_id: studentId,
+              class_section_id: classSectionId,
+              grade_level_id: gradeLevelId,
+              academic_year_id: academicYearId,
+              tenant_id: tenantId,
+              enrollment_date: new Date(),
+              status: 'enrolled',
+            },
+          });
+          results.enrolled.push(enrollment);
+        } catch {
+          results.failed.push(studentId);
+        }
       }
-    }
-    return results;
+      return results;
+    });
   }
 
   async promote(
+    tenantId: string,
     fromClassSectionId: string,
     toClassSectionId: string,
     toGradeLevelId: string,
     academicYearId: string,
   ) {
     const enrollments = await this.prisma.student_enrollments.findMany({
-      where: { class_section_id: fromClassSectionId, status: 'enrolled' },
+      where: { class_section_id: fromClassSectionId, status: 'enrolled', tenant_id: tenantId },
     });
-    let promoted = 0;
-    let failed = 0;
-    for (const e of enrollments) {
-      try {
-        await this.prisma.student_enrollments.update({
-          where: { id: e.id },
-          data: { status: 'completed', promoted_to: undefined },
-        });
-        const newEnrollment = await this.prisma.student_enrollments.create({
-          data: {
-            student_id: e.student_id,
-            class_section_id: toClassSectionId,
-            grade_level_id: toGradeLevelId,
-            academic_year_id: academicYearId,
-            tenant_id: e.tenant_id,
-            enrollment_date: new Date(),
-            status: 'enrolled',
-          },
-        });
-        // Update old enrollment with promoted_to reference
-        await this.prisma.student_enrollments.update({
-          where: { id: e.id },
-          data: { promoted_to: newEnrollment.id },
-        });
-        promoted++;
-      } catch {
-        failed++;
+    // Wrap the entire promotion loop in a transaction for atomicity
+    return this.prisma.$transaction(async (tx) => {
+      let promoted = 0;
+      let failed = 0;
+      for (const e of enrollments) {
+        try {
+          await tx.student_enrollments.update({
+            where: { id: e.id },
+            data: { status: 'completed', promoted_to: undefined },
+          });
+          const newEnrollment = await tx.student_enrollments.create({
+            data: {
+              student_id: e.student_id,
+              class_section_id: toClassSectionId,
+              grade_level_id: toGradeLevelId,
+              academic_year_id: academicYearId,
+              tenant_id: e.tenant_id,
+              enrollment_date: new Date(),
+              status: 'enrolled',
+            },
+          });
+          await tx.student_enrollments.update({
+            where: { id: e.id },
+            data: { promoted_to: newEnrollment.id },
+          });
+          promoted++;
+        } catch {
+          failed++;
+        }
       }
-    }
-    return { promoted, failed };
+      return { promoted, failed };
+    });
   }
 
   async batchPromote(
+    tenantId: string,
     enrollmentIds: string[],
     toClassSectionId: string,
     toGradeLevelId: string,
@@ -396,8 +429,8 @@ export class EnrollmentsService {
     }[] = [];
     for (const id of enrollmentIds) {
       try {
-        const existing = await this.prisma.student_enrollments.findUnique({
-          where: { id },
+        const existing = await this.prisma.student_enrollments.findFirst({
+          where: { id, tenant_id: tenantId },
         });
         if (!existing) {
           results.push({
@@ -438,7 +471,7 @@ export class EnrollmentsService {
     return results;
   }
 
-  async batchWithdraw(enrollmentIds: string[], reason: string) {
+  async batchWithdraw(tenantId: string, enrollmentIds: string[], reason: string) {
     const results: {
       enrollmentId: string;
       success: boolean;
@@ -446,7 +479,7 @@ export class EnrollmentsService {
     }[] = [];
     for (const id of enrollmentIds) {
       try {
-        await this.withdraw(id, reason);
+        await this.withdraw(tenantId, id, reason);
         results.push({ enrollmentId: id, success: true });
       } catch (err) {
         results.push({
@@ -463,14 +496,16 @@ export class EnrollmentsService {
   // STATS
   // ============================================
 
-  async getStats(academicYearId?: string) {
-    const where = academicYearId ? { academic_year_id: academicYearId } : {};
+  async getStats(tenantId: string, academicYearId?: string) {
+    const where = academicYearId
+      ? { academic_year_id: academicYearId, tenant_id: tenantId }
+      : { tenant_id: tenantId };
     const whereEnrolled = academicYearId
-      ? { academic_year_id: academicYearId, status: 'enrolled' }
-      : { status: 'enrolled' };
+      ? { academic_year_id: academicYearId, status: 'enrolled', tenant_id: tenantId }
+      : { status: 'enrolled', tenant_id: tenantId };
     const whereWithdrawn = academicYearId
-      ? { academic_year_id: academicYearId, status: 'withdrawn' }
-      : { status: 'withdrawn' };
+      ? { academic_year_id: academicYearId, status: 'withdrawn', tenant_id: tenantId }
+      : { status: 'withdrawn', tenant_id: tenantId };
     const [total, active, withdrawn] = await Promise.all([
       this.prisma.student_enrollments.count({ where }),
       this.prisma.student_enrollments.count({ where: whereEnrolled }),
@@ -484,6 +519,7 @@ export class EnrollmentsService {
   // ============================================
 
   async checkExisting(
+    tenantId: string,
     studentId: string,
     classSectionId: string,
     academicYearId: string,
@@ -495,6 +531,7 @@ export class EnrollmentsService {
         class_section_id: classSectionId,
         academic_year_id: academicYearId,
         status,
+        tenant_id: tenantId,
       },
     });
   }

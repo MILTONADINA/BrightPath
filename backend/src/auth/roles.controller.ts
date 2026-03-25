@@ -9,12 +9,15 @@ import {
   Query,
   UseGuards,
   Request,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma } from '@prisma/client';
+import { CreateRoleContextDto, UpdateRoleContextDto } from './dto/role-context.dto';
+
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -24,6 +27,8 @@ interface AuthenticatedRequest extends Request {
  * Role Contexts Controller
  * Handles multi-role support with department/title context
  */
+@ApiTags('Auth - Roles')
+@ApiBearerAuth('supabase-jwt')
 @Controller('auth/roles')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class RolesController {
@@ -33,6 +38,20 @@ export class RolesController {
    * Get roles for current user
    */
   @Get()
+  @ApiOperation({ summary: 'Get roles for the current user' })
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+    UserRole.NURSE,
+    UserRole.COUNSELOR,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
   async getMyRoles(@Request() req: AuthenticatedRequest) {
     const userId = req.user.sub;
     const roles = await this.prisma.user_roles.findMany({
@@ -48,7 +67,9 @@ export class RolesController {
    * Get effective roles for a user
    */
   @Get(':userId/effective')
-  async getEffectiveRoles(@Param('userId') userId: string) {
+  @ApiOperation({ summary: 'Get effective roles for a user' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  async getEffectiveRoles(@Param('userId', ParseUUIDPipe) userId: string) {
     const roles = await this.prisma.user_roles.findMany({
       where: {
         user_id: userId,
@@ -62,7 +83,9 @@ export class RolesController {
    * Get all role contexts for a user
    */
   @Get(':userId/contexts')
-  async getUserRoleContexts(@Param('userId') userId: string) {
+  @ApiOperation({ summary: 'Get all role contexts for a user' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  async getUserRoleContexts(@Param('userId', ParseUUIDPipe) userId: string) {
     return this.prisma.user_roles.findMany({
       where: { user_id: userId },
       orderBy: { created_at: 'desc' },
@@ -73,6 +96,7 @@ export class RolesController {
    * Get all role contexts for the tenant
    */
   @Get('contexts')
+  @ApiOperation({ summary: 'Get all role contexts for the tenant' })
   @Roles(UserRole.ADMIN)
   async getAllContexts(@Request() req: AuthenticatedRequest) {
     const tenantId = req.user.tenant_id;
@@ -87,16 +111,17 @@ export class RolesController {
    * Create a new role context
    */
   @Post('contexts')
+  @ApiOperation({ summary: 'Create a new role context' })
   @Roles(UserRole.ADMIN)
   async createRoleContext(
     @Request() req: AuthenticatedRequest,
-    @Body() data: Prisma.user_rolesUncheckedCreateInput,
+    @Body() data: CreateRoleContextDto,
   ) {
     return this.prisma.user_roles.create({
       data: {
         ...data,
         tenant_id: req.user.tenant_id || data.tenant_id,
-      },
+      } as any,
     });
   }
 
@@ -104,14 +129,15 @@ export class RolesController {
    * Update a role context
    */
   @Patch('contexts/:id')
+  @ApiOperation({ summary: 'Update a role context' })
   @Roles(UserRole.ADMIN)
   async updateRoleContext(
-    @Param('id') id: string,
-    @Body() data: Prisma.user_rolesUpdateInput,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateRoleContextDto,
   ) {
     return this.prisma.user_roles.update({
       where: { id },
-      data,
+      data: data as any,
     });
   }
 
@@ -119,8 +145,9 @@ export class RolesController {
    * Delete a role context
    */
   @Delete('contexts/:id')
+  @ApiOperation({ summary: 'Delete a role context' })
   @Roles(UserRole.ADMIN)
-  async deleteRoleContext(@Param('id') id: string) {
+  async deleteRoleContext(@Param('id', ParseUUIDPipe) id: string) {
     return this.prisma.user_roles.delete({
       where: { id },
     });
@@ -130,6 +157,8 @@ export class RolesController {
    * Check user permission
    */
   @Post('permissions/check')
+  @ApiOperation({ summary: 'Check if a user has a specific permission' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async checkPermission(
     @Body()
     data: {
@@ -198,6 +227,8 @@ export class RolesController {
    * Get identity by username
    */
   @Get('identity/by-username')
+  @ApiOperation({ summary: 'Look up user identity by username' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getIdentityByUsername(@Query('username') username: string) {
     return this.prisma.profiles.findFirst({
       where: {
@@ -211,7 +242,9 @@ export class RolesController {
    * Get identity by user ID
    */
   @Get('identity/:userId')
-  async getIdentity(@Param('userId') userId: string) {
+  @ApiOperation({ summary: 'Get user identity by user ID' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  async getIdentity(@Param('userId', ParseUUIDPipe) userId: string) {
     return this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { id: true, email: true, full_name: true, tenant_id: true },

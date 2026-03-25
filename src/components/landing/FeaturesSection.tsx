@@ -11,6 +11,7 @@ import BarChartIcon from "@mui/icons-material/BarChart";
 import ShieldIcon from "@mui/icons-material/Shield";
 import LanguageIcon from "@mui/icons-material/Language";
 import type { SvgIconComponent } from "@mui/icons-material";
+import { Box } from "@mui/material";
 
 // Icon aliases
 const Users = PeopleIcon;
@@ -81,33 +82,42 @@ export function FeaturesSection() {
   }, []);
 
   return (
-    <section id="features" ref={featuresRef} className="border-b py-12 sm:py-16 md:py-24 lg:py-32">
-      <div className="container mx-auto px-4 sm:px-6">
-        <div className="mb-12 sm:mb-12 md:mb-16 max-w-3xl mx-auto text-center">
-          <h2 className="mb-4 sm:mb-4 text-3xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tight">
+    <Box component="section" id="features" ref={featuresRef} sx={{ borderBottom: 1, borderColor: 'divider', py: { lg: 16 } }}>
+      <Box sx={{ mx: 'auto', px: { sm: 3 }, maxWidth: '1280px' }}>
+        <Box sx={{ mb: { md: 8 }, maxWidth: '3xl', mx: 'auto', textAlign: 'center' }}>
+          <Box component="h2" sx={{ mb: { sm: 2 }, fontSize: { md: '2.25rem', lg: '3rem' }, fontWeight: 700, letterSpacing: '-0.025em' }}>
             Everything you need
-          </h2>
-          <p className="text-lg sm:text-lg md:text-xl text-muted-foreground px-4">
+          </Box>
+          <Box component="p" sx={{ fontSize: { md: '1.25rem' }, color: 'text.secondary', px: 2 }}>
             Complete school management tools built for African institutions
-          </p>
-        </div>
-        <div className="grid gap-6 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
+          </Box>
+        </Box>
+        <Box sx={{ display: 'grid', gap: { sm: 3 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' }, maxWidth: '6xl', mx: 'auto' }}>
           {features.map((feature, index) => (
-            <div
+            <Box
               key={feature.title}
-              className={`group bg-card border rounded-xl sm:rounded-xl p-8 sm:p-8 transition-all duration-500 hover:shadow-xl hover:-translate-y-1 sm:hover:-translate-y-2 cursor-pointer touch-manipulation ${featuresVisible ? 'animate-fade-in' : 'opacity-0'
-                }`}
+              sx={{
+                bgcolor: 'background.paper',
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: 3,
+                p: { xs: 4, sm: 4 },
+                transition: 'all 500ms',
+                cursor: 'pointer',
+                opacity: featuresVisible ? 1 : 0,
+                '&:hover': { boxShadow: 6, transform: 'translateY(-8px)' },
+              }}
               style={{ animationDelay: `${index * 100}ms` }}
             >
-              <div className="mb-6 sm:mb-6 inline-flex items-center justify-center h-16 w-16 sm:h-14 sm:w-14 rounded-xl sm:rounded-xl bg-primary/10 text-primary transition-all duration-300 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 group-hover:rotate-3 pointer-events-none">
-                <feature.icon className="h-8 w-8 sm:h-7 sm:w-7 pointer-events-none" />
-              </div>
-              <h3 className="mb-3 sm:mb-3 text-xl sm:text-lg font-semibold">{feature.title}</h3>
-              <p className="text-base sm:text-sm text-muted-foreground leading-relaxed">{feature.description}</p>
-            </div>
+              <Box sx={{ mb: { sm: 3 }, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: { sm: 56 }, width: { sm: 56 }, borderRadius: { sm: 3 }, color: 'primary.main', bgcolor: 'primary.light', transition: 'all 300ms', pointerEvents: 'none', opacity: 0.9 }}>
+                <feature.icon sx={{ height: { sm: 28 }, width: { sm: 28 }, pointerEvents: 'none' }} />
+              </Box>
+              <Box component="h3" sx={{ mb: { sm: 1.5 }, fontSize: { sm: '1.125rem' }, fontWeight: 600 }}>{feature.title}</Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', lineHeight: 1.625 }}>{feature.description}</Box>
+            </Box>
           ))}
-        </div>
-      </div>
-    </section>
+        </Box>
+      </Box>
+    </Box>
   );
 }

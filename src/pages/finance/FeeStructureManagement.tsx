@@ -38,6 +38,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFeeStructures, type FeeStructure, type CreateFeeStructureInput } from "@/hooks/useFees";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const categoryColors: Record<string, string> = {
   tuition: "bg-blue-100 text-blue-800",
@@ -89,9 +90,9 @@ export default function FeeStructureManagement() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -110,50 +111,50 @@ export default function FeeStructureManagement() {
   const totalFees = activeFees.reduce((sum, f) => sum + f.amount, 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader
           title="Fee Structure"
           description="Configure school fees and pricing"
         />
         <Button onClick={() => setShowCreateDialog(true)}>
-          <AddIcon className="h-4 w-4 mr-2" />
+          <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Add Fee
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Fee Items</CardTitle>
-            <AttachMoneyIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Fee Items</CardTitle>
+            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{feeStructures?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{feeStructures?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Fees</CardTitle>
-            <AttachMoneyIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Fees</CardTitle>
+            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{activeFees.length}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{activeFees.length}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Amount</CardTitle>
-            <AttachMoneyIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Amount</CardTitle>
+            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               KES {totalFees.toLocaleString()}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Fee Structure Table */}
       <Card>
@@ -172,13 +173,13 @@ export default function FeeStructureManagement() {
                   <TableHead>Category</TableHead>
                   <TableHead>Amount</TableHead>
                   <TableHead>Frequency</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {feeStructures.map((fee: FeeStructure) => (
                   <TableRow key={fee.id}>
-                    <TableCell className="font-medium">{fee.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{fee.name}</TableCell>
                     <TableCell>
                       <Badge className={categoryColors[fee.category] || ""}>
                         {fee.category}
@@ -186,7 +187,7 @@ export default function FeeStructureManagement() {
                     </TableCell>
                     <TableCell>KES {fee.amount.toLocaleString()}</TableCell>
                     <TableCell>{frequencyLabels[fee.frequency] || fee.frequency}</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Badge variant={fee.is_active ? "default" : "secondary"}>
                         {fee.is_active ? "Active" : "Inactive"}
                       </Badge>
@@ -196,11 +197,11 @@ export default function FeeStructureManagement() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <AttachMoneyIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <AttachMoneyIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No fee items configured</p>
-              <p className="text-sm mt-2">Add fee items to build your fee structure</p>
-            </div>
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>Add fee items to build your fee structure</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -211,8 +212,8 @@ export default function FeeStructureManagement() {
           <DialogHeader>
             <DialogTitle>Add Fee Item</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Fee Name</Label>
               <Input
                 id="name"
@@ -220,8 +221,8 @@ export default function FeeStructureManagement() {
                 onChange={(e) => setNewFee({ ...newFee, name: e.target.value })}
                 placeholder="e.g., Tuition Fee"
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="amount">Amount (KES)</Label>
               <Input
                 id="amount"
@@ -229,9 +230,9 @@ export default function FeeStructureManagement() {
                 value={newFee.amount}
                 onChange={(e) => setNewFee({ ...newFee, amount: parseFloat(e.target.value) || 0 })}
               />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="category">Category</Label>
                 <Select
                   value={newFee.category}
@@ -252,8 +253,8 @@ export default function FeeStructureManagement() {
                     <SelectItem value="miscellaneous">Miscellaneous</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="frequency">Frequency</Label>
                 <Select
                   value={newFee.frequency}
@@ -270,9 +271,9 @@ export default function FeeStructureManagement() {
                     <SelectItem value="annual">Annual</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
               Cancel
@@ -283,6 +284,6 @@ export default function FeeStructureManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

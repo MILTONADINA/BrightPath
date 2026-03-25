@@ -46,6 +46,7 @@ import { useTranscriptRequests, useRequestTranscript } from "@/hooks/useCourseCr
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface TranscriptRequest {
   id: string;
@@ -119,9 +120,9 @@ export default function TranscriptRequests() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -137,61 +138,61 @@ export default function TranscriptRequests() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Transcript Requests"
         description="Request official and unofficial academic transcripts"
       />
 
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Requests</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Requests</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{requests?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{requests?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-yellow-600">Pending</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Pending</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>
               {requests?.filter((r) => r.status === "pending").length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Ready</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Ready</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {requests?.filter((r) => r.status === "ready").length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">Delivered</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Delivered</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-gray-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'gray.600' }}>
               {requests?.filter((r) => r.status === "delivered").length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Actions */}
-      <div className="flex justify-end">
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button onClick={() => setIsRequestDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Request Transcript
         </Button>
-      </div>
+      </Box>
 
       {/* Requests Table */}
       <Card>
@@ -206,10 +207,10 @@ export default function TranscriptRequests() {
                 <TableRow>
                   <TableHead>Type</TableHead>
                   <TableHead>Purpose</TableHead>
-                  <TableHead className="text-center">Copies</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Copies</TableHead>
                   <TableHead>Delivery</TableHead>
-                  <TableHead className="text-center">Fee</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Fee</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
                   <TableHead>Date</TableHead>
                 </TableRow>
               </TableHeader>
@@ -218,25 +219,25 @@ export default function TranscriptRequests() {
                   const DeliveryIcon = deliveryIcons[request.delivery_method || "email"];
                   return (
                     <TableRow key={request.id}>
-                      <TableCell className="font-medium">
+                      <TableCell sx={{ fontWeight: 500 }}>
                         {typeLabels[request.transcript_type]}
                       </TableCell>
-                      <TableCell className="max-w-[150px] truncate">
+                      <TableCell sx={{ maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {request.purpose || "-"}
                       </TableCell>
-                      <TableCell className="text-center">{request.copies_requested}</TableCell>
+                      <TableCell sx={{ textAlign: 'center' }}>{request.copies_requested}</TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-1">
-                          {DeliveryIcon && <DeliveryIcon className="h-4 w-4" />}
-                          <span className="capitalize">{request.delivery_method}</span>
-                        </div>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          {DeliveryIcon && <DeliveryIcon sx={{ height: 16, width: 16 }} />}
+                          <Box component="span" sx={{ textTransform: 'capitalize' }}>{request.delivery_method}</Box>
+                        </Box>
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell sx={{ textAlign: 'center' }}>
                         <Badge variant={request.fee_paid ? "default" : "secondary"}>
                           KES {request.fee_amount}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell sx={{ textAlign: 'center' }}>
                         <Badge className={statusColors[request.status]}>
                           {request.status}
                         </Badge>
@@ -250,33 +251,33 @@ export default function TranscriptRequests() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No transcript requests yet</p>
               <Button
                 variant="outline"
-                className="mt-4"
+                sx={{ mt: 2 }}
                 onClick={() => setIsRequestDialogOpen(true)}
               >
                 Request your first transcript
               </Button>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Request Dialog */}
       <Dialog open={isRequestDialogOpen} onOpenChange={setIsRequestDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
           <DialogHeader>
             <DialogTitle>Request Transcript</DialogTitle>
             <DialogDescription>
               Submit a new transcript request
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Transcript Type</Label>
                 <Select
                   value={formData.transcript_type}
@@ -293,8 +294,8 @@ export default function TranscriptRequests() {
                     <SelectItem value="sealed">Sealed (KES 500)</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Number of Copies</Label>
                 <Input
                   type="number"
@@ -305,17 +306,17 @@ export default function TranscriptRequests() {
                     setFormData({ ...formData, copies_requested: parseInt(e.target.value) || 1 })
                   }
                 />
-              </div>
-            </div>
-            <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Purpose *</Label>
               <Input
                 placeholder="e.g., Graduate school application"
                 value={formData.purpose}
                 onChange={(e) => setFormData({ ...formData, purpose: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Delivery Method</Label>
               <Select
                 value={formData.delivery_method}
@@ -332,28 +333,28 @@ export default function TranscriptRequests() {
                   <SelectItem value="pickup">Pickup</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
             {formData.delivery_method === "mail" && (
               <>
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Recipient Name</Label>
                   <Input
                     placeholder="Name of recipient/institution"
                     value={formData.recipient_name}
                     onChange={(e) => setFormData({ ...formData, recipient_name: e.target.value })}
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Mailing Address</Label>
                   <Textarea
                     placeholder="Full postal address"
                     value={formData.recipient_address}
                     onChange={(e) => setFormData({ ...formData, recipient_address: e.target.value })}
                   />
-                </div>
+                </Box>
               </>
             )}
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsRequestDialogOpen(false)}>
               Cancel
@@ -364,6 +365,6 @@ export default function TranscriptRequests() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

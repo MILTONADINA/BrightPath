@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useDepartmentPresets } from "@/hooks/useDepartmentPresets";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface DepartmentPreset { id: string; name: string; code: string; type?: string; description?: string; tags?: string[] }
 
@@ -22,7 +23,7 @@ export default function DepartmentPresetsPage() {
   const { data: presets, isLoading, error: presetsError } = useDepartmentPresets();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -43,54 +44,54 @@ export default function DepartmentPresetsPage() {
   const typeColors: Record<string, string> = { academic: "bg-blue-100 text-blue-800", administrative: "bg-purple-100 text-purple-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Department Presets" description="Standard department templates" />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total</CardTitle>
-            <BusinessIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total</CardTitle>
+            <BusinessIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedPresets.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedPresets.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Academic</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Academic</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{academicPresets.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{academicPresets.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Administrative</CardTitle>
-            <CategoryIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Administrative</CardTitle>
+            <CategoryIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{adminPresets.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{adminPresets.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Presets</CardTitle><CardDescription>{typedPresets.length} department presets available</CardDescription></CardHeader>
         <CardContent>
           {typedPresets.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Code</TableHead><TableHead className="text-center">Type</TableHead><TableHead>Tags</TableHead><TableHead>Description</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Code</TableHead><TableHead sx={{ textAlign: 'center' }}>Type</TableHead><TableHead>Tags</TableHead><TableHead>Description</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedPresets.map((p) => (
                   <TableRow key={p.id}>
-                    <TableCell className="font-medium">{p.name}</TableCell>
-                    <TableCell className="font-mono">{p.code}</TableCell>
-                    <TableCell className="text-center"><Badge className={typeColors[p.type || ""] || ""}>{p.type || "-"}</Badge></TableCell>
-                    <TableCell>{(p.tags || []).slice(0, 2).map((t) => <Badge key={t} variant="outline" className="mr-1">{t}</Badge>)}</TableCell>
-                    <TableCell className="max-w-[200px] truncate text-muted-foreground">{p.description || "-"}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{p.name}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace' }}>{p.code}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={typeColors[p.type || ""] || ""}>{p.type || "-"}</Badge></TableCell>
+                    <TableCell>{(p.tags || []).slice(0, 2).map((t) => <Badge key={t} variant="outline" sx={{ mr: 0.5 }}>{t}</Badge>)}</TableCell>
+                    <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'text.secondary' }}>{p.description || "-"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><BusinessIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No presets available</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No presets available</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

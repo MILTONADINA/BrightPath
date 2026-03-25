@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import CloseIcon from "@mui/icons-material/Close";
+import Box from "@mui/material/Box";
+import Switch from "@mui/material/Switch";
 
 interface CookiePreferences {
     essential: boolean;
@@ -80,152 +82,156 @@ export function CookieConsent() {
     return (
         <>
             {/* Cookie Banner */}
-            <div className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t-2 border-gray-200 shadow-lg p-4 md:p-6">
-                <div className="max-w-7xl mx-auto">
-                    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                        <div className="flex-1">
-                            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            <Box sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50, bgcolor: 'white', borderTop: 2, borderColor: 'grey.200', boxShadow: 3, p: { xs: 2, md: 3 } }}>
+                <Box sx={{ maxWidth: '80rem', mx: 'auto' }}>
+                    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { xs: 'flex-start', md: 'center' }, justifyContent: 'space-between', gap: 2 }}>
+                        <Box sx={{ flex: 1 }}>
+                            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, color: 'grey.900', mb: 1 }}>
                                 We value your privacy
-                            </h3>
-                            <p className="text-sm text-gray-600">
+                            </Box>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'grey.600' }}>
                                 We use cookies to enhance your experience, analyze site traffic, and personalize content.
                                 You can customize your preferences or accept all cookies.{' '}
-                                <a
+                                <Box
+                                    component="a"
                                     href="/legal/privacy-policy"
-                                    className="text-blue-600 hover:underline"
+                                    sx={{ '&:hover': { textDecoration: 'underline' } }}
+                                    sx={{ color: 'blue.600' }}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >
                                     Learn more
-                                </a>
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap gap-2">
-                            <button
+                                </Box>
+                            </Box>
+                        </Box>
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                            <Box
+                                component="button"
                                 onClick={handleRejectOptional}
-                                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+                                sx={{ '&:hover': { bgcolor: 'grey.200' } }}
+                                sx={{ px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'grey.700', bgcolor: 'grey.100', borderRadius: '8px', transition: 'color 150ms, background-color 150ms' }}
                             >
                                 Reject Optional
-                            </button>
-                            <button
+                            </Box>
+                            <Box
+                                component="button"
                                 onClick={() => setShowPreferences(true)}
-                                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+                                sx={{ '&:hover': { bgcolor: 'grey.200' } }}
+                                sx={{ px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'grey.700', bgcolor: 'grey.100', borderRadius: '8px', transition: 'color 150ms, background-color 150ms' }}
                             >
                                 Customize
-                            </button>
-                            <button
+                            </Box>
+                            <Box
+                                component="button"
                                 onClick={handleAcceptAll}
-                                className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+                                sx={{ '&:hover': { bgcolor: 'primary.dark' } }}
+                                sx={{ px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'white', bgcolor: 'blue.600', borderRadius: '8px', transition: 'color 150ms, background-color 150ms' }}
                             >
                                 Accept All
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+                            </Box>
+                        </Box>
+                    </Box>
+                </Box>
+            </Box>
 
             {/* Preferences Modal */}
             {showPreferences && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
-                    <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-                        <div className="p-6">
-                            <div className="flex items-center justify-between mb-6">
-                                <h2 className="text-2xl font-bold text-gray-900">
+                <Box sx={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'rgba(0,0,0,0.5)', p: 2 }}>
+                    <Box sx={{ bgcolor: 'white', borderRadius: '8px', boxShadow: 4, maxWidth: '42rem', width: '100%', maxHeight: '90vh', overflowY: 'auto' }}>
+                        <Box sx={{ p: 3 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+                                <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'grey.900' }}>
                                     Cookie Preferences
-                                </h2>
-                                <button
+                                </Box>
+                                <Box
+                                    component="button"
                                     onClick={() => setShowPreferences(false)}
-                                    className="text-gray-400 hover:text-gray-600"
+                                    sx={{ '&:hover': { color: 'grey.600' } }}
+                                    sx={{ color: 'grey.400' }}
                                 >
-                                    <CloseIcon className="w-6 h-6" />
-                                </button>
-                            </div>
+                                    <CloseIcon sx={{ width: '24px', height: '24px' }} />
+                                </Box>
+                            </Box>
 
-                            <div className="space-y-4">
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                                 {/* Essential Cookies */}
-                                <div className="border-b pb-4">
-                                    <div className="flex items-center justify-between mb-2">
-                                        <h3 className="text-lg font-semibold text-gray-900">
+                                <Box sx={{ borderBottom: 1, borderColor: 'divider', pb: 2 }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                                        <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, color: 'grey.900' }}>
                                             Essential Cookies
-                                        </h3>
-                                        <span className="px-3 py-1 text-xs font-medium text-gray-600 bg-gray-100 rounded-full">
+                                        </Box>
+                                        <Box component="span" sx={{ px: 1.5, py: 0.5, fontSize: '0.75rem', fontWeight: 500, color: 'grey.600', bgcolor: 'grey.100', borderRadius: '9999px' }}>
                                             Always Active
-                                        </span>
-                                    </div>
-                                    <p className="text-sm text-gray-600">
+                                        </Box>
+                                    </Box>
+                                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'grey.600' }}>
                                         These cookies are necessary for the website to function and cannot be switched off.
                                         They are usually only set in response to actions made by you, such as setting your
                                         privacy preferences, logging in, or filling in forms.
-                                    </p>
-                                </div>
+                                    </Box>
+                                </Box>
 
                                 {/* Analytics Cookies */}
-                                <div className="border-b pb-4">
-                                    <div className="flex items-center justify-between mb-2">
-                                        <h3 className="text-lg font-semibold text-gray-900">
+                                <Box sx={{ borderBottom: 1, borderColor: 'divider', pb: 2 }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                                        <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, color: 'grey.900' }}>
                                             Analytics Cookies
-                                        </h3>
-                                        <label className="relative inline-flex items-center cursor-pointer">
-                                            <span className="sr-only">Toggle analytics cookies</span>
-                                            <input
-                                                type="checkbox"
-                                                checked={preferences.analytics}
-                                                onChange={(e) => setPreferences({ ...preferences, analytics: e.target.checked })}
-                                                className="sr-only peer"
-                                                aria-label="Toggle analytics cookies"
-                                            />
-                                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                                        </label>
-                                    </div>
-                                    <p className="text-sm text-gray-600">
+                                        </Box>
+                                        <Switch
+                                            checked={preferences.analytics}
+                                            onChange={(e) => setPreferences({ ...preferences, analytics: e.target.checked })}
+                                            inputProps={{ 'aria-label': 'Toggle analytics cookies' }}
+                                            size="small"
+                                        />
+                                    </Box>
+                                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'grey.600' }}>
                                         These cookies allow us to count visits and traffic sources so we can measure and
                                         improve the performance of our site. They help us know which pages are the most and
                                         least popular and see how visitors move around the site.
-                                    </p>
-                                </div>
+                                    </Box>
+                                </Box>
 
                                 {/* Performance Cookies */}
-                                <div>
-                                    <div className="flex items-center justify-between mb-2">
-                                        <h3 className="text-lg font-semibold text-gray-900">
+                                <Box>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                                        <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, color: 'grey.900' }}>
                                             Performance Cookies
-                                        </h3>
-                                        <label className="relative inline-flex items-center cursor-pointer">
-                                            <span className="sr-only">Toggle performance cookies</span>
-                                            <input
-                                                type="checkbox"
-                                                checked={preferences.performance}
-                                                onChange={(e) => setPreferences({ ...preferences, performance: e.target.checked })}
-                                                className="sr-only peer"
-                                                aria-label="Toggle performance cookies"
-                                            />
-                                            <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                                        </label>
-                                    </div>
-                                    <p className="text-sm text-gray-600">
+                                        </Box>
+                                        <Switch
+                                            checked={preferences.performance}
+                                            onChange={(e) => setPreferences({ ...preferences, performance: e.target.checked })}
+                                            inputProps={{ 'aria-label': 'Toggle performance cookies' }}
+                                            size="small"
+                                        />
+                                    </Box>
+                                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'grey.600' }}>
                                         These cookies help us identify and fix errors, understand how you interact with the
                                         website, and improve overall performance. This includes error tracking and monitoring services.
-                                    </p>
-                                </div>
-                            </div>
+                                    </Box>
+                                </Box>
+                            </Box>
 
-                            <div className="flex gap-3 mt-6 pt-6 border-t">
-                                <button
+                            <Box sx={{ display: 'flex', gap: 1.5, mt: 3, pt: 3, borderTop: 1, borderColor: 'divider' }}>
+                                <Box
+                                    component="button"
                                     onClick={() => setShowPreferences(false)}
-                                    className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+                                    sx={{ '&:hover': { bgcolor: 'grey.200' } }}
+                                    sx={{ flex: 1, px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'grey.700', bgcolor: 'grey.100', borderRadius: '8px', transition: 'color 150ms, background-color 150ms' }}
                                 >
                                     Cancel
-                                </button>
-                                <button
+                                </Box>
+                                <Box
+                                    component="button"
                                     onClick={handleCustomSave}
-                                    className="flex-1 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+                                    sx={{ '&:hover': { bgcolor: 'primary.dark' } }}
+                                    sx={{ flex: 1, px: 2, py: 1, fontSize: '0.875rem', fontWeight: 500, color: 'white', bgcolor: 'blue.600', borderRadius: '8px', transition: 'color 150ms, background-color 150ms' }}
                                 >
                                     Save Preferences
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                                </Box>
+                            </Box>
+                        </Box>
+                    </Box>
+                </Box>
             )}
         </>
     );

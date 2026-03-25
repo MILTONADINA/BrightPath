@@ -10,6 +10,8 @@ import { ConsentStep } from "@/components/onboarding/steps/user/ConsentStep";
 import { PreferencesStep } from "@/components/onboarding/steps/user/PreferencesStep";
 import { TourStep } from "@/components/onboarding/steps/user/TourStep";
 import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
+import Box from "@mui/material/Box";
 
 // Configure steps with actual components
 const configuredSteps = END_USER_ONBOARDING_STEPS.map((step) => {
@@ -47,17 +49,18 @@ export default function EndUserOnboarding() {
                 }
 
                 // Check if user has already completed end user onboarding
-                const { data: existingState } = await supabase
-                    .from("onboarding_state")
-                    .select("completed_at")
-                    .eq("user_id", user.id)
-                    .eq("persona", "end_user")
-                    .maybeSingle();
+                try {
+                    const { data: existingState } = await backendApi.get("/onboarding/status", {
+                        params: { user_id: user.id, persona: "end_user" },
+                    });
 
-                if (existingState?.completed_at) {
-                    //Already completed, redirect to dashboard
-                    navigate("/dashboard", { replace: true });
-                    return;
+                    if (existingState?.completed_at) {
+                        // Already completed, redirect to dashboard
+                        navigate("/dashboard", { replace: true });
+                        return;
+                    }
+                } catch {
+                    // If endpoint doesn't exist or fails, proceed with onboarding
                 }
 
                 setIsChecking(false);
@@ -73,9 +76,9 @@ export default function EndUserOnboarding() {
 
     if (isChecking) {
         return (
-            <div className="flex items-center justify-center min-h-screen">
-                <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+                <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+            </Box>
         );
     }
 

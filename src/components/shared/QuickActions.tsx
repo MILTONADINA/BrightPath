@@ -3,6 +3,8 @@
  * Provides quick access to common actions
  */
 
+import React from "react";
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -13,82 +15,48 @@ import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 
-export function QuickActions() {
+export const QuickActions = React.memo(function QuickActions() {
   const navigate = useNavigate();
   const { hasRole } = useAuth();
 
   const actions = [
-    {
-      title: "Invite Users",
-      description: "Create username-based invitations",
-      icon: MailIcon,
-      action: () => navigate("/admin/invitations"),
-      roles: ["admin", "principal"],
-    },
-    {
-      title: "Manage Subjects",
-      description: "Configure subject catalog",
-      icon: MenuBookIcon,
-      action: () => navigate("/admin/subjects"),
-      roles: ["admin", "principal"],
-    },
-    {
-      title: "View Subscription",
-      description: "Manage your plan and usage",
-      icon: AttachMoneyIcon,
-      action: () => navigate("/settings/subscription"),
-      roles: ["admin", "principal", "school_admin"],
-    },
-    {
-      title: "Add Students",
-      description: "Enroll new students",
-      icon: PeopleIcon,
-      action: () => navigate("/students"),
-      roles: ["admin", "principal"],
-    },
-    {
-      title: "View Calendar",
-      description: "Check upcoming events",
-      icon: CalendarTodayIcon,
-      action: () => navigate("/calendar"),
-      roles: ["admin", "principal", "teacher"],
-    },
+    { title: "Invite Users", description: "Create username-based invitations", icon: MailIcon, action: () => navigate("/admin/invitations"), roles: ["admin", "principal"] },
+    { title: "Manage Subjects", description: "Configure subject catalog", icon: MenuBookIcon, action: () => navigate("/admin/subjects"), roles: ["admin", "principal"] },
+    { title: "View Subscription", description: "Manage your plan and usage", icon: AttachMoneyIcon, action: () => navigate("/settings/subscription"), roles: ["admin", "principal", "school_admin"] },
+    { title: "Add Students", description: "Enroll new students", icon: PeopleIcon, action: () => navigate("/students"), roles: ["admin", "principal"] },
+    { title: "View Calendar", description: "Check upcoming events", icon: CalendarTodayIcon, action: () => navigate("/calendar"), roles: ["admin", "principal", "teacher"] },
   ];
 
-  const visibleActions = actions.filter((action) =>
-    action.roles.some((role) => hasRole(role))
-  );
+  const visibleActions = actions.filter((action) => action.roles.some((role) => hasRole(role)));
 
-  if (visibleActions.length === 0) {
-    return null;
-  }
+  if (visibleActions.length === 0) return null;
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl sm:text-2xl">Quick Actions</CardTitle>
-        <CardDescription className="text-base sm:text-base">Commonly used features for quick access</CardDescription>
+        <CardTitle sx={{ fontSize: { sm: '1.5rem' } }}>Quick Actions</CardTitle>
+        <CardDescription sx={{ fontSize: { sm: '1rem' } }}>Commonly used features for quick access</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="grid gap-5 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Box sx={{ display: 'grid', gap: { xs: 2.5, sm: 2 }, gridTemplateColumns: { md: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' } }}>
           {visibleActions.map((action) => (
             <Button
               key={action.title}
               variant="outline"
-              className="h-auto min-h-[100px] sm:min-h-[88px] flex-col items-start gap-4 sm:gap-3 p-6 sm:p-5 touch-manipulation"
+              sx={{ height: 'auto', minHeight: { sm: '88px' }, flexDirection: 'column', alignItems: 'flex-start', gap: { sm: 1.5 }, p: { sm: 2.5 }, touchAction: 'manipulation' }}
               onClick={action.action}
             >
-              <div className="flex items-center gap-4 sm:gap-3 w-full">
-                <action.icon className="h-7 w-7 sm:h-6 sm:w-6" />
-                <span className="font-semibold text-lg sm:text-base">{action.title}</span>
-              </div>
-              <span className="text-base sm:text-sm text-muted-foreground text-left">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 2, sm: 1.5 }, width: '100%' }}>
+                <action.icon sx={{ height: { xs: '1.75rem', sm: '1.5rem' }, width: { xs: '1.75rem', sm: '1.5rem' } }} />
+                <Box component="span" sx={{ fontWeight: 600, fontSize: { xs: '1.125rem', sm: '1rem' } }}>{action.title}</Box>
+              </Box>
+              <Box component="span" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary', textAlign: 'left' }}>
                 {action.description}
-              </span>
+              </Box>
             </Button>
           ))}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );
-}
+});

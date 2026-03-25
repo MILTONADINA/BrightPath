@@ -32,6 +32,7 @@ import {
 import { useToast } from "@/hooks/useToast";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
+import { Box } from "@mui/material";
 
 const eventSchema = z.object({
   title: z.string().min(1, "Title is required").max(200),
@@ -97,18 +98,18 @@ export default function CreateEventDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Event
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
           <DialogTitle>Create New Event</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form
+          <Box component="form"
             onSubmit={form.handleSubmit(handleSubmit)}
-            className="space-y-4"
+            sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
           >
             <FormField
               control={form.control}
@@ -150,7 +151,7 @@ export default function CreateEventDialog() {
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <FormField
                 control={form.control}
                 name="start_date"
@@ -178,7 +179,7 @@ export default function CreateEventDialog() {
                   </FormItem>
                 )}
               />
-            </div>
+            </Box>
 
             <FormField
               control={form.control}
@@ -211,15 +212,15 @@ export default function CreateEventDialog() {
               )}
             />
 
-            <div className="flex justify-end gap-2 pt-4">
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, pt: 2 }}>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={createEventMutation.isPending}>
                 {createEventMutation.isPending ? "Creating..." : "Create Event"}
               </Button>
-            </div>
-          </form>
+            </Box>
+          </Box>
         </Form>
       </DialogContent>
     </Dialog>

@@ -14,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { useUsageTracking } from "@/hooks/useUsageTracking";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface UsageData { seats_used?: number; staff_count?: number; sms_sent?: number; whatsapp_sent?: number; storage_used_mb?: number; storage_gb?: number; api_calls?: number }
 
@@ -22,7 +23,7 @@ export default function UsageTrackingDashboard() {
   const { currentUsage, isLoading, error } = useUsageTracking();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -39,76 +40,76 @@ export default function UsageTrackingDashboard() {
   const usage = (currentUsage || {}) as UsageData;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Usage Tracking" description="View current usage metrics" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Seats Used</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Seats Used</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{usage.seats_used || 0}</div>
-            <p className="text-xs text-muted-foreground">Active students</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{usage.seats_used || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Active students</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Staff Count</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Staff Count</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{usage.staff_count || 0}</div>
-            <p className="text-xs text-muted-foreground">Active staff</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{usage.staff_count || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Active staff</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">SMS Sent</CardTitle>
-            <SmsIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>SMS Sent</CardTitle>
+            <SmsIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">{usage.sms_sent || 0}</div>
-            <p className="text-xs text-muted-foreground">Today</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{usage.sms_sent || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Today</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">WhatsApp</CardTitle>
-            <SmsIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>WhatsApp</CardTitle>
+            <SmsIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{usage.whatsapp_sent || 0}</div>
-            <p className="text-xs text-muted-foreground">Today</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{usage.whatsapp_sent || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Today</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader><CardTitle>Storage Usage</CardTitle><CardDescription>Current storage consumption</CardDescription></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span>Used</span>
-              <span className="font-bold">{(usage.storage_gb || 0).toFixed(2)} GB</span>
-            </div>
-            <Progress value={Math.min((usage.storage_gb || 0) / 10 * 100, 100)} className="h-3" />
-            <p className="text-xs text-muted-foreground">of 10 GB allocated</p>
+              <Box component="span" sx={{ fontWeight: 700 }}>{(usage.storage_gb || 0).toFixed(2)} GB</Box>
+            </Box>
+            <Progress value={Math.min((usage.storage_gb || 0) / 10 * 100, 100)} sx={{ height: 12 }} />
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>of 10 GB allocated</Box>
           </CardContent>
         </Card>
         <Card>
           <CardHeader><CardTitle>API Calls</CardTitle><CardDescription>API usage this period</CardDescription></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span>Total Calls</span>
-              <span className="font-bold">{(usage.api_calls || 0).toLocaleString()}</span>
-            </div>
-            <Progress value={Math.min((usage.api_calls || 0) / 100000 * 100, 100)} className="h-3" />
-            <p className="text-xs text-muted-foreground">of 100,000 limit</p>
+              <Box component="span" sx={{ fontWeight: 700 }}>{(usage.api_calls || 0).toLocaleString()}</Box>
+            </Box>
+            <Progress value={Math.min((usage.api_calls || 0) / 100000 * 100, 100)} sx={{ height: 12 }} />
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>of 100,000 limit</Box>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

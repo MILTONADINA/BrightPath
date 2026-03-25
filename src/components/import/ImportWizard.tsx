@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -294,18 +295,18 @@ export function ImportWizard({
   };
 
   return (
-    <Card className="w-full max-w-6xl mx-auto">
+    <Card sx={{ width: '100%', maxWidth: '6xl', mx: 'auto' }}>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        <p className="text-sm text-muted-foreground">{description}</p>
-        <Progress value={stepProgress[step]} className="mt-4" />
+        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{description}</Box>
+        <Progress value={stepProgress[step]} sx={{ mt: 2 }} />
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {step === "upload" && (
-          <div className="space-y-6">
-            <div
-              className="border-2 border-dashed rounded-lg p-12 text-center transition-colors hover:border-primary/50"
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box
+              sx={{ border: 2, borderStyle: 'dashed', borderColor: 'divider', borderRadius: 2, p: 6, textAlign: 'center', transition: 'border-color 150ms', '&:hover': { borderColor: 'primary.main' } }}
               onDragOver={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -317,10 +318,10 @@ export function ImportWizard({
                 if (file) handleFileUpload(file);
               }}
             >
-              <UploadIcon className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-              <p className="text-sm text-muted-foreground mb-2">
+              <UploadIcon sx={{ mx: 'auto', height: 48, width: 48, color: 'text.secondary', mb: 2 }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                 Drag and drop your file here, or
-              </p>
+              </Box>
               <input
                 type="file"
                 accept=".csv,.tsv,.xlsx,.xls"
@@ -328,64 +329,65 @@ export function ImportWizard({
                   const file = e.target.files?.[0];
                   if (file) handleFileUpload(file);
                 }}
-                className="hidden"
+                style={{ display: 'none' }}
                 id="file-upload"
                 aria-label="Upload import file"
               />
               <label htmlFor="file-upload">
-                <Button asChild className="cursor-pointer">
+                <Button asChild sx={{ cursor: 'pointer' }}>
                   <span>Choose file</span>
                 </Button>
               </label>
-              <p className="text-xs text-muted-foreground mt-2">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
                 Supported formats: CSV, TSV, Excel (.xlsx, .xls)
-              </p>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="border rounded-lg p-6 bg-muted/30">
-              <div className="flex items-start gap-4">
-                <TableChartIcon className="h-8 w-8 text-primary mt-1" />
-                <div className="flex-1">
-                  <h3 className="font-medium mb-2">Need a template?</h3>
-                  <p className="text-sm text-muted-foreground mb-4">
+            <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 3, bgcolor: 'action.hover' }}>
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
+                <TableChartIcon sx={{ height: 32, width: 32, color: 'primary.main', mt: 0.5 }} />
+                <Box sx={{ flex: 1 }}>
+                  <Box component="h3" sx={{ fontWeight: 500, mb: 1 }}>Need a template?</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
                     Download our Excel template with pre-filled examples and
                     required columns. Fill it in and upload to import your data.
-                  </p>
+                  </Box>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={downloadTemplate}
                   >
-                    <DownloadIcon className="h-4 w-4 mr-2" />
+                    <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Download Template
                   </Button>
-                </div>
-              </div>
-            </div>
-          </div>
+                </Box>
+              </Box>
+            </Box>
+          </Box>
         )}
 
         {step === "map" && (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <p className="text-sm font-medium">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                 Map columns ({rows.length} rows detected)
-              </p>
+              </Box>
               {file && (
-                <p className="text-xs text-muted-foreground">{file.name}</p>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{file.name}</Box>
               )}
-            </div>
+            </Box>
 
             {requiredFields.map((field) => (
-              <div key={field} className="flex items-center gap-4">
-                <span className="text-sm font-medium w-32">{field} *</span>
-                <ArrowForwardIcon className="h-4 w-4 text-muted-foreground" />
-                <select
+              <Box key={field} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, width: 128 }}>{field} *</Box>
+                <ArrowForwardIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                <Box
+                  component="select"
                   value={mapping[field] || ""}
-                  onChange={(e) =>
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
                     setMapping({ ...mapping, [field]: e.target.value })
                   }
-                  className="flex-1 border rounded-md px-3 py-2 text-sm bg-background"
+                  sx={{ flex: 1, border: 1, borderColor: 'divider', borderRadius: 1, px: 1.5, py: 1, fontSize: '0.875rem', bgcolor: 'background.paper' }}
                 >
                   <option value="">-- Select column --</option>
                   {headers.map((h) => (
@@ -393,25 +395,26 @@ export function ImportWizard({
                       {h}
                     </option>
                   ))}
-                </select>
-              </div>
+                </Box>
+              </Box>
             ))}
 
             {optionalFields.length > 0 && (
-              <div className="pt-4 border-t">
-                <p className="text-sm font-medium mb-4 text-muted-foreground">
+              <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 2, color: 'text.secondary' }}>
                   Optional fields
-                </p>
+                </Box>
                 {optionalFields.map((field) => (
-                  <div key={field} className="flex items-center gap-4 mb-3">
-                    <span className="text-sm w-32">{field}</span>
-                    <ArrowForwardIcon className="h-4 w-4 text-muted-foreground" />
-                    <select
+                  <Box key={field} sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1.5 }}>
+                    <Box component="span" sx={{ fontSize: '0.875rem', width: 128 }}>{field}</Box>
+                    <ArrowForwardIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                    <Box
+                      component="select"
                       value={mapping[field] || ""}
-                      onChange={(e) =>
+                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
                         setMapping({ ...mapping, [field]: e.target.value })
                       }
-                      className="flex-1 border rounded-md px-3 py-2 text-sm bg-background"
+                      sx={{ flex: 1, border: 1, borderColor: 'divider', borderRadius: 1, px: 1.5, py: 1, fontSize: '0.875rem', bgcolor: 'background.paper' }}
                     >
                       <option value="">-- Skip --</option>
                       {headers.map((h) => (
@@ -419,42 +422,42 @@ export function ImportWizard({
                           {h}
                         </option>
                       ))}
-                    </select>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             )}
 
-            <div className="flex gap-3 pt-4">
+            <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>
               <Button variant="outline" onClick={() => setStep("upload")}>
                 Back
               </Button>
               <Button onClick={handleMappingNext}>Next: Preview Data</Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
         {step === "preview" && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium flex items-center gap-2">
-                  <EditIcon className="h-4 w-4" />
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
+                <Box component="p" sx={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <EditIcon sx={{ height: 16, width: 16 }} />
                   Preview and Edit Data
-                </p>
-                <p className="text-sm text-muted-foreground">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Review and edit {editedRows.length} rows before validation
-                </p>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
-            <ScrollArea className="h-[400px] border rounded-lg">
+            <ScrollArea sx={{ height: '400px', border: 1, borderColor: 'divider', borderRadius: 2 }}>
               <Table>
-                <TableHeader className="sticky top-0 bg-background z-10">
+                <TableHeader sx={{ position: 'sticky', top: 0, bgcolor: 'background.default', zIndex: 10 }}>
                   <TableRow>
-                    <TableHead className="w-12">#</TableHead>
+                    <TableHead sx={{ width: 48 }}>#</TableHead>
                     {requiredFields.map((field) => (
-                      <TableHead key={field} className="min-w-[150px]">
+                      <TableHead key={field} sx={{ minWidth: '150px' }}>
                         {field.replace(/_/g, " ")} *
                       </TableHead>
                     ))}
@@ -463,7 +466,7 @@ export function ImportWizard({
                 <TableBody>
                   {editedRows.map((row, idx) => (
                     <TableRow key={idx}>
-                      <TableCell className="font-medium text-muted-foreground">
+                      <TableCell sx={{ fontWeight: 500, color: 'text.secondary' }}>
                         {idx + 1}
                       </TableCell>
                       {requiredFields.map((field) => {
@@ -475,7 +478,7 @@ export function ImportWizard({
                               onChange={(e) =>
                                 updateRowValue(idx, field, e.target.value)
                               }
-                              className="h-8"
+                              sx={{ height: 32 }}
                             />
                           </TableCell>
                         );
@@ -487,69 +490,69 @@ export function ImportWizard({
             </ScrollArea>
 
             {editedRows.length > 100 && (
-              <p className="text-xs text-muted-foreground text-center">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', textAlign: 'center' }}>
                 Showing all rows. Scroll to see more. All {editedRows.length}{" "}
                 rows will be validated.
-              </p>
+              </Box>
             )}
 
-            <div className="flex gap-3 pt-4">
+            <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>
               <Button variant="outline" onClick={() => setStep("map")}>
                 Back to mapping
               </Button>
               <Button onClick={handleValidate}>Next: Validate</Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
         {step === "validate" && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Validation results</p>
-                <p className="text-sm text-muted-foreground">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
+                <Box component="p" sx={{ fontWeight: 500 }}>Validation results</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {rows.length - validationErrors.length} valid,{" "}
                   {validationErrors.length} errors
-                </p>
-              </div>
+                </Box>
+              </Box>
               {validationErrors.length > 0 && (
                 <Button variant="outline" size="sm" onClick={downloadErrors}>
-                  <DownloadIcon className="h-4 w-4 mr-2" />
+                  <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   Download errors
                 </Button>
               )}
-            </div>
+            </Box>
 
             {validationErrors.length === 0 ? (
-              <div className="flex items-center gap-3 p-4 bg-success/10 rounded-lg">
-                <CheckCircleIcon className="h-5 w-5 text-success" />
-                <span className="text-sm">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 2, bgcolor: 'success.light', borderRadius: 2 }}>
+                <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
+                <Box component="span" sx={{ fontSize: '0.875rem' }}>
                   All rows valid. Ready to import.
-                </span>
-              </div>
+                </Box>
+              </Box>
             ) : (
-              <div className="border rounded-lg p-4 max-h-64 overflow-y-auto">
+              <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, maxHeight: 256, overflowY: 'auto' }}>
                 {validationErrors.slice(0, 10).map((error) => (
-                  <div
+                  <Box
                     key={error.row}
-                    className="flex items-start gap-3 py-2 border-b last:border-0"
+                    sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, py: 1, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}
                   >
-                    <ErrorIcon className="h-4 w-4 text-destructive mt-0.5" />
-                    <div className="flex-1 text-sm">
-                      <span className="font-medium">Row {error.row}:</span>{" "}
+                    <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main', mt: 0.25 }} />
+                    <Box sx={{ flex: 1, fontSize: '0.875rem' }}>
+                      <Box component="span" sx={{ fontWeight: 500 }}>Row {error.row}:</Box>{" "}
                       {error.errors.join(", ")}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
                 {validationErrors.length > 10 && (
-                  <p className="text-xs text-muted-foreground mt-2">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
                     ... and {validationErrors.length - 10} more errors
-                  </p>
+                  </Box>
                 )}
-              </div>
+              </Box>
             )}
 
-            <div className="flex gap-3 pt-4">
+            <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>
               <Button variant="outline" onClick={() => setStep("preview")}>
                 Back to preview
               </Button>
@@ -559,20 +562,20 @@ export function ImportWizard({
               >
                 Import {rows.length - validationErrors.length} rows
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
         {step === "complete" && importResult && (
-          <div className="text-center space-y-4">
-            <CheckCircleIcon className="mx-auto h-16 w-16 text-success" />
-            <div>
-              <p className="font-semibold text-lg">Import complete</p>
-              <p className="text-sm text-muted-foreground mt-1">
+          <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <CheckCircleIcon sx={{ mx: 'auto', height: 64, width: 64, color: 'success.main' }} />
+            <Box>
+              <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>Import complete</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                 {importResult.success} records imported successfully
                 {importResult.failed > 0 && `, ${importResult.failed} failed`}
-              </p>
-            </div>
+              </Box>
+            </Box>
             <Button
               onClick={() => {
                 setStep("upload");
@@ -587,7 +590,7 @@ export function ImportWizard({
             >
               Import another file
             </Button>
-          </div>
+          </Box>
         )}
       </CardContent>
     </Card>

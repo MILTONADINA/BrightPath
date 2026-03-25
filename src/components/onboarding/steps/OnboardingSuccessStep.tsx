@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { prodConsole } from "@/lib/production-logger";
 import { FeatureTour } from "@/components/onboarding/FeatureTour";
 import type { OnboardingStepProps } from "@/types/onboarding";
+import { Box } from "@mui/material";
 
 export function OnboardingSuccessStep({ onNext }: OnboardingStepProps): JSX.Element {
   const [enableDemoData, setEnableDemoData] = useState(false);
@@ -46,42 +47,42 @@ export function OnboardingSuccessStep({ onNext }: OnboardingStepProps): JSX.Elem
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <Box sx={{ maxWidth: '2xl', mx: 'auto', display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Card>
-        <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <div className="rounded-full bg-primary/10 p-6">
-              <CheckCircleIcon className="h-16 w-16 text-primary" />
-            </div>
-          </div>
-          <CardTitle className="text-2xl">Setup Complete!</CardTitle>
+        <CardHeader sx={{ textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+            <Box sx={{ borderRadius: '50%', p: 3, bgcolor: 'action.selected' }}>
+              <CheckCircleIcon sx={{ height: 64, width: 64, color: 'primary.main' }} />
+            </Box>
+          </Box>
+          <CardTitle sx={{ fontSize: '1.5rem' }}>Setup Complete!</CardTitle>
           <CardDescription>
             Your school management system is ready to use
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-3 text-center">
-            <div className="space-y-2">
-              <div className="text-3xl font-bold text-primary">✓</div>
-              <p className="text-sm font-medium">Organization</p>
-              <p className="text-xs text-muted-foreground">Basic setup complete</p>
-            </div>
-            <div className="space-y-2">
-              <div className="text-3xl font-bold text-primary">✓</div>
-              <p className="text-sm font-medium">Integrations</p>
-              <p className="text-xs text-muted-foreground">Channels configured</p>
-            </div>
-            <div className="space-y-2">
-              <div className="text-3xl font-bold text-primary">✓</div>
-              <p className="text-sm font-medium">Policies</p>
-              <p className="text-xs text-muted-foreground">Defaults set</p>
-            </div>
-          </div>
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' }, textAlign: 'center' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'primary.main' }}>✓</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Organization</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Basic setup complete</Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'primary.main' }}>✓</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Integrations</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Channels configured</Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'primary.main' }}>✓</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Policies</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Defaults set</Box>
+            </Box>
+          </Box>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <AutoAwesomeIcon className="h-4 w-4" />
+              <CardTitle sx={{ fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AutoAwesomeIcon sx={{ height: 16, width: 16 }} />
                 Demo Data (Optional)
               </CardTitle>
               <CardDescription>
@@ -89,44 +90,44 @@ export function OnboardingSuccessStep({ onNext }: OnboardingStepProps): JSX.Elem
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label htmlFor="demoData">Enable Demo Data</Label>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Creates 20 students, 5 teachers, 3 classes, and 10 courses
-                  </p>
-                </div>
+                  </Box>
+                </Box>
                 <Switch
                   id="demoData"
                   checked={enableDemoData}
                   onCheckedChange={setEnableDemoData}
                 />
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
-          <div className="space-y-4">
-            <div className="text-sm text-muted-foreground">
-              <p className="font-medium mb-2">Next Steps:</p>
-              <ul className="space-y-1 list-disc list-inside">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+              <Box component="p" sx={{ fontWeight: 500, mb: 1 }}>Next Steps:</Box>
+              <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, listStyleType: 'disc', listStylePosition: 'inside' }}>
                 <li>Add your first students and staff members</li>
                 <li>Create academic terms and class sections</li>
                 <li>Set up fee structures and invoices</li>
                 <li>Start taking attendance and recording grades</li>
-              </ul>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="flex flex-col gap-2">
-              <Button onClick={handleStartTour} variant="outline" className="w-full" size="lg">
-                <PlayArrowIcon className="mr-2 h-4 w-4" />
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Button onClick={handleStartTour} variant="outline" sx={{ width: '100%' }} size="lg">
+                <PlayArrowIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Take Guided Tour
               </Button>
-              <Button onClick={() => handleComplete(true)} className="w-full" size="lg">
+              <Button onClick={() => handleComplete(true)} sx={{ width: '100%' }} size="lg">
                 Go to Dashboard
-                <ArrowForwardIcon className="ml-2 h-4 w-4" />
+                <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
@@ -163,6 +164,6 @@ export function OnboardingSuccessStep({ onNext }: OnboardingStepProps): JSX.Elem
           storageKey="onboarding-tour-completed"
         />
       )}
-    </div>
+    </Box>
   );
 }

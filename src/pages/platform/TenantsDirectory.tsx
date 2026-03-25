@@ -4,59 +4,60 @@ import TimelineIcon from "@mui/icons-material/Timeline";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import Box from "@mui/material/Box";
 
 const TenantsDirectory = () => {
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Tenants Directory</h1>
-        <p className="text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Tenants Directory</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           List and search tenants with health badges
-        </p>
+        </Box>
       </div>
 
-      <div className="grid gap-4">
+      <Box sx={{ display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <CardTitle className="flex items-center gap-2">
-                  <ApartmentIcon className="h-5 w-5" />
+                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <ApartmentIcon sx={{ height: 20, width: 20 }} />
                   Kenya Education Network
                 </CardTitle>
                 <CardDescription>5 schools • Enterprise Plan</CardDescription>
               </div>
-              <div className="flex items-center gap-2">
-                <Badge variant="outline" className="gap-1">
-                  <TimelineIcon className="h-3 w-3 text-green-600" />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Badge variant="outline" sx={{ gap: 0.5 }}>
+                  <TimelineIcon sx={{ height: 12, width: 12, color: 'success.main' }} />
                   Healthy
                 </Badge>
                 <Button size="sm" variant="outline">
-                  <VisibilityIcon className="mr-2 h-4 w-4" />
+                  <VisibilityIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   View
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-3 gap-4 text-sm">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2, fontSize: '0.875rem' }}>
               <div>
-                <p className="text-muted-foreground">Monthly Usage</p>
-                <p className="font-semibold">4,250 students</p>
+                <Box component="p" sx={{ color: 'text.secondary' }}>Monthly Usage</Box>
+                <Box component="p" sx={{ fontWeight: 600 }}>4,250 students</Box>
               </div>
               <div>
-                <p className="text-muted-foreground">SMS Volume</p>
-                <p className="font-semibold">12,500 messages</p>
+                <Box component="p" sx={{ color: 'text.secondary' }}>SMS Volume</Box>
+                <Box component="p" sx={{ fontWeight: 600 }}>12,500 messages</Box>
               </div>
               <div>
-                <p className="text-muted-foreground">Status</p>
-                <p className="font-semibold text-green-600">Active</p>
+                <Box component="p" sx={{ color: 'text.secondary' }}>Status</Box>
+                <Box component="p" sx={{ fontWeight: 600, color: 'success.main' }}>Active</Box>
               </div>
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 };
 

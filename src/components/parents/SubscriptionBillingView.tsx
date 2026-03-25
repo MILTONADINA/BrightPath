@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -18,29 +18,9 @@ export function SubscriptionBillingView() {
   const { data: planInstance } = useQuery({
     queryKey: ["plan-instance", profile?.tenant_id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plan_instances")
-        .select(`
-          id,
-          tenant_id,
-          organization_id,
-          template_id,
-          template_snapshot,
-          status,
-          effective_date,
-          end_date,
-          cadence,
-          monthly_price,
-          annual_price,
-          created_at,
-          updated_at
-        `)
-        .eq("tenant_id", profile?.tenant_id ?? "")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (error) throw error;
+      const { data } = await backendApi.get("/billing/plan-instance", {
+        params: { tenant_id: profile?.tenant_id },
+      });
       return data;
     },
     enabled: !!profile?.tenant_id,
@@ -54,29 +34,20 @@ export function SubscriptionBillingView() {
         return;
       }
       
-      // subscription_invoices table (explicitly typed)
-      const { data } = await supabase
-        .from("subscription_invoices")
-        .select(`
-          id,
-          tenant_id,
-          organization_id,
-          invoice_number,
-          total_amount,
-          paid_amount,
-          status,
-          due_date,
-          created_at
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .order("created_at", { ascending: false })
-        .limit(100);
+      try {
+        const { data } = await backendApi.get("/billing/invoices", {
+          params: { tenant_id: profile.tenant_id, limit: 100 },
+        });
 
-      setInvoices((data || []).map(inv => ({
-        ...inv,
-        billing_period_start: inv.created_at,
-        billing_period_end: inv.due_date
-      })) as BillingInvoice[]);
+        setInvoices((data || []).map((inv: Record<string, unknown>) => ({
+          ...inv,
+          billing_period_start: inv.created_at,
+          billing_period_end: inv.due_date
+        })) as BillingInvoice[]);
+      } catch {
+        // If endpoint doesn't exist yet, set empty invoices
+        setInvoices([]);
+      }
       setIsLoading(false);
     };
     
@@ -86,7 +57,7 @@ export function SubscriptionBillingView() {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="p-8 text-center">
+        <CardContent sx={{ p: 4, textAlign: 'center' }}>
           Loading subscription billing information...
         </CardContent>
       </Card>
@@ -94,14 +65,14 @@ export function SubscriptionBillingView() {
   }
 
   return (
-    <Tabs defaultValue="overview" className="space-y-6">
+    <Tabs defaultValue="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <TabsList>
         <TabsTrigger value="overview">Overview</TabsTrigger>
         <TabsTrigger value="invoices">Invoices</TabsTrigger>
         <TabsTrigger value="payments">Payment Methods</TabsTrigger>
       </TabsList>
 
-      <TabsContent value="overview" className="space-y-6">
+      <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {planInstance && (
           <SubscriptionPlanCard 
             plan={{

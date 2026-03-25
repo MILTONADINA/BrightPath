@@ -16,6 +16,7 @@ import { usePayments } from "@/hooks/useFees";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { PaymentExportDialog } from "./PaymentExportDialog";
+import { Box } from "@mui/material";
 
 export function PaymentsTab() {
   const { data: payments, isLoading } = usePayments();
@@ -58,29 +59,29 @@ export function PaymentsTab() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-2">
-            <CardTitle className="text-2xl sm:text-xl md:text-lg">Payment History</CardTitle>
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1 } }}>
+            <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Payment History</CardTitle>
             <Button
               variant="outline"
               onClick={() => setExportDialogOpen(true)}
-              className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation"
+  sx={{ width: { sm: 'auto' }, height: { md: 36 } }}
             >
-              <DownloadIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+              <DownloadIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
               Export
             </Button>
-          </div>
+          </Box>
         </CardHeader>
       <CardContent>
         {isLoading ? (
           <div>Loading...</div>
         ) : !payments || payments.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-            <CreditCardIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
-            <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Payments</h3>
-            <p className="text-base sm:text-sm text-muted-foreground">
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
+            <CreditCardIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+            <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Payments</Box>
+            <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
               Payments will appear here once students make payments
-            </p>
-          </div>
+            </Box>
+          </Box>
         ) : (
           <Table>
             <TableHeader>
@@ -97,7 +98,7 @@ export function PaymentsTab() {
             <TableBody>
               {payments.map((payment) => (
                 <TableRow key={payment.id}>
-                  <TableCell className="font-medium">
+                  <TableCell sx={{ fontWeight: 500 }}>
                     {payment.payment_reference}
                   </TableCell>
                   <TableCell>
@@ -107,7 +108,7 @@ export function PaymentsTab() {
                     {payment.invoices?.students?.id ? (
                       <button
                         onClick={() => navigate(`/students/${payment.invoices.students.id}`)}
-                        className="text-primary hover:underline font-medium transition-colors"
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit' }}
                       >
                         {payment.invoices.students.profiles?.full_name || "N/A"}
                       </button>
@@ -115,7 +116,7 @@ export function PaymentsTab() {
                       payment.invoices?.students?.profiles?.full_name || "N/A"
                     )}
                   </TableCell>
-                  <TableCell className="text-success font-medium">
+                  <TableCell sx={{ color: 'success.main', fontWeight: 500 }}>
                     KES {payment.amount.toLocaleString()}
                   </TableCell>
                   <TableCell>{getMethodLabel(payment.method)}</TableCell>

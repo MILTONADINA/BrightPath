@@ -23,6 +23,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { phoneSchema } from "@/lib/validation";
+import { Box } from "@mui/material";
 
 interface BulkUserImportDialogProps {
   open: boolean;
@@ -601,7 +602,7 @@ export function BulkUserImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="w-[calc(100%-1rem)] sm:max-w-[900px] max-h-[95vh] overflow-y-auto">
+      <DialogContent sx={{ width: 'calc(100%-1rem)', maxWidth: { sm: '900px' }, maxHeight: '95vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Bulk User Import</DialogTitle>
           <DialogDescription>
@@ -610,40 +611,40 @@ export function BulkUserImportDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* Download Template */}
-          <div className="border rounded-lg p-4 bg-muted/50">
-            <h4 className="font-medium mb-2">Step 1: Download Template</h4>
-            <p className="text-sm text-muted-foreground mb-3">
+          <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, bgcolor: 'action.hover' }}>
+            <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Step 1: Download Template</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1.5 }}>
               Download the template and fill in user details
-            </p>
+            </Box>
             <Button
               variant="outline"
               onClick={downloadTemplate}
-              className="w-full"
+              sx={{ width: '100%' }}
             >
-              <DownloadIcon className="mr-2 h-4 w-4" />
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Download Template
             </Button>
-          </div>
+          </Box>
 
           {/* Upload File */}
-          <div className="border rounded-lg p-4">
-            <h4 className="font-medium mb-2">Step 2: Upload Completed File</h4>
-            <p className="text-sm text-muted-foreground mb-3">
+          <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2 }}>
+            <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Step 2: Upload Completed File</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1.5 }}>
               Upload your file with user data (Excel or CSV)
-            </p>
-            <div className="border-2 border-dashed rounded-lg p-6 text-center">
-              <UploadIcon className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
-              <p className="text-sm text-muted-foreground mb-2">
+            </Box>
+            <Box sx={{ borderRadius: 2, p: 3, textAlign: 'center', border: '2px dashed', borderColor: 'divider' }}>
+              <UploadIcon sx={{ mx: 'auto', height: 32, width: 32, color: 'text.secondary', mb: 1 }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                 {file ? file.name : "Click to upload or drag and drop"}
-              </p>
-              <input
+              </Box>
+              <Box component="input"
                 type="file"
                 accept=".xlsx,.xls,.csv"
                 onChange={handleFileUpload}
                 disabled={importMutation.isPending}
-                className="hidden"
+                sx={{ display: 'none' }}
                 id="file-upload"
                 aria-label="Upload user data file"
               />
@@ -654,30 +655,30 @@ export function BulkUserImportDialog({
               >
                 Select File
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {/* Progress */}
           {importMutation.isPending && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                 <span>Importing users...</span>
                 <span>{progress}%</span>
-              </div>
+              </Box>
               <Progress value={progress} />
-            </div>
+            </Box>
           )}
 
           {/* Validation Errors */}
           {validationErrors.length > 0 && (
             <Alert variant="destructive">
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
-                <p className="font-medium mb-2">
+                <Box component="p" sx={{ fontWeight: 500, mb: 1 }}>
                   Found {validationErrors.length} validation errors:
-                </p>
-                <ScrollArea className="h-32">
-                  <ul className="text-sm space-y-1">
+                </Box>
+                <ScrollArea sx={{ height: 128 }}>
+                  <Box component="ul" sx={{ fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                     {validationErrors.map((validationError, index) => (
                       <li
                         key={`validation-error-${validationError.row}-${index}`}
@@ -686,7 +687,7 @@ export function BulkUserImportDialog({
                         {String(validationError.message || "Validation error")}
                       </li>
                     ))}
-                  </ul>
+                  </Box>
                 </ScrollArea>
               </AlertDescription>
             </Alert>
@@ -694,9 +695,9 @@ export function BulkUserImportDialog({
 
           {/* Preview Section */}
           {showPreview && previewData && (
-            <div className="border rounded-lg p-4 space-y-4">
-              <div className="flex items-center justify-between">
-                <h4 className="font-medium">Import Preview</h4>
+            <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box component="h4" sx={{ fontWeight: 500 }}>Import Preview</Box>
                 <Badge
                   variant={
                     previewData.validationIssues.filter(
@@ -708,7 +709,7 @@ export function BulkUserImportDialog({
                 >
                   {previewData.validUsers.length} users ready
                 </Badge>
-              </div>
+              </Box>
 
               {previewData.validationIssues.length > 0 && (
                 <Alert
@@ -720,9 +721,9 @@ export function BulkUserImportDialog({
                       : "default"
                   }
                 >
-                  <ErrorIcon className="h-4 w-4" />
+                  <ErrorIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>
-                    <p className="font-medium mb-2">
+                    <Box component="p" sx={{ fontWeight: 500, mb: 1 }}>
                       Found{" "}
                       {
                         previewData.validationIssues.filter(
@@ -736,9 +737,9 @@ export function BulkUserImportDialog({
                         ).length
                       }{" "}
                       warnings
-                    </p>
-                    <ScrollArea className="h-40">
-                      <ul className="text-sm space-y-1">
+                    </Box>
+                    <ScrollArea sx={{ height: 160 }}>
+                      <Box component="ul" sx={{ fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                         {previewData.validationIssues.map((issue, index) => (
                           <li
                             key={`preview-issue-${issue.row}-${issue.field}-${index}`}
@@ -749,14 +750,14 @@ export function BulkUserImportDialog({
                                   ? "destructive"
                                   : "secondary"
                               }
-                              className="mr-2"
+                              sx={{ mr: 1 }}
                             >
                               Row {issue.row}
                             </Badge>
                             <strong>{issue.field}:</strong> {issue.message}
                           </li>
                         ))}
-                      </ul>
+                      </Box>
                     </ScrollArea>
                   </AlertDescription>
                 </Alert>
@@ -764,7 +765,7 @@ export function BulkUserImportDialog({
 
               {previewData.principalExists && previewData.principalInImport && (
                 <Alert variant="destructive">
-                  <ErrorIcon className="h-4 w-4" />
+                  <ErrorIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>
                     A principal already exists for this school. Users with
                     principal role will not be imported.
@@ -772,45 +773,45 @@ export function BulkUserImportDialog({
                 </Alert>
               )}
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="border rounded-lg p-3 bg-green-50 dark:bg-green-950">
-                  <div className="text-sm text-muted-foreground">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1.5 }}>
+                <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 1.5, bgcolor: 'success.light' }}>
+                  <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Valid Users
-                  </div>
-                  <div className="text-2xl font-bold">
+                  </Box>
+                  <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                     {previewData.validUsers.length -
                       previewData.validationIssues.filter(
                         (i) => i.severity === "error"
                       ).length}
-                  </div>
-                </div>
-                <div className="border rounded-lg p-3 bg-red-50 dark:bg-red-950">
-                  <div className="text-sm text-muted-foreground">Errors</div>
-                  <div className="text-2xl font-bold text-red-600 dark:text-red-400">
+                  </Box>
+                </Box>
+                <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 1.5, bgcolor: 'error.light' }}>
+                  <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Errors</Box>
+                  <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
                     {
                       previewData.validationIssues.filter(
                         (i) => i.severity === "error"
                       ).length
                     }
-                  </div>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
 
-              <div className="flex gap-2">
+              <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button
                   onClick={handleConfirmImport}
                   disabled={previewData.validationIssues.some(
                     (i) => i.severity === "error"
                   )}
                 >
-                  <CheckCircleIcon className="mr-2 h-4 w-4" />
+                  <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Confirm & Import
                 </Button>
                 <Button variant="outline" onClick={() => setShowPreview(false)}>
                   Cancel
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
 
           {/* Credentials Download */}
@@ -818,74 +819,74 @@ export function BulkUserImportDialog({
             result?.credentials &&
             result.credentials.length > 0 && (
               <Alert>
-                <DescriptionIcon className="h-4 w-4" />
+                <DescriptionIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription>
-                  <div className="flex items-center justify-between">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
-                      <p className="font-medium mb-1">Credentials Generated</p>
-                      <p className="text-sm text-muted-foreground">
+                      <Box component="p" sx={{ fontWeight: 500, mb: 0.5 }}>Credentials Generated</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {result.credentials.length} user credentials have been
                         generated. Download them securely.
-                      </p>
+                      </Box>
                     </div>
                     <Button
                       onClick={downloadCredentials}
                       variant="outline"
                       size="sm"
                     >
-                      <DownloadIcon className="mr-2 h-4 w-4" />
+                      <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       Download
                     </Button>
-                  </div>
+                  </Box>
                 </AlertDescription>
               </Alert>
             )}
 
           {/* Results */}
           {result && (
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="border rounded-lg p-3 bg-green-50 dark:bg-green-950">
-                  <div className="flex items-center gap-2 text-green-700 dark:text-green-300">
-                    <CheckCircleIcon className="h-4 w-4" />
-                    <span className="font-medium">Success</span>
-                  </div>
-                  <p className="text-2xl font-bold text-green-900 dark:text-green-100 mt-1">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1.5 }}>
+                <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 1.5, bgcolor: 'success.light' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'success.main' }}>
+                    <CheckCircleIcon sx={{ height: 16, width: 16 }} />
+                    <Box component="span" sx={{ fontWeight: 500 }}>Success</Box>
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main', mt: 0.5 }}>
                     {result.success}
-                  </p>
-                </div>
-                <div className="border rounded-lg p-3 bg-red-50 dark:bg-red-950">
-                  <div className="flex items-center gap-2 text-red-700 dark:text-red-300">
-                    <ErrorIcon className="h-4 w-4" />
-                    <span className="font-medium">Failed</span>
-                  </div>
-                  <p className="text-2xl font-bold text-red-900 dark:text-red-100 mt-1">
+                  </Box>
+                </Box>
+                <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 1.5, bgcolor: 'error.light' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
+                    <ErrorIcon sx={{ height: 16, width: 16 }} />
+                    <Box component="span" sx={{ fontWeight: 500 }}>Failed</Box>
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main', mt: 0.5 }}>
                     {result.failed}
-                  </p>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
 
               {result.errors.length > 0 && (
                 <div>
                   <Button
                     variant="outline"
                     onClick={downloadErrors}
-                    className="w-full"
+                    sx={{ width: '100%' }}
                   >
-                    <DownloadIcon className="mr-2 h-4 w-4" />
+                    <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Download Error Report
                   </Button>
                 </div>
               )}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
 
-        <div className="flex gap-2 justify-end mt-4">
+        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', mt: 2 }}>
           <Button variant="outline" onClick={handleClose}>
             {result ? "Close" : "Cancel"}
           </Button>
-        </div>
+        </Box>
       </DialogContent>
     </Dialog>
   );

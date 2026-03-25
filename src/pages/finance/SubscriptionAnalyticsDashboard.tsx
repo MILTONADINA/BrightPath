@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Progress } from "@/components/ui/progress";
 import { useSubscriptionAnalytics } from "@/hooks/useSubscriptionAnalytics";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function SubscriptionAnalyticsDashboard() {
   const { t } = useTranslation('pages');
@@ -23,7 +24,7 @@ export default function SubscriptionAnalyticsDashboard() {
   const isLoading = mrr === undefined;
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -38,57 +39,57 @@ export default function SubscriptionAnalyticsDashboard() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Subscription Analytics" description="Revenue and subscription metrics" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">MRR</CardTitle>
-            <AttachMoneyIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>MRR</CardTitle>
+            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">${(mrr || 0).toLocaleString()}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${(mrr || 0).toLocaleString()}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">ARR</CardTitle>
-            <TrendingUpIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>ARR</CardTitle>
+            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-blue-600">${(arr || 0).toLocaleString()}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>${(arr || 0).toLocaleString()}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Avg Invoice</CardTitle>
-            <ReceiptIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Invoice</CardTitle>
+            <ReceiptIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">${(avgInvoice || 0).toLocaleString()}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>${(avgInvoice || 0).toLocaleString()}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Collection Rate</CardTitle>
-            <PercentIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Collection Rate</CardTitle>
+            <PercentIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{(collectionRate || 0).toFixed(1)}%</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{(collectionRate || 0).toFixed(1)}%</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader><CardTitle>Revenue Trend</CardTitle><CardDescription>Last 6 months</CardDescription></CardHeader>
           <CardContent>
             {revenueTrend && revenueTrend.length > 0 ? (
-              <div className="space-y-3">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {revenueTrend.map((m) => (
-                  <div key={m.month} className="space-y-1">
-                    <div className="flex justify-between">
-                      <span className="font-medium">{m.month}</span>
+                  <Box key={m.month} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <Box component="span" sx={{ fontWeight: 500 }}>{m.month}</Box>
                       <span>${m.revenue.toLocaleString()}</span>
-                    </div>
-                    <Progress value={Math.min((m.revenue / Math.max(...revenueTrend.map(r => r.revenue))) * 100, 100)} className="h-2" />
-                  </div>
+                    </Box>
+                    <Progress value={Math.min((m.revenue / Math.max(...revenueTrend.map(r => r.revenue))) * 100, 100)} sx={{ height: 8 }} />
+                  </Box>
                 ))}
-              </div>
-            ) : (<div className="text-center py-12 text-muted-foreground"><TrendingUpIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No revenue data</p></div>)}
+              </Box>
+            ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><TrendingUpIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No revenue data</p></Box>)}
           </CardContent>
         </Card>
 
@@ -97,20 +98,20 @@ export default function SubscriptionAnalyticsDashboard() {
           <CardContent>
             {paymentMethods && paymentMethods.length > 0 ? (
               <Table>
-                <TableHeader><TableRow><TableHead>Method</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Method</TableHead><TableHead sx={{ textAlign: 'right' }}>Amount</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {paymentMethods.map((pm) => (
                     <TableRow key={pm.method}>
-                      <TableCell className="font-medium capitalize">{pm.method}</TableCell>
-                      <TableCell className="text-right">${pm.amount.toLocaleString()}</TableCell>
+                      <TableCell sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{pm.method}</TableCell>
+                      <TableCell sx={{ textAlign: 'right' }}>${pm.amount.toLocaleString()}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            ) : (<div className="text-center py-12 text-muted-foreground"><AttachMoneyIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No payment data</p></div>)}
+            ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><AttachMoneyIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No payment data</p></Box>)}
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

@@ -6,6 +6,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { useStudentIdByProfile } from "@/hooks/useStudents";
 import { StudentTranscript } from "@/components/students/StudentTranscript";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function Transcript() {
   const { t } = useTranslation('pages');
@@ -20,7 +21,7 @@ export default function Transcript() {
     return (
       <DashboardLayout>
         <Alert variant="destructive">
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             {studentError?.message || "Failed to load transcript. Please try again."}
           </AlertDescription>
@@ -33,7 +34,7 @@ export default function Transcript() {
     return (
       <DashboardLayout>
         <Alert variant="destructive">
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>Student profile not found</AlertDescription>
         </Alert>
       </DashboardLayout>
@@ -42,18 +43,18 @@ export default function Transcript() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8 sm:space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-5xl sm:text-3xl font-bold">Academic Transcript</h1>
-            <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
+            <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Academic Transcript</Box>
+            <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
               View your detailed academic history and performance
-            </p>
+            </Box>
           </div>
-        </div>
+        </Box>
 
         <StudentTranscript studentId={studentData.id} />
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { fetchGradingTasks } from "@/lib/api/teacher";
 import { useAuth } from "@/contexts/AuthContext";
+import { Box } from "@mui/material";
 
 export function GradingTasksWidget() {
   const navigate = useNavigate();
@@ -24,7 +25,7 @@ export function GradingTasksWidget() {
   if (isLoading) {
     return (
       <Card>
-         <CardContent className="p-4 text-center">Loading tasks...</CardContent>
+         <CardContent sx={{ p: 2, textAlign: 'center' }}>Loading tasks...</CardContent>
       </Card>
     );
   }
@@ -32,48 +33,48 @@ export function GradingTasksWidget() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <AssignmentTurnedInIcon className="h-5 w-5" />
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <AssignmentTurnedInIcon sx={{ height: 20, width: 20 }} />
             Grading Tasks
           </CardTitle>
           {pendingCount > 0 && (
-            <Badge variant="destructive" className="animate-pulse">
+            <Badge variant="destructive" sx={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}>
               {pendingCount} pending
             </Badge>
           )}
-        </div>
+        </Box>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         {tasks.map((task) => (
-          <div key={task.id} className="p-3 border rounded-lg space-y-2">
-            <div className="flex items-start justify-between">
+          <Box key={task.id} sx={{ p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
               <div>
-                <p className="font-semibold">{task.assessment}</p>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontWeight: 600 }}>{task.assessment}</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {task.subject} - {task.class}
-                </p>
+                </Box>
               </div>
               {task.pending > 0 && (
-                <ErrorIcon className="h-5 w-5 text-destructive" />
+                <ErrorIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Progress</span>
-                <span className="font-medium">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                <Box component="span" sx={{ color: 'text.secondary' }}>Progress</Box>
+                <Box component="span" sx={{ fontWeight: 500 }}>
                   {task.submitted}/{task.total}
-                </span>
-              </div>
+                </Box>
+              </Box>
               <Progress
                 value={task.total > 0 ? (task.submitted / task.total) * 100 : 0}
-                className="h-2"
+                sx={{ height: 8 }}
               />
-            </div>
+            </Box>
 
-            <div className="flex items-center justify-between pt-2">
-              <p className="text-xs text-muted-foreground">Due: {task.deadline}</p>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1 }}>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Due: {task.deadline}</Box>
               <Button
                 size="sm"
                 variant={task.pending > 0 ? "default" : "outline"}
@@ -81,14 +82,14 @@ export function GradingTasksWidget() {
               >
                 {task.pending > 0 ? "Grade Now" : "View"}
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         ))}
 
         {tasks.length === 0 && (
-          <div className="text-center py-8 text-muted-foreground">
+          <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
             No pending grading tasks
-          </div>
+          </Box>
         )}
       </CardContent>
     </Card>

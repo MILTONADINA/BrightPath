@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Box } from "@mui/material";
 
 export function NotificationCenter() {
   const [filter, setFilter] = useState<string>("all");
@@ -54,19 +55,19 @@ export function NotificationCenter() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-3">
-          <CardTitle className="flex items-center gap-2 text-xl sm:text-lg md:text-base">
-            <NotificationsIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+        <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: { sm: 1.5 } }}>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: { md: '1rem' } }}>
+            <NotificationsIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
             Notifications
             {unreadCount > 0 && (
-              <Badge variant="destructive" className="ml-2 text-xs">
+              <Badge variant="destructive" sx={{ ml: 1, fontSize: '0.75rem' }}>
                 {unreadCount}
               </Badge>
             )}
           </CardTitle>
-          <div className="flex items-center gap-2 sm:gap-1.5 flex-wrap">
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 0.75 }, flexWrap: 'wrap' }}>
             <Select value={filter} onValueChange={setFilter}>
-              <SelectTrigger className="w-full sm:w-[180px] min-h-[44px] sm:min-h-[40px]">
+              <SelectTrigger sx={{ width: { sm: '180px' }, minHeight: { sm: '40px' } }}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -82,9 +83,9 @@ export function NotificationCenter() {
               size="icon"
               onClick={() => refetch()}
               disabled={isLoading}
-              className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] touch-manipulation"
+              sx={{ minHeight: { sm: '40px' }, minWidth: { sm: '40px' } }}
             >
-              <RefreshIcon className={`h-4 w-4 sm:h-3 sm:w-3 ${isLoading ? "animate-spin" : ""}`} />
+              <RefreshIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, animation: isLoading ? 'spin 1s linear infinite' : 'none' }} />
             </Button>
             {unreadCount > 0 && (
               <Button
@@ -92,100 +93,107 @@ export function NotificationCenter() {
                 size="sm"
                 onClick={() => markAllAsRead.mutate()}
                 disabled={markAllAsRead.isPending}
-                className="min-h-[44px] sm:min-h-[40px] touch-manipulation"
+                sx={{ minHeight: { sm: '40px' } }}
               >
-                <CheckIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
-                <span className="hidden sm:inline">Mark All Read</span>
-                <span className="sm:hidden">All Read</span>
+                <CheckIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Mark All Read</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>All Read</Box>
               </Button>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardHeader>
       <CardContent>
-        <ScrollArea className="h-[400px] sm:h-[380px] md:h-[360px]">
+        <ScrollArea sx={{ height: { md: '360px' } }}>
           {isLoading ? (
-            <div className="flex items-center justify-center h-32">
-              <div className="animate-spin rounded-full h-8 w-8 sm:h-6 sm:w-6 border-b-2 border-primary"></div>
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 128 }}>
+              <Box sx={{ animation: 'spin 1s linear infinite', borderRadius: '50%', height: { sm: 24 }, width: { sm: 24 }, border: 2, borderColor: 'primary.main', borderTopColor: 'transparent' }}></Box>
+            </Box>
           ) : filteredNotifications.length === 0 ? (
-            <div className="text-center py-8">
-              <NotificationsIcon className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-muted-foreground mx-auto mb-4 sm:mb-3" />
-              <p className="text-muted-foreground text-base sm:text-sm">
+            <Box sx={{ textAlign: 'center', py: 4 }}>
+              <NotificationsIcon sx={{ height: { md: 32 }, width: { md: 32 }, color: 'text.secondary', mx: 'auto', mb: { sm: 1.5 } }} />
+              <Box component="p" sx={{ color: 'text.secondary', fontSize: { sm: '0.875rem' } }}>
                 {filter === "unread" ? "No unread notifications" : "No notifications"}
-              </p>
-            </div>
+              </Box>
+            </Box>
           ) : (
-            <div className="space-y-4 sm:space-y-3">
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
               {filteredNotifications.map((notification, index) => (
-                <div key={notification.id}>
-                  <div className={`flex items-start gap-3 sm:gap-2 p-3 sm:p-2.5 rounded-lg transition-colors touch-manipulation ${
-                    notification.status === "pending" ? "bg-blue-50 border-l-4 border-blue-500" : "hover:bg-gray-50"
-                  }`}>
-                    <div className="flex-shrink-0">
-                      <Avatar className="h-8 w-8 sm:h-7 sm:w-7">
-                        <AvatarFallback className="text-xs sm:text-[10px]">
+                <Box key={notification.id}>
+                  <Box sx={{
+                    display: 'flex', alignItems: 'flex-start',
+                    gap: { xs: 1.5, sm: 1 },
+                    p: { xs: 1.5, sm: 1.25 },
+                    borderRadius: 1,
+                    transition: 'background-color 0.2s',
+                    ...(notification.status === "pending"
+                      ? { bgcolor: 'info.light', borderLeft: 4, borderColor: 'info.main' }
+                      : { '&:hover': { bgcolor: 'action.hover' } }),
+                  }}>
+                    <Box sx={{ flexShrink: 0 }}>
+                      <Avatar sx={{ height: { sm: 28 }, width: { sm: 28 } }}>
+                        <AvatarFallback sx={{ fontSize: '0.75rem' }}>
                           {notification.channel[0].toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 sm:gap-1.5 mb-1 flex-wrap">
-                        <span className="text-lg sm:text-base">
+                    </Box>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 0.75 }, mb: 0.5, flexWrap: 'wrap' }}>
+                        <Box component="span" sx={{ fontSize: { sm: '1rem' } }}>
                           {notification.channel === "email" ? "📧" : notification.channel === "sms" ? "📱" : "🔔"}
-                        </span>
-                        <span className="text-sm sm:text-xs font-medium">
+                        </Box>
+                        <Box component="span" sx={{ fontSize: { sm: '0.75rem' }, fontWeight: 500 }}>
                           {notification.subject || "Notification"}
-                        </span>
+                        </Box>
                         {notification.status === "pending" && (
-                          <Badge variant="secondary" className="text-xs sm:text-[10px]">
+                          <Badge variant="secondary" sx={{ fontSize: '0.75rem' }}>
                             New
                           </Badge>
                         )}
-                        <Badge variant="outline" className="text-xs sm:text-[10px]">
+                        <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                           {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
                         </Badge>
-                      </div>
-                      <p className="text-sm sm:text-xs text-muted-foreground mb-2 sm:mb-1.5">
+                      </Box>
+                      <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary', mb: { sm: 0.75 } }}>
                         {notification.body}
-                      </p>
+                      </Box>
                       {notification.metadata && (
-                        <div className="text-xs sm:text-[10px] text-muted-foreground">
+                        <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {Object.entries(notification.metadata).map(([key, value]) => (
-                            <span key={key} className="mr-4 sm:mr-3">
+                            <Box component="span" key={key} sx={{ mr: { sm: 1.5 } }}>
                               <strong>{key}:</strong> {String(value)}
-                            </span>
+                            </Box>
                           ))}
-                        </div>
+                        </Box>
                       )}
-                    </div>
-                    <div className="flex items-center gap-1">
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                       {notification.status === "pending" && (
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 sm:h-7 sm:w-7 min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] touch-manipulation"
+                          sx={{ height: { sm: 28 }, width: { sm: 28 }, minHeight: { sm: '36px' }, minWidth: { sm: '36px' } }}
                           onClick={() => handleMarkAsRead(notification.id)}
                         >
-                          <CheckIcon className="h-4 w-4 sm:h-3 sm:w-3" />
+                          <CheckIcon sx={{ height: { sm: 12 }, width: { sm: 12 } }} />
                         </Button>
                       )}
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 sm:h-7 sm:w-7 min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] touch-manipulation"
+                        sx={{ height: { sm: 28 }, width: { sm: 28 }, minHeight: { sm: '36px' }, minWidth: { sm: '36px' } }}
                         onClick={() => handleDelete(notification.id)}
                       >
-                        <DeleteIcon className="h-4 w-4 sm:h-3 sm:w-3" />
+                        <DeleteIcon sx={{ height: { sm: 12 }, width: { sm: 12 } }} />
                       </Button>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                   {index < filteredNotifications.length - 1 && (
-                    <Separator className="mt-4 sm:mt-3" />
+                    <Separator sx={{ mt: { sm: 1.5 } }} />
                   )}
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
         </ScrollArea>
       </CardContent>

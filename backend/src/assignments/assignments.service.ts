@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
@@ -78,6 +78,7 @@ export class AssignmentsService {
         users: { select: { id: true, first_name: true, last_name: true } }, // Created by
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
 
     return assignments.map((a) => ({
@@ -92,9 +93,9 @@ export class AssignmentsService {
     }));
   }
 
-  async findOne(id: string) {
-    const assignment = await this.prisma.lms_assignments.findUnique({
-      where: { id },
+  async findOne(id: string, tenantId: string) {
+    const assignment = await this.prisma.lms_assignments.findFirst({
+      where: { id, tenant_id: tenantId },
       include: {
         courses: true,
         classes: true,
@@ -117,7 +118,18 @@ export class AssignmentsService {
     };
   }
 
-  async update(id: string, updateAssignmentDto: UpdateAssignmentDto) {
+  private async verifyOwnership(id: string, tenantId: string) {
+    const assignment = await this.prisma.lms_assignments.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!assignment) {
+      throw new NotFoundException(`Assignment not found`);
+    }
+    return assignment;
+  }
+
+  async update(id: string, tenantId: string, updateAssignmentDto: UpdateAssignmentDto) {
+    await this.verifyOwnership(id, tenantId);
     return this.prisma.lms_assignments.update({
       where: { id },
       data: {
@@ -132,14 +144,16 @@ export class AssignmentsService {
     });
   }
 
-  async publish(id: string) {
+  async publish(id: string, tenantId: string) {
+    await this.verifyOwnership(id, tenantId);
     return this.prisma.lms_assignments.update({
       where: { id },
       data: { is_published: true },
     });
   }
 
-  async close(id: string) {
+  async close(id: string, tenantId: string) {
+    await this.verifyOwnership(id, tenantId);
     // No 'closed' status/boolean in schema?
     // Maybe set is_published = false? Or add new field?
     // For now, toggle is_published false.
@@ -149,7 +163,8 @@ export class AssignmentsService {
     });
   }
 
-  async remove(id: string) {
+  async remove(id: string, tenantId: string) {
+    await this.verifyOwnership(id, tenantId);
     return this.prisma.lms_assignments.delete({
       where: { id },
     });

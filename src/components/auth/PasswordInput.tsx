@@ -6,6 +6,7 @@ import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface PasswordInputProps {
   id: string;
@@ -76,9 +77,9 @@ export function PasswordInput({
   const passwordsMatch = matchValue ? value === matchValue && value.length > 0 : null;
 
   return (
-    <div className="space-y-2">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
       {label && <Label htmlFor={id}>{label}</Label>}
-      <div className="relative">
+      <Box sx={{ position: 'relative' }}>
         <Input
           ref={inputRef}
           id={id}
@@ -89,105 +90,90 @@ export function PasswordInput({
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           required={required}
-          className="pr-10"
+          sx={{ pr: 5 }}
           autoComplete="new-password"
         />
         <button
           type="button"
           onClick={() => setShowPassword(!showPassword)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+          sx={{ position: 'absolute', right: 12, top: '50%', transform: 'translateY(-50%)', color: 'text.secondary', transition: 'color 150ms, background-color 150ms', background: 'none', border: 'none', cursor: 'pointer', '&:hover': { color: 'text.primary' } }}
           aria-label={showPassword ? "Hide password" : "Show password"}
           tabIndex={-1}
         >
           {showPassword ? (
-            <VisibilityOffIcon className="h-4 w-4" />
+            <VisibilityOffIcon sx={{ height: 16, width: 16 }} />
           ) : (
-            <VisibilityIcon className="h-4 w-4" />
+            <VisibilityIcon sx={{ height: 16, width: 16 }} />
           )}
         </button>
-      </div>
+      </Box>
 
       {/* Password match indicator */}
       {showMatchIndicator && value.length > 0 && (
-        <div className="flex items-center gap-2 text-sm">
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
           {passwordsMatch ? (
             <>
-              <CheckIcon className="h-4 w-4 text-success" />
-              <span className="text-success font-medium">Passwords match</span>
+              <CheckIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+              <Box component="span" sx={{ color: 'success.main', fontWeight: 500 }}>Passwords match</Box>
             </>
           ) : (
             <>
-              <CloseIcon className="h-4 w-4 text-destructive" />
-              <span className="text-destructive">Passwords do not match</span>
+              <CloseIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
+              <Box component="span" sx={{ color: 'error.main' }}>Passwords do not match</Box>
             </>
           )}
-        </div>
+        </Box>
       )}
 
       {/* Password requirements */}
       {showStrength && (isFocused || value.length > 0) && !showMatchIndicator && (
-        <div className="space-y-1.5 text-xs">
-          <div className={cn(
-            "flex items-center gap-2 transition-colors",
-            hasMinLength ? "text-success" : "text-muted-foreground"
-          )}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, fontSize: '0.75rem' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, transition: 'color 150ms', color: hasMinLength ? 'success.main' : 'text.secondary' }}>
             {hasMinLength ? (
-              <CheckIcon className="h-3 w-3" />
+              <CheckIcon sx={{ height: 12, width: 12 }} />
             ) : (
-              <CloseIcon className="h-3 w-3" />
+              <CloseIcon sx={{ height: 12, width: 12 }} />
             )}
             <span>At least 8 characters</span>
-          </div>
+          </Box>
 
-          <div className={cn(
-            "flex items-center gap-2 transition-colors",
-            hasUpperCase ? "text-success" : "text-muted-foreground"
-          )}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, transition: 'color 150ms', color: hasUpperCase ? 'success.main' : 'text.secondary' }}>
             {hasUpperCase ? (
-              <CheckIcon className="h-3 w-3" />
+              <CheckIcon sx={{ height: 12, width: 12 }} />
             ) : (
-              <CloseIcon className="h-3 w-3" />
+              <CloseIcon sx={{ height: 12, width: 12 }} />
             )}
             <span>One uppercase letter</span>
-          </div>
+          </Box>
 
-          <div className={cn(
-            "flex items-center gap-2 transition-colors",
-            hasLowerCase ? "text-success" : "text-muted-foreground"
-          )}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, transition: 'color 150ms', color: hasLowerCase ? 'success.main' : 'text.secondary' }}>
             {hasLowerCase ? (
-              <CheckIcon className="h-3 w-3" />
+              <CheckIcon sx={{ height: 12, width: 12 }} />
             ) : (
-              <CloseIcon className="h-3 w-3" />
+              <CloseIcon sx={{ height: 12, width: 12 }} />
             )}
             <span>One lowercase letter</span>
-          </div>
+          </Box>
 
-          <div className={cn(
-            "flex items-center gap-2 transition-colors",
-            hasNumber ? "text-success" : "text-muted-foreground"
-          )}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, transition: 'color 150ms', color: hasNumber ? 'success.main' : 'text.secondary' }}>
             {hasNumber ? (
-              <CheckIcon className="h-3 w-3" />
+              <CheckIcon sx={{ height: 12, width: 12 }} />
             ) : (
-              <CloseIcon className="h-3 w-3" />
+              <CloseIcon sx={{ height: 12, width: 12 }} />
             )}
             <span>One number</span>
-          </div>
+          </Box>
 
-          <div className={cn(
-            "flex items-center gap-2 transition-colors",
-            hasSpecialChar ? "text-success" : "text-muted-foreground"
-          )}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, transition: 'color 150ms', color: hasSpecialChar ? 'success.main' : 'text.secondary' }}>
             {hasSpecialChar ? (
-              <CheckIcon className="h-3 w-3" />
+              <CheckIcon sx={{ height: 12, width: 12 }} />
             ) : (
-              <CloseIcon className="h-3 w-3" />
+              <CloseIcon sx={{ height: 12, width: 12 }} />
             )}
             <span>One special character (!@#$%^&*)</span>
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

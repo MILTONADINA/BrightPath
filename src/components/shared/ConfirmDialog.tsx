@@ -41,7 +41,7 @@ export function ConfirmDialog({
           <AlertDialogCancel>{cancelText}</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className={variant === "destructive" ? "bg-destructive hover:bg-destructive/90" : ""}
+            sx={variant === "destructive" ? { bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } } : {}}
           >
             {confirmText}
           </AlertDialogAction>

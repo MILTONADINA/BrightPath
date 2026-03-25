@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/useToast";
 import { backendApi } from "@/lib/backend-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
+import { Box } from "@mui/material";
 
 interface VoidInvoiceDialogProps {
   open: boolean;
@@ -106,17 +107,17 @@ export function VoidInvoiceDialog({
         </DialogHeader>
 
         <Alert variant="destructive">
-          <WarningIcon className="h-4 w-4" />
+          <WarningIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             Voiding an invoice will cancel it and remove it from active invoices. Any payments
             associated with this invoice will remain in the system but will be marked as orphaned.
           </AlertDescription>
         </Alert>
 
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="reason">
-              Reason for Voiding <span className="text-destructive">*</span>
+              Reason for Voiding <Box component="span" sx={{ color: 'error.main' }}>*</Box>
             </Label>
             <Textarea
               id="reason"
@@ -126,11 +127,11 @@ export function VoidInvoiceDialog({
               rows={4}
               required
             />
-            <p className="text-xs text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               This reason will be recorded in the audit log.
-            </p>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>

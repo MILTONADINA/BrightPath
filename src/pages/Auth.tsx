@@ -21,10 +21,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 import { prodConsole } from "@/lib/production-logger";
+import { Box } from "@mui/material";
 
 function Auth() {
   const { user, hasRole, isLoading, roles, profile } = useAuth();
-  
+
   // Redirect if already logged in - simplified to avoid competing with OnboardingGuard
 
   const navigate = useNavigate();
@@ -46,7 +47,7 @@ function Auth() {
 
   // Redirect if already logged in - simplified to avoid competing with OnboardingGuard
   useEffect(() => {
-    
+
     if (isLoading || !user) {
       if (isLoading) prodConsole.log('[Auth] Loading state...');
       return;
@@ -65,7 +66,7 @@ function Auth() {
     // before roles have been fetched from the database
     const isOnboardingComplete = 'onboarding_complete' in profile && profile.onboarding_complete === true;
     const hasNoRolesYet = !roles || roles.length === 0;
-    
+
     if (isOnboardingComplete && hasNoRolesYet) {
       prodConsole.log('[Auth] User has completed onboarding but roles not loaded yet. Waiting...');
       // Don't redirect yet - roles are still loading
@@ -122,7 +123,7 @@ function Auth() {
       // Check if user is an owner (needs slightly diverse logic)
       if (hasRole && (hasRole("school_owner") || hasRole("owner"))) {
         // Owners without schools go to setup
-        // But we rely on the above check mainly. 
+        // But we rely on the above check mainly.
         // If they are complete, they go to /owner/dashboard
         navigate("/owner/dashboard", { replace: true });
         return;
@@ -136,7 +137,7 @@ function Auth() {
       }
 
       // 2. Role-based redirects
-      
+
       if (hasRole && hasRole("school_admin")) {
         navigate("/school-admin/dashboard", { replace: true });
       } else if (hasRole && hasRole("admin")) {
@@ -325,29 +326,29 @@ function Auth() {
   // Show password reset form
   if (showPasswordReset) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-6 sm:p-5 md:p-6 bg-linear-to-br from-primary/5 via-background to-secondary/5">
-        <Card className="w-full max-w-md shadow-lg">
-          <CardHeader className="space-y-3 sm:space-y-2.5 md:space-y-3 text-center px-6 sm:px-5 md:px-6 pt-8 sm:pt-7 md:pt-8">
-            <div className="flex justify-center mb-4 sm:mb-3">
+      <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 3 }}>
+        <Card sx={{ width: '100%', maxWidth: 'md', boxShadow: 3 }}>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, textAlign: 'center', px: 3, pt: 4 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
               <SchoolIcon
-                className="h-14 w-14 sm:h-12 sm:w-12 text-primary"
+                sx={{ height: 48, width: 48, color: 'primary.main' }}
                 aria-hidden="true"
               />
-            </div>
-            <h1 className="text-2xl sm:text-xl md:text-2xl font-bold">
+            </Box>
+            <Box component="h1" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               Reset Password
-            </h1>
-            <CardDescription className="text-base sm:text-sm md:text-base">
+            </Box>
+            <CardDescription sx={{ fontSize: '1rem' }}>
               Enter your email to receive a password reset link
             </CardDescription>
           </CardHeader>
-          <CardContent className="px-6 sm:px-5 md:px-6 pb-8 sm:pb-7 md:pb-8">
-            <form
+          <CardContent sx={{ px: 3, pb: 4 }}>
+            <Box component="form"
               onSubmit={handlePasswordReset}
-              className="space-y-5 sm:space-y-4"
+              sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
             >
-              <div className="space-y-2.5 sm:space-y-2">
-                <Label htmlFor="reset-email" className="text-base sm:text-sm">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+                <Label htmlFor="reset-email" sx={{ fontSize: '0.875rem' }}>
                   Email address
                 </Label>
                 <Input
@@ -356,117 +357,117 @@ function Auth() {
                   placeholder="your.email@school.edu"
                   value={resetEmail}
                   onChange={(e) => setResetEmail(e.target.value)}
-                  className="text-base sm:text-sm touch-manipulation min-h-[48px] sm:min-h-[44px]"
+                  sx={{ fontSize: '0.875rem', minHeight: '44px' }}
                   required
                 />
-              </div>
-              <div className="space-y-3 sm:space-y-2.5">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Button
                   type="submit"
-                  className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]"
+                  sx={{ width: '100%', fontSize: '0.875rem', minHeight: '44px' }}
                   disabled={isResettingPassword}
                 >
                   {isResettingPassword && (
-                    <CircularProgress className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />
+                    <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   )}
                   Send Reset Link
                 </Button>
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]"
+                  sx={{ width: '100%', fontSize: '0.875rem', minHeight: '44px' }}
                   onClick={() => setShowPasswordReset(false)}
                 >
                   Back to Login
                 </Button>
-              </div>
-            </form>
+              </Box>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   // MAJOR-003 FIX: Show loading message for already logged in users
   if (showRedirectMessage) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-6 sm:p-5 md:p-6 bg-linear-to-br from-primary/5 via-background to-secondary/5">
-        <Card className="w-full max-w-md shadow-lg">
-          <CardContent className="p-8 text-center">
-            <CircularProgress className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
-            <h2 className="text-xl font-semibold mb-2">Already Logged In</h2>
-            <p className="text-muted-foreground">Redirecting you to your dashboard...</p>
+      <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 3 }}>
+        <Card sx={{ width: '100%', maxWidth: 'md', boxShadow: 3 }}>
+          <CardContent sx={{ p: 4, textAlign: 'center' }}>
+            <CircularProgress sx={{ height: 48, width: 48, animation: 'spin 1s linear infinite', color: 'primary.main', mx: 'auto', mb: 2 }} />
+            <Box component="h2" sx={{ fontSize: '1.25rem', fontWeight: 600, mb: 1 }}>Already Logged In</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Redirecting you to your dashboard...</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6 sm:p-5 md:p-6 bg-linear-to-br from-primary/5 via-background to-secondary/5">
-      <Card className="w-full max-w-md shadow-lg">
-        <CardHeader className="space-y-3 sm:space-y-2.5 md:space-y-3 text-center px-6 sm:px-5 md:px-6 pt-8 sm:pt-7 md:pt-8">
-          <div className="flex justify-center mb-4 sm:mb-3">
+    <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 3 }}>
+      <Card sx={{ width: '100%', maxWidth: 'md', boxShadow: 3 }}>
+        <CardHeader sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, textAlign: 'center', px: 3, pt: 4 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
             <SchoolIcon
-              className="h-14 w-14 sm:h-12 sm:w-12 text-primary"
+              sx={{ height: 48, width: 48, color: 'primary.main' }}
               aria-hidden="true"
             />
-          </div>
-          <h1 className="text-2xl sm:text-xl md:text-2xl font-bold">
+          </Box>
+          <Box component="h1" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
             School Portal Login
-          </h1>
-          <CardDescription className="text-base sm:text-sm md:text-base">
+          </Box>
+          <CardDescription sx={{ fontSize: '1rem' }}>
             Sign in with your username or email address
           </CardDescription>
         </CardHeader>
-        <CardContent className="px-6 sm:px-5 md:px-6 pb-8 sm:pb-7 md:pb-8">
-          <div className="space-y-3 sm:space-y-4 mb-4">
-            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        <CardContent sx={{ px: 3, pb: 4 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mb: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => handleSocialSignup("google")}
-                className="w-full h-11 sm:h-12 text-sm sm:text-base touch-manipulation"
+                sx={{ width: '100%', height: 48, fontSize: '1rem' }}
                 disabled={socialLoginLoading !== null}
                 aria-label="Sign in with Google"
               >
                 {socialLoginLoading === "google" ? (
-                  <CircularProgress className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 20, width: 20, animation: 'spin 1s linear infinite' }} />
                 ) : (
-                  <FcGoogle className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" />
+                  <FcGoogle style={{ marginRight: 8, height: 20, width: 20 }} />
                 )}
-                <span className="hidden sm:inline">Google</span>
+                <Box component="span">Google</Box>
               </Button>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => handleSocialSignup("azure")}
-                className="w-full h-11 sm:h-12 text-sm sm:text-base touch-manipulation"
+                sx={{ width: '100%', height: 48, fontSize: '1rem' }}
                 disabled={socialLoginLoading !== null}
                 aria-label="Sign in with Microsoft"
               >
                 {socialLoginLoading === "azure" ? (
-                  <CircularProgress className="mr-1 sm:mr-2 h-4 w-4 text-[#00A4EF] animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite', color: '#00A4EF' }} />
                 ) : (
-                  <FaMicrosoft className="mr-1 sm:mr-2 h-4 w-4 text-[#00A4EF]" />
+                  <FaMicrosoft style={{ marginRight: 8, height: 16, width: 16, color: '#00A4EF' }} />
                 )}
-                <span className="hidden sm:inline">Microsoft</span>
+                <Box component="span">Microsoft</Box>
               </Button>
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => handleSocialSignup("facebook")}
-                className="w-full h-11 sm:h-12 touch-manipulation"
+                sx={{ width: '100%', height: 48 }}
                 aria-label="Sign in with Facebook"
                 disabled={socialLoginLoading !== null}
               >
                 {socialLoginLoading === "facebook" ? (
-                  <CircularProgress className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2] animate-spin" aria-hidden="true" />
+                  <CircularProgress sx={{ height: 20, width: 20, animation: 'spin 1s linear infinite', color: '#1877F2' }} aria-hidden="true" />
                 ) : (
-                  <FaFacebook className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2]" aria-hidden="true" />
+                  <FaFacebook style={{ height: 20, width: 20, color: '#1877F2' }} aria-hidden="true" />
                 )}
                 <span className="sr-only">Facebook</span>
               </Button>
@@ -475,33 +476,33 @@ function Auth() {
                 variant="outline"
                 onClick={() => handleSocialSignup("twitter")}
                 aria-label="Sign in with Twitter"
-                className="w-full h-11 sm:h-12 touch-manipulation"
+                sx={{ width: '100%', height: 48 }}
                 disabled={socialLoginLoading !== null}
               >
                 {socialLoginLoading === "twitter" ? (
-                  <CircularProgress className="h-4 w-4 sm:h-5 sm:w-5 animate-spin" aria-hidden="true" />
+                  <CircularProgress sx={{ height: 20, width: 20, animation: 'spin 1s linear infinite' }} aria-hidden="true" />
                 ) : (
-                  <FaXTwitter className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+                  <FaXTwitter style={{ height: 20, width: 20 }} aria-hidden="true" />
                 )}
                 <span className="sr-only">Twitter</span>
               </Button>
-            </div>
+            </Box>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">
+            <Box sx={{ position: 'relative' }}>
+              <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center' }}>
+                <Box component="span" sx={{ width: '100%', borderTop: 1, borderColor: 'divider' }} />
+              </Box>
+              <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                <Box component="span" sx={{ bgcolor: 'background.default', px: 1, color: 'text.secondary' }}>
                   Or continue with email
-                </span>
-              </div>
-            </div>
-          </div>
+                </Box>
+              </Box>
+            </Box>
+          </Box>
 
-          <form onSubmit={handleLogin} className="space-y-5 sm:space-y-4">
-            <div className="space-y-2.5 sm:space-y-2">
-              <Label htmlFor="email-login" className="text-base sm:text-sm">
+          <Box component="form" onSubmit={handleLogin} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+              <Label htmlFor="email-login" sx={{ fontSize: '0.875rem' }}>
                 Email or Username
               </Label>
               <Input
@@ -510,14 +511,14 @@ function Auth() {
                 placeholder="your.email@school.edu or username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="text-base sm:text-sm touch-manipulation min-h-[48px] sm:min-h-[44px]"
+                sx={{ fontSize: '0.875rem', minHeight: '44px' }}
                 required
               />
-              <p className="text-sm sm:text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 You can log in with your email address or username
-              </p>
-            </div>
-            <div className="space-y-2.5 sm:space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
               <PasswordInput
                 id="password"
                 value={password}
@@ -527,45 +528,45 @@ function Auth() {
                 showStrength={false}
                 label="Password"
               />
-            </div>
-            <div className="flex justify-end">
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
               <Button
                 type="button"
                 variant="link"
-                className="p-0 h-auto text-sm sm:text-xs touch-manipulation min-h-[44px]"
+                sx={{ p: 0, height: 'auto', fontSize: '0.75rem', minHeight: '44px' }}
                 onClick={() => setShowPasswordReset(true)}
               >
                 Forgot password?
               </Button>
-            </div>
+            </Box>
             <Button
               type="submit"
-              className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]"
+              sx={{ width: '100%', fontSize: '0.875rem', minHeight: '44px' }}
               disabled={isSubmitting}
             >
               {isSubmitting && (
-                <CircularProgress className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />
+                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
               )}
               Sign in
             </Button>
-          </form>
+          </Box>
 
-          <div className="mt-6 sm:mt-5 space-y-4 sm:space-y-3">
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-sm sm:text-xs uppercase">
-                <span className="bg-card px-3 sm:px-2 text-muted-foreground">
+          <Box sx={{ mt: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ position: 'relative' }}>
+              <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center' }}>
+                <Box component="span" sx={{ width: '100%', borderTop: 1, borderColor: 'divider' }} />
+              </Box>
+              <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', fontSize: '0.875rem', textTransform: 'uppercase' }}>
+                <Box component="span" sx={{ bgcolor: 'background.paper', px: 1, color: 'text.secondary' }}>
                   Or
-                </span>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
             <Button
               type="button"
               variant="default"
-              className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]"
+              sx={{ width: '100%', fontSize: '0.875rem', minHeight: '44px' }}
               onClick={() => {
                 try {
                   navigate("/school-admin/signup");
@@ -574,12 +575,7 @@ function Auth() {
                     .then(({ prodConsole }) => {
                       prodConsole.error("[Auth] Navigation error:", error);
                     })
-                    .catch(() =>
-                      console.error(
-                        "[Auth] Logger import failed, navigation error:",
-                        error
-                      )
-                    );
+                    .catch(() => {});
                   // MAJOR-004 FIX: Show toast for navigation errors
                   setTimeout(() => {
                     toast({
@@ -591,14 +587,14 @@ function Auth() {
                 }
               }}
             >
-              <SchoolIcon className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+              <SchoolIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Sign up
             </Button>
 
             <Button
               type="button"
               variant="outline"
-              className="w-full text-base sm:text-sm touch-manipulation min-h-[52px] sm:min-h-[44px]"
+              sx={{ width: '100%', fontSize: '0.875rem', minHeight: '44px' }}
               onClick={() => {
                 try {
                   navigate("/accept-invitation");
@@ -607,12 +603,7 @@ function Auth() {
                     .then(({ prodConsole }) => {
                       prodConsole.error("[Auth] Navigation error:", error);
                     })
-                    .catch(() =>
-                      console.error(
-                        "[Auth] Logger import failed, navigation error:",
-                        error
-                      )
-                    );
+                    .catch(() => {});
                   // MAJOR-004 FIX: Show toast for navigation errors
                   setTimeout(() => {
                     toast({
@@ -626,17 +617,17 @@ function Auth() {
             >
               Have an invitation? Activate your account
             </Button>
-          </div>
+          </Box>
 
-          <div className="mt-5 sm:mt-4 text-center text-sm sm:text-xs text-muted-foreground space-y-1.5 sm:space-y-1">
+          <Box sx={{ mt: 2.5, textAlign: 'center', fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.75 }}>
             <p>
               Staff, students, and parents are added by school administrators.
             </p>
             <p>Contact your IT department if you need access.</p>
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }
 

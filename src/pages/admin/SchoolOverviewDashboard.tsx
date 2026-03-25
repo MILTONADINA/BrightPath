@@ -13,13 +13,14 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSchoolStats } from "@/hooks/useSchoolStats";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function SchoolOverviewDashboard() {
   const { t } = useTranslation('pages');
   const { data: stats, isLoading, error: statsError } = useSchoolStats();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -36,71 +37,71 @@ export default function SchoolOverviewDashboard() {
   const typedStats = stats || { totalStudents: 0, totalStaff: 0, activeTerms: 0, pendingInvites: 0 };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="School Overview" description="View school-wide statistics and metrics" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Students</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{typedStats.totalStudents.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">Enrolled students</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.totalStudents.toLocaleString()}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Enrolled students</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Staff</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Staff</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{typedStats.totalStaff.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground mt-1">Teachers & staff</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.totalStaff.toLocaleString()}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Teachers & staff</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Terms</CardTitle>
-            <CalendarTodayIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Terms</CardTitle>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">{typedStats.activeTerms}</div>
-            <p className="text-xs text-muted-foreground mt-1">Current term(s)</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.activeTerms}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Current term(s)</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Invites</CardTitle>
-            <PersonIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Invites</CardTitle>
+            <PersonIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">{typedStats.pendingInvites}</div>
-            <p className="text-xs text-muted-foreground mt-1">Awaiting response</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{typedStats.pendingInvites}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Awaiting response</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Quick Metrics</CardTitle></CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="text-center p-4 bg-blue-50 rounded-lg">
-              <div className="text-3xl font-bold text-blue-600">{Math.round(typedStats.totalStudents / Math.max(typedStats.totalStaff, 1))}</div>
-              <p className="text-sm text-muted-foreground">Student:Staff Ratio</p>
-            </div>
-            <div className="text-center p-4 bg-green-50 rounded-lg">
-              <div className="text-3xl font-bold text-green-600">{typedStats.totalStudents + typedStats.totalStaff}</div>
-              <p className="text-sm text-muted-foreground">Total Users</p>
-            </div>
-            <div className="text-center p-4 bg-purple-50 rounded-lg">
-              <div className="text-3xl font-bold text-purple-600">Active</div>
-              <p className="text-sm text-muted-foreground">School Status</p>
-            </div>
-          </div>
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+            <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'blue.50', borderRadius: '8px' }}>
+              <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'blue.600' }}>{Math.round(typedStats.totalStudents / Math.max(typedStats.totalStaff, 1))}</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Student:Staff Ratio</Box>
+            </Box>
+            <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'green.50', borderRadius: '8px' }}>
+              <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'green.600' }}>{typedStats.totalStudents + typedStats.totalStaff}</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Users</Box>
+            </Box>
+            <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'purple.50', borderRadius: '8px' }}>
+              <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'purple.600' }}>Active</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>School Status</Box>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

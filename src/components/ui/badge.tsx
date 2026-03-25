@@ -1,30 +1,89 @@
 import * as React from "react";
-import { cva, type VariantProps } from "class-variance-authority";
+import Chip, { ChipProps } from "@mui/material/Chip";
 
-import { cn } from "@/lib/utils";
+type BadgeVariant =
+  | "default"
+  | "secondary"
+  | "destructive"
+  | "outline"
+  | "success"
+  | "warning";
 
-const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-4 sm:px-2.5 py-2 sm:py-0.5 text-sm sm:text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 min-h-[32px] sm:min-h-[20px] touch-manipulation",
-  {
-    variants: {
-      variant: {
-        default: "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
-        secondary: "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        destructive: "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
-        outline: "text-foreground",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  },
-);
-
-export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof badgeVariants> {}
-
-function Badge({ className, variant, ...props }: BadgeProps) {
-  return <div className={cn(badgeVariants({ variant }), className)} {...props} />;
+export interface BadgeProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, "color"> {
+  variant?: BadgeVariant;
+  className?: string;
+  children?: React.ReactNode;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// Maps our variant names to MUI Chip props
+function variantToChipProps(variant: BadgeVariant = "default"): Pick<ChipProps, "color" | "variant"> {
+  switch (variant) {
+    case "default":
+      return { color: "primary", variant: "filled" };
+    case "secondary":
+      return { color: "secondary", variant: "filled" };
+    case "destructive":
+      return { color: "error", variant: "filled" };
+    case "outline":
+      return { color: "default", variant: "outlined" };
+    case "success":
+      return { color: "success", variant: "filled" };
+    case "warning":
+      return { color: "warning", variant: "filled" };
+    default:
+      return { color: "primary", variant: "filled" };
+  }
+}
+
+const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
+  ({ className, variant = "default", children, style, ...rest }, ref) => {
+    const chipProps = variantToChipProps(variant);
+
+    // Strip HTML-only props that Chip doesn't accept but BadgeProps inherits
+    // (onClick, onMouseEnter, etc. are fine — Chip forwards them)
+    const {
+      // These are not valid on Chip — consume silently
+      onCopy, onCut, onPaste, onCompositionEnd, onCompositionStart,
+      onCompositionUpdate, onKeyDown, onKeyUp, onFocus, onBlur,
+      onMouseDown, onMouseEnter, onMouseLeave, onMouseMove, onMouseOut,
+      onMouseOver, onMouseUp, onTouchCancel, onTouchEnd, onTouchMove,
+      onTouchStart, onScroll, onWheel, onPointerDown, onPointerMove,
+      onPointerUp, onPointerCancel, onPointerEnter, onPointerLeave,
+      onPointerOver, onPointerOut, onGotPointerCapture, onLostPointerCapture,
+      onDrag, onDragEnd, onDragEnter, onDragExit, onDragLeave, onDragOver,
+      onDragStart, onDrop, onContextMenu, onDoubleClick,
+      ...domProps
+    } = rest;
+
+    return (
+      <Chip
+        {...chipProps}
+        ref={ref as React.Ref<HTMLDivElement>}
+        label={children}
+        className={className}
+        size="small"
+        style={style}
+        onClick={(domProps as { onClick?: React.MouseEventHandler<HTMLDivElement> }).onClick}
+        sx={{
+          fontWeight: 600,
+          fontSize: "0.75rem",
+          height: "auto",
+          minHeight: 20,
+          "& .MuiChip-label": {
+            px: 1.25,
+            py: 0.25,
+          },
+        }}
+      />
+    );
+  }
+);
+
+Badge.displayName = "Badge";
+
+// No-op shim — preserves the export name for any consumers that import it
+// without using cva or Tailwind
+const badgeVariants = (_options?: { variant?: BadgeVariant }): string => "";
+
 export { Badge, badgeVariants };

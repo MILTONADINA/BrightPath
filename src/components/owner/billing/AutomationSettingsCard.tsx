@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Box } from "@mui/material";
 
 export function AutomationSettingsCard() {
   const [settings, setSettings] = useState({
@@ -33,126 +34,126 @@ export function AutomationSettingsCard() {
           Configure automatic billing processes
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div className="space-y-0.5">
-            <Label className="flex items-center gap-2">
-              <DescriptionIcon className="h-4 w-4" />
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+            <Label sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <DescriptionIcon sx={{ height: 16, width: 16 }} />
               Auto Invoice Generation
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Automatically generate invoices on billing dates
-            </p>
-          </div>
+            </Box>
+          </Box>
           <Switch
             checked={settings.autoInvoiceGeneration}
             onCheckedChange={(checked) =>
               setSettings({ ...settings, autoInvoiceGeneration: checked })
             }
           />
-        </div>
+        </Box>
 
         <Separator />
 
-        <div className="flex items-center justify-between">
-          <div className="space-y-0.5">
-            <Label className="flex items-center gap-2">
-              <CreditCardIcon className="h-4 w-4" />
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+            <Label sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CreditCardIcon sx={{ height: 16, width: 16 }} />
               Auto Payment Processing
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Process payments automatically when received
-            </p>
-          </div>
+            </Box>
+          </Box>
           <Switch
             checked={settings.autoPaymentProcessing}
             onCheckedChange={(checked) =>
               setSettings({ ...settings, autoPaymentProcessing: checked })
             }
           />
-        </div>
+        </Box>
 
         <Separator />
 
-        <div className="flex items-center justify-between">
-          <div className="space-y-0.5">
-            <Label className="flex items-center gap-2">
-              <MailIcon className="h-4 w-4" />
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+            <Label sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <MailIcon sx={{ height: 16, width: 16 }} />
               Auto Receipt Sending
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Send payment receipts immediately after payment
-            </p>
-          </div>
+            </Box>
+          </Box>
           <Switch
             checked={settings.autoReceiptSending}
             onCheckedChange={(checked) =>
               setSettings({ ...settings, autoReceiptSending: checked })
             }
           />
-        </div>
+        </Box>
 
         <Separator />
 
-        <div className="flex items-center justify-between">
-          <div className="space-y-0.5">
-            <Label className="flex items-center gap-2">
-              <CalendarTodayIcon className="h-4 w-4" />
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+            <Label sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
               Auto Reminder Sending
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Send payment reminders based on dunning schedule
-            </p>
-          </div>
+            </Box>
+          </Box>
           <Switch
             checked={settings.autoReminderSending}
             onCheckedChange={(checked) =>
               setSettings({ ...settings, autoReminderSending: checked })
             }
           />
-        </div>
+        </Box>
 
         <Separator />
 
-        <div className="flex items-center justify-between">
-          <div className="space-y-0.5">
-            <Label className="flex items-center gap-2">
-              <BoltIcon className="h-4 w-4" />
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+            <Label sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <BoltIcon sx={{ height: 16, width: 16 }} />
               Auto Subscription Suspension
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Suspend subscriptions after payment grace period
-            </p>
-          </div>
+            </Box>
+          </Box>
           <Switch
             checked={settings.autoSuspension}
             onCheckedChange={(checked) =>
               setSettings({ ...settings, autoSuspension: checked })
             }
           />
-        </div>
+        </Box>
 
         <Separator />
 
-        <div className="flex items-center justify-between">
-          <div className="space-y-0.5">
-            <Label className="flex items-center gap-2">
-              <BoltIcon className="h-4 w-4" />
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+            <Label sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <BoltIcon sx={{ height: 16, width: 16 }} />
               Auto Subscription Reactivation
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Reactivate suspended subscriptions upon payment
-            </p>
-          </div>
+            </Box>
+          </Box>
           <Switch
             checked={settings.autoReactivation}
             onCheckedChange={(checked) =>
               setSettings({ ...settings, autoReactivation: checked })
             }
           />
-        </div>
+        </Box>
 
-        <Button onClick={handleSave} className="w-full">
+        <Button onClick={handleSave} sx={{ width: '100%' }}>
           Save Automation Settings
         </Button>
       </CardContent>

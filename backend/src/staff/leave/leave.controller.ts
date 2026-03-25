@@ -7,7 +7,9 @@ import {
   Query,
   UseGuards,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LeaveService } from './leave.service';
 import {
@@ -16,12 +18,15 @@ import {
 } from './dto/create-leave-request.dto';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 
+@ApiTags('Staff Leave')
+@ApiBearerAuth('supabase-jwt')
 @Controller('staff/leave')
 @UseGuards(SupabaseGuard)
 export class LeaveController {
   constructor(private readonly leaveService: LeaveService) {}
 
   @Post('requests')
+  @ApiOperation({ summary: 'Create a leave request' })
   createRequest(@Body() createDto: CreateLeaveRequestDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id;
     if (tenantId) createDto.tenant_id = tenantId;
@@ -29,27 +34,31 @@ export class LeaveController {
   }
 
   @Get('requests')
-  findAll(@Query('status') status: LeaveStatus, @Req() req: Request) {
+  @ApiOperation({ summary: 'List all leave requests' })
+  findAll(@Query('status') status: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.leaveService.findAll(tenantId, status);
+    return this.leaveService.findAll(tenantId, status as LeaveStatus);
   }
 
   @Get('requests/staff/:staffId')
-  findByStaff(@Param('staffId') staffId: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Get leave requests for a staff member' })
+  findByStaff(@Param('staffId', ParseUUIDPipe) staffId: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.leaveService.findByStaff(staffId, tenantId);
   }
 
   @Post('requests/:id/approve')
-  approve(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Approve a leave request' })
+  approve(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     const approverId = req.user.sub;
     return this.leaveService.approve(id, tenantId, approverId);
   }
 
   @Post('requests/:id/reject')
+  @ApiOperation({ summary: 'Reject a leave request' })
   reject(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body('reason') reason: string,
     @Req() req: Request,
   ) {
@@ -59,14 +68,16 @@ export class LeaveController {
   }
 
   @Post('requests/:id/cancel')
-  cancel(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Cancel a leave request' })
+  cancel(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     const staffId = req.user.sub; // Use sub as staff identifier
     return this.leaveService.cancel(id, tenantId, staffId);
   }
 
   @Get('balance/:staffId')
-  getBalance(@Param('staffId') staffId: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Get leave balance for a staff member' })
+  getBalance(@Param('staffId', ParseUUIDPipe) staffId: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.leaveService.getBalance(staffId, tenantId);
   }

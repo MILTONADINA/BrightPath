@@ -9,16 +9,16 @@ export class ParentsService {
   // PARENT CHILDREN
   // ============================================
 
-  async getParentChildren(parentId: string) {
+  async getParentChildren(tenantId: string, parentId: string) {
     // Parent (guardian) linked to students via student_guardians
     const links = await this.prisma.student_guardians.findMany({
-      where: { guardian_id: parentId },
+      where: { guardian_id: parentId, tenant_id: tenantId },
       include: {
         students: {
           include: {
             profiles: { select: { full_name: true } },
             student_enrollments: {
-              where: { status: 'enrolled' },
+              where: { status: 'enrolled', tenant_id: tenantId },
               include: {
                 class_sections: {
                   select: {
@@ -46,9 +46,9 @@ export class ParentsService {
     }));
   }
 
-  async getParentLinkedStudents(parentId: string) {
+  async getParentLinkedStudents(tenantId: string, parentId: string) {
     const links = await this.prisma.student_guardians.findMany({
-      where: { guardian_id: parentId },
+      where: { guardian_id: parentId, tenant_id: tenantId },
       include: { students: true },
     });
     return links.map((l) => ({
@@ -58,14 +58,14 @@ export class ParentsService {
     }));
   }
 
-  async getParentChildrenActive(parentId: string) {
+  async getParentChildrenActive(tenantId: string, parentId: string) {
     const links = await this.prisma.student_guardians.findMany({
-      where: { guardian_id: parentId },
+      where: { guardian_id: parentId, tenant_id: tenantId },
       include: {
         students: {
           include: {
             profiles: { select: { full_name: true } },
-            student_enrollments: { where: { status: 'enrolled' }, take: 1 },
+            student_enrollments: { where: { status: 'enrolled', tenant_id: tenantId }, take: 1 },
           },
         },
       },
@@ -86,15 +86,22 @@ export class ParentsService {
   // CONSENTS (based on actual schema)
   // ============================================
 
-  async getParentalConsents(parentId: string) {
+  async getParentalConsents(tenantId: string, parentId: string) {
     return this.prisma.parental_consents.findMany({
-      where: { parent_id: parentId },
+      where: { parent_id: parentId, tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
-  async respondToConsent(consentId: string, response: 'approved' | 'denied') {
-    // Schema uses `granted` boolean, not status
+  async respondToConsent(tenantId: string, consentId: string, response: 'approved' | 'denied') {
+    // Verify ownership before updating
+    const consent = await this.prisma.parental_consents.findFirst({
+      where: { id: consentId, tenant_id: tenantId },
+    });
+    if (!consent) {
+      throw new NotFoundException('Consent record not found');
+    }
     return this.prisma.parental_consents.update({
       where: { id: consentId },
       data: {
@@ -104,14 +111,16 @@ export class ParentsService {
     });
   }
 
-  async getConsentRecords(parentId: string) {
+  async getConsentRecords(tenantId: string, parentId: string) {
     return this.prisma.parental_consents.findMany({
-      where: { parent_id: parentId },
+      where: { parent_id: parentId, tenant_id: tenantId },
       include: { students: { select: { first_name: true, last_name: true } } },
+      take: 100,
     });
   }
 
   async grantConsent(
+    tenantId: string,
     parentId: string,
     studentId: string,
     consentType: string,
@@ -122,6 +131,7 @@ export class ParentsService {
         parent_id: parentId,
         student_id: studentId,
         consent_type: consentType,
+        tenant_id: tenantId,
       },
     });
     if (existing) {
@@ -130,12 +140,6 @@ export class ParentsService {
         data: { granted, granted_at: granted ? new Date() : null },
       });
     }
-    // Need tenant_id for create - fetch from guardian record
-    const guardian = await this.prisma.guardians.findUnique({
-      where: { id: parentId },
-      select: { tenant_id: true },
-    });
-    if (!guardian) throw new NotFoundException('Guardian not found');
     return this.prisma.parental_consents.create({
       data: {
         parent_id: parentId,
@@ -143,7 +147,7 @@ export class ParentsService {
         consent_type: consentType,
         granted,
         granted_at: granted ? new Date() : null,
-        tenant_id: guardian.tenant_id,
+        tenant_id: tenantId,
       },
     });
   }
@@ -152,9 +156,9 @@ export class ParentsService {
   // STUDENT CLASS INFO (for parent messages)
   // ============================================
 
-  async getStudentClassInfo(studentId: string) {
+  async getStudentClassInfo(tenantId: string, studentId: string) {
     const enrollment = await this.prisma.student_enrollments.findFirst({
-      where: { student_id: studentId, status: 'enrolled' },
+      where: { student_id: studentId, status: 'enrolled', tenant_id: tenantId },
       include: {
         class_sections: { select: { name: true, class_teacher_id: true } },
       },
@@ -165,7 +169,7 @@ export class ParentsService {
     let classTeacher: { id: string; name: string; email: string } | null = null;
     if (enrollment.class_sections?.class_teacher_id) {
       const staff = await this.prisma.staff.findFirst({
-        where: { id: enrollment.class_sections.class_teacher_id },
+        where: { id: enrollment.class_sections.class_teacher_id, tenant_id: tenantId },
         include: { profiles: { select: { full_name: true, email: true } } },
       });
       if (staff) {
@@ -179,7 +183,7 @@ export class ParentsService {
 
     // Get subject teachers from timetable
     const timetableEntries = await this.prisma.timetable_entries.findMany({
-      where: { class_section_id: enrollment.class_section_id },
+      where: { class_section_id: enrollment.class_section_id, tenant_id: tenantId },
       select: {
         teacher_id: true,
         subject_id: true,
@@ -197,7 +201,7 @@ export class ParentsService {
     for (const entry of timetableEntries) {
       if (entry.teacher_id) {
         const staff = await this.prisma.staff.findFirst({
-          where: { id: entry.teacher_id },
+          where: { id: entry.teacher_id, tenant_id: tenantId },
           include: { profiles: { select: { full_name: true, email: true } } },
         });
         if (staff) {
@@ -222,9 +226,9 @@ export class ParentsService {
   // USER PROFILE & PREFERENCES (for parent profile page)
   // ============================================
 
-  async getUserProfile(userId: string) {
-    return this.prisma.profiles.findUnique({
-      where: { id: userId },
+  async getUserProfile(tenantId: string, userId: string) {
+    return this.prisma.profiles.findFirst({
+      where: { id: userId, tenant_id: tenantId },
       select: {
         id: true,
         full_name: true,
@@ -237,13 +241,23 @@ export class ParentsService {
     });
   }
 
-  async getNotificationPreferences(userId: string) {
+  async getNotificationPreferences(tenantId: string, userId: string) {
+    // notification_preferences may not have tenant_id column,
+    // but we verify the user belongs to the tenant first
+    const profile = await this.prisma.profiles.findFirst({
+      where: { id: userId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!profile) {
+      throw new NotFoundException('User not found in tenant');
+    }
     return this.prisma.notification_preferences.findFirst({
       where: { user_id: userId },
     });
   }
 
   async updateNotificationPreferences(
+    tenantId: string,
     userId: string,
     prefs: {
       email_enabled?: boolean;
@@ -252,6 +266,14 @@ export class ParentsService {
       whatsapp_enabled?: boolean;
     },
   ) {
+    // Verify user belongs to tenant before updating preferences
+    const profile = await this.prisma.profiles.findFirst({
+      where: { id: userId, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!profile) {
+      throw new NotFoundException('User not found in tenant');
+    }
     return this.prisma.notification_preferences.upsert({
       where: { user_id: userId },
       update: {
@@ -274,11 +296,12 @@ export class ParentsService {
   // SCHOOL PRINCIPAL (for parent messages)
   // ============================================
 
-  async getSchoolPrincipal(organizationId: string) {
+  async getSchoolPrincipal(tenantId: string, organizationId: string) {
     // Principal is staff with designation containing 'principal'
     const principal = await this.prisma.staff.findFirst({
       where: {
         organization_id: organizationId,
+        tenant_id: tenantId,
         designation: { contains: 'principal', mode: 'insensitive' },
         deleted_at: null,
       },

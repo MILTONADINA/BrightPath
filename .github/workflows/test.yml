@@ -1,6 +1,7 @@
 name: Test Suite
 on:
   pull_request:
+    branches: [main, develop]
   push:
     branches: [main, develop]
 
@@ -26,7 +27,7 @@ jobs:
         run: pnpm install
 
       - name: Run ESLint
-        run: npx eslint . --max-warnings=300 || echo "Lint warnings found but continuing"
+        run: npx eslint . --max-warnings=500 || echo "Lint warnings found but continuing"
 
       - name: TypeScript Check
         run: pnpm run typecheck

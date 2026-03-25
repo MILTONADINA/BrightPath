@@ -26,7 +26,7 @@ jobs:
         run: pnpm install --no-frozen-lockfile
 
       - name: Run ESLint
-        run: pnpm run lint -- --max-warnings=300 || echo "Lint warnings found but continuing"
+        run: npx eslint . --max-warnings=300 || echo "Lint warnings found but continuing"
 
       - name: TypeScript Check
         run: pnpm run typecheck

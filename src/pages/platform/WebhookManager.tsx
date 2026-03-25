@@ -13,15 +13,15 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
@@ -30,7 +30,7 @@ import {
   useSavePlatformSettingsArrayItem,
   useDeletePlatformSettingsArrayItem,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface WebhookConfig {
@@ -58,15 +58,15 @@ const WEBHOOK_EVENTS = [
 ];
 
 export default function WebhookManager() {
-  const { t } = useTranslation('pages');
-  const { toast, error: toastError } = useToast();
+
+  const { toast, } = useToast();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<WebhookConfig | null>(null);
   const [testing, setTesting] = useState<string | null>(null);
 
   // Use hooks instead of inline Supabase calls
-  const { data: webhooks, isLoading, error: webhooksError } = usePlatformSettingsValue<WebhookConfig[]>("webhooks");
+  const { data: webhooks, isLoading, } = usePlatformSettingsValue<WebhookConfig[]>("webhooks");
   const saveMutation = useSavePlatformSettingsArrayItem<WebhookConfig>();
   const deleteMutation = useDeletePlatformSettingsArrayItem<WebhookConfig>();
 
@@ -90,7 +90,6 @@ export default function WebhookManager() {
       itemId: id,
     });
   };
-
 
   // Test webhook
   const handleTest = async (webhook: WebhookConfig) => {
@@ -128,7 +127,6 @@ export default function WebhookManager() {
       </DashboardLayout>
     );
   }
-
 
   // Error state
   if (error) {

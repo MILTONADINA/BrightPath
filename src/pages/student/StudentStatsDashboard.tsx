@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import BarChartIcon from "@mui/icons-material/BarChart";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
@@ -18,16 +18,15 @@ import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useStudentStats } from "@/hooks/useStudentStats";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface SubjectStat { code: string; name: string; averageScore: number; assessmentCount: number; }
 
 export default function StudentStatsDashboard() {
-  const { t } = useTranslation('pages');
   const [studentId, setStudentId] = useState("");
 
-  const { data: stats, isLoading, error: statsError } = useStudentStats(studentId);
+  const { data: stats, isLoading, } = useStudentStats(studentId);
 
   const typedStats = stats as { totalAssessments?: number; averagePercentage?: number; passRate?: number; trend?: string; trendPercentage?: number; subjectStats?: SubjectStat[]; classComparison?: { studentAverage: number; classAverage: number; position?: number; totalStudents?: number } } | null;
 

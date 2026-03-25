@@ -11,7 +11,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import DeleteIcon from "@mui/icons-material/Delete";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import { IconButton, Tooltip } from "@mui/material";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -51,7 +51,7 @@ import {
   useDownloadCourseMaterial,
 } from "@/hooks/useCourseMaterials";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const categoryColors: Record<string, string> = {
@@ -71,7 +71,7 @@ const categoryLabels: Record<string, string> = {
 };
 
 export default function CourseMaterials() {
-  const { t } = useTranslation('pages');
+
   const [searchQuery, setSearchQuery] = useState("");
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);

@@ -4,7 +4,7 @@
  */
 
 import PaymentIcon from "@mui/icons-material/Payment";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import PhoneAndroidIcon from "@mui/icons-material/PhoneAndroid";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PendingIcon from "@mui/icons-material/Pending";
@@ -15,14 +15,14 @@ import { Badge } from "@/components/ui/badge";
 import { useAirtelPaymentStatus } from "@/hooks/useAirtelMoney";
 import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function AirtelPaymentsPage() {
-  const { t } = useTranslation('pages');
+
   const [searchParams] = useSearchParams();
   const paymentId = searchParams.get("id") || null;
-  const { data: payment, isLoading, error: paymentError } = useAirtelPaymentStatus(paymentId);
+  const { data: payment, isLoading, } = useAirtelPaymentStatus(paymentId);
 
   if (isLoading && paymentId) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

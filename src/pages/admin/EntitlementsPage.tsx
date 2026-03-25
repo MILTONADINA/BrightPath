@@ -12,15 +12,14 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+
 import { useEntitlements } from "@/hooks/useEntitlements";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Entitlement { id: string; feature_key?: string; is_granted?: boolean; limit_value?: number }
 
 export default function EntitlementsPage() {
-  const { t } = useTranslation('pages');
   const { subscription, planCatalog, entitlements, isLoading, error } = useEntitlements();
 
   if (isLoading) {

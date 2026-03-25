@@ -21,7 +21,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 import { useTenantCountsByLevel } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface InstitutionLevel {
@@ -62,13 +62,12 @@ const INSTITUTION_LEVELS: Omit<InstitutionLevel, "enabled">[] = [
 const DEFAULT_LEVELS = { primary: true, secondary: true, tertiary: true, tvet: true };
 
 export default function InstitutionLevelManager() {
-  const { t } = useTranslation('pages');
-  const { toast, error: toastError } = useToast();
+  const { toast, } = useToast();
 
   // Use hooks instead of inline Supabase calls
-  const { data: settings, isLoading, error: settingsError } = usePlatformSettingsValue<Record<string, boolean>>("institution_levels_enabled");
+  const { data: settings, isLoading, } = usePlatformSettingsValue<Record<string, boolean>>("institution_levels_enabled");
   const saveMutation = useSavePlatformSettingsValue();
-  const { data: tenantCounts, error: tenantCountsError } = useTenantCountsByLevel();
+  const { data: tenantCounts, } = useTenantCountsByLevel();
 
   const enabledSettings = settings || DEFAULT_LEVELS;
 

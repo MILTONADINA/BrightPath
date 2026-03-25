@@ -1,4 +1,4 @@
-import Box from "@mui/material/Box";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendChart } from "./TrendChart";
 import { usePerformanceTrends } from "@/hooks/useAdvancedAnalytics";

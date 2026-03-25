@@ -14,19 +14,18 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useRecentActivities, getActivityIcon, getActivityColor } from "@/hooks/useActivityFeed";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Activity { id: string; action: string; entity_type: string; created_at?: string | null; metadata?: { description?: string } | null; profiles?: { full_name?: string | null } | null; }
 
 export default function ActivityFeed() {
-  const { t } = useTranslation('pages');
-  const { data: activities, isLoading, error: activitiesError } = useRecentActivities();
+
+  const { data: activities, isLoading, } = useRecentActivities();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

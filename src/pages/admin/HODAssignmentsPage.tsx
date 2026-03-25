@@ -15,15 +15,14 @@ import { Badge } from "@/components/ui/badge";
 import { useHODAssignments } from "@/hooks/useHODAssignment";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface HODAssignment { id: string; department?: { name?: string; code?: string }; old_hod?: { full_name?: string }; new_hod?: { full_name?: string }; assigner?: { full_name?: string }; reason?: string; created_at?: string }
 
 export default function HODAssignmentsPage() {
-  const { t } = useTranslation('pages');
-  const { profile, error: authError } = useAuth();
-  const { data: assignments, isLoading, error: assignmentsError } = useHODAssignments(profile?.school_id || undefined);
+  const { profile, } = useAuth();
+  const { data: assignments, isLoading, } = useHODAssignments(profile?.school_id || undefined);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

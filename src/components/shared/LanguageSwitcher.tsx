@@ -8,7 +8,6 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { cn } from '@/lib/utils';
 
 const languages = [
     { code: 'en', name: 'English', flag: '\u{1F1EC}\u{1F1E7}' },

@@ -4,8 +4,8 @@
  *
  * Usage:
  * const { onSwipeLeft, onSwipeRight } = useSwipeGesture({
- *   onSwipeLeft: () => console.log('Swiped left'),
- *   onSwipeRight: () => console.log('Swiped right'),
+ *   onSwipeLeft: () => prodConsole.log('Swiped left'),
+ *   onSwipeRight: () => prodConsole.log('Swiped right'),
  * });
  *
  * <div {...onSwipeLeft} {...onSwipeRight}>Swipe me</div>

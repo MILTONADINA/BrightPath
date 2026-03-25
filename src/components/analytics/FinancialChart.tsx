@@ -11,7 +11,6 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { format } from "date-fns";
 
 export default function FinancialChart() {
   const { data: financialData } = useQuery({

@@ -17,8 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStudentEnrollments, useStudentGPA, useTranscriptRequests } from "@/hooks/useCourseCredits";
 import { useAuth } from "@/contexts/AuthContext";
-import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface CourseEnrollment { id: string; enrollment_status?: string; letter_grade?: string; course?: { code?: string; name?: string; credit_hours?: number } }
@@ -26,7 +25,6 @@ interface GPARecord { id: string; gpa_type?: string; gpa?: number; credits_earne
 interface TranscriptRequest { id: string; transcript_type?: string; status?: string; copies_requested?: number; fee_amount?: number }
 
 export default function CourseCreditsPage() {
-  const { t } = useTranslation('pages');
   const { user, error: authError } = useAuth(); // Renamed error to authError to avoid conflict
   const { data: enrollments, isLoading: enrLoading, error: enrError } = useStudentEnrollments(user?.id);
   const { data: gpaRecords, isLoading: gpaLoading, error: gpaError } = useStudentGPA(user?.id);

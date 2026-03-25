@@ -2,13 +2,13 @@
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AddIcon from "@mui/icons-material/Add";
 import BarChartIcon from "@mui/icons-material/BarChart";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useDeanStats, useDeanDepartments, useDeanCourseSections, type CourseSection } from "@/hooks/useUniversity";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,22 +17,21 @@ import { CoursesTable } from "@/components/courses/CoursesTable";
 import { DepartmentList } from "@/components/university/DepartmentList";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+
 import Box from "@mui/material/Box";
 
 export default function DeanDashboard() {
-  const { t } = useTranslation('pages');
-  const { user, profile, error: authError } = useAuth();
+
+  const { user, profile, } = useAuth();
   const tenantId = profile?.tenant_id || "";
   const [activeTab, setActiveTab] = useState("overview");
   const [courseSearch, setCourseSearch] = useState("");
 
   // Use hooks instead of inline queries
-  const { data: facultyStats, isLoading, error: facultyStatsError } = useDeanStats(tenantId);
-  const { data: departments, error: departmentsError } = useDeanDepartments(tenantId);
-  const { data: courseSections, error: courseSectionsError } = useDeanCourseSections(tenantId);
+  const { data: facultyStats, isLoading, } = useDeanStats(tenantId);
+  const { data: departments, } = useDeanDepartments(tenantId);
+  const { data: courseSections, } = useDeanCourseSections(tenantId);
   
   // Placeholder for pending approvals (would be a separate hook in full implementation)
   const pendingApprovals: unknown[] = [];

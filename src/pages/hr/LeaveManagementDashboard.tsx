@@ -13,25 +13,24 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+
 import { IconButton } from "@mui/material";
 import { useLeaveRequests, useApproveLeave, useRejectLeave } from "@/hooks/useLeave";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface LeaveRequest { id: string; staff_id: string; leave_type: string; start_date: string; end_date: string; days_requested: number; reason: string; status: string; created_at: string; staff?: { profiles?: { full_name: string } } }
 
 export default function LeaveManagementDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: requests, isLoading, error: requestsError } = useLeaveRequests();
+
+  const { data: requests, isLoading, } = useLeaveRequests();
   const approveLeave = useApproveLeave();
   const rejectLeave = useRejectLeave();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

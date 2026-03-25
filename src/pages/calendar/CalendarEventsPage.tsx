@@ -16,14 +16,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCalendarEvents, useDeleteCalendarEvent } from "@/hooks/useCalendarEvents";
 import { format, isToday, isFuture, isPast } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface CalendarEventItem { id: string; title: string; description?: string; start_date: string; end_date?: string; event_type?: string; is_all_day?: boolean; location?: string }
 
 export default function CalendarEventsPage() {
-  const { t } = useTranslation('pages');
-  const { data: events, isLoading, error: eventsError } = useCalendarEvents();
+  const { data: events, isLoading, } = useCalendarEvents();
   const deleteEvent = useDeleteCalendarEvent();
 
   if (isLoading) {

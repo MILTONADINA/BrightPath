@@ -26,10 +26,10 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
-interface TrendDataPoint {
+interface _TrendDataPoint {
   date: string;
   displayDate: string;
   attendanceRate: number;
@@ -38,13 +38,13 @@ interface TrendDataPoint {
 }
 
 export default function AttendanceReports() {
-  const { t } = useTranslation('pages');
+
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split("T")[0]);
-  const { data: stats, isLoading, error: statsError } = useSchoolAttendanceStats(selectedDate);
-  const { profile, error: authError } = useAuth();
+  const { data: stats, isLoading, } = useSchoolAttendanceStats(selectedDate);
+  const { profile, } = useAuth();
 
   // Use existing hook instead of inline query
-  const { data: trendData, isLoading: trendDataLoading, error: trendDataError } = useAttendanceTrends(profile?.school_id, 7);
+  const { data: trendData, isLoading: trendDataLoading, } = useAttendanceTrends(profile?.school_id, 7);
 
   // Calculate average attendance rate for the week
   const weeklyAverage = useMemo(() => {
@@ -62,7 +62,6 @@ export default function AttendanceReports() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

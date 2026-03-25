@@ -2,8 +2,6 @@ import { createClient } from '@supabase/supabase-js';
 import Redis from 'ioredis';
 import http from 'http';
 import { config } from 'dotenv';
-import { existsSync } from 'fs';
-import { join } from 'path';
 
 config();
 
@@ -52,7 +50,7 @@ async function verify() {
       path: '/health',
       method: 'GET',
       timeout: 2000,
-    }, (res) => resolve('RUNNING'));
+    }, (_res) => resolve('RUNNING'));
     req.on('error', () => resolve('NOT RUNNING'));
     req.on('timeout', () => { req.destroy(); resolve('TIMEOUT'); });
     req.end();

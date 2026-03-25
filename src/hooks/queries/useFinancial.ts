@@ -132,7 +132,7 @@ export function useDeleteFeeStructure() {
 }
 
 // Academic Years
-import { fetchAcademicYears, type AcademicYear } from '@/lib/api/settings';
+import { fetchAcademicYears, type } from '@/lib/api/settings';
 
 export function useAcademicYearsDirect() {
   return useQuery({

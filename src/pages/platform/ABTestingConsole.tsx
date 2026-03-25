@@ -12,7 +12,7 @@ import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import StopIcon from "@mui/icons-material/Stop";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -22,13 +22,13 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { formatDistanceToNow } from "date-fns";
 import {
   usePlatformSettingsValue,
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Experiment {
@@ -76,13 +76,12 @@ const DEFAULT_EXPERIMENTS: Experiment[] = [
 ];
 
 export default function ABTestingConsole() {
-  const { t } = useTranslation('pages');
-  const { toast, error: toastError } = useToast();
+  const { toast, } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Experiment | null>(null);
 
   // Use hooks instead of inline Supabase calls
-  const { data: savedExperiments, isLoading, error: savedExperimentsError } = usePlatformSettingsValue<Experiment[]>("ab_experiments");
+  const { data: savedExperiments, isLoading, } = usePlatformSettingsValue<Experiment[]>("ab_experiments");
   const saveMutation = useSavePlatformSettingsValue();
 
   const experiments = savedExperiments || DEFAULT_EXPERIMENTS;

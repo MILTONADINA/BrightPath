@@ -16,16 +16,15 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLeaveRequests } from "@/hooks/useLeave";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface LeaveRequest { id: string; leave_type: string; start_date: string; end_date: string; days_requested: number; status: string; reason?: string; }
 
 export default function LeaveManagement() {
-  const { t } = useTranslation('pages');
-  const { data: allRequests, isLoading, error: allRequestsError } = useLeaveRequests();
-  const { data: pending, error: pendingError } = useLeaveRequests("pending");
-  const { data: approved, error: approvedError } = useLeaveRequests("approved");
+  const { data: allRequests, isLoading, } = useLeaveRequests();
+  const { data: pending, } = useLeaveRequests("pending");
+  const { data: approved, } = useLeaveRequests("approved");
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

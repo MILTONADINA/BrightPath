@@ -16,13 +16,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSecurityEvents } from "@/hooks/useSecurityEvents";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface SecurityEvent { id: string; event_type: string; severity?: string; description: string; ip_address?: string; resolved?: boolean; created_at: string }
 
 export default function SecurityEventsDashboard() {
-  const { t } = useTranslation('pages');
   const { events, isLoading, resolveEvent, error } = useSecurityEvents();
 
   if (isLoading) {

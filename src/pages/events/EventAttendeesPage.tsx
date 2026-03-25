@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import EventIcon from "@mui/icons-material/Event";
 import GroupIcon from "@mui/icons-material/Group";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -18,18 +18,18 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useEventAttendees, useEventStatistics, useMarkEventAttendance } from "@/hooks/queries/useEvents";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Attendee { id: string; name: string; email: string; rsvp_status: string; attended?: boolean; checked_in_at?: string; }
 interface EventStats { totalInvited: number; attending: number; declined: number; checkedIn: number; }
 
 export default function EventAttendeesPage() {
-  const { t } = useTranslation('pages');
+
   const [eventId, setEventId] = useState("");
 
-  const { data: attendees, isLoading, error: attendeesError } = useEventAttendees(eventId);
-  const { data: stats, error: statsError } = useEventStatistics(eventId);
+  const { data: attendees, isLoading, } = useEventAttendees(eventId);
+  const { data: stats, } = useEventStatistics(eventId);
   const markAttendance = useMarkEventAttendance();
 
   const typedAttendees = (attendees || []) as unknown as Attendee[];

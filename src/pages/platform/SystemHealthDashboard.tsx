@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/table";
 import { useSystemHealth } from "@/hooks/useSystemHealth";
 import { format, formatDistanceToNow } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const metricIcons: Record<string, React.ElementType> = {
@@ -56,7 +56,6 @@ const getHealthStatus = (metricType: string, value: number) => {
 };
 
 export default function SystemHealthDashboard() {
-  const { t } = useTranslation('pages');
   const { metrics, isLoading, error } = useSystemHealth();
 
   // Group latest metrics by type

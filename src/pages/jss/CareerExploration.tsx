@@ -9,7 +9,7 @@ import FavoriteIcon from "@mui/icons-material/Favorite";
 import MedicalServicesIcon from "@mui/icons-material/MedicalServices";
 import PeopleIcon from "@mui/icons-material/People";
 import WorkIcon from "@mui/icons-material/Work";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,14 +23,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import {
-  fetchCareerExplorationActivities,
-  createCareerExplorationActivity,
-  fetchStudentCareerInterests,
-  recordStudentCareerInterest,
-  type CareerExplorationActivity
-} from '@/lib/api/institution';
-import { useTranslation } from "react-i18next";
+import { fetchCareerExplorationActivities, createCareerExplorationActivity, type CareerExplorationActivity } from '@/lib/api/institution';
+
 import Box from "@mui/material/Box";
 
 const CareerExploration: React.FC = () => {

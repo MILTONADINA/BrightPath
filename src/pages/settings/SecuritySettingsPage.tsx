@@ -4,7 +4,7 @@
  */
 
 import SecurityIcon from "@mui/icons-material/Security";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import LockIcon from "@mui/icons-material/Lock";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import NotificationsIcon from "@mui/icons-material/Notifications";
@@ -17,11 +17,10 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { useSecuritySettings, type SecuritySettings } from "@/hooks/useSecuritySettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function SecuritySettingsPage() {
-  const { t } = useTranslation('pages');
   const { settings, isLoading, updateSettings, error } = useSecuritySettings();
   const [localSettings, setLocalSettings] = useState<SecuritySettings | null>(null);
 

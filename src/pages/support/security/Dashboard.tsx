@@ -9,7 +9,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
 import SecurityIcon from "@mui/icons-material/Security";
 import WarningIcon from "@mui/icons-material/Warning";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -43,11 +43,11 @@ import {
   GatePass,
   CheckInVisitorInput,
 } from "@/hooks/useSecurity";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function SecurityDashboard() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("visitors");
   const [searchTerm, setSearchTerm] = useState("");
   const [isCheckInDialogOpen, setIsCheckInDialogOpen] = useState(false);
@@ -60,10 +60,10 @@ export default function SecurityDashboard() {
   });
 
   // Use hooks
-  const { data: stats, isLoading: statsLoading, error: statsError } = useSecurityStats();
-  const { data: visitors, isLoading: visitorsLoading, error: visitorsError } = useCurrentVisitors();
-  const { data: gatePasses, error: gatePassesError } = useGatePasses('pending');
-  const { data: incidents, error: incidentsError } = useSecurityIncidents(20);
+  const { data: stats, isLoading: statsLoading, } = useSecurityStats();
+  const { data: visitors, isLoading: visitorsLoading, } = useCurrentVisitors();
+  const { data: gatePasses, } = useGatePasses('pending');
+  const { data: incidents, } = useSecurityIncidents(20);
 
   const checkInMutation = useCheckInVisitor();
   const checkOutMutation = useCheckOutVisitor();

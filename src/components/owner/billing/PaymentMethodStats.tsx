@@ -1,7 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import BusinessIcon from "@mui/icons-material/Business";
-import CreditCardIcon from "@mui/icons-material/CreditCard";
-import SmartphoneIcon from "@mui/icons-material/Smartphone";
+
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { CHART_COLORS } from "@/lib/chart-colors";
 import { Payment } from "@/types/common";

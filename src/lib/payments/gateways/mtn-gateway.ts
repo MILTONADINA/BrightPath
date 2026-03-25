@@ -86,7 +86,7 @@ export class MtnMomoGateway implements PaymentGateway {
                     currency: mtnStatus.currency,
                     providerReference: mtnStatus.financialTransactionId,
                 };
-            } catch (error) {
+            } catch (_error) {
                 // Return database status if API query fails
             }
         }

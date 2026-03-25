@@ -14,11 +14,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { usePaymentGatewaySettings } from "@/hooks/usePaymentGatewaySettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function PaymentGatewaySettingsPage() {
-  const { t } = useTranslation('pages');
+
   const { 
     mpesaSettings, 
     stripeSettings, 
@@ -32,7 +32,6 @@ export default function PaymentGatewaySettingsPage() {
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

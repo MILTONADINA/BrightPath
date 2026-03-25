@@ -5,37 +5,36 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import MailIcon from "@mui/icons-material/Mail";
 import PeopleIcon from "@mui/icons-material/People";
-import PhoneIcon from "@mui/icons-material/Phone";
+
 import PlaceIcon from "@mui/icons-material/Place";
 import SchoolIcon from "@mui/icons-material/School";
 import SearchIcon from "@mui/icons-material/Search";
 import WorkIcon from "@mui/icons-material/Work";
-import { ErrorState } from "@/components/shared/ErrorState";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
 import { useAlumniStats, useAlumniDirectory, useAlumniEvents, useAlumniDonations, useCreateAlumniEvent } from "@/hooks/useAlumni";
 import type { Alumni, AlumniEvent, AlumniDonation } from "@/lib/api/alumni";
-import { useTranslation } from "react-i18next";
+
 import { Box } from "@mui/material";
 
 export default function AlumniDashboard() {
-  const { t } = useTranslation('pages');
   const [activeTab, setActiveTab] = useState("directory");
   const [searchTerm, setSearchTerm] = useState("");
   const [isEventDialogOpen, setIsEventDialogOpen] = useState(false);
   const [newEvent, setNewEvent] = useState({ title: "", date: "", location: "", description: "", type: "reunion" });
 
-  const { data: stats, isLoading, error: statsError } = useAlumniStats();
-  const { data: alumni, isLoading: alumniLoading, error: alumniError } = useAlumniDirectory(searchTerm);
-  const { data: events, error: eventsError } = useAlumniEvents();
-  const { data: donations, error: donationsError } = useAlumniDonations();
+  const { data: stats, isLoading, } = useAlumniStats();
+  const { data: alumni, isLoading: alumniLoading, } = useAlumniDirectory(searchTerm);
+  const { data: events, } = useAlumniEvents();
+  const { data: donations, } = useAlumniDonations();
   const createEventMutation = useCreateAlumniEvent();
 
   const handleCreate = () => { createEventMutation.mutate(newEvent, { onSuccess: () => { setIsEventDialogOpen(false); setNewEvent({ title: "", date: "", location: "", description: "", type: "reunion" }); } }); };

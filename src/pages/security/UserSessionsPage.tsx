@@ -15,11 +15,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useUserSessions } from "@/hooks/useUserSessions";
 import { formatDistanceToNow } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function UserSessionsPage() {
-  const { t } = useTranslation('pages');
   const { sessions, isLoading, revokeSession, revokeAllSessions, error } = useUserSessions();
 
   if (isLoading) {

@@ -6,7 +6,7 @@ import { refreshSession } from "@/lib/services/authService";
 import { useOnboardingState } from "@/hooks/useOnboardingState";
 import { OnboardingLayout } from "./OnboardingLayout";
 import { useTrackOnboardingEvent } from "@/hooks/useOnboardingAnalytics";
-import { Analytics } from "@/lib/analytics";
+
 import type {
   OnboardingPersona,
   OnboardingStepConfig,

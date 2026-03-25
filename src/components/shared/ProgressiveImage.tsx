@@ -1,7 +1,6 @@
 import { useState, useEffect, ImgHTMLAttributes } from 'react';
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { cn } from '@/lib/utils';
 
 interface ProgressiveImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {
     src: string;

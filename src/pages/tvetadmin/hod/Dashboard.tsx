@@ -1,15 +1,15 @@
 ﻿import { useState } from "react";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
+
 import BarChartIcon from "@mui/icons-material/BarChart";
 import BuildIcon from "@mui/icons-material/Build";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+
 import DescriptionIcon from "@mui/icons-material/Description";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useTVETHODStats,
@@ -23,31 +23,25 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
 import { useToast } from "@/hooks/useToast";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface InstructorAssignment { id: string; instructor_id: string; is_primary?: boolean; }
 interface CompetencyUnit { id: string; name: string; code?: string; description?: string; duration_hours?: number; instructor_unit_assignments?: InstructorAssignment[]; }
 
 export default function HODTVETDashboard() {
-  const { t } = useTranslation('pages');
-  const { tenantId, error: authError } = useAuth();
-  const { toast, error: toastError } = useToast();
+
+  const { tenantId, } = useAuth();
+  const { toast, } = useToast();
   const [activeTab, setActiveTab] = useState("overview");
 
   // Use hooks instead of inline queries
-  const { data: stats, isLoading, error: statsError } = useTVETHODStats(tenantId);
-  const { data: units, isLoading: unitsLoading, error: unitsError } = useTVETCompetencyUnits(tenantId);
-  const { data: instructorWorkload, error: instructorWorkloadError } = useTVETInstructorWorkload(tenantId);
-  const { data: passRates, error: passRatesError } = useTVETCompetencyPassRates(tenantId);
+  const { data: stats, isLoading, } = useTVETHODStats(tenantId);
+  const { data: units, isLoading: unitsLoading, } = useTVETCompetencyUnits(tenantId);
+  const { data: instructorWorkload, } = useTVETInstructorWorkload(tenantId);
+  const { data: passRates, } = useTVETCompetencyPassRates(tenantId);
   const assignInstructorMutation = useTVETAssignInstructor();
 
   const statCards = [
@@ -56,7 +50,6 @@ export default function HODTVETDashboard() {
     { label: "Active Trainees", value: stats?.trainees || 0, icon: BuildIcon, color: "text-purple-600" },
     { label: "Assessments Done", value: stats?.completedAssessments || 0, icon: EmojiEventsIcon, color: "text-orange-600" },
   ];
-
 
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>

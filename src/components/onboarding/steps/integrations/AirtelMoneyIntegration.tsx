@@ -61,7 +61,7 @@ export function AirtelMoneyIntegration({
 
     const environment = watch("environment");
 
-    const testConnection = async (data: AirtelMoneyForm) => {
+    const testConnection = async (_data: AirtelMoneyForm) => {
         setIsTestingConnection(true);
         try {
             // In production, this would call an edge function to test the Airtel Money API

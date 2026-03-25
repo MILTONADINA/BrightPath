@@ -13,14 +13,13 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { usePricingTiers } from "@/hooks/usePricingTiers";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface PricingTier { id: string; name: string; display_name: string; price_monthly: number; price_annual?: number; currency: string; max_students?: number; features?: string[] }
 
 export default function PricingTiersPage() {
-  const { t } = useTranslation('pages');
-  const { data: tiers, isLoading, error: tiersError } = usePricingTiers();
+  const { data: tiers, isLoading, } = usePricingTiers();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

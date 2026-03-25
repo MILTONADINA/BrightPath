@@ -31,7 +31,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useIndustryAttachments, useCreateIndustryAttachment } from "@/hooks/useTvet";
 import { format, differenceInDays } from "date-fns";
 import { useNavigate } from "react-router-dom";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const statusColors: Record<string, string> = {
@@ -43,7 +43,6 @@ const statusColors: Record<string, string> = {
 };
 
 export default function IndustryAttachments() {
-  const { t } = useTranslation('pages');
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -58,7 +57,7 @@ export default function IndustryAttachments() {
     end_date: "",
   });
 
-  const { data: attachments, isLoading, error: attachmentsError } = useIndustryAttachments();
+  const { data: attachments, isLoading, } = useIndustryAttachments();
   const createMutation = useCreateIndustryAttachment();
 
   const filteredAttachments = attachments?.filter(

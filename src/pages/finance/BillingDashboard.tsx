@@ -15,13 +15,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useBillingDashboard } from "@/hooks/useBillingDashboard";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Invoice { id: string; invoice_number: string; total_amount: number; paid_amount?: number; status: string; due_date: string; created_at: string; }
 
 export default function BillingDashboard() {
-  const { t } = useTranslation('pages');
   const { stats, recentActivity, upcomingDue, isLoading, error } = useBillingDashboard();
 
   if (isLoading) {

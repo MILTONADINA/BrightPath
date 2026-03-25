@@ -17,17 +17,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { useTenantAnalyticsComparison } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 type MetricType = "students" | "staff" | "revenue" | "engagement";
 
 export default function TenantAnalyticsComparison() {
-  const { t } = useTranslation('pages');
   const [selectedMetric, setSelectedMetric] = useState<MetricType>("students");
   const [selectedTenants, setSelectedTenants] = useState<string[]>([]);
 
-  const { data: analytics, isLoading, error: analyticsError } = useTenantAnalyticsComparison();
+  const { data: analytics, isLoading, } = useTenantAnalyticsComparison();
 
   // Calculate averages
   const avgStudents = Math.round((analytics?.reduce((sum, t) => sum + t.students, 0) || 0) / (analytics?.length || 1));

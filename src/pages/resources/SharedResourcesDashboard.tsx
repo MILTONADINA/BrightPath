@@ -15,13 +15,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useSharedResources } from "@/hooks/useSharedResources";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface SharedResource { id: string; title: string; description?: string; resource_type?: string; is_published?: boolean; download_count?: number; rating_avg?: number; created_at: string }
 
 export default function SharedResourcesDashboard() {
-  const { t } = useTranslation('pages');
   const { resources, isLoading, error } = useSharedResources();
 
   if (isLoading) {

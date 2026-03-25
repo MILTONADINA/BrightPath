@@ -46,7 +46,7 @@ import {
   useRejectLeaveRequest,
 } from "@/hooks/queries/useStaff";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const statusColors: Record<string, string> = {
@@ -68,13 +68,12 @@ interface LeaveRequest {
 }
 
 export default function StaffLeaveRequests() {
-  const { t } = useTranslation('pages');
   const [status, setStatus] = useState("pending");
   const [approveId, setApproveId] = useState<string | null>(null);
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
-  const { data: requests, isLoading, error: requestsError } = useLeaveRequests({ status: status || undefined });
+  const { data: requests, isLoading, } = useLeaveRequests({ status: status || undefined });
   const approveRequest = useApproveLeaveRequest();
   const rejectRequest = useRejectLeaveRequest();
 

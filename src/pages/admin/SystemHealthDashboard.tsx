@@ -12,16 +12,15 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+
 import { useSystemHealth } from "@/hooks/useSystemHealth";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface SystemHealthMetric { id: string; metric_type: string; value: number; unit: string; recorded_at: string }
 
 export default function SystemHealthDashboard() {
-  const { t } = useTranslation('pages');
   const { metrics, isLoading, error } = useSystemHealth();
 
   if (isLoading) {

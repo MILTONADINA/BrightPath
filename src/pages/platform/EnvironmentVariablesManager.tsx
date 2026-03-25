@@ -28,7 +28,7 @@ import {
   usePlatformSettingsValue,
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface EnvVariable {
@@ -48,7 +48,7 @@ const DEFAULT_VARIABLES: EnvVariable[] = [
 ];
 
 export default function EnvironmentVariablesManager() {
-  const { t } = useTranslation('pages');
+
   const { toast } = useToast();
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -56,7 +56,7 @@ export default function EnvironmentVariablesManager() {
   const [filterCategory, setFilterCategory] = useState<string>("all");
 
   // Use hooks instead of inline Supabase calls
-  const { data: savedVariables, isLoading, error: savedVariablesError } = usePlatformSettingsValue<EnvVariable[]>("environment_variables");
+  const { data: savedVariables, isLoading, } = usePlatformSettingsValue<EnvVariable[]>("environment_variables");
   const saveMutation = useSavePlatformSettingsValue();
 
   const variables = savedVariables || DEFAULT_VARIABLES;
@@ -86,7 +86,6 @@ export default function EnvironmentVariablesManager() {
     handleSave(variables.map(v => v.key === key ? { ...v, value, updated_at: new Date().toISOString() } : v));
   };
 
-
   const toggleShowSecret = (key: string) => {
     setShowSecrets(prev => ({ ...prev, [key]: !prev[key] }));
   };
@@ -115,7 +114,6 @@ export default function EnvironmentVariablesManager() {
       </DashboardLayout>
     );
   }
-
 
   // Error state
   if (error) {

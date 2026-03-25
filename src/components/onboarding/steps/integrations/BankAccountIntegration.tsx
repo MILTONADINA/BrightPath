@@ -19,7 +19,7 @@ interface BankAccountIntegrationProps {
   correlationId?: string;
 }
 
-export function BankAccountIntegration({ onComplete, correlationId }: BankAccountIntegrationProps) {
+export function BankAccountIntegration({ onComplete, _correlationId }: BankAccountIntegrationProps) {
   const { profile } = useAuth();
   const { data: existingSettings } = useBankAccountSettings(profile?.tenant_id);
   const saveSettings = useSaveBankAccountSettings();
@@ -70,7 +70,7 @@ export function BankAccountIntegration({ onComplete, correlationId }: BankAccoun
         tenant_id: profile?.tenant_id // Pass tenant context explicitly if needed by API
       });
       onComplete?.();
-    } catch (error) {
+    } catch (_error) {
       // Toast handled by mutation
     }
   };

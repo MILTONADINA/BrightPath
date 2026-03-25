@@ -16,19 +16,18 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useBroadcastLogs } from "@/hooks/useBroadcastLogs";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface BroadcastLog { id: string; subject: string; broadcast_type: string; channels?: string[]; recipient_count: number; sent_count: number; delivered_count: number; failed_count: number; created_at: string }
 
 export default function BroadcastLogsDashboard() {
-  const { t } = useTranslation('pages');
+
   const { logs, isLoading, error } = useBroadcastLogs();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

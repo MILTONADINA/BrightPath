@@ -6,9 +6,9 @@
 
 import { useState } from 'react';
 import AssignmentIcon from "@mui/icons-material/Assignment";
-import ErrorIcon from "@mui/icons-material/Error";
+
 import FavoriteIcon from "@mui/icons-material/Favorite";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+
 import VaccinesIcon from "@mui/icons-material/Vaccines";
 import {
     Dialog,
@@ -24,15 +24,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-    useClinicVisits,
-    useRecordClinicVisit,
-    useImmunizationRecords,
-    useRecordImmunization,
-    useStudentHealthProfile,
-} from '@/hooks/queries/useAdvancedFeatures';
+import { useClinicVisits, useRecordClinicVisit, useRecordImmunization } from '@/hooks/queries/useAdvancedFeatures';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { Box } from "@mui/material";

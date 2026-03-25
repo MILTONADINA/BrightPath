@@ -18,18 +18,18 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useHouses, useHouseLeaderboard, useCreateHouse } from "@/hooks/queries/useAdvancedFeatures";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface House { id: string; name: string; color?: string | null; points_total?: number; }
 
 export default function HouseManagement() {
-  const { t } = useTranslation('pages');
+
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newHouse, setNewHouse] = useState({ name: "", color: "#3b82f6" });
 
-  const { data: houses, isLoading, error: housesError } = useHouses();
-  const { data: leaderboard, error: leaderboardError } = useHouseLeaderboard();
+  const { data: houses, isLoading, } = useHouses();
+  const { data: leaderboard, } = useHouseLeaderboard();
   const createHouse = useCreateHouse();
 
   const handleCreate = () => {
@@ -41,7 +41,6 @@ export default function HouseManagement() {
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

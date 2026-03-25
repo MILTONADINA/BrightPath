@@ -13,16 +13,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useGradeScaleSnapshot } from "@/hooks/useGradeScaleSnapshot";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface GradeScaleItem { grade: string; minScore: number; maxScore: number; points: number; description: string }
 
 export default function GradeScaleSnapshotPage() {
-  const { t } = useTranslation('pages');
   const { fetchSnapshot, error } = useGradeScaleSnapshot();
 
-  const { data: gradeScale, isLoading, error: gradeScaleError } = useQuery({
+  const { data: gradeScale, isLoading, } = useQuery({
     queryKey: ["grade-scale-current"],
     queryFn: () => fetchSnapshot("current"),
   });

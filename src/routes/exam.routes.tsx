@@ -5,7 +5,7 @@
 
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import { RouteObject } from "react-router-dom";
-import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
+import { rbacRoute } from "./route-helpers";
 
 // Exam lazy imports
 const ExamDashboard = lazyWithRetry(() => import("@/pages/exam/ExamDashboard"), "ExamDashboard");

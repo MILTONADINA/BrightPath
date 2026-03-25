@@ -185,7 +185,7 @@ describe('useFees Hooks', () => {
         student_id: 'student1',
         status: 'completed',
         reference: 'MPESA123',
-      } as unknown as any); // eslint-disable-line @typescript-eslint/no-explicit-any
+      } as unknown as any);  
 
       const { recordPaymentFromHook } = await import('@/lib/api/financial');
       expect(recordPaymentFromHook).toHaveBeenCalledWith(

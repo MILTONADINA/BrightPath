@@ -12,7 +12,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import PreviewIcon from "@mui/icons-material/Preview";
 import { IconButton, Tooltip } from "@mui/material";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,7 +28,7 @@ import {
   useSavePlatformSettingsArrayItem,
   useDeletePlatformSettingsArrayItem,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface EmailTemplate {
@@ -86,8 +86,8 @@ const DEFAULT_TEMPLATES: EmailTemplate[] = [
 ];
 
 export default function EmailTemplatesManager() {
-  const { t } = useTranslation('pages');
-  const { toast, error: toastError } = useToast();
+
+  const { toast, } = useToast();
 
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false);
@@ -96,7 +96,7 @@ export default function EmailTemplatesManager() {
   const [filterType, setFilterType] = useState<string>("all");
 
   // Use hooks instead of inline Supabase calls
-  const { data: templates, isLoading, error: templatesError } = usePlatformSettingsValue<EmailTemplate[]>("email_templates");
+  const { data: templates, isLoading, } = usePlatformSettingsValue<EmailTemplate[]>("email_templates");
   const saveMutation = useSavePlatformSettingsArrayItem<EmailTemplate>();
   const deleteMutation = useDeletePlatformSettingsArrayItem<EmailTemplate>();
 
@@ -127,7 +127,6 @@ export default function EmailTemplatesManager() {
     });
   };
 
-
   const handleEdit = (template: EmailTemplate) => {
     setEditingTemplate({ ...template });
     setEditDialogOpen(true);
@@ -152,8 +151,6 @@ export default function EmailTemplatesManager() {
     setPreviewDialogOpen(true);
   };
 
-
-
   const filteredTemplates = filterType === "all"
     ? templates
     : templates?.filter((t) => t.type === filterType);
@@ -175,7 +172,6 @@ export default function EmailTemplatesManager() {
       </DashboardLayout>
     );
   }
-
 
   // Error state
   if (error) {

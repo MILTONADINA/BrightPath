@@ -11,7 +11,7 @@
  *
  * // Fetch with automatic camelCase conversion
  * const { data: years } = await api.academicYears.list();
- * console.log(years[0].tenantId); // camelCase!
+ * prodConsole.log(years[0].tenantId); // camelCase!
  *
  * // Insert with automatic snake_case conversion
  * await api.academicYears.create({

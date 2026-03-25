@@ -45,10 +45,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTranscriptRequests, useRequestTranscript } from "@/hooks/useCourseCredits";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
-interface TranscriptRequest {
+interface _TranscriptRequest {
   id: string;
   transcript_type: "official" | "unofficial" | "sealed";
   purpose?: string;
@@ -83,8 +83,8 @@ const deliveryIcons: Record<string, React.ElementType> = {
 };
 
 export default function TranscriptRequests() {
-  const { t } = useTranslation('pages');
-  const { user, error: authError } = useAuth();
+
+  const { user, } = useAuth();
   const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
     transcript_type: "official" as "official" | "unofficial" | "sealed",
@@ -96,7 +96,7 @@ export default function TranscriptRequests() {
   });
 
   // Use existing hooks instead of inline queries
-  const { data: requests, isLoading, error: requestsError } = useTranscriptRequests(user?.id);
+  const { data: requests, isLoading, } = useTranscriptRequests(user?.id);
   const createMutation = useRequestTranscript();
 
   const resetForm = () => {
@@ -125,7 +125,6 @@ export default function TranscriptRequests() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

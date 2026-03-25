@@ -18,20 +18,19 @@ import fs from 'fs';
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
 import type {
-  StudentRow,
-  ProfileRow,
-  CalendarEventRow,
-  GradebookEntryRow,
-  SystemNotificationRow,
+  _StudentRow,
+  _ProfileRow,
+  _CalendarEventRow,
+  _GradebookEntryRow,
+  _SystemNotificationRow,
   StudentsQueryArgs,
   SearchStudentsQueryArgs,
   StaffQueryArgs,
   CreateStudentMutationArgs,
-  MpesaCallback,
-  AirtelCallback,
-  MtnCallback,
+  _MpesaCallback,
+  _AirtelCallback,
+  _MtnCallback,
 } from './types.js';
-import { getErrorMessage } from './types.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

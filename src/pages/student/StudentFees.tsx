@@ -3,16 +3,16 @@
  * View fee statements and payment history
  */
 
-import { useState, useEffect } from "react";
+
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import DescriptionIcon from "@mui/icons-material/Description";
-import DownloadIcon from "@mui/icons-material/Download";
+
 import ErrorIcon from "@mui/icons-material/Error";
 import ReceiptIcon from "@mui/icons-material/Receipt";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -23,7 +23,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import { useStudentProfile, useStudentInvoices, useStudentPayments } from "@/hooks/useStudentPortal";
-import { StudentInvoice } from "@/lib/api/student-portal";
+
 import Box from "@mui/material/Box";
 
 /*

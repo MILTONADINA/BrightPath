@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import CalculateIcon from "@mui/icons-material/Calculate";
+
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CloudIcon from "@mui/icons-material/Cloud";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -41,7 +41,7 @@ import {
 import { calculateGrade } from "@/lib/grades/autoCalculate";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
-import { Textarea } from "@/components/ui/textarea";
+
 import { GradeImportDialog } from "@/components/grades/GradeImportDialog";
 import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
 import { exportAssessmentGrades } from "@/lib/exportUtils";
@@ -380,7 +380,7 @@ const GradeEntry = () => {
       }
       exportAssessmentGrades(existingGrades, assessment, stats);
       toast.success("Grades exported successfully");
-    } catch (error) {
+    } catch (_error) {
       toast.error("Failed to export grades");
     }
   };

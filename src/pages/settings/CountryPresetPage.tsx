@@ -13,18 +13,17 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useCountryPreset } from "@/hooks/useCountryPreset";
 import { useAuth } from "@/contexts/AuthContext";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function CountryPresetPage() {
-  const { t } = useTranslation('pages');
-  const { profile, error: authError } = useAuth();
+
+  const { profile, } = useAuth();
   const { preset, isLoading, formatCurrency, formatDate, error } = useCountryPreset(profile?.tenant_id);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

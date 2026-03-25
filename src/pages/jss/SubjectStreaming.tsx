@@ -3,19 +3,19 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ExploreIcon from "@mui/icons-material/Explore";
 import GpsFixedIcon from "@mui/icons-material/GpsFixed";
-import MenuBookIcon from "@mui/icons-material/MenuBook";
+
 import PeopleIcon from "@mui/icons-material/People";
 import WorkIcon from "@mui/icons-material/Work";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 import { Link } from 'react-router-dom';
-import { fetchStudentPathwaySelection } from '@/lib/api/institution';
+
 import { useSubjectPathways } from "@/hooks/jss/useSubjectPathways";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const SubjectStreaming: React.FC = () => {

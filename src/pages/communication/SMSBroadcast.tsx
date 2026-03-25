@@ -16,11 +16,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSendBulkSms } from "@/hooks/useSMS";
 
-import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 export default function SMSBroadcast() {
-  const { t } = useTranslation('pages');
+
   const [recipientType, setRecipientType] = useState<"all_parents" | "class" | "grade_level" | "custom">("all_parents");
   const [message, setMessage] = useState("");
   const [sentCount, setSentCount] = useState<{ sent: number; failed: number } | null>(null);

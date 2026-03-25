@@ -22,11 +22,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useClasses, type Class, type CreateClassInput } from "@/hooks/useClasses";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function ClassesManagement() {
-  const { t } = useTranslation('pages');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newClass, setNewClass] = useState<CreateClassInput>({
     name: "", capacity: 30, room_number: "",

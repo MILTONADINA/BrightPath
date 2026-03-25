@@ -16,13 +16,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useErrorLogs } from "@/hooks/useErrorLogs";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface ErrorLog { id: string; error_type: string; severity?: string; message: string; resolved?: boolean; created_at: string }
 
 export default function ErrorLogsDashboard() {
-  const { t } = useTranslation('pages');
   const { errors, isLoading, resolveError } = useErrorLogs();
 
   if (isLoading) {

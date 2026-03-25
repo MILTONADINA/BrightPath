@@ -10,7 +10,7 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import PlaceIcon from "@mui/icons-material/Place";
 import StarIcon from "@mui/icons-material/Star";
 import WorkIcon from "@mui/icons-material/Work";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useTVETLiaisonStats, useTVETPartners, useTVETPlacements, type Partner, type Placement } from "@/hooks/useTvet";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,18 +19,17 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function LiaisonDashboard() {
-  const { t } = useTranslation('pages');
-  const { user, tenantId, error: authError } = useAuth();
+  const { user, tenantId, } = useAuth();
   const [activeTab, setActiveTab] = useState("partners");
 
   // Use hooks instead of inline queries
-  const { data: stats, isLoading, error: statsError } = useTVETLiaisonStats(tenantId);
-  const { data: partners, isLoading: partnersLoading, error: partnersError } = useTVETPartners(tenantId);
-  const { data: placements, error: placementsError } = useTVETPlacements(tenantId);
+  const { data: stats, isLoading, } = useTVETLiaisonStats(tenantId);
+  const { data: partners, isLoading: partnersLoading, } = useTVETPartners(tenantId);
+  const { data: placements, } = useTVETPlacements(tenantId);
 
 
   const statCards = [

@@ -10,11 +10,15 @@ export default tseslint.config(
     ignores: [
       "dist",
       "dev-dist",
-      ".next/**", // Auto-generated Next.js files
-      "backend/**", // Backend has its own eslint config
+      ".next/**",
+      "**/.next/**",
+      ".claude/**",
+      ".loki/**",
+      "apps/**",
+      "backend/**",
       "e2e/**",
-      "scripts/**/*.mjs", // ES module scripts - utility files
-      "*.ts", // Root-level utility scripts like verify-data.ts
+      "scripts/**/*.mjs",
+      "*.ts",
       "supabase/**",
       "src/integrations/supabase/**",
     ]
@@ -34,70 +38,55 @@ export default tseslint.config(
     rules: {
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
-      "@typescript-eslint/no-unused-vars": "off",
-      // NOTE: any types disabled for now - can be incrementally addressed
-      // Many legacy patterns and third-party integrations require any types
-      // "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-empty-object-type": "warn",
       "no-console": ["error", { allow: ["warn", "error"] }],
       "jsx-a11y/control-has-associated-label": "error",
     },
   },
-  // Override for context files - React context pattern exports both Provider and hooks
-  // This is a standard React pattern, not suppression. Context files conventionally
-  // export the Provider component alongside useContext hooks (e.g., useMyContext).
   {
     files: ["**/contexts/**/*.tsx", "**/context/**/*.tsx"],
     rules: {
       "react-refresh/only-export-components": "off",
     },
   },
-  // Override for test files - allow more flexibility
   {
     files: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "**/tests/**/*.{ts,tsx}"],
-    plugins: {
-      "@typescript-eslint": tseslint.plugin,
-    },
     rules: {
-      "no-console": "off", // Allow console in tests for debugging
-      "@typescript-eslint/ban-ts-comment": "warn", // Downgrade to warning
-      "jsx-a11y/control-has-associated-label": "off", // Tests may intentionally create violations
-      "@typescript-eslint/no-empty-interface": "off", // Allow empty interfaces in test mocks
+      "no-console": "off",
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-unused-vars": "off",
+      "jsx-a11y/control-has-associated-label": "off",
     },
   },
-  // Note: Supabase Edge Functions configuration removed (supabase/ directory removed)
-  // Override for config files
   {
     files: ["*.config.{ts,js}", "**/*.config.{ts,js}"],
-    plugins: {
-      "@typescript-eslint": tseslint.plugin,
-    },
     rules: {
-      "@typescript-eslint/no-require-imports": "off", // Config files often use require
-      "no-console": "off", // Allow console in config files
+      "@typescript-eslint/no-require-imports": "off",
+      "no-console": "off",
     },
   },
-  // Override for scripts directory - allow console statements
   {
     files: ["scripts/**/*.{ts,js,mjs}"],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "module",
     },
-    plugins: {
-      "@typescript-eslint": tseslint.plugin,
-    },
     rules: {
-      "no-console": "off", // Scripts need console output
+      "no-console": "off",
     },
   },
-  // Override for main entry point - allow console for initialization
   {
     files: ["src/main.tsx"],
-    plugins: {
-      "@typescript-eslint": tseslint.plugin,
-    },
     rules: {
-      "no-console": "off", // Main entry point may need console for initialization
+      "no-console": "off",
+    },
+  },
+  {
+    files: ["src/lib/monitoring.ts", "src/lib/production-logger.ts"],
+    rules: {
+      "no-console": "off",
     },
   },
 );

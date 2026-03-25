@@ -71,7 +71,7 @@ export function LeaveRequestDialog({ open, onOpenChange, staffId }: LeaveRequest
             await createRequest.mutateAsync(data as CreateLeaveRequestInput);
             onOpenChange(false);
             form.reset({ staff_id: staffId });
-        } catch (error) {
+        } catch (_error) {
             // Error handled in hook
         }
     };

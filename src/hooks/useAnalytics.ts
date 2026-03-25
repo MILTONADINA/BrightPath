@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import * as analyticsApi from "@/lib/api/analytics";
-import { fetchStudentRankings, type StudentRanking } from "@/lib/api/analytics";
+import { fetchStudentRankings, type } from "@/lib/api/analytics";
 
 // Re-export types from API
 export type {

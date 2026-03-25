@@ -14,16 +14,15 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useAssets, useAssetCategories } from "@/hooks/useAssets";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Asset { id: string; asset_name: string; serial_number?: string; status: string; condition: string; location?: string; purchase_date?: string; purchase_price?: number; asset_categories?: { category_name: string }; }
 interface Category { id: string; category_name: string; }
 
 export default function AssetInventory() {
-  const { t } = useTranslation('pages');
-  const { data: assetsResponse, isLoading, error: assetsResponseError } = useAssets();
-  const { data: categories, error: categoriesError } = useAssetCategories();
+  const { data: assetsResponse, isLoading, } = useAssets();
+  const { data: categories, } = useAssetCategories();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

@@ -13,11 +13,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLocale } from "@/hooks/useLocale";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function LocaleSettingsPage() {
-  const { t } = useTranslation('pages');
   const { supportedLocales, userPreference, currentLocale, isLoading, updatePreference, isUpdating, error } = useLocale();
 
   if (isLoading) {

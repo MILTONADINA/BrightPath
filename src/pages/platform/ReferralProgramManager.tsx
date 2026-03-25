@@ -11,13 +11,13 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import PeopleIcon from "@mui/icons-material/People";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import AddIcon from "@mui/icons-material/Add";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -26,7 +26,7 @@ import {
   usePlatformSettingsValue,
   useSavePlatformSettingsArrayItem,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Partner {
@@ -65,14 +65,13 @@ const DEFAULT_DATA = {
 };
 
 export default function ReferralProgramManager() {
-  const { t } = useTranslation('pages');
-  const { toast, error: toastError } = useToast();
+  const { toast, } = useToast();
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [newPartner, setNewPartner] = useState({ name: "", email: "", commission_rate: 10 });
 
   // Use hooks instead of inline Supabase calls
-  const { data: partners, isLoading, error: partnersError } = usePlatformSettingsValue<Partner[]>("referral_partners");
-  const { data: referrals, error: referralsError } = usePlatformSettingsValue<Referral[]>("referrals");
+  const { data: partners, isLoading, } = usePlatformSettingsValue<Partner[]>("referral_partners");
+  const { data: referrals, } = usePlatformSettingsValue<Referral[]>("referrals");
   const saveMutation = useSavePlatformSettingsArrayItem<Partner>();
 
   const partnersList = partners || DEFAULT_DATA.partners;

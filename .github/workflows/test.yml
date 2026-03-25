@@ -70,7 +70,7 @@ jobs:
   e2e-tests:
     name: E2E Tests
     runs-on: ubuntu-latest
-    if: ${{ secrets.SUPABASE_URL != '' }}
+    if: vars.SUPABASE_CONFIGURED == 'true'
     steps:
       - uses: actions/checkout@v4
 

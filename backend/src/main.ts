@@ -7,9 +7,16 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as express from 'express';
 import * as fs from 'fs';
 import helmet from 'helmet';
+import { SentryService } from './common/monitoring/sentry.service';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
+
+  // Initialise Sentry as early as possible so all subsequent errors are captured.
+  // SentryService degrades gracefully when @sentry/node is not installed or DSN is absent.
+  const sentryService = new SentryService();
+  await sentryService.init();
+
   const app = await NestFactory.create(AppModule);
 
   // HTTP security headers (Batch 1.1)

@@ -25,9 +25,9 @@ CYAN='\033[0;36m'
 BOLD='\033[1m'
 RESET='\033[0m'
 
-pass()  { echo -e "  ${GREEN}[PASS]${RESET} $1"; ((PASS++));  }
-fail()  { echo -e "  ${RED}[FAIL]${RESET} $1"; ((FAIL++));  }
-warn()  { echo -e "  ${YELLOW}[WARN]${RESET} $1"; ((WARN++));  }
+pass()  { echo -e "  ${GREEN}[PASS]${RESET} $1"; PASS=$((PASS+1));  }
+fail()  { echo -e "  ${RED}[FAIL]${RESET} $1"; FAIL=$((FAIL+1));  }
+warn()  { echo -e "  ${YELLOW}[WARN]${RESET} $1"; WARN=$((WARN+1));  }
 info()  { echo -e "  ${CYAN}[INFO]${RESET} $1"; }
 
 echo -e "${BOLD}BrightPath Security Header Audit${RESET}"

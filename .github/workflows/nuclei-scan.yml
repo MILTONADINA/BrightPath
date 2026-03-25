@@ -1,0 +1,89 @@
+name: Nuclei Security Scan
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "Target URL to scan (e.g., https://app.brightpath.school)"
+        required: false
+        default: ""
+  schedule:
+    # Weekly on Sunday at 2 AM UTC
+    - cron: "0 2 * * 0"
+
+jobs:
+  nuclei-scan:
+    name: Nuclei Vulnerability Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine target URL
+        id: target
+        run: |
+          TARGET="${{ github.event.inputs.target_url }}"
+          if [ -z "$TARGET" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "No target URL provided — skipping scan."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "url=$TARGET" >> "$GITHUB_OUTPUT"
+            echo "Scanning target: $TARGET"
+          fi
+
+      - name: Install Nuclei
+        if: steps.target.outputs.skip != 'true'
+        run: |
+          go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
+          echo "$HOME/go/bin" >> "$GITHUB_PATH"
+
+      - name: Update Nuclei templates
+        if: steps.target.outputs.skip != 'true'
+        run: nuclei -update-templates
+
+      - name: Run Nuclei scan
+        if: steps.target.outputs.skip != 'true'
+        run: |
+          nuclei \
+            -u "${{ steps.target.outputs.url }}" \
+            -t cves/ \
+            -t vulnerabilities/ \
+            -t misconfiguration/ \
+            -t exposed-panels/ \
+            -severity critical,high,medium,low \
+            -o nuclei-report.txt \
+            -stats \
+            -silent || true
+
+          # Always create the report file even if no findings
+          touch nuclei-report.txt
+          echo "--- Scan Summary ---"
+          echo "Total findings: $(wc -l < nuclei-report.txt)"
+          cat nuclei-report.txt
+
+      - name: Upload Nuclei report
+        if: always() && steps.target.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuclei-report
+          path: nuclei-report.txt
+          retention-days: 30
+
+      - name: Fail on critical/high findings
+        if: steps.target.outputs.skip != 'true'
+        run: |
+          if [ ! -f nuclei-report.txt ]; then
+            echo "No report file found — scan may have been skipped."
+            exit 0
+          fi
+
+          CRITICAL_HIGH=$(grep -iE '\[critical\]|\[high\]' nuclei-report.txt | wc -l || true)
+
+          if [ "$CRITICAL_HIGH" -gt 0 ]; then
+            echo "::error::Found $CRITICAL_HIGH critical/high severity findings!"
+            grep -iE '\[critical\]|\[high\]' nuclei-report.txt
+            exit 1
+          fi
+
+          echo "No critical/high severity findings detected."

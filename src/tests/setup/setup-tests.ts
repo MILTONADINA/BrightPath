@@ -4,6 +4,22 @@ import { cleanup } from '@testing-library/react';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { expect, afterEach, vi, beforeAll } from 'vitest';
 
+// Fix MUI/emotion CSS-in-JS in jsdom: CSSStyleDeclaration.setProperty
+// needs to handle shorthand properties that jsdom doesn't support
+const originalSetProperty = CSSStyleDeclaration.prototype.setProperty;
+CSSStyleDeclaration.prototype.setProperty = function(
+  property: string,
+  value: string | null,
+  priority?: string
+) {
+  try {
+    return originalSetProperty.call(this, property, value, priority || '');
+  } catch (_e) {
+    // jsdom doesn't support all CSS properties — silently ignore in tests
+    return undefined as unknown as void;
+  }
+};
+
 // Extend global type to include our mocks
 declare global {
   var mockDatabase: { students: Map<string, unknown> } | undefined;

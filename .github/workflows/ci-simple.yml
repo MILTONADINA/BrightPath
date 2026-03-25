@@ -34,7 +34,7 @@ jobs:
           VITE_SUPABASE_PROJECT_ID: test-project
 
       - name: ESLint Check (allowing intentional warnings)
-        run: pnpm run lint -- --max-warnings=500
+        run: npx eslint . --max-warnings=500
 
       - name: Success
         run: echo "✅ Basic quality checks passed!"

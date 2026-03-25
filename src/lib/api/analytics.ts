@@ -273,7 +273,7 @@ export async function getOnboardingStats(): Promise<OnboardingStatsResult> {
     return data;
 }
 
-export async function getOnboardingProgress(userId: string) {
+export async function getOnboardingProgress(_userId: string) {
     // This functionality usually requires fetching user profile or onboarding state.
     // Using backendApi to fetch from organization module or analytics.
     // Mapping to /organization/onboarding-state for current user, likely sufficient.
@@ -295,7 +295,7 @@ export async function fetchPerformanceMetrics(tenantId?: string) {
     return data;
 }
 
-export async function recordPerformanceMetric(metric: Omit<PerformanceMetric, 'id' | 'created_at'>) {
+export async function recordPerformanceMetric(_metric: Omit<PerformanceMetric, 'id' | 'created_at'>) {
     // Client-side recording logging? Backend endpoint?
     // Using logger or stub endpoint.
     return { success: true };
@@ -305,12 +305,12 @@ export async function recordPerformanceMetric(metric: Omit<PerformanceMetric, 'i
 // Usage Tracking
 // ============================================
 
-export async function fetchLatestUsageSnapshot(tenantId: string): Promise<UsageSnapshot | null> {
+export async function fetchLatestUsageSnapshot(_tenantId: string): Promise<UsageSnapshot | null> {
     // Stub
     return null;
 }
 
-export async function calculateRealTimeUsage(tenantId: string): Promise<UsageData> {
+export async function calculateRealTimeUsage(_tenantId: string): Promise<UsageData> {
     const { data } = await backendApi.get<UsageData>('/analytics/usage/realtime');
     return data;
 }
@@ -325,7 +325,7 @@ export async function fetchCurrentUsage(tenantId: string): Promise<UsageData | U
 // These functions might belong in 'useOnboarding...' hook but are here in analytics API.
 // Migrating to use backend.
 
-export async function fetchOnboardingState(userId: string, persona: string): Promise<OnboardingState | null> {
+export async function fetchOnboardingState(_userId: string, _persona: string): Promise<OnboardingState | null> {
     // Mapping to GET /organization/onboarding-state ?? 
     // Or implementing specific endpoint.
     // Returning null for now as strictly analytics-focused migration.
@@ -342,11 +342,11 @@ export async function createOnboardingState(
   return result;
 }
 
-export async function updateOnboardingState(id: string, updates: Partial<OnboardingState>): Promise<void> {
+export async function updateOnboardingState(_id: string, _updates: Partial<OnboardingState>): Promise<void> {
     // Stub
 }
 
-export async function getOnboardingStateViaEdgeFunction(userId: string, persona: string) {
+export async function getOnboardingStateViaEdgeFunction(_userId: string, _persona: string) {
     return null;
 }
 
@@ -379,7 +379,7 @@ export async function fetchValidationRules(): Promise<ValidationRules> {
     return data;
 }
 
-export async function updateValidationRules(rules: ValidationRules, tenantId: string) {
+export async function updateValidationRules(_rules: ValidationRules, _tenantId: string) {
     // Implementation requires POST endpoint. Stubbing for now.
 }
 

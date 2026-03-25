@@ -24,13 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
 import { useAcademicYears, useCreateAcademicYear, useUpdateAcademicYear, useDeleteAcademicYear } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -223,7 +217,6 @@ export function AcademicYearsTab() {
                   required
                 />
               </Box>
-
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="start_date">Start Date</Label>

@@ -44,7 +44,7 @@ export async function getCurrentUser() {
  * Fetch user profile from backend
  * Uses /users/me/profile which supports lazy profile creation
  */
-export async function fetchUserProfile(userId: string) {
+export async function fetchUserProfile(_userId: string) {
     try {
         // Use /users/me/profile endpoint which has lazy profile creation
         // The userId param is kept for API compatibility but backend uses JWT
@@ -301,7 +301,7 @@ export async function fetchInvitationByToken(token: string): Promise<UserInvitat
     try {
         const { data } = await backendApi.get(`/invitations/${token}`);
         return data;
-    } catch (e) {
+    } catch (_e) {
         // Handle not found
         return null;
     }

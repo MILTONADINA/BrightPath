@@ -3,7 +3,6 @@
  * Track and manage communication broadcasts
  */
 
-
 import SendIcon from "@mui/icons-material/Send";
 import { ErrorState } from "@/components/shared/ErrorState";
 import MarkEmailReadIcon from "@mui/icons-material/MarkEmailRead";
@@ -22,7 +21,7 @@ import {
 } from "@/components/ui/table";
 import { useBroadcastLogs } from "@/hooks/useBroadcastLogs";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const broadcastTypeLabels: Record<string, string> = {
@@ -39,7 +38,7 @@ const channelColors: Record<string, string> = {
 };
 
 export default function BroadcastLogs() {
-  const { t } = useTranslation('pages');
+
   const { logs, isLoading, error } = useBroadcastLogs();
 
   if (isLoading) {
@@ -49,7 +48,6 @@ export default function BroadcastLogs() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

@@ -19,11 +19,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSendSms, useSendBulkSms } from "@/hooks/useSMS";
 
-import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 export default function SMSMessagingCenter() {
-  const { t } = useTranslation('pages');
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");

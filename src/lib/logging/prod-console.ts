@@ -1,3 +1,4 @@
+import { prodConsole } from "@/lib/production-logger";
 /**
  * Production Console Logger
  * Provides safe console logging for production environments
@@ -8,7 +9,7 @@
 export const prodConsole = {
     log: (...args: unknown[]) => {
         if (import.meta.env.DEV) {
-            console.log(...args);
+            prodConsole.log(...args);
         }
     },
     error: (...args: unknown[]) => {

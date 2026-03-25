@@ -17,11 +17,9 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useGenerateTimetable, useValidateTimetable } from "@/hooks/useTimetableGenerator";
 
-import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 export default function TimetableGeneratorPage() {
-  const { t } = useTranslation('pages');
   const [timetableId, setTimetableId] = useState("");
   const [validationResult, setValidationResult] = useState<{ valid: boolean; conflicts: string[] } | null>(null);
 
@@ -115,7 +113,7 @@ export default function TimetableGeneratorPage() {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'green.600' }}><CheckCircleIcon sx={{ height: 20, width: 20 }} /> Timetable is valid</Box>
             ) : (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                {validationResult.conflicts.map((c, i) => (
+                {validationResult.conflicts.map((c, _i) => (
                   <Box key={c} sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'red.600' }}><WarningIcon sx={{ height: 16, width: 16 }} /> {c}</Box>
                 ))}
               </Box>

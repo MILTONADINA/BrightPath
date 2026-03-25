@@ -54,7 +54,7 @@ import {
 } from "@/components/ui/select";
 import { useCompetencyUnits, useCreateCompetencyUnit } from "@/hooks/useTvet";
 import { toast } from "sonner";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const levels = [
@@ -66,7 +66,6 @@ const levels = [
 ];
 
 export default function CompetencyUnits() {
-  const { t } = useTranslation('pages');
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [deleteUnitId, setDeleteUnitId] = useState<string | null>(null);
@@ -79,7 +78,7 @@ export default function CompetencyUnits() {
     practical_hours: 0,
   });
 
-  const { data: units, isLoading, error: unitsError } = useCompetencyUnits();
+  const { data: units, isLoading, } = useCompetencyUnits();
   const createMutation = useCreateCompetencyUnit();
 
   const filteredUnits = units?.filter(

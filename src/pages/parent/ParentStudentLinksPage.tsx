@@ -16,15 +16,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useParentStudentLinks, useDeleteParentStudentLink } from "@/hooks/useParentStudentLinks";
 import { useAuth } from "@/contexts/AuthContext";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface ParentStudentLink { id: string; relationship?: string; is_primary?: boolean; can_view_grades?: boolean; can_view_fees?: boolean; can_make_payments?: boolean; students?: { first_name?: string; last_name?: string; admission_number?: string } }
 
 export default function ParentStudentLinksPage() {
-  const { t } = useTranslation('pages');
-  const { user, error: authError } = useAuth();
-  const { data: links, isLoading, error: linksError } = useParentStudentLinks(user?.id || "");
+  const { user, } = useAuth();
+  const { data: links, isLoading, } = useParentStudentLinks(user?.id || "");
   const deleteLink = useDeleteParentStudentLink();
 
   if (isLoading) {

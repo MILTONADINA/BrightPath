@@ -13,17 +13,16 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
+
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Legend } from "recharts";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { usePlatformPerformance } from "@/hooks/usePlatformPerformance";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 
 
 export default function PerformanceMetricsDashboard() {
-  const { t } = useTranslation('pages');
   // Fetch performance data
   const { data, isLoading, error } = usePlatformPerformance();
 

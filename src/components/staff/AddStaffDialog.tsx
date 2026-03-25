@@ -152,7 +152,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
       });
 
       // Step 1: Create Invitation (which creates the User account)
-      let userId: string | undefined;
+      let _userId: string | undefined;
       let tempPassword = "";
       let inviteSuccess = false;
 
@@ -205,7 +205,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
           // user_id: userId // If we had it.
         },
         {
-          onSuccess: async (createdStaff) => {
+          onSuccess: async (_createdStaff) => {
             toast({
               title: "Staff Created",
               description: `${data.full_name} added successfully. Temp Password: ${tempPassword}`,

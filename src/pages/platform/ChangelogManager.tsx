@@ -29,15 +29,15 @@ import {
   usePublishChangelogEntry,
   type ChangelogEntry,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function ChangelogManager() {
-  const { t } = useTranslation('pages');
+
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ChangelogEntry | null>(null);
 
-  const { data: entries, isLoading, error: entriesError } = useChangelogEntries();
+  const { data: entries, isLoading, } = useChangelogEntries();
   const saveMutation = useSaveChangelogEntry();
   const deleteMutation = useDeleteChangelogEntry();
   const publishMutation = usePublishChangelogEntry();
@@ -74,7 +74,6 @@ export default function ChangelogManager() {
       </DashboardLayout>
     );
   }
-
 
   // Error state
   if (error) {

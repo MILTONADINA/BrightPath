@@ -7,7 +7,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import SchoolIcon from "@mui/icons-material/School";
 import SearchIcon from "@mui/icons-material/Search";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useRegistrarStats, useRecentStudents, useTranscriptRequests, type Student, type TranscriptRequest } from "@/hooks/useUniversity";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,19 +16,19 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function RegistrarDashboard() {
-  const { t } = useTranslation('pages');
-  const { tenantId, error: authError } = useAuth();
+
+  const { tenantId, } = useAuth();
   const [activeTab, setActiveTab] = useState("students");
   const [searchTerm, setSearchTerm] = useState("");
 
   // Use hooks instead of inline queries
-  const { data: stats, isLoading, error: statsError } = useRegistrarStats(tenantId);
-  const { data: recentStudents, isLoading: recentStudentsLoading, error: recentStudentsError } = useRecentStudents(tenantId);
-  const { data: transcriptRequests, error: transcriptRequestsError } = useTranscriptRequests(tenantId);
+  const { data: stats, isLoading, } = useRegistrarStats(tenantId);
+  const { data: recentStudents, isLoading: recentStudentsLoading, } = useRecentStudents(tenantId);
+  const { data: transcriptRequests, } = useTranscriptRequests(tenantId);
 
   const statCards = [
     { label: "Total Students", value: stats?.totalStudents || 0, icon: PeopleIcon, color: "text-blue-600" },

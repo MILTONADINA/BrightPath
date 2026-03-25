@@ -12,16 +12,15 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
+
 import { useHouseholds } from "@/hooks/useHouseholds";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Household { id: string; household_name: string; phone?: string | null; email?: string | null; address?: string | null; primary_guardian_id?: string | null; created_at: string }
 
 export default function HouseholdsManager() {
-  const { t } = useTranslation('pages');
   const { households, isLoading, error } = useHouseholds();
 
   if (isLoading) {

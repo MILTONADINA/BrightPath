@@ -8,7 +8,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import VolunteerActivismIcon from "@mui/icons-material/VolunteerActivism";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import GroupIcon from "@mui/icons-material/Group";
-import EventIcon from "@mui/icons-material/Event";
+
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { useAlumniDonations, useAlumniDonationStats, useAlumniStatistics } from "@/hooks/queries/useDocumentsAlumni";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Donation { id: string; donor_name: string; amount: number; currency: string; donation_type: string; donation_date: string; thank_you_sent: boolean; }
@@ -26,12 +26,11 @@ interface DonationStats { total: number; count: number; averageAmount: number; t
 interface AlumniStats { totalAlumni: number; activeAlumni: number; totalDonations: number; }
 
 export default function AlumniDonations() {
-  const { t } = useTranslation('pages');
   const [year, setYear] = useState<number | undefined>(new Date().getFullYear());
   
-  const { data: donations, isLoading, error: donationsError } = useAlumniDonations({});
-  const { data: donationStats, error: donationStatsError } = useAlumniDonationStats(year);
-  const { data: alumniStats, error: alumniStatsError } = useAlumniStatistics();
+  const { data: donations, isLoading, } = useAlumniDonations({});
+  const { data: donationStats, } = useAlumniDonationStats(year);
+  const { data: alumniStats, } = useAlumniStatistics();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIncidents, useHearings, useSanctions, useDisciplinaryStats } from "@/hooks/useDisciplinary";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Incident { id: string; student_id: string; incident_date: string; category?: string; severity?: string; status?: string; description?: string; students?: { first_name: string; last_name: string } }
@@ -24,11 +24,10 @@ interface Hearing { id: string; hearing_date: string; status?: string; outcome?:
 interface Sanction { id: string; sanction_type?: string; status?: string; start_date?: string; end_date?: string; }
 
 export default function DisciplinaryDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: incidents, isLoading: incidentsLoading, error: incidentsError } = useIncidents();
-  const { data: hearings, isLoading: hearingsLoading, error: hearingsError } = useHearings();
-  const { data: sanctions, isLoading: sanctionsLoading, error: sanctionsError } = useSanctions();
-  const { data: stats, error: statsError } = useDisciplinaryStats();
+  const { data: incidents, isLoading: incidentsLoading, } = useIncidents();
+  const { data: hearings, isLoading: hearingsLoading, } = useHearings();
+  const { data: sanctions, isLoading: sanctionsLoading, } = useSanctions();
+  const { data: stats, } = useDisciplinaryStats();
 
   const isLoading = incidentsLoading || hearingsLoading || sanctionsLoading;
 

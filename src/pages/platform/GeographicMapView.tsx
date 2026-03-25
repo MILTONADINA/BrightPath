@@ -14,7 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const COLORS = ["#6366f1", "#22c55e", "#f59e0b", "#ef4444", "#a855f7", "#06b6d4", "#f97316", "#84cc16"];
@@ -36,9 +36,8 @@ const COUNTRY_DATA: Record<string, { name: string; flag: string; region: string 
 };
 
 export default function GeographicMapView() {
-  const { t } = useTranslation('pages');
   // Use existing hook instead of inline query
-  const { data: tenants, isLoading, error: tenantsError } = useTenants();
+  const { data: tenants, isLoading, } = useTenants();
 
   // Process tenant data into geographic distribution
   const data = useMemo(() => {

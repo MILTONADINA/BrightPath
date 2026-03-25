@@ -4,7 +4,6 @@
  * Matches specification: Metrics, recent invoices, and quick actions
  */
 
-import { useQuery } from "@tanstack/react-query";
 import AddIcon from "@mui/icons-material/Add";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -39,7 +38,7 @@ interface InvoiceRow {
   status: string;
 }
 
-interface PaymentWithDetails {
+interface _PaymentWithDetails {
   id: string;
   amount: number;
   method: string;

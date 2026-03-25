@@ -15,12 +15,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getExternalLink } from "@/lib/external-links";
 import { smsConfigSchema } from "@/lib/integration-validation";
-import {
-  fetchSmsSettings,
-  upsertSmsSettings,
-  SmsSettings,
-  UpsertSmsSettingsPayload,
-} from "@/lib/api/settings";
+import { fetchSmsSettings, upsertSmsSettings, UpsertSmsSettingsPayload } from "@/lib/api/settings";
 import { z } from 'zod';
 
 export function SMSIntegrationCard() {

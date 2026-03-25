@@ -6,30 +6,28 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
-import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useTVETInstructorUnits, useTVETPendingAssessments, useInstructorPendingLogbooks, useInstructorTraineeCount } from "@/hooks/useTvet";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function InstructorDashboard() {
-  const { t } = useTranslation('pages');
-  const { user, tenantId, error: authError } = useAuth();
+  const { user, tenantId, } = useAuth();
   const [activeTab, setActiveTab] = useState("units");
 
   // Use hooks instead of inline queries
-  const { data: myUnits, isLoading: myUnitsLoading, error: myUnitsError } = useTVETInstructorUnits(tenantId, user?.id);
-  const { data: pendingAssessments, error: pendingAssessmentsError } = useTVETPendingAssessments(tenantId, user?.id);
-  const { data: pendingLogbooks, error: pendingLogbooksError } = useInstructorPendingLogbooks(tenantId);
-  const { data: traineeCount, error: traineeCountError } = useInstructorTraineeCount(tenantId, user?.id);
+  const { data: myUnits, isLoading: myUnitsLoading, } = useTVETInstructorUnits(tenantId, user?.id);
+  const { data: pendingAssessments, } = useTVETPendingAssessments(tenantId, user?.id);
+  const { data: pendingLogbooks, } = useInstructorPendingLogbooks(tenantId);
+  const { data: traineeCount, } = useInstructorTraineeCount(tenantId, user?.id);
 
   const statCards = [
     { label: "My Units", value: myUnits?.length || 0, icon: MenuBookIcon, color: "text-blue-600" },

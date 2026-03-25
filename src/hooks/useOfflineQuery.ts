@@ -134,7 +134,7 @@ export function useOfflineQuery<TData = unknown>({
     },
     enabled: enabled && !!profile,
     // Add retry logic with exponential backoff
-    retry: (failureCount, error) => {
+    retry: (failureCount, _error) => {
       // Don't retry if offline
       if (isOffline()) return false;
       // Retry up to 3 times

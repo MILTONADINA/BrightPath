@@ -5,11 +5,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { useStudentIdByProfile } from "@/hooks/useStudents";
 import { StudentTranscript } from "@/components/students/StudentTranscript";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function Transcript() {
-  const { t } = useTranslation('pages');
   const { profile } = useAuth();
   const { data: studentData, isLoading: studentLoading, error: studentError } = useStudentIdByProfile(profile?.id);
 

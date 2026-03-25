@@ -16,13 +16,12 @@ import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@mui/material";
 import { useAutomationWorkflows } from "@/hooks/useAutomationWorkflows";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Workflow { id: string; name: string; description?: string; trigger_type?: string; is_active?: boolean; execution_count?: number; last_executed_at?: string; created_at: string }
 
 export default function AutomationWorkflowsPage() {
-  const { t } = useTranslation('pages');
   const { workflows, isLoading, toggleWorkflow, deleteWorkflow, error } = useAutomationWorkflows();
 
   if (isLoading) {

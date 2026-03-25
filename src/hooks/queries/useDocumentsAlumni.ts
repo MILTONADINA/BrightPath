@@ -4,8 +4,8 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { uploadDocument, updateDocument, deleteDocument, fetchDocuments, fetchDocumentById, downloadDocument, getDocumentAccessLogs, getDocumentFolders, type UploadDocumentInput, type UpdateDocumentInput, type DocumentListParams } from '@/lib/api/documents';
-import { createAlumni, updateAlumni, fetchAlumni, fetchAlumniById, addAlumniEmployment, updateAlumniEmployment, recordAlumniDonation, markThankYouSent, fetchAlumniDonations, getAlumniDonationStats, createAlumniEvent, fetchAlumniEvents, getAlumniStatistics, type CreateAlumniInput, type UpdateAlumniInput } from '@/lib/api/alumni';
+import { uploadDocument, updateDocument, deleteDocument, fetchDocuments, fetchDocumentById, getDocumentAccessLogs, getDocumentFolders, type UploadDocumentInput, type UpdateDocumentInput, type DocumentListParams } from '@/lib/api/documents';
+import { createAlumni, updateAlumni, fetchAlumni, fetchAlumniById, addAlumniEmployment, recordAlumniDonation, fetchAlumniDonations, getAlumniDonationStats, createAlumniEvent, fetchAlumniEvents, getAlumniStatistics, type CreateAlumniInput, type UpdateAlumniInput } from '@/lib/api/alumni';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 

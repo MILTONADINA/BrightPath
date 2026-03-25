@@ -1,3 +1,4 @@
+import { prodConsole } from "@/lib/production-logger";
 /**
  * PII-Safe Logging Utility
  * Redacts sensitive data from logs to comply with FERPA/GDPR
@@ -67,8 +68,8 @@ export const safeLogger = {
     const redacted = args.map(arg =>
       typeof arg === 'object' ? redactPII(arg) : redactPIIFromText(String(arg))
     );
-    // eslint-disable-next-line no-console
-    console.log('[SAFE]', ...redacted);
+     
+    prodConsole.log('[SAFE]', ...redacted);
   },
 
   error: (...args: unknown[]) => {
@@ -89,16 +90,16 @@ export const safeLogger = {
    * Log row-level info with minimal details (no PII)
    */
   logRow: (rowNum: number, status: 'processing' | 'success' | 'error', message?: string) => {
-    // eslint-disable-next-line no-console
-    console.log(`[SAFE] Row ${rowNum}: ${status}${message ? ` - ${message}` : ''}`);
+     
+    prodConsole.log(`[SAFE] Row ${rowNum}: ${status}${message ? ` - ${message}` : ''}`);
   },
 
   /**
    * Log aggregate metrics only (safe)
    */
   logMetrics: (metrics: { total?: number; success?: number; failed?: number; [key: string]: unknown }) => {
-    // eslint-disable-next-line no-console
-    console.log('[SAFE] Metrics:', metrics);
+     
+    prodConsole.log('[SAFE] Metrics:', metrics);
   }
 };
 

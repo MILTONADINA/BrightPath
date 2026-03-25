@@ -23,7 +23,7 @@ export interface QuotaWarningState {
 
 export function useQuotaWarning(
   counterKey: string,
-  label?: string
+  _label?: string
 ): QuotaWarningState {
   const { status, currentUsage } = useQuota(counterKey);
 

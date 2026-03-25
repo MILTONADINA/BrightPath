@@ -42,7 +42,7 @@ import {
   getImpersonationSessionId,
   endImpersonation,
 } from "@/lib/auth/impersonation";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
 

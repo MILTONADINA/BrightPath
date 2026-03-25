@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
-import ErrorIcon from "@mui/icons-material/Error";
+
 import InfoIcon from "@mui/icons-material/Info";
 import MailIcon from "@mui/icons-material/Mail";
 import Box from "@mui/material/Box";

@@ -15,13 +15,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useAnnouncements } from "@/hooks/useAnnouncements";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Announcement { id: string; title: string; message: string; type?: string; priority?: string; target_audience?: string; is_published?: boolean; start_date?: string; end_date?: string; created_at: string; }
 
 export default function AnnouncementsPage() {
-  const { t } = useTranslation('pages');
   const { announcements, isLoading, error } = useAnnouncements();
 
   if (isLoading) {

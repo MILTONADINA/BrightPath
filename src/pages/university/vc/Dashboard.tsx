@@ -9,7 +9,7 @@ import NotificationsIcon from "@mui/icons-material/Notifications";
 import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useVCStats, useVCFaculties, useVCAnnouncements } from "@/hooks/useUniversity";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,19 +19,19 @@ import { DepartmentList } from "@/components/university/DepartmentList";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function VCDashboard() {
-  const { t } = useTranslation('pages');
-  const { user, profile, error: authError } = useAuth();
+
+  const { user, profile, } = useAuth();
   const tenantId = profile?.tenant_id || "";
   const [activeTab, setActiveTab] = useState("overview");
 
   // Use hooks instead of inline queries
-  const { data: stats, isLoading: statsLoading, error: statsError } = useVCStats(tenantId);
-  const { data: faculties, isLoading: facultiesLoading, error: facultiesError } = useVCFaculties(tenantId);
-  const { data: announcements, error: announcementsError } = useVCAnnouncements(tenantId);
+  const { data: stats, isLoading: statsLoading, } = useVCStats(tenantId);
+  const { data: faculties, isLoading: facultiesLoading, } = useVCFaculties(tenantId);
+  const { data: announcements, } = useVCAnnouncements(tenantId);
 
   const statCards = [
     { label: "Total Students", value: stats?.students || 0, icon: SchoolIcon, color: "text-blue-600" },

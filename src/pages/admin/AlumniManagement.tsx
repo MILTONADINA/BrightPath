@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAlumni, useCreateAlumni, useAlumniStats } from "@/hooks/useAlumni";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Alumni {
@@ -28,11 +28,10 @@ interface Alumni {
 }
 
 export default function AlumniManagement() {
-  const { t } = useTranslation('pages');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newAlumni, setNewAlumni] = useState({ full_name: "", email: "", graduation_year: new Date().getFullYear() });
 
-  const { data: alumni, isLoading, error: alumniError } = useAlumni();
+  const { data: alumni, isLoading, } = useAlumni();
   const { data: stats, error: statsError } = useAlumniStats();
   const createAlumni = useCreateAlumni();
 

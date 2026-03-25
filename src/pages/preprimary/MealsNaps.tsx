@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { format } from 'date-fns';
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import {
   useEcdChildren,
   useFeedingLogs,
@@ -25,7 +25,7 @@ import {
   type MealFormData,
   type NapFormData,
 } from '@/hooks/useMealsNaps';
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const MealsNaps: React.FC = () => {
@@ -238,7 +238,7 @@ const MealsNaps: React.FC = () => {
                 <CardContent>
                   {napLogs?.length ? (
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                      {napLogs.map((nap, index) => (
+                      {napLogs.map((nap, _index) => (
                         <Box key={nap.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'purple.50', borderRadius: '8px' }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                             <DarkModeIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />

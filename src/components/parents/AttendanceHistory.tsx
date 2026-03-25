@@ -5,8 +5,8 @@ import ErrorIcon from "@mui/icons-material/Error";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import {
 import { Box } from "@mui/material";
+import {
   Table,
   TableBody,
   TableCell,

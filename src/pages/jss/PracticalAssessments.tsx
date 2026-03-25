@@ -1,14 +1,12 @@
 ﻿import React, { useState } from 'react';
 import AddIcon from "@mui/icons-material/Add";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+
 import ConstructionIcon from "@mui/icons-material/Construction";
-import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-import PeopleIcon from "@mui/icons-material/People";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -19,15 +17,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import {
-  fetchJSSPracticalAssessments,
-  createJSSPracticalAssessment,
-  fetchJSSPracticalScores,
-  recordJSSPracticalScore,
-  type JSSPracticalAssessment,
-  type JSSPracticalScore
-} from '@/lib/api/institution';
-import { useTranslation } from "react-i18next";
+import { fetchJSSPracticalAssessments, createJSSPracticalAssessment, fetchJSSPracticalScores, type JSSPracticalAssessment, type JSSPracticalScore } from '@/lib/api/institution';
+
 import Box from "@mui/material/Box";
 
 const PracticalAssessments: React.FC = () => {

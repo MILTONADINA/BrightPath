@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTransportVehicles, useTransportDrivers, useTransportRoutes, useTransportStats } from "@/hooks/useTransport";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Vehicle { id: string; registration_number: string; make?: string; model?: string; capacity: number; status: string; insurance_expiry?: string; }
@@ -26,8 +26,8 @@ interface Route { id: string; name: string; description?: string; is_active: boo
 interface TransportStats { totalVehicles: number; activeVehicles: number; totalDrivers: number; activeDrivers: number; totalRoutes: number; activeRoutes: number; studentsUsingTransport: number; }
 
 export default function TransportFleet() {
-  const { t } = useTranslation('pages');
-  const { data: vehicles, isLoading, error: vehiclesError } = useTransportVehicles();
+
+  const { data: vehicles, isLoading, } = useTransportVehicles();
   const { data: drivers, error: driverError } = useTransportDrivers();
   const { data: routes, error: routeError } = useTransportRoutes();
   const { data: stats, error: statsError } = useTransportStats();
@@ -35,7 +35,6 @@ export default function TransportFleet() {
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error || driverError || routeError || statsError) {

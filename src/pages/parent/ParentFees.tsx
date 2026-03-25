@@ -5,15 +5,14 @@
  */
 
 import { useState, useEffect } from "react";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
-import DescriptionIcon from "@mui/icons-material/Description";
+
 import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
 import ReceiptIcon from "@mui/icons-material/Receipt";
-import SmartphoneIcon from "@mui/icons-material/Smartphone";
-import { useQuery } from "@tanstack/react-query";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";

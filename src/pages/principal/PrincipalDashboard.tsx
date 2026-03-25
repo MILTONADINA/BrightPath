@@ -34,7 +34,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
-import { useStudents } from "@/hooks/useStudents";
+
 import { useSchoolStats } from "@/hooks/useSchoolStats";
 import { useStaffStats } from "@/hooks/useStaff";
 import { useSchoolAttendanceStats } from "@/hooks/useAttendanceStats";
@@ -44,7 +44,6 @@ import { principalPortalService } from "@/lib/api/principal-portal";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
-import { prodConsole } from "@/lib/production-logger";
 
 export default function PrincipalDashboard() {
   const navigate = useNavigate();

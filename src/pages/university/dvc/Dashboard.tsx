@@ -2,14 +2,14 @@
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import BusinessIcon from "@mui/icons-material/Business";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+
 import DescriptionIcon from "@mui/icons-material/Description";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useDVCStats, useDVCFaculties, useResearchProjects, useThesisSubmissions } from "@/hooks/useUniversity";
 import type { Department, Faculty, ResearchProject, ThesisSubmission } from "@/hooks/useUniversity";
@@ -19,19 +19,19 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function DVCDashboard() {
-  const { t } = useTranslation('pages');
-  const { tenantId, error: authError } = useAuth();
+
+  const { tenantId, } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
 
   // Use hooks instead of inline queries
-  const { data: stats, isLoading, error: statsError } = useDVCStats(tenantId);
-  const { data: faculties, isLoading: facultiesLoading, error: facultiesError } = useDVCFaculties(tenantId);
-  const { data: researchProjects, error: researchProjectsError } = useResearchProjects(tenantId);
-  const { data: thesisSubmissions, error: thesisSubmissionsError } = useThesisSubmissions(tenantId);
+  const { data: stats, isLoading, } = useDVCStats(tenantId);
+  const { data: faculties, isLoading: facultiesLoading, } = useDVCFaculties(tenantId);
+  const { data: researchProjects, } = useResearchProjects(tenantId);
+  const { data: thesisSubmissions, } = useThesisSubmissions(tenantId);
 
   const getStatusColor = (status: string) => {
     switch (status) {

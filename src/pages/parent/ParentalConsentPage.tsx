@@ -30,9 +30,7 @@ import {
   useParentStudents,
   useConsentRecords,
   useSubmitConsents,
-  type LinkedStudent,
-  type ConsentRecordWithStudent,
-} from "@/hooks/useParentalConsent";
+  type ConsentRecordWithStudent } from "@/hooks/useParentalConsent";
 
 interface ConsentType {
   key: string;

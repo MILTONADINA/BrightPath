@@ -5,9 +5,9 @@
  */
 
 import { backendApi } from "@/lib/api/backendApi";
-import { getFeature, isFeatureAllowedForRole, type AppRole } from "@/lib/features/featureRegistry";
-import { getPlan, isPlanFeatureIncluded, type PlanCode } from "@/lib/features/planMatrix";
-import { checkQuota, type QuotaCheckResult } from "@/lib/features/usageTracking";
+import { type } from "@/lib/features/featureRegistry";
+import { type } from "@/lib/features/planMatrix";
+import { type } from "@/lib/features/usageTracking";
 
 export interface Entitlement {
   feature_key: string;

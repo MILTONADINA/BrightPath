@@ -14,14 +14,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useGrades } from "@/hooks/useGrades";
-import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Grade { id: string; assessment_name: string; assessment_type?: string; score: number; max_score: number; status?: string; date_assessed?: string; grade_letter?: string; }
 
 export default function GradesManager() {
-  const { t } = useTranslation('pages');
   const { data: grades, isLoading, error: gradesError } = useGrades();
 
   if (isLoading) {

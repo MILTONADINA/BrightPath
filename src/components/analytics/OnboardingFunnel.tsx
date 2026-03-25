@@ -5,7 +5,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useOnboardingFunnelData } from '@/hooks/useOnboardingAnalytics';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { formatDuration } from '@/lib/utils/time';
 
 interface OnboardingFunnelProps {

@@ -1,25 +1,25 @@
 ﻿import React, { useState } from 'react';
 import AddIcon from "@mui/icons-material/Add";
-import BarChartIcon from "@mui/icons-material/BarChart";
+
 import FilterListIcon from "@mui/icons-material/FilterList";
 import LayersIcon from "@mui/icons-material/Layers";
-import MenuBookIcon from "@mui/icons-material/MenuBook";
+
 import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
-import { ErrorState } from "@/components/shared/ErrorState";
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { toast } from 'sonner';
+
 import { fetchSubjectCombinations } from '@/lib/api/institution';
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const SubjectCombinations: React.FC = () => {

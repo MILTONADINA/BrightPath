@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { EmptyState } from "@/components/shared/EmptyState";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -18,16 +18,16 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCompetencyUnits } from "@/hooks/queries/useTertiaryTVET";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface CompetencyUnit { id: string; unit_code: string; unit_name: string; status: string; assessed_date?: string; assessor_name?: string; }
 
 export default function CompetencySummaryPage() {
-  const { t } = useTranslation('pages');
+
   const [programId, setProgramId] = useState("");
 
-  const { data: competencies, isLoading, error: competenciesError } = useCompetencyUnits(programId);
+  const { data: competencies, isLoading, } = useCompetencyUnits(programId);
 
   const typedCompetencies = (competencies || []) as unknown as CompetencyUnit[];
   const completed = typedCompetencies.filter(c => c.status === "completed" || c.status === "competent");

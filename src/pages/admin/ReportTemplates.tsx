@@ -55,7 +55,7 @@ import { Switch } from "@/components/ui/switch";
 import { useReportTemplates } from "@/hooks/useReportTemplates";
 import { format } from "date-fns";
 import { IconButton, Tooltip } from "@mui/material";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const reportTypeColors: Record<string, string> = {
@@ -75,7 +75,7 @@ const reportTypes = [
 ];
 
 export default function ReportTemplates() {
-  const { t } = useTranslation('pages');
+
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [deleteTemplateId, setDeleteTemplateId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
@@ -137,7 +137,6 @@ export default function ReportTemplates() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

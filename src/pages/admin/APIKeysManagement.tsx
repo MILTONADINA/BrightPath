@@ -48,7 +48,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useAPIKeys } from "@/hooks/useAPIKeys";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const availablePermissions = [
@@ -63,7 +63,6 @@ const availablePermissions = [
 ];
 
 export default function APIKeysManagement() {
-  const { t } = useTranslation('pages');
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [revokeKeyId, setRevokeKeyId] = useState<string | null>(null);
   const [formData, setFormData] = useState({

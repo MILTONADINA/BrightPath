@@ -3,7 +3,6 @@
  * Track payment metrics and revenue trends
  */
 
-import { useState } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import PaymentIcon from "@mui/icons-material/Payment";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
@@ -22,12 +21,12 @@ import {
 } from "@/components/ui/table";
 import { usePaymentAnalytics } from "@/hooks/usePaymentAnalytics";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function PaymentAnalytics() {
-  const { t } = useTranslation('pages');
-  const { data: metrics, isLoading, error: metricsError } = usePaymentAnalytics();
+
+  const { data: metrics, isLoading, } = usePaymentAnalytics();
   const { formatCurrency, error } = useTenantConfig();
 
   if (isLoading) {
@@ -37,7 +36,6 @@ export default function PaymentAnalytics() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

@@ -8,7 +8,7 @@ import HomeIcon from "@mui/icons-material/Home";
 import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
 import WarningIcon from "@mui/icons-material/Warning";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -19,20 +19,20 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
 import { useMatronStats, useMatronDormitories, useWelfareRecords, useBoardingStudents, useUpdateWelfareStatus, useCreateWelfareRecord, WelfareRecord, BoardingStudent, CreateWelfareInput } from "@/hooks/useMatron";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function MatronDashboard() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("dormitories");
   const [searchTerm, setSearchTerm] = useState("");
   const [isIncidentDialogOpen, setIsIncidentDialogOpen] = useState(false);
   const [newIncident, setNewIncident] = useState<CreateWelfareInput>({ studentId: "", type: "", description: "", priority: "low" });
 
-  const { data: stats, isLoading, error: statsError } = useMatronStats();
-  const { data: dormitories, isLoading: dormitoriesLoading, error: dormitoriesError } = useMatronDormitories();
-  const { data: welfareRecords, error: welfareRecordsError } = useWelfareRecords();
-  const { data: students, error: studentsError } = useBoardingStudents(searchTerm);
+  const { data: stats, isLoading, } = useMatronStats();
+  const { data: dormitories, isLoading: dormitoriesLoading, } = useMatronDormitories();
+  const { data: welfareRecords, } = useWelfareRecords();
+  const { data: students, } = useBoardingStudents(searchTerm);
 
   const updateStatusMutation = useUpdateWelfareStatus();
   const createWelfareMutation = useCreateWelfareRecord();

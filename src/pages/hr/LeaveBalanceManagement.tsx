@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/select";
 import { useLeaveRequests, useApproveLeave, useRejectLeave, type LeaveRequest } from "@/hooks/useLeave";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const statusColors: Record<string, string> = {
@@ -43,13 +43,12 @@ const leaveTypeLabels: Record<string, string> = {
 };
 
 export default function LeaveBalanceManagement() {
-  const { t } = useTranslation('pages');
   const [statusFilter, setStatusFilter] = useState("pending");
   const [approveId, setApproveId] = useState<string | null>(null);
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
-  const { data: requests, isLoading, error: requestsError } = useLeaveRequests(statusFilter as LeaveRequest["status"] | undefined);
+  const { data: requests, isLoading, } = useLeaveRequests(statusFilter as LeaveRequest["status"] | undefined);
   const approveLeave = useApproveLeave();
   const rejectLeave = useRejectLeave();
 

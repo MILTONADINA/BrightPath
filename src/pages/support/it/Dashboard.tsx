@@ -8,7 +8,7 @@ import LaptopIcon from "@mui/icons-material/Laptop";
 import SecurityIcon from "@mui/icons-material/Security";
 import WarningIcon from "@mui/icons-material/Warning";
 import WifiIcon from "@mui/icons-material/Wifi";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -41,11 +41,11 @@ import {
   ITDevice,
   CreateITTicketInput,
 } from "@/hooks/useITSupport";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function ITSupportDashboard() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("tickets");
   const [isTicketDialogOpen, setIsTicketDialogOpen] = useState(false);
   const [newTicket, setNewTicket] = useState<CreateITTicketInput>({
@@ -57,9 +57,9 @@ export default function ITSupportDashboard() {
   });
 
   // Use hooks
-  const { data: stats, isLoading: statsLoading, error: statsError } = useITStats();
-  const { data: tickets, isLoading: ticketsLoading, error: ticketsError } = useITTickets(30);
-  const { data: devices, error: devicesError } = useITDevices();
+  const { data: stats, isLoading: statsLoading, } = useITStats();
+  const { data: tickets, isLoading: ticketsLoading, } = useITTickets(30);
+  const { data: devices, } = useITDevices();
 
   const createTicketMutation = useCreateITTicket();
   const updateStatusMutation = useUpdateITTicketStatus();

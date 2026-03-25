@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -26,7 +26,7 @@ import {
   usePlatformSettingsValue,
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface EmailSettings {
@@ -73,7 +73,6 @@ const DEFAULT_SMS: SmsSettings = {
 };
 
 export default function EmailSmsConfiguration() {
-  const { t } = useTranslation('pages');
   const { toast } = useToast();
 
   // Use hooks instead of inline Supabase calls

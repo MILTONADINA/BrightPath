@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAttendance } from "@/hooks/useAttendance";
-import { useClasses } from "@/hooks/useClasses"; // Was useClassSections, but strictly we should useClasses now? Or stick to legacy if mapped? 
+import { } from "@/hooks/useClasses"; // Was useClassSections, but strictly we should useClasses now? Or stick to legacy if mapped? 
 // Actually useClassSections was used for filter dropdown. 
 // I'll stick to useClassSections if it still works, or swap to useClasses if desired.
 // For now, I'll use useAttendance.

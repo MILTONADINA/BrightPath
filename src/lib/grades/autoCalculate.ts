@@ -63,7 +63,7 @@ export function calculateGrade(
 /**
  * Get grading scale for a tenant/school
  */
-export async function getGradingScale(tenantId: string): Promise<GradingScale> {
+export async function getGradingScale(_tenantId: string): Promise<GradingScale> {
   // In production, fetch from database
   // For now, return default
   return DEFAULT_PERCENTAGE_SCALE;

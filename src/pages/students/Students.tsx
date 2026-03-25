@@ -18,7 +18,7 @@ import { useVisibility } from "@/hooks/useVisibility";
 import { useNavigate } from "react-router-dom";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useIsMobile } from "@/hooks/useMediaQuery";
-import { useQuery } from "@tanstack/react-query";
+
 import {
   Select,
   SelectContent,
@@ -211,7 +211,8 @@ const Students = () => {
                 onClick={() => {
                   setClassFilter("all");
                   setStatusFilter("all");
-                ,  minHeight: '44px' }}
+                }}
+                sx={{ minHeight: '44px' }}
               >
                 <CloseIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Clear

@@ -14,21 +14,21 @@ import ErrorIcon from "@mui/icons-material/Error";
 import EditIcon from "@mui/icons-material/Edit";
 import { IconButton, Tooltip } from "@mui/material";
 import DownloadIcon from "@mui/icons-material/Download";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { usePlatformInvoices } from "@/hooks/useSubscriptionBilling";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
+
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { format, differenceInDays } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Invoice {
@@ -46,7 +46,7 @@ interface Invoice {
 }
 
 // Helper function to determine invoice status
-function getInvoiceStatus(inv: { status?: string; due_date?: string; paid_at?: string | null }): Invoice["status"] {
+function _getInvoiceStatus(inv: { status?: string; due_date?: string; paid_at?: string | null }): Invoice["status"] {
   if (inv.paid_at) return "paid";
   if (inv.status === "cancelled") return "cancelled";
   if (inv.due_date && differenceInDays(new Date(), new Date(inv.due_date)) > 0) return "overdue";
@@ -54,15 +54,15 @@ function getInvoiceStatus(inv: { status?: string; due_date?: string; paid_at?: s
 }
 
 export default function InvoiceManagement() {
-  const { t } = useTranslation('pages');
-  const { toast, error: toastError } = useToast();
+
+  const { toast, } = useToast();
   const queryClient = useQueryClient();
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [filterStatus, setFilterStatus] = useState<string>("all");
 
   // Use existing hook instead of inline query
-  const { data: rawInvoices, isLoading, error: rawInvoicesError } = usePlatformInvoices();
+  const { data: rawInvoices, isLoading, } = usePlatformInvoices();
 
   // Transform invoices to match component's expected format
   const data = useMemo(() => {
@@ -126,7 +126,6 @@ export default function InvoiceManagement() {
       </DashboardLayout>
     );
   }
-
 
   // Error state
   if (error) {

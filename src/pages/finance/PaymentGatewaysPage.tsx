@@ -5,7 +5,7 @@
 
 import PaymentIcon from "@mui/icons-material/Payment";
 import { IconButton } from "@mui/material";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import SettingsIcon from "@mui/icons-material/Settings";
 import HistoryIcon from "@mui/icons-material/History";
@@ -17,14 +17,13 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { usePaymentGateways, usePaymentTransactions } from "@/hooks/usePaymentGateways";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Gateway { id: string; provider: string; is_active: boolean; is_test_mode: boolean; created_at: string; }
 interface Transaction { id: string; amount: number; currency: string; status: string; payment_method?: string; created_at: string; }
 
 export default function PaymentGatewaysPage() {
-  const { t } = useTranslation('pages');
   const { gateways, isLoading, toggleGateway } = usePaymentGateways();
   const { transactions } = usePaymentTransactions();
 

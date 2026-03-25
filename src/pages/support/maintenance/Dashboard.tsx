@@ -7,7 +7,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ConstructionIcon from "@mui/icons-material/Construction";
 import LightbulbIcon from "@mui/icons-material/Lightbulb";
 import WarningIcon from "@mui/icons-material/Warning";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -40,11 +40,11 @@ import {
   Facility,
   CreateMaintenanceRequestInput,
 } from "@/hooks/useMaintenance";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function MaintenanceDashboard() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("requests");
   const [isWorkOrderDialogOpen, setIsWorkOrderDialogOpen] = useState(false);
   const [newWorkOrder, setNewWorkOrder] = useState<CreateMaintenanceRequestInput>({
@@ -56,9 +56,9 @@ export default function MaintenanceDashboard() {
   });
 
   // Use hooks instead of direct Supabase calls
-  const { data: stats, isLoading: statsLoading, error: statsError } = useMaintenanceStats();
-  const { data: requests, isLoading: requestsLoading, error: requestsError } = useMaintenanceRequests(30);
-  const { data: facilities, error: facilitiesError } = useFacilities();
+  const { data: stats, isLoading: statsLoading, } = useMaintenanceStats();
+  const { data: requests, isLoading: requestsLoading, } = useMaintenanceRequests(30);
+  const { data: facilities, } = useFacilities();
   
   const createWorkOrderMutation = useCreateMaintenanceRequest();
   const updateStatusMutation = useUpdateMaintenanceRequestStatus();
@@ -316,7 +316,7 @@ export default function MaintenanceDashboard() {
                   { task: "Electrical System Check", frequency: "Bi-annually", nextDue: "Feb 28, 2026" },
                   { task: "Roof Inspection", frequency: "Annually", nextDue: "Mar 15, 2026" },
                   { task: "Plumbing System Flush", frequency: "Quarterly", nextDue: "Jan 20, 2026" },
-                ].map((item, index) => (
+                ].map((item, _index) => (
                   <Box key={item.task} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                     <div>
                       <Box component="p" sx={{ fontWeight: 500 }}>{item.task}</Box>

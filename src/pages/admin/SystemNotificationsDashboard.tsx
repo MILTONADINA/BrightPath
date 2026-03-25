@@ -17,11 +17,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSystemNotifications } from "@/hooks/useSystemNotifications";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function SystemNotificationsDashboard() {
-  const { t } = useTranslation('pages');
   const { notifications, isLoading, markAsRead, unreadCount, error } = useSystemNotifications();
 
   if (isLoading) {

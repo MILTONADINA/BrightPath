@@ -1,15 +1,15 @@
 ﻿import { useState } from "react";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
+
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DescriptionIcon from "@mui/icons-material/Description";
 import EditIcon from "@mui/icons-material/Edit";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
-import SchoolIcon from "@mui/icons-material/School";
+
 import UploadIcon from "@mui/icons-material/Upload";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useLecturerCourses, type CourseSection } from "@/hooks/useUniversity";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,17 +17,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function LecturerDashboard() {
-  const { t } = useTranslation('pages');
-  const { user, tenantId, error: authError } = useAuth();
+  const { user, tenantId, } = useAuth();
   const [activeTab, setActiveTab] = useState("courses");
 
   // Use hooks instead of inline queries
-  const { data: myCourses, isLoading: myCoursesLoading, error: myCoursesError } = useLecturerCourses(tenantId, user?.id);
+  const { data: myCourses, isLoading: myCoursesLoading, } = useLecturerCourses(tenantId, user?.id);
   
   // Placeholder for upcoming classes (would need dedicated hook)
   const upcomingClasses: unknown[] = [];

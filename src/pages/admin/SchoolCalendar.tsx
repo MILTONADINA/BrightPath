@@ -31,7 +31,7 @@ import {
   useCreateCalendarEvent,
 } from "@/hooks/useCalendarEvents";
 import { format, addMonths, subMonths, startOfMonth, endOfMonth } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const eventTypeColors: Record<string, string> = {
@@ -45,7 +45,7 @@ const eventTypeColors: Record<string, string> = {
 };
 
 export default function SchoolCalendar() {
-  const { t } = useTranslation('pages');
+
   const [currentDate, setCurrentDate] = useState(new Date());
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newEvent, setNewEvent] = useState({
@@ -103,7 +103,6 @@ export default function SchoolCalendar() {
       </Box>
     );
   }
-
 
   // Error state
   if (eventsError) {

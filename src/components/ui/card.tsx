@@ -9,7 +9,7 @@ import * as React from "react";
 import MuiCard from "@mui/material/Card";
 import MuiCardContent from "@mui/material/CardContent";
 import MuiCardActions from "@mui/material/CardActions";
-import Typography from "@mui/material/Typography";
+
 import Box from "@mui/material/Box";
 
 // ---------------------------------------------------------------------------

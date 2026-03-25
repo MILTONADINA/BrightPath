@@ -16,19 +16,18 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { usePaymentPlans } from "@/hooks/usePaymentPlans";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface PaymentPlan { id: string; student_id: string; total_amount: number; installment_amount: number; frequency: string; num_installments: number; installments_paid: number; status: string; start_date: string }
 
 export default function PaymentPlansManager() {
-  const { t } = useTranslation('pages');
+
   const { plans, isLoading, error } = usePaymentPlans();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

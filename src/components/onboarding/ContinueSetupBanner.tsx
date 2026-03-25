@@ -12,7 +12,7 @@ interface ContinueSetupBannerProps {
 }
 
 export function ContinueSetupBanner({
-  persona,
+  _persona,
   onboardingRoute,
 }: ContinueSetupBannerProps) {
   const [show, setShow] = useState(false);

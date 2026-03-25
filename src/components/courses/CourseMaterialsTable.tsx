@@ -1,10 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+
 import DeleteIcon from "@mui/icons-material/Delete";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DownloadIcon from "@mui/icons-material/Download";
 import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { useAuth } from "@/contexts/AuthContext";
+
 import { useCourseMaterials } from "@/hooks/useCourseMaterials";
 import {
   Table,

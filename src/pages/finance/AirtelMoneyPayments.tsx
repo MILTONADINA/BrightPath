@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import PaymentIcon from "@mui/icons-material/Payment";
 import PhoneAndroidIcon from "@mui/icons-material/PhoneAndroid";
 import ReceiptIcon from "@mui/icons-material/Receipt";
@@ -16,17 +16,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useInitiateAirtelPayment, useAirtelPaymentStatus } from "@/hooks/useAirtelMoney";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function AirtelMoneyPayments() {
-  const { t } = useTranslation('pages');
+
   const [invoiceId, setInvoiceId] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [paymentId, setPaymentId] = useState<string | null>(null);
 
   const initiatePayment = useInitiateAirtelPayment();
-  const { data: paymentStatus, isLoading: paymentStatusLoading, error: paymentStatusError } = useAirtelPaymentStatus(paymentId);
+  const { data: paymentStatus, isLoading: paymentStatusLoading, } = useAirtelPaymentStatus(paymentId);
 
   const handleInitiate = () => {
     if (invoiceId && phoneNumber) {

@@ -149,7 +149,7 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
                                 <Tooltip formatter={(value: number) => `${value.toFixed(1)}%`}
                                     contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }} />
                                 <Bar dataKey="success_rate" fill="#10b981">
-                                    {by_gateway.map((entry, index) => (
+                                    {by_gateway.map((entry, _index) => (
                                         <Cell key={`cell-${entry.gateway_name}`} fill={entry.success_rate >= 95 ? '#10b981' : '#f59e0b'} />
                                     ))}
                                 </Bar>

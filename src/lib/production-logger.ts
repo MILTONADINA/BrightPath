@@ -68,7 +68,7 @@ export const prodConsole = {
    */
   log: (...args: unknown[]) => {
     if (isDevelopment) {
-      // eslint-disable-next-line no-console
+       
       console.log(...args.map(redactSensitive));
     }
   },
@@ -78,7 +78,7 @@ export const prodConsole = {
    */
   debug: (...args: unknown[]) => {
     if (isDevelopment) {
-      // eslint-disable-next-line no-console
+       
       console.debug(...args.map(redactSensitive));
     }
   },
@@ -118,7 +118,7 @@ export const prodConsole = {
    */
   info: (...args: unknown[]) => {
     if (!isProduction) {
-      // eslint-disable-next-line no-console
+       
       console.info(...args.map(redactSensitive));
     }
   },

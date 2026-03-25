@@ -3,7 +3,7 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import PlaceIcon from "@mui/icons-material/Place";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
-import { fetchUpcomingClassesToday, type UpcomingClass } from "@/lib/api/teacher";
+import { fetchUpcomingClassesToday, type } from "@/lib/api/teacher";
 import { useAuth } from "@/contexts/AuthContext";
 import { Box } from "@mui/material";
 

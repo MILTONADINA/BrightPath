@@ -65,8 +65,8 @@ export function hasFocusIndicator(element: HTMLElement): boolean {
  * Check color contrast ratio (WCAG AA requires 4.5:1 for normal text, 3:1 for large text)
  */
 export function checkColorContrast(
-  foreground: string,
-  background: string
+  _foreground: string,
+  _background: string
 ): { ratio: number; passesAA: boolean; passesAAA: boolean } {
   // Simplified contrast calculation (full implementation would use RGB to relative luminance)
   // This is a placeholder - in production, use a library like 'color-contrast-checker'

@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import DescriptionIcon from "@mui/icons-material/Description";
-import MenuBookIcon from "@mui/icons-material/MenuBook";
+
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import SearchIcon from "@mui/icons-material/Search";
 import VideocamIcon from "@mui/icons-material/Videocam";
@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+
 import { Box } from "@mui/material";
 
 interface HelpArticle {

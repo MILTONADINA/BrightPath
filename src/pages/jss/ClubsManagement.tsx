@@ -26,7 +26,7 @@ import {
   type StudentClub 
 } from '@/lib/api/institution';
 import { useStudentClubs } from "@/hooks/jss/useStudentClubs";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const ClubsManagement: React.FC = () => {

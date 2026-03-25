@@ -3,7 +3,6 @@
  * Allows users to manage their communication preferences
  */
 
-import { useState } from "react";
 import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
 import ChatIcon from "@mui/icons-material/Chat";
 import MailIcon from "@mui/icons-material/Mail";

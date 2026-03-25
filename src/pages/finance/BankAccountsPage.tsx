@@ -15,16 +15,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useBankAccounts, useBankTransactions, useSyncBankAccount } from "@/hooks/useBankAccounts";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface BankAccount { id: string; name: string; bank_name: string; account_number: string; account_type?: string; current_balance?: number; currency?: string; last_synced_at?: string; }
 interface Transaction { id: string; amount: number; transaction_type: string; description?: string; transaction_date: string; bank_accounts?: { name: string }; }
 
 export default function BankAccountsPage() {
-  const { t } = useTranslation('pages');
-  const { data: accounts, isLoading, error: accountsError } = useBankAccounts();
-  const { data: transactions, error: transactionsError } = useBankTransactions();
+  const { data: accounts, isLoading, } = useBankAccounts();
+  const { data: transactions, } = useBankTransactions();
   const syncAccount = useSyncBankAccount();
 
   if (isLoading) {

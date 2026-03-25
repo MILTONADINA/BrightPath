@@ -1,6 +1,6 @@
 ﻿import React from 'react';
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
@@ -15,12 +15,10 @@ import { useSchoolStats } from '@/hooks/useSchoolStats';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 
-import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 const JSSPrincipalDashboard: React.FC = () => {
   const { profile } = useAuth();

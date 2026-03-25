@@ -14,11 +14,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
 import { useSubscriptionAnalytics } from "@/hooks/useSubscriptionAnalytics";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function SubscriptionAnalyticsDashboard() {
-  const { t } = useTranslation('pages');
+
   const { revenueTrend, mrr, arr, avgInvoice, collectionRate, paymentMethods, error } = useSubscriptionAnalytics();
 
   const isLoading = mrr === undefined;
@@ -26,7 +26,6 @@ export default function SubscriptionAnalyticsDashboard() {
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

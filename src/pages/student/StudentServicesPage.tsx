@@ -7,7 +7,7 @@ import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CardMembershipIcon from "@mui/icons-material/CardMembership";
 import PsychologyIcon from "@mui/icons-material/Psychology";
-import PeopleIcon from "@mui/icons-material/People";
+
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStudentCertificates, useStudentAchievements, useCounselingSessions } from "@/hooks/useStudentServices";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Certificate { id: string; certificate_type?: string; issue_date?: string; student?: { first_name?: string; last_name?: string } }
@@ -24,7 +24,6 @@ interface Achievement { id: string; title?: string; category?: string; achieveme
 interface CounselingSession { id: string; session_type?: string; session_date?: string; status?: string; student?: { first_name?: string; last_name?: string } }
 
 export default function StudentServicesPage() {
-  const { t } = useTranslation('pages');
   const { data: certificates, isLoading: certificatesLoading, error: certificatesError } = useStudentCertificates();
   const { data: achievements, isLoading: achievementsLoading, error: achievementsError } = useStudentAchievements();
   const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useCounselingSessions();

@@ -25,7 +25,7 @@ import {
   fetchActiveStudents,
   type ActivityAssessment as ActivityAssessmentType
 } from '@/lib/api/institution';
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const ActivityAssessment: React.FC = () => {

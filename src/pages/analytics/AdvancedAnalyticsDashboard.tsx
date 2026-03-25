@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStudentsAtRisk, useStudentEngagement, useClassComparison } from "@/hooks/useAdvancedAnalytics";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface StudentAtRisk { id: string; name: string; className: string; riskScore: number; reasons: string[]; }
@@ -24,10 +24,9 @@ interface Engagement { id: string; name: string; engagementScore: number; attend
 interface ClassPerf { id: string; name: string; averageScore: number; studentCount: number; }
 
 export default function AdvancedAnalyticsDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: atRisk, isLoading: atRiskLoading, error: atRiskError } = useStudentsAtRisk();
-  const { data: engagement, isLoading: engagementLoading, error: engagementError } = useStudentEngagement();
-  const { data: classComparison, isLoading: classComparisonLoading, error: classComparisonError } = useClassComparison();
+  const { data: atRisk, isLoading: atRiskLoading, } = useStudentsAtRisk();
+  const { data: engagement, isLoading: engagementLoading, } = useStudentEngagement();
+  const { data: classComparison, isLoading: classComparisonLoading, } = useClassComparison();
 
   const isLoading = riskLoading || engagementLoading || classLoading;
 

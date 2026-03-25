@@ -12,17 +12,16 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useValidationRules } from "@/hooks/useValidation";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function ValidationRulesPage() {
-  const { t } = useTranslation('pages');
-  const { data: rules, isLoading, error: rulesError } = useValidationRules();
+
+  const { data: rules, isLoading, } = useValidationRules();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

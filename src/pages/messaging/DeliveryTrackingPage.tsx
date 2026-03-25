@@ -15,11 +15,11 @@ import { Badge } from "@/components/ui/badge";
 import { useDeliveryTracking } from "@/hooks/useDeliveryTracking";
 import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function DeliveryTrackingPage() {
-  const { t } = useTranslation('pages');
+
   const [searchParams] = useSearchParams();
   const messageId = searchParams.get("id") || undefined;
   const { deliveryStatus, isLoading, error } = useDeliveryTracking(messageId);
@@ -27,7 +27,6 @@ export default function DeliveryTrackingPage() {
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

@@ -24,7 +24,7 @@ import {
 } from "@/lib/templates/csv-templates";
 import { ImportWizard } from "@/components/import/ImportWizard";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { bulkImportStaff, bulkImportStudents } from "@/lib/csvParser";
+
 import { prodConsole } from "@/lib/production-logger";
 import { ImportDetailsDialog } from "@/components/admin/ImportDetailsDialog";
 import Box from "@mui/material/Box";

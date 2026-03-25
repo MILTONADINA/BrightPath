@@ -121,7 +121,7 @@ export function PlanTemplateDiffViewer({ oldVersion, newVersion }: PlanTemplateD
       <CardHeader>
         <CardTitle>Version Comparison</CardTitle>
         <CardDescription>
-          Comparing {oldVersion?.name} v{oldVersion?.version} -> v{newVersion?.version}
+          Comparing {oldVersion?.name} v{oldVersion?.version} {"->"} v{newVersion?.version}
         </CardDescription>
       </CardHeader>
       <CardContent>

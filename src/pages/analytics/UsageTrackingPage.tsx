@@ -13,17 +13,16 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useUsageTracking } from "@/hooks/useUsageTracking";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function UsageTrackingPage() {
-  const { t } = useTranslation('pages');
+
   const { currentUsage, isLoading, error } = useUsageTracking();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

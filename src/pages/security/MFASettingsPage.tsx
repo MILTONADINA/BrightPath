@@ -4,7 +4,7 @@
  */
 
 import SecurityIcon from "@mui/icons-material/Security";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import EmailIcon from "@mui/icons-material/Email";
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
@@ -25,11 +25,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function MFASettingsPage() {
-  const { t } = useTranslation('pages');
+
   const { settings, isLoading, setupMFA, enableMFA, disableMFA } = useMFASettings();
   const { isVerifying, pendingAction, requireVerification, handleVerified, handleCancel } = useStepUpVerification();
 
@@ -38,7 +38,6 @@ export default function MFASettingsPage() {
       disableMFA(settingsId);
     });
   };
-
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

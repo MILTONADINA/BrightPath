@@ -10,7 +10,7 @@ import SchoolIcon from "@mui/icons-material/School";
 import SettingsIcon from "@mui/icons-material/Settings";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WorkIcon from "@mui/icons-material/Work";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useTVETPrincipalStats, useTVETTrades, useTVETPartners, useAttachmentStats, type Trade, type Partner } from "@/hooks/useTvet";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,19 +18,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function TVETPrincipalDashboard() {
-  const { t } = useTranslation('pages');
-  const { user, tenantId, error: authError } = useAuth();
+  const { user, tenantId, } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
 
   // Use hooks instead of inline queries
-  const { data: stats, isLoading, error: statsError } = useTVETPrincipalStats(tenantId);
-  const { data: trades, error: tradesError } = useTVETTrades(tenantId);
-  const { data: partners, error: partnersError } = useTVETPartners(tenantId);
-  const { data: attachmentStats, error: attachmentStatsError } = useAttachmentStats(tenantId);
+  const { data: stats, isLoading, } = useTVETPrincipalStats(tenantId);
+  const { data: trades, } = useTVETTrades(tenantId);
+  const { data: partners, } = useTVETPartners(tenantId);
+  const { data: attachmentStats, } = useAttachmentStats(tenantId);
 
   const statCards = [
     { label: "Trainees", value: stats?.students || 0, icon: SchoolIcon, color: "text-blue-600" },

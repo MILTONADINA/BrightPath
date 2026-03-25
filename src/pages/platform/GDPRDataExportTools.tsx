@@ -10,26 +10,26 @@ import DownloadIcon from "@mui/icons-material/Download";
 import DeleteIcon from "@mui/icons-material/Delete";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PendingIcon from "@mui/icons-material/Pending";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
+
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { formatDistanceToNow, format } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import { ErrorState } from "@/components/shared/ErrorState";
 import {
   usePlatformSettingsValue,
   useSavePlatformSettingsArrayItem,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface DataRequest {
@@ -52,7 +52,6 @@ const DEFAULT_REQUESTS: DataRequest[] = [
 ];
 
 export default function GDPRDataExportTools() {
-  const { t } = useTranslation('pages');
   const { toast } = useToast();
   const [newRequestOpen, setNewRequestOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -60,7 +59,7 @@ export default function GDPRDataExportTools() {
   const [newRequest, setNewRequest] = useState({ tenant_name: "", requester_email: "", type: "export" as DataRequest["type"] });
 
   // Use hooks instead of inline Supabase calls
-  const { data: requests, isLoading, error: requestsError } = usePlatformSettingsValue<DataRequest[]>("gdpr_requests");
+  const { data: requests, isLoading, } = usePlatformSettingsValue<DataRequest[]>("gdpr_requests");
   const saveMutation = useSavePlatformSettingsArrayItem<DataRequest>();
 
   const requestsList = requests || DEFAULT_REQUESTS;

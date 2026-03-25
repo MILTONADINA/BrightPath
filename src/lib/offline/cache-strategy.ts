@@ -121,7 +121,7 @@ export function getCacheStrategy(url: string): CacheStrategy {
 export async function staleWhileRevalidate(
   request: Request,
   cache: Cache,
-  strategy: CacheStrategy
+  _strategy: CacheStrategy
 ): Promise<Response> {
   const cachedResponse = await cache.match(request);
 
@@ -141,7 +141,7 @@ export async function staleWhileRevalidate(
 export async function networkFirst(
   request: Request,
   cache: Cache,
-  strategy: CacheStrategy
+  _strategy: CacheStrategy
 ): Promise<Response> {
   try {
     const response = await Promise.race([
@@ -178,7 +178,7 @@ export async function networkFirst(
 export async function cacheFirst(
   request: Request,
   cache: Cache,
-  strategy: CacheStrategy
+  _strategy: CacheStrategy
 ): Promise<Response> {
   const cachedResponse = await cache.match(request);
   if (cachedResponse) {

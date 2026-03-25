@@ -23,7 +23,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 const consentSchema = z.object({
     termsAccepted: z.boolean().refine((val) => val === true, {

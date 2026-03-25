@@ -17,19 +17,18 @@ import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { useBatchOperations } from "@/hooks/useBatchOperations";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface BatchOperation { id: string; operation_type: string; entity_type: string; total_records: number; processed_records?: number; failed_records?: number; status: string; created_at: string; started_at?: string; completed_at?: string }
 
 export default function BatchOperationsDashboard() {
-  const { t } = useTranslation('pages');
+
   const { operations, isLoading, cancelBatchOperation, error } = useBatchOperations();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

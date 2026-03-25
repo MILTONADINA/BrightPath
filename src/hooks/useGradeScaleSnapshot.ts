@@ -50,7 +50,7 @@ export function useGradeScaleSnapshot() {
   });
 
   // Helper function to fetch snapshot data (not a hook - for use in queryFn)
-  const fetchSnapshot = async (termId: string): Promise<gradesApi.GradeScaleItem[]> => {
+  const fetchSnapshot = async (_termId: string): Promise<gradesApi.GradeScaleItem[]> => {
     if (!profile?.tenant_id || !profile?.school_id) return [];
     return gradesApi.fetchGradeScaleSnapshot(profile.tenant_id, profile.school_id);
   };

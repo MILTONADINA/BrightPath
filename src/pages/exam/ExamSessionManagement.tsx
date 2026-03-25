@@ -3,7 +3,7 @@
  * Manage exam sessions and timetables
  */
 
-import { useState } from "react";
+
 import { ErrorState } from "@/components/shared/ErrorState";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import AddIcon from "@mui/icons-material/Add";
@@ -17,14 +17,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useExamSessions, usePublishExamSession } from "@/hooks/queries/useAdvancedFeatures";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface ExamSession { id: string; name: string; academic_year_id?: string; start_date: string; end_date: string; is_published: boolean; status?: string; }
 
 export default function ExamSessionManagement() {
-  const { t } = useTranslation('pages');
-  const { data: sessions, isLoading, error: sessionsError } = useExamSessions();
+  const { data: sessions, isLoading, } = useExamSessions();
   const publishSession = usePublishExamSession();
 
   if (isLoading) {

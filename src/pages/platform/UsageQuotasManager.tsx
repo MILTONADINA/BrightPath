@@ -6,14 +6,13 @@
 import { useState, useEffect } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
-import StorageIcon from "@mui/icons-material/Storage";
-import SmsIcon from "@mui/icons-material/Sms";
+
 import PeopleIcon from "@mui/icons-material/People";
 import WarningIcon from "@mui/icons-material/Warning";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -25,7 +24,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 import type { PlanQuota } from "@/lib/api/platform";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const DEFAULT_QUOTAS: PlanQuota[] = [
@@ -36,8 +35,7 @@ const DEFAULT_QUOTAS: PlanQuota[] = [
 ];
 
 export default function UsageQuotasManager() {
-  const { t } = useTranslation('pages');
-  const { toast, error: toastError } = useToast();
+  const { toast, } = useToast();
   const [quotas, setQuotas] = useState<PlanQuota[]>(DEFAULT_QUOTAS);
 
   // Use hooks instead of inline Supabase calls

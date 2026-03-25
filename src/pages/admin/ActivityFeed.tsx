@@ -27,7 +27,7 @@ import {
   type ActivityWithDetails,
 } from "@/hooks/useActivityFeed";
 import { formatDistanceToNow } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const activityTypes = [
@@ -40,11 +40,11 @@ const activityTypes = [
 ];
 
 export default function ActivityFeed() {
-  const { t } = useTranslation('pages');
+
   const [activityType, setActivityType] = useState("all");
   const [limit, setLimit] = useState(50);
 
-  const { data: allActivities, isLoading: allActivitiesLoading, error: allActivitiesError } = useActivities(limit);
+  const { data: allActivities, isLoading: allActivitiesLoading, } = useActivities(limit);
   const { data: filteredActivities, isLoading: filteredLoading, error: filteredError } = useActivitiesByType(
     activityType,
     limit
@@ -61,7 +61,6 @@ export default function ActivityFeed() {
       </Box>
     );
   }
-
 
   // Error state
   if (currentError) {

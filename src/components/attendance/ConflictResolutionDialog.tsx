@@ -14,11 +14,7 @@ import ErrorIcon from "@mui/icons-material/Error";
 import PeopleIcon from "@mui/icons-material/People";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import UploadIcon from "@mui/icons-material/Upload";
-import {
-  ATTENDANCE_STATUSES,
-  ATTENDANCE_STATUS_VALUES,
-  AttendanceStatus,
-} from "@/lib/constants/attendance";
+import { ATTENDANCE_STATUS_VALUES, AttendanceStatus } from "@/lib/constants/attendance";
 import {
   Dialog,
   DialogContent,

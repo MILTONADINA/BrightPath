@@ -2,7 +2,7 @@ import { useState } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import ErrorIcon from "@mui/icons-material/Error";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchDepartmentPendingGrades, verifyGrades as verifyGradesApi } from "@/lib/api/hod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";

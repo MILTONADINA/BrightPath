@@ -1,3 +1,4 @@
+
 /**
  * Color Contrast Validator
  *
@@ -14,7 +15,7 @@
  * const result = validator.validateContrast('#000000', '#ffffff');
  * if (!result.passes) {
  *   console.warn(result.message);
- *   console.log('Suggested color:', result.suggestion);
+ *   prodConsole.log('Suggested color:', result.suggestion);
  * }
  */
 
@@ -33,7 +34,7 @@ interface ContrastResult {
   isCritical: boolean;
 }
 
-type ColorFormat = 'hex' | 'hsl' | 'rgb';
+type _ColorFormat = 'hex' | 'hsl' | 'rgb';
 
 interface ParsedColor {
   r: number;

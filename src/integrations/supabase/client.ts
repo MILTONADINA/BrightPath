@@ -95,11 +95,16 @@ export const supabase = createClient<Database>(
           const response = await fetch(url, options);
           return response;
         } catch (error) {
-          // Handle offline errors
-          handleSupabaseError(error);
+          // Only trigger offline mode for genuine network failures.
+          // CORS preflight failures (e.g. missing edge functions) throw
+          // "TypeError: Failed to fetch" even when the network is fine.
+          // We check navigator.onLine to distinguish the two cases.
+          if (!navigator.onLine) {
+            handleSupabaseError(error);
+          }
           // Log only in dev to avoid exposing errors in production
           if (import.meta.env.DEV) {
-            prodConsole.warn('[Supabase] Network request failed, app may be offline:', error);
+            prodConsole.warn('[Supabase] Network request failed:', error);
           }
           throw error;
         }

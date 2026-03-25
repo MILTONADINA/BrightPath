@@ -37,6 +37,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { format, formatDistanceToNow } from "date-fns";
+import Box from "@mui/material/Box";
 
 export default function ConversationsPage() {
   const { profile } = useAuth();
@@ -98,17 +99,17 @@ export default function ConversationsPage() {
   };
 
   return (
-    <div className="container mx-auto py-6">
-      <div className="flex items-center justify-between mb-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Messages</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Messages</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             {isParent
               ? "Communicate with your child's teachers"
               : "Communicate with parents"}
-          </p>
+          </Box>
         </div>
-        <div className="flex items-center gap-4">
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           {unreadCount && unreadCount > 0 && (
             <Badge variant="destructive">{unreadCount} unread</Badge>
           )}
@@ -118,7 +119,7 @@ export default function ConversationsPage() {
           >
             <DialogTrigger asChild>
               <Button>
-                <AddIcon className="h-4 w-4 mr-2" />
+                <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 New Message
               </Button>
             </DialogTrigger>
@@ -129,8 +130,8 @@ export default function ConversationsPage() {
                   Send a message to {isParent ? "a teacher" : "a parent"}
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid gap-2">
+              <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+                <Box sx={{ display: 'grid', gap: 1 }}>
                   <Label>Subject</Label>
                   <Input
                     placeholder="What is this about?"
@@ -142,8 +143,8 @@ export default function ConversationsPage() {
                       })
                     }
                   />
-                </div>
-                <div className="grid gap-2">
+                </Box>
+                <Box sx={{ display: 'grid', gap: 1 }}>
                   <Label>Message</Label>
                   <Textarea
                     placeholder="Type your message..."
@@ -156,8 +157,8 @@ export default function ConversationsPage() {
                       })
                     }
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
               <DialogFooter>
                 <Button
                   variant="outline"
@@ -177,117 +178,116 @@ export default function ConversationsPage() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-[calc(100vh-200px)]">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 3, height: 'calc(100vh-200px)' }}>
         {/* Conversation List */}
-        <Card className="md:col-span-1">
-          <CardHeader className="pb-2">
-            <div className="relative">
-              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Card sx={{ gridColumn: { md: 'span 1' } }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <Box sx={{ position: 'relative' }}>
+              <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search conversations..."
-                className="pl-10"
+                sx={{ pl: 5 }}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
-            </div>
+            </Box>
           </CardHeader>
-          <CardContent className="p-0">
-            <ScrollArea className="h-[calc(100vh-320px)]">
+          <CardContent sx={{ p: 0 }}>
+            <ScrollArea sx={{ height: 'calc(100vh-320px)' }}>
               {isLoading ? (
-                <div className="p-4 text-center text-muted-foreground">
+                <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>
                   Loading...
-                </div>
+                </Box>
               ) : (
-                <div className="divide-y">
+                <Box sx={{ '& > *': { borderBottom: 1, borderColor: 'divider' } }}>
                   {filteredConversations?.map((conv) => {
                     // Determine other participant based on role
                     const otherPerson = isParent ? conv.teacher : conv.parent;
                     return (
-                      <button
+                      <Box
+                        component="button"
                         key={conv.id}
                         aria-label={`Conversation with ${
                           otherPerson?.first_name ?? "participant"
                         }`}
-                        className={`w-full p-4 text-left hover:bg-muted/50 transition-colors ${
-                          selectedConversation === conv.id ? "bg-muted" : ""
-                        }`}
+                        sx={{ width: '100%', p: 2, textAlign: 'left', transition: 'background-color 150ms', bgcolor: selectedConversation === conv.id ? 'action.selected' : 'transparent', '&:hover': { bgcolor: 'action.hover' }, border: 'none', cursor: 'pointer' }}
                         onClick={() => setSelectedConversation(conv.id)}
                       >
-                        <div className="flex items-start gap-3">
-                          <Avatar className="h-10 w-10">
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                          <Avatar sx={{ height: 40, width: 40 }}>
                             <AvatarFallback>
                               {otherPerson?.first_name?.[0]}
                               {otherPerson?.last_name?.[0]}
                             </AvatarFallback>
                           </Avatar>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between">
-                              <span className="font-medium truncate">
+                          <Box sx={{ flex: 1, minWidth: 0 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                              <Box component="span" sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 {otherPerson?.first_name}{" "}
                                 {otherPerson?.last_name}
-                              </span>
+                              </Box>
                               {(conv.unread_count ?? 0) > 0 && (
-                                <Badge variant="default" className="ml-2">
+                                <Badge variant="default" sx={{ ml: 1 }}>
                                   {conv.unread_count}
                                 </Badge>
                               )}
-                            </div>
-                            <div className="text-sm font-medium text-foreground truncate">
+                            </Box>
+                            <Box sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.primary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {conv.subject_line}
-                            </div>
-                            <div className="text-sm text-muted-foreground truncate">
+                            </Box>
+                            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {conv.last_message?.message?.substring(0, 50) ||
                                 "No messages yet"}
-                            </div>
-                            <div className="text-xs text-muted-foreground mt-1">
+                            </Box>
+                            <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                               {conv.last_message_at
                                 ? formatDistanceToNow(
                                     new Date(conv.last_message_at),
                                     { addSuffix: true }
                                   )
                                 : "No messages yet"}
-                            </div>
-                          </div>
-                        </div>
-                      </button>
+                            </Box>
+                          </Box>
+                        </Box>
+                      </Box>
                     );
                   })}
                   {filteredConversations?.length === 0 && (
-                    <div className="p-8 text-center text-muted-foreground">
-                      <ChatIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                    <Box sx={{ p: 4, textAlign: 'center', color: 'text.secondary' }}>
+                      <ChatIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                       <p>No conversations yet</p>
-                      <p className="text-sm">
+                      <Box component="p" sx={{ fontSize: '0.875rem' }}>
                         Start a new conversation to get started
-                      </p>
-                    </div>
+                      </Box>
+                    </Box>
                   )}
-                </div>
+                </Box>
               )}
             </ScrollArea>
           </CardContent>
         </Card>
 
         {/* Message Thread */}
-        <Card className="md:col-span-2">
+        <Card sx={{ gridColumn: { md: 'span 2' } }}>
           {selectedConversation ? (
             <MessageThread conversationId={selectedConversation} />
           ) : (
-            <div className="h-full flex items-center justify-center text-muted-foreground">
-              <div className="text-center">
-                <ChatIcon className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                <p className="text-lg">Select a conversation</p>
-                <p className="text-sm">
+            <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'text.secondary' }}>
+              <Box sx={{ textAlign: 'center' }}>
+                <ChatIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                <Box component="p" sx={{ fontSize: '1.125rem' }}>Select a conversation</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>
                   Choose from your conversations or start a new one
-                </p>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           )}
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -331,77 +331,65 @@ function MessageThread({ conversationId }: { conversationId: string }) {
   };
 
   return (
-    <div className="flex flex-col h-full">
-      <CardHeader className="border-b">
-        <CardTitle className="text-lg">Conversation</CardTitle>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      <CardHeader sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        <CardTitle sx={{ fontSize: '1.125rem' }}>Conversation</CardTitle>
       </CardHeader>
-      <CardContent className="flex-1 p-0 overflow-hidden">
-        <ScrollArea ref={scrollRef} className="h-[calc(100vh-420px)] p-4">
+      <CardContent sx={{ flex: 1, p: 0, overflow: 'hidden' }}>
+        <ScrollArea ref={scrollRef} sx={{ height: 'calc(100vh-420px)', p: 2 }}>
           {isLoading ? (
-            <div className="text-center text-muted-foreground">
+            <Box sx={{ textAlign: 'center', color: 'text.secondary' }}>
               Loading messages...
-            </div>
+            </Box>
           ) : (
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {messages?.map((msg) => {
                 const isOwn = msg.sender_id === profile?.id;
                 return (
-                  <div
+                  <Box
                     key={msg.id}
-                    className={`flex ${
-                      isOwn ? "justify-end" : "justify-start"
-                    }`}
+                    sx={{ display: 'flex', justifyContent: isOwn ? 'flex-end' : 'flex-start' }}
                   >
-                    <div
-                      className={`max-w-[70%] rounded-lg p-3 ${
-                        isOwn
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted"
-                      }`}
+                    <Box
+                      sx={{ maxWidth: '70%', borderRadius: 1, p: 1.5, bgcolor: isOwn ? 'primary.main' : 'action.hover', color: isOwn ? 'primary.contrastText' : 'text.primary' }}
                     >
-                      <p className="text-sm whitespace-pre-wrap">
+                      <Box component="p" sx={{ fontSize: '0.875rem', whiteSpace: 'pre-wrap' }}>
                         {msg.message}
-                      </p>
-                      <p
-                        className={`text-xs mt-1 ${
-                          isOwn
-                            ? "text-primary-foreground/70"
-                            : "text-muted-foreground"
-                        }`}
-                      >
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', mt: 0.5, color: isOwn ? 'primary.contrastText' : 'text.secondary', opacity: isOwn ? 0.7 : 1 }}>
                         {format(new Date(msg.created_at), "MMM d, h:mm a")}
-                      </p>
-                    </div>
-                  </div>
+                      </Box>
+                    </Box>
+                  </Box>
                 );
               })}
               {messages?.length === 0 && (
-                <div className="text-center text-muted-foreground py-8">
+                <Box sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
                   No messages yet. Send the first message!
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
           )}
         </ScrollArea>
       </CardContent>
-      <div className="p-4 border-t">
-        <div className="flex gap-2">
+      <Box sx={{ p: 2, borderTop: 1, borderColor: 'divider' }}>
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Textarea
             placeholder="Type a message..."
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyPress={handleKeyPress}
-            className="min-h-[80px]"
+            sx={{ minHeight: '80px' }}
           />
           <Button
             onClick={handleSend}
             disabled={sendMessage.isPending || !newMessage.trim()}
-            className="self-end"
+            sx={{ alignSelf: 'flex-end' }}
           >
-            <SendIcon className="h-4 w-4" />
+            <SendIcon sx={{ height: 16, width: 16 }} />
           </Button>
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

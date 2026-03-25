@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { MessageDeliveryStatus } from "./MessageDeliveryStatus";
 import { format } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { Box } from "@mui/material";
 
 interface BroadcastMessage {
   id: string;
@@ -53,11 +54,11 @@ export function MessageDetailPage() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-muted-foreground">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <Box sx={{ color: 'text.secondary' }}>
             Loading message details...
-          </div>
-        </div>
+          </Box>
+        </Box>
       </DashboardLayout>
     );
   }
@@ -67,9 +68,9 @@ export function MessageDetailPage() {
   if (!message) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-muted-foreground">Message not found</div>
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <Box sx={{ color: 'text.secondary' }}>Message not found</Box>
+        </Box>
       </DashboardLayout>
     );
   }
@@ -103,8 +104,8 @@ export function MessageDetailPage() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center gap-4">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <Button
             variant="ghost"
             size="icon"
@@ -117,11 +118,11 @@ export function MessageDetailPage() {
               }
             }}
           >
-            <ArrowBackIcon className="h-4 w-4" aria-hidden="true" />
+            <ArrowBackIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
           </Button>
-          <div>
-            <h1 className="text-3xl font-bold">Message Details</h1>
-            <p className="text-muted-foreground">
+          <Box>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Message Details</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Sent on{" "}
               {message.created_at
                 ? format(
@@ -129,9 +130,9 @@ export function MessageDetailPage() {
                   "MMMM d, yyyy 'at' HH:mm"
                 )
                 : "Unknown date"}
-            </p>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         <Card>
           <CardHeader>
@@ -143,20 +144,20 @@ export function MessageDetailPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="prose max-w-none">
-              <p className="whitespace-pre-wrap">{messageBody}</p>
-            </div>
-            <div className="mt-4 pt-4 border-t space-y-2 text-sm text-muted-foreground">
-              <div>
-                <span className="font-medium">Status:</span> {message.status || 'Sent'}
-              </div>
+            <Box sx={{ maxWidth: 'none' }}>
+              <Box component="p" sx={{ whiteSpace: 'pre-wrap' }}>{messageBody}</Box>
+            </Box>
+            <Box sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: 'divider', display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+              <Box>
+                <Box component="span" sx={{ fontWeight: 500 }}>Status:</Box> {message.status || 'Sent'}
+              </Box>
               {message.sent_at && (
-                <div>
-                  <span className="font-medium">Sent:</span>{" "}
+                <Box>
+                  <Box component="span" sx={{ fontWeight: 500 }}>Sent:</Box>{" "}
                   {format(new Date(message.sent_at), "MMMM d, yyyy 'at' HH:mm")}
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
@@ -164,7 +165,7 @@ export function MessageDetailPage() {
           messageId={messageId!}
           channel={channel}
         />
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import DescriptionIcon from "@mui/icons-material/Description";
 import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
@@ -57,11 +58,11 @@ export function AnalyticsExportDialog({
   });
 
   const sections = [
-    { key: "overview", label: "Overview Statistics", icon: "📊" },
-    { key: "academic", label: "Academic Performance", icon: "📚" },
-    { key: "attendance", label: "Attendance Records", icon: "✓" },
-    { key: "financial", label: "Financial Data", icon: "💰" },
-    { key: "students", label: "Student Analytics", icon: "👥" },
+    { key: "overview", label: "Overview Statistics", icon: "\u{1F4CA}" },
+    { key: "academic", label: "Academic Performance", icon: "\u{1F4DA}" },
+    { key: "attendance", label: "Attendance Records", icon: "\u2713" },
+    { key: "financial", label: "Financial Data", icon: "\u{1F4B0}" },
+    { key: "students", label: "Student Analytics", icon: "\u{1F465}" },
   ] as const;
 
   const handleToggleSection = (key: string) => {
@@ -153,7 +154,7 @@ export function AnalyticsExportDialog({
   return (
     <FeatureGate featureKey="custom_reports">
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
           <DialogHeader>
             <DialogTitle>Export Analytics Report</DialogTitle>
             <DialogDescription>
@@ -161,8 +162,8 @@ export function AnalyticsExportDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-6 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Export Format</Label>
               <Select
                 value={format}
@@ -175,38 +176,38 @@ export function AnalyticsExportDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="excel">
-                    <div className="flex items-center gap-2">
-                      <TableChartIcon className="h-4 w-4" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <TableChartIcon sx={{ height: 16, width: 16 }} />
                       Excel (.xlsx) - Multi-sheet
-                    </div>
+                    </Box>
                   </SelectItem>
                   <SelectItem value="csv">
-                    <div className="flex items-center gap-2">
-                      <TableChartIcon className="h-4 w-4" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <TableChartIcon sx={{ height: 16, width: 16 }} />
                       CSV (.csv) - Single sheet
-                    </div>
+                    </Box>
                   </SelectItem>
                   <SelectItem value="json">
-                    <div className="flex items-center gap-2">
-                      <InsertDriveFileIcon className="h-4 w-4" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <InsertDriveFileIcon sx={{ height: 16, width: 16 }} />
                       JSON (.json)
-                    </div>
+                    </Box>
                   </SelectItem>
                   <SelectItem value="pdf">
-                    <div className="flex items-center gap-2">
-                      <DescriptionIcon className="h-4 w-4" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <DescriptionIcon sx={{ height: 16, width: 16 }} />
                       PDF (Print)
-                    </div>
+                    </Box>
                   </SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               <Label>Select Sections</Label>
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {sections.map(({ key, label, icon }) => (
-                  <div key={key} className="flex items-center space-x-2">
+                  <Box key={key} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Checkbox
                       id={key}
                       checked={
@@ -216,16 +217,16 @@ export function AnalyticsExportDialog({
                     />
                     <Label
                       htmlFor={key}
-                      className="text-sm font-normal cursor-pointer flex items-center gap-2"
+                      sx={{ fontSize: '0.875rem', fontWeight: 400, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 1 }}
                     >
                       <span>{icon}</span>
                       {label}
                     </Label>
-                  </div>
+                  </Box>
                 ))}
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -234,7 +235,7 @@ export function AnalyticsExportDialog({
             <Button onClick={handleExport} disabled={isExporting}>
               {isExporting ? (
                 <>
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   Exporting...
                 </>
               ) : (

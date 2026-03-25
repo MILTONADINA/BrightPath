@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { useSharedResources } from "@/hooks/useSharedResources";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface SharedResource { id: string; title: string; description?: string; resource_type?: string; is_published?: boolean; download_count?: number; rating_avg?: number; created_at: string }
 
@@ -24,7 +25,7 @@ export default function SharedResourcesDashboard() {
   const { resources, isLoading, error } = useSharedResources();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -46,62 +47,62 @@ export default function SharedResourcesDashboard() {
   const typeColors: Record<string, string> = { course_material: "bg-blue-100 text-blue-800", assessment: "bg-green-100 text-green-800", lesson_plan: "bg-purple-100 text-purple-800", policy: "bg-orange-100 text-orange-800", template: "bg-gray-100 text-gray-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Shared Resources" description="Browse shared resources" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Resources</CardTitle>
-            <FolderOpenIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Resources</CardTitle>
+            <FolderOpenIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedResources.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedResources.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Published</CardTitle>
-            <ShareIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Published</CardTitle>
+            <ShareIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{published.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{published.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Downloads</CardTitle>
-            <DownloadIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Downloads</CardTitle>
+            <DownloadIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{totalDownloads.toLocaleString()}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{totalDownloads.toLocaleString()}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Avg Rating</CardTitle>
-            <StarIcon className="h-4 w-4 text-yellow-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Rating</CardTitle>
+            <StarIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-yellow-600">{avgRating.toFixed(1)} ★</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{avgRating.toFixed(1)} ★</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Resources</CardTitle><CardDescription>{typedResources.length} resources</CardDescription></CardHeader>
         <CardContent>
           {typedResources.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Type</TableHead><TableHead>Description</TableHead><TableHead className="text-center">Downloads</TableHead><TableHead className="text-center">Rating</TableHead><TableHead>Added</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Type</TableHead><TableHead>Description</TableHead><TableHead sx={{ textAlign: 'center' }}>Downloads</TableHead><TableHead sx={{ textAlign: 'center' }}>Rating</TableHead><TableHead>Added</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedResources.slice(0, 15).map((r) => (
                   <TableRow key={r.id}>
-                    <TableCell className="font-medium">{r.title}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{r.title}</TableCell>
                     <TableCell><Badge className={typeColors[r.resource_type || ""] || "bg-gray-100 text-gray-800"}>{r.resource_type || "other"}</Badge></TableCell>
-                    <TableCell className="max-w-[200px] truncate">{r.description || "-"}</TableCell>
-                    <TableCell className="text-center">{r.download_count || 0}</TableCell>
-                    <TableCell className="text-center">{r.rating_avg?.toFixed(1) || "-"} ★</TableCell>
+                    <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.description || "-"}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{r.download_count || 0}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{r.rating_avg?.toFixed(1) || "-"} ★</TableCell>
                     <TableCell>{format(new Date(r.created_at), "MMM d, yyyy")}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><FolderOpenIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No resources</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><FolderOpenIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No resources</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

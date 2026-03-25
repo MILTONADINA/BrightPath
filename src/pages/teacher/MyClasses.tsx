@@ -32,6 +32,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import Box from "@mui/material/Box";
 
 interface ClassWithDetails {
   id: string;
@@ -86,36 +87,36 @@ const MyClasses = () => {
 
   if (classesLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-64" />
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <Skeleton className="h-48" />
-          <Skeleton className="h-48" />
-          <Skeleton className="h-48" />
-        </div>
-      </div>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Skeleton sx={{ height: 32, width: 256 }} />
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+          <Skeleton sx={{ height: 192 }} />
+          <Skeleton sx={{ height: 192 }} />
+          <Skeleton sx={{ height: 192 }} />
+        </Box>
+      </Box>
     );
   }
 
   if (!teacherClasses || teacherClasses.length === 0) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader
           title="My Classes"
           description="View rosters and student summaries for your classes"
         />
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             No classes assigned. Classes will appear here once you are assigned to teach them.
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="My Classes"
         description="View rosters and student summaries for your classes"
@@ -123,28 +124,28 @@ const MyClasses = () => {
 
       {/* Search */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="relative">
-            <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ position: 'relative' }}>
+            <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
             <Input
               placeholder="Search classes or courses..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
+              sx={{ pl: 5 }}
             />
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Class Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {filteredClasses.map((classData) => (
           <Card key={classData.id} className="hover:shadow-md transition-shadow">
             <CardHeader>
-              <div className="flex items-start justify-between">
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                 <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <SchoolIcon className="h-5 w-5" />
+                  <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <SchoolIcon sx={{ height: 20, width: 20 }} />
                     {classData.name}
                   </CardTitle>
                   <CardDescription>
@@ -152,71 +153,71 @@ const MyClasses = () => {
                     {classData.studentCount} students enrolled
                   </CardDescription>
                 </div>
-              </div>
+              </Box>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {/* Courses taught */}
               <div>
-                <h4 className="text-sm font-medium mb-2">Courses</h4>
-                <div className="flex flex-wrap gap-1">
+                <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>Courses</Box>
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                   {classData.courses.map((course) => (
-                    <Badge key={course.id} variant="outline" className="text-xs">
+                    <Badge key={course.id} variant="outline" sx={{ fontSize: '0.75rem' }}>
                       {course.code || course.name}
                     </Badge>
                   ))}
-                </div>
+                </Box>
               </div>
 
               {/* Actions */}
-              <div className="space-y-2 pt-2 border-t">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
                 <Button
                   variant="outline"
-                  className="w-full justify-start"
+                  sx={{ width: '100%', justifyContent: 'flex-start' }}
                   onClick={() => openRoster(classData)}
                 >
-                  <PeopleIcon className="mr-2 h-4 w-4" />
+                  <PeopleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   View Roster
-                  <ChevronRightIcon className="ml-auto h-4 w-4" />
+                  <ChevronRightIcon sx={{ ml: 'auto', height: 16, width: 16 }} />
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full justify-start"
+                  sx={{ width: '100%', justifyContent: 'flex-start' }}
                   onClick={() => navigate(`/teacher/attendance?class=${classData.id}`)}
                 >
-                  <CalendarTodayIcon className="mr-2 h-4 w-4" />
+                  <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Mark Attendance
-                  <ChevronRightIcon className="ml-auto h-4 w-4" />
+                  <ChevronRightIcon sx={{ ml: 'auto', height: 16, width: 16 }} />
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full justify-start"
+                  sx={{ width: '100%', justifyContent: 'flex-start' }}
                   onClick={() => navigate(`/teacher/grade-entry?class=${classData.id}`)}
                 >
-                  <AssignmentTurnedInIcon className="mr-2 h-4 w-4" />
+                  <AssignmentTurnedInIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Grade Entry
-                  <ChevronRightIcon className="ml-auto h-4 w-4" />
+                  <ChevronRightIcon sx={{ ml: 'auto', height: 16, width: 16 }} />
                 </Button>
                 <Button
                   variant="outline"
-                  className="w-full justify-start"
+                  sx={{ width: '100%', justifyContent: 'flex-start' }}
                   onClick={() => navigate(`/teacher/assignments?class=${classData.id}`)}
                 >
-                  <DescriptionIcon className="mr-2 h-4 w-4" />
+                  <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Assignments
-                  <ChevronRightIcon className="ml-auto h-4 w-4" />
+                  <ChevronRightIcon sx={{ ml: 'auto', height: 16, width: 16 }} />
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Roster Dialog */}
       <Dialog open={rosterDialogOpen} onOpenChange={setRosterDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent sx={{ maxWidth: '2xl', maxHeight: '80vh', overflowY: 'auto' }}>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <PeopleIcon className="h-5 w-5" />
+            <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PeopleIcon sx={{ height: 20, width: 20 }} />
               Class Roster - {selectedClass?.name}
             </DialogTitle>
             <DialogDescription>
@@ -224,11 +225,11 @@ const MyClasses = () => {
               {selectedClass?.program && ` • ${selectedClass.program}`}
             </DialogDescription>
           </DialogHeader>
-          <div className="py-4">
+          <Box sx={{ py: 2 }}>
             {rosterLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full" />
-              </div>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
+                <Box sx={{  animation: 'spin 1s linear infinite' ,  height: '32px', width: '32px', borderColor: 'primary.main', borderRadius: '9999px'  }}/>
+              </Box>
             ) : roster && roster.length > 0 ? (
               <Table>
                 <TableHeader>
@@ -242,16 +243,16 @@ const MyClasses = () => {
                 <TableBody>
                   {roster.map((student, index) => (
                     <TableRow key={student.id}>
-                      <TableCell className="font-mono text-muted-foreground">
+                      <TableCell sx={{ fontFamily: 'monospace', color: 'text.secondary' }}>
                         {index + 1}
                       </TableCell>
-                      <TableCell className="font-mono">
+                      <TableCell sx={{ fontFamily: 'monospace' }}>
                         {student.admission_number}
                       </TableCell>
-                      <TableCell className="font-medium">
+                      <TableCell sx={{ fontWeight: 500 }}>
                         {student.profiles?.full_name || "Unknown"}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell sx={{ color: 'text.secondary' }}>
                         {student.profiles?.email || "—"}
                       </TableCell>
                     </TableRow>
@@ -260,14 +261,14 @@ const MyClasses = () => {
               </Table>
             ) : (
               <Alert>
-                <ErrorIcon className="h-4 w-4" />
+                <ErrorIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription>No students enrolled in this class.</AlertDescription>
               </Alert>
             )}
-          </div>
+          </Box>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

@@ -28,7 +28,7 @@ import { useToast } from "@/hooks/useToast";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 type AddDelegationDialogProps = {
   open: boolean;
@@ -117,8 +117,8 @@ export function AddDelegationDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="staff">Staff Member</Label>
             <Select value={selectedStaff} onValueChange={setSelectedStaff}>
               <SelectTrigger id="staff">
@@ -132,9 +132,9 @@ export function AddDelegationDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="permission">Permission</Label>
             <Select value={selectedPermission} onValueChange={setSelectedPermission}>
               <SelectTrigger id="permission">
@@ -148,24 +148,20 @@ export function AddDelegationDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Expiration Date (Optional)</Label>
             <Popover>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !expiresAt && "text-muted-foreground"
-                  )}
                 >
-                  <CalendarTodayIcon className="mr-2 h-4 w-4" />
+                  <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   {expiresAt ? format(expiresAt, "PPP") : "No expiration"}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0" align="start">
+              <PopoverContent sx={{ width: 'auto', p: 0 }} align="start">
                 <Calendar
                   mode="single"
                   selected={expiresAt}
@@ -175,9 +171,9 @@ export function AddDelegationDialog({
                 />
               </PopoverContent>
             </Popover>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="notes">Notes (Optional)</Label>
             <Textarea
               id="notes"
@@ -186,8 +182,8 @@ export function AddDelegationDialog({
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Box } from "@mui/material";
 
 interface CommunicationCenterProps {
   studentId: string;
@@ -48,13 +49,13 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
   const getMessageIcon = (type: string) => {
     switch (type) {
       case "sms":
-        return <PhoneIcon className="h-4 w-4 text-blue-500" />;
+        return <PhoneIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />;
       case "email":
-        return <MailIcon className="h-4 w-4 text-green-500" />;
+        return <MailIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
       case "whatsapp":
-        return <ChatBubbleIcon className="h-4 w-4 text-green-600" />;
+        return <ChatBubbleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
       default:
-        return <ChatIcon className="h-4 w-4" />;
+        return <ChatIcon sx={{ height: 16, width: 16 }} />;
     }
   };
 
@@ -74,11 +75,11 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "sent":
-        return <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />;
+        return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
       case "delivered":
-        return <CheckCircleIcon className="h-4 w-4 text-blue-500" />;
+        return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />;
       case "read":
-        return <CheckCircleIcon className="h-4 w-4 text-green-500" />;
+        return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
       default:
         return null;
     }
@@ -100,94 +101,94 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {studentId && (
         <>
           {/* Quick Stats */}
-          <div className="grid gap-4 md:grid-cols-3">
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
             <Card>
-              <CardHeader className="pb-2">
-                <div className="flex items-center gap-2">
-                  <ChatIcon className="h-4 w-4 text-primary" />
-                  <p className="text-sm text-muted-foreground">Total Messages</p>
-                </div>
+              <CardHeader sx={{ pb: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <ChatIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Messages</Box>
+                </Box>
               </CardHeader>
               <CardContent>
                 {isLoading ? (
-                  <Skeleton className="h-8 w-16 mb-2" />
+                  <Skeleton sx={{ height: 32, width: 64, mb: 1 }} />
                 ) : (
                   <>
-                    <p className="text-2xl font-bold">{totalMessages}</p>
-                    <p className="text-xs text-muted-foreground">Total messages</p>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalMessages}</Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Total messages</Box>
                   </>
                 )}
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="pb-2">
-                <div className="flex items-center gap-2">
-                  <CheckCircleIcon className="h-4 w-4 text-success" />
-                  <p className="text-sm text-muted-foreground">Read Rate</p>
-                </div>
+              <CardHeader sx={{ pb: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Read Rate</Box>
+                </Box>
               </CardHeader>
               <CardContent>
                 {isLoading ? (
-                  <Skeleton className="h-8 w-16 mb-2" />
+                  <Skeleton sx={{ height: 32, width: 64, mb: 1 }} />
                 ) : (
                   <>
-                    <p className="text-2xl font-bold">{readRate}%</p>
-                    <p className="text-xs text-muted-foreground">Message read rate</p>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{readRate}%</Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Message read rate</Box>
                   </>
                 )}
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="pb-2">
-                <div className="flex items-center gap-2">
-                  <AccessTimeIcon className="h-4 w-4 text-warning" />
-                  <p className="text-sm text-muted-foreground">Response Time</p>
-                </div>
+              <CardHeader sx={{ pb: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Response Time</Box>
+                </Box>
               </CardHeader>
               <CardContent>
                 {isLoading ? (
-                  <Skeleton className="h-8 w-16 mb-2" />
+                  <Skeleton sx={{ height: 32, width: 64, mb: 1 }} />
                 ) : (
                   <>
-                    <p className="text-2xl font-bold">N/A</p>
-                    <p className="text-xs text-muted-foreground">Average response</p>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>N/A</Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Average response</Box>
                   </>
                 )}
               </CardContent>
             </Card>
-          </div>
+          </Box>
 
           {/* Send New Message */}
           <Card>
             <CardHeader>
               <CardTitle>Send Message to School</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Message</label>
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Message</Box>
                 <Textarea
                   placeholder="Type your message here..."
                   value={newMessage}
                   onChange={(e) => setNewMessage(e.target.value)}
                   rows={4}
                 />
-              </div>
-              <div className="flex gap-2">
+              </Box>
+              <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button onClick={handleSendMessage} disabled={!newMessage.trim()}>
-                  <SendIcon className="h-4 w-4 mr-2" />
+                  <SendIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   Send Message
                 </Button>
                 <Button variant="outline">
-                  <PhoneIcon className="h-4 w-4 mr-2" />
+                  <PhoneIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   Call School
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
@@ -198,46 +199,46 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
             </CardHeader>
             <CardContent>
               {isLoading ? (
-                <div className="space-y-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {[...Array(3)].map((_, i) => (
-                    <Skeleton key={i} className="h-24 w-full" />
+                    <Skeleton key={i} sx={{ height: 96, width: '100%' }} />
                   ))}
-                </div>
+                </Box>
               ) : messages && messages.length > 0 ? (
-                <div className="space-y-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {messages.map((message) => (
-                    <div key={message.id} className="flex items-start gap-3 p-4 border rounded-lg">
-                      <div className="flex-shrink-0">
+                    <Box key={message.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                      <Box sx={{ flexShrink: 0 }}>
                         {getMessageIcon(message.type)}
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center justify-between mb-2">
-                          <p className="font-medium">{message.sender}</p>
-                          <div className="flex items-center gap-2">
+                      </Box>
+                      <Box sx={{ flex: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                          <Box component="p" sx={{ fontWeight: 500 }}>{message.sender}</Box>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             {getStatusIcon(message.status)}
                             <Badge variant={getStatusColor(message.status)}>
                               {message.status}
                             </Badge>
-                          </div>
-                        </div>
-                        <p className="text-sm text-muted-foreground mb-2">{message.content}</p>
-                        <p className="text-xs text-muted-foreground">
+                          </Box>
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>{message.content}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {format(new Date(message.timestamp), "MMM d, yyyy h:mm a")}
-                        </p>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <ChatIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <ChatIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No messages found</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
         </>
       )}
-    </div>
+    </Box>
   );
 }

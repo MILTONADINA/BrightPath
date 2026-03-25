@@ -17,6 +17,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import Box from "@mui/material/Box";
 
 const InstitutionManagement = () => {
   const { profile } = useAuth();
@@ -74,7 +75,7 @@ const InstitutionManagement = () => {
     return (
       <DashboardLayout>
         <Alert variant="destructive">
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             You must be part of an organization to manage institutions.
           </AlertDescription>
@@ -85,16 +86,16 @@ const InstitutionManagement = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Institution Management</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Institution Management</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage institutions assigned to your organization
-          </p>
+          </Box>
         </div>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <CardTitle>Your Institutions</CardTitle>
               <CardDescription>
@@ -102,7 +103,7 @@ const InstitutionManagement = () => {
               </CardDescription>
             </div>
             <Button onClick={() => setAssignDialogOpen(true)}>
-              <AddIcon className="mr-2 h-4 w-4" />
+              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Assign Institution
             </Button>
           </CardHeader>
@@ -110,21 +111,21 @@ const InstitutionManagement = () => {
             {isLoading ? (
               <p>Loading institutions...</p>
             ) : institutions && institutions.length > 0 ? (
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
                 {institutions.map((institution: unknown) => (
                   <Card key={institution.id}>
                     <CardHeader>
-                      <div className="flex items-start justify-between">
-                        <div className="space-y-1">
-                          <CardTitle className="text-lg flex items-center gap-2">
-                            <BusinessIcon className="h-5 w-5 text-primary" />
+                      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                          <CardTitle sx={{ fontSize: '1.125rem', display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <BusinessIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
                             {institution.tenant?.name}
                           </CardTitle>
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <PlaceIcon className="h-3 w-3" />
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                            <PlaceIcon sx={{ height: 12, width: 12 }} />
                             {institution.tenant?.country_code}
-                          </div>
-                        </div>
+                          </Box>
+                        </Box>
                         <Badge
                           variant={
                             institution.status === "active"
@@ -136,26 +137,26 @@ const InstitutionManagement = () => {
                         >
                           {institution.status}
                         </Badge>
-                      </div>
+                      </Box>
                     </CardHeader>
-                    <CardContent className="space-y-4">
+                    <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                       {institution.notes && (
-                        <p className="text-sm text-muted-foreground">{institution.notes}</p>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{institution.notes}</Box>
                       )}
-                      <div className="text-xs text-muted-foreground">
+                      <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         Assigned: {new Date(institution.assigned_at).toLocaleDateString()}
                         {institution.assigned_by_user && (
                           <> by {institution.assigned_by_user.full_name}</>
                         )}
-                      </div>
-                      <div className="flex gap-2">
+                      </Box>
+                      <Box sx={{ display: 'flex', gap: 1 }}>
                         <Select
                           value={institution.status}
                           onValueChange={(value) =>
                             handleStatusChange(institution.id, value)
                           }
                         >
-                          <SelectTrigger className="h-8 text-xs">
+                          <SelectTrigger sx={{ height: 32, fontSize: '0.75rem' }}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -172,29 +173,29 @@ const InstitutionManagement = () => {
                             setRemoveConfirmOpen(true);
                           }}
                         >
-                          <DeleteIcon className="h-3 w-3 text-destructive" />
+                          <DeleteIcon sx={{ height: 12, width: 12, color: 'error.main' }} />
                         </Button>
-                      </div>
+                      </Box>
                     </CardContent>
                   </Card>
                 ))}
-              </div>
+              </Box>
             ) : (
-              <div className="text-center py-12">
-                <BusinessIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No Institutions Yet</h3>
-                <p className="text-muted-foreground mb-4">
+              <Box sx={{ textAlign: 'center', py: 6 }}>
+                <BusinessIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
+                <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>No Institutions Yet</Box>
+                <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                   Start by assigning your first institution to this organization
-                </p>
+                </Box>
                 <Button onClick={() => setAssignDialogOpen(true)}>
-                  <AddIcon className="mr-2 h-4 w-4" />
+                  <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Assign Institution
                 </Button>
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Assign Institution Dialog */}
       <Dialog open={assignDialogOpen} onOpenChange={setAssignDialogOpen}>
@@ -205,8 +206,8 @@ const InstitutionManagement = () => {
               Select an institution to add to your organization
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'grid', gap: 1 }}>
               <Label htmlFor="tenant">Institution</Label>
               <Select value={selectedTenant} onValueChange={setSelectedTenant}>
                 <SelectTrigger id="tenant">
@@ -216,10 +217,10 @@ const InstitutionManagement = () => {
                   {availableTenants && availableTenants.length > 0 ? (
                     availableTenants.map((tenant: unknown) => (
                       <SelectItem key={tenant.id} value={tenant.id}>
-                        <div className="flex items-center gap-2">
-                          <BusinessIcon className="h-4 w-4" />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <BusinessIcon sx={{ height: 16, width: 16 }} />
                           {tenant.name} ({tenant.country_code})
-                        </div>
+                        </Box>
                       </SelectItem>
                     ))
                   ) : (
@@ -229,8 +230,8 @@ const InstitutionManagement = () => {
                   )}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="grid gap-2">
+            </Box>
+            <Box sx={{ display: 'grid', gap: 1 }}>
               <Label htmlFor="notes">Notes (Optional)</Label>
               <Textarea
                 id="notes"
@@ -239,8 +240,8 @@ const InstitutionManagement = () => {
                 placeholder="Add any relevant notes about this assignment"
                 rows={3}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button
               variant="outline"

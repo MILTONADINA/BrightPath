@@ -20,6 +20,7 @@ import { useState } from "react";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { format } from "date-fns";
 import { BillingInvoice } from "@/types/common";
+import { Box } from "@mui/material";
 
 interface RecordPaymentDialogProps {
   invoice: BillingInvoice;
@@ -78,28 +79,28 @@ export function RecordPaymentDialog({
           <DialogTitle>Record Payment</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
+        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Invoice</Label>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               {invoice.invoice_number} - Due{" "}
               {invoice.due_date
                 ? format(new Date(invoice.due_date), "MMM d, yyyy")
                 : "N/A"}
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Balance Due</Label>
-            <p className="text-lg font-bold">
+            <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>
               {new Intl.NumberFormat("en-KE", {
                 style: "currency",
                 currency: "KES",
               }).format(balance)}
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="amount">Payment Amount *</Label>
             <Input
               id="amount"
@@ -111,9 +112,9 @@ export function RecordPaymentDialog({
               }
               required
             />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="payment-method">Payment Method *</Label>
             <Select
               value={formData.paymentMethod}
@@ -132,9 +133,9 @@ export function RecordPaymentDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="payment-reference">Payment Reference *</Label>
             <Input
               id="payment-reference"
@@ -145,9 +146,9 @@ export function RecordPaymentDialog({
               placeholder="e.g., Transaction ID, Cheque number"
               required
             />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="transaction-ref">Transaction Reference</Label>
             <Input
               id="transaction-ref"
@@ -157,9 +158,9 @@ export function RecordPaymentDialog({
               }
               placeholder="Optional external reference"
             />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="notes">Notes</Label>
             <Textarea
               id="notes"
@@ -169,9 +170,9 @@ export function RecordPaymentDialog({
               }
               placeholder="Additional payment details..."
             />
-          </div>
+          </Box>
 
-          <div className="flex gap-2 justify-end">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
             <Button
               type="button"
               variant="outline"
@@ -182,8 +183,8 @@ export function RecordPaymentDialog({
             <Button type="submit" disabled={recordPayment.isPending}>
               {recordPayment.isPending ? "Recording..." : "Record Payment"}
             </Button>
-          </div>
-        </form>
+          </Box>
+        </Box>
       </DialogContent>
     </Dialog>
   );

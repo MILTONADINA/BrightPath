@@ -13,6 +13,7 @@ import CreateInvoiceDialog from "@/components/finance/CreateInvoiceDialog";
 import { CreateFeeStructureDialog } from "@/components/finance/CreateFeeStructureDialog";
 import { FinanceSummaryCards } from "@/components/finance/FinanceSummaryCards";
 import { useAuth } from "@/contexts/AuthContext";
+import Box from "@mui/material/Box";
 
 const FeesManagement = () => {
   const { hasRole } = useAuth();
@@ -24,58 +25,58 @@ const FeesManagement = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Fees & Finance</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Fees & Finance</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Manage invoices, payments, and fee structures
-            </p>
+            </Box>
           </div>
           {canManageFees && (
-            <div className="flex gap-2">
+            <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
                 variant="outline"
                 onClick={() => setIsFeeStructureDialogOpen(true)}
               >
-                <AttachMoneyIcon className="mr-2 h-4 w-4" />
+                <AttachMoneyIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Fee Structure
               </Button>
               <CreateInvoiceDialog />
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
 
         <FinanceSummaryCards />
 
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <TabsList>
               <TabsTrigger value="invoices">Invoices</TabsTrigger>
               <TabsTrigger value="payments">Payments</TabsTrigger>
               <TabsTrigger value="structures">Fee Structures</TabsTrigger>
             </TabsList>
 
-            <div className="relative w-64">
-              <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Box sx={{ position: 'relative', width: '256px' }}>
+              <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
+                sx={{ pl: 4.5 }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <TabsContent value="invoices" className="mt-6">
+          <TabsContent value="invoices" sx={{ mt: 3 }}>
             <InvoicesTable searchQuery={searchQuery} />
           </TabsContent>
 
-          <TabsContent value="payments" className="mt-6">
+          <TabsContent value="payments" sx={{ mt: 3 }}>
             <PaymentsTable searchQuery={searchQuery} />
           </TabsContent>
 
-          <TabsContent value="structures" className="mt-6">
+          <TabsContent value="structures" sx={{ mt: 3 }}>
             <FeeStructuresTable searchQuery={searchQuery} />
           </TabsContent>
         </Tabs>
@@ -84,7 +85,7 @@ const FeesManagement = () => {
           open={isFeeStructureDialogOpen}
           onOpenChange={setIsFeeStructureDialogOpen}
         />
-      </div>
+      </Box>
     </DashboardLayout>
   );
 };

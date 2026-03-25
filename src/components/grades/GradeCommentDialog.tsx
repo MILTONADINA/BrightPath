@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import ChatIcon from "@mui/icons-material/Chat";
 import SaveIcon from "@mui/icons-material/Save";
 import {
@@ -68,10 +69,10 @@ export function GradeCommentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ChatIcon className="h-5 w-5" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ChatIcon sx={{ height: 20, width: 20 }} />
             Add Teacher Comment
           </DialogTitle>
           <DialogDescription>
@@ -79,9 +80,9 @@ export function GradeCommentDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* Performance Rating */}
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="performance">Performance Level</Label>
             <Select value={performance} onValueChange={setPerformance}>
               <SelectTrigger id="performance">
@@ -94,12 +95,12 @@ export function GradeCommentDialog({
                 <SelectItem value="needs-improvement">Needs Improvement</SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {/* Quick Comments */}
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Quick Comments</Label>
-            <div className="flex flex-wrap gap-2">
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {quickComments.map((qc) => (
                 <Button
                   key={qc}
@@ -110,11 +111,11 @@ export function GradeCommentDialog({
                   {qc}
                 </Button>
               ))}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {/* Custom Comment */}
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="comment">Teacher Comment</Label>
             <Textarea
               id="comment"
@@ -123,18 +124,18 @@ export function GradeCommentDialog({
               onChange={(e) => setComment(e.target.value)}
               rows={6}
             />
-            <p className="text-xs text-muted-foreground">
+            <Box component="p" sx={{  fontSize: '0.75rem' ,  color: 'text.secondary'  }}>
               {comment.length}/500 characters
-            </p>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button onClick={handleSave}>
-            <SaveIcon className="mr-2 h-4 w-4" />
+            <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Save Comment
           </Button>
         </DialogFooter>

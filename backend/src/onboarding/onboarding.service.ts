@@ -233,4 +233,33 @@ export class OnboardingService {
 
     return { success: true };
   }
+
+  /**
+   * Get incomplete onboarding state for a user.
+   * Returns the first incomplete onboarding record or null.
+   * Used by SetupRequired page to determine if the user should resume onboarding.
+   */
+  async getIncompleteState(userId: string) {
+    const state = await this.prisma.onboarding_state.findFirst({
+      where: {
+        user_id: userId,
+        completed_at: null, // Not yet completed
+      },
+      orderBy: { created_at: 'desc' },
+    });
+
+    return state || null;
+  }
+
+  /**
+   * Get all onboarding state records for a user.
+   * Used by the onboarding wizard to check current progress.
+   */
+  async getOnboardingState(userId: string) {
+    return this.prisma.onboarding_state.findMany({
+      where: { user_id: userId },
+      orderBy: { created_at: 'desc' },
+      take: 100,
+    });
+  }
 }

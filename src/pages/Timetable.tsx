@@ -3,33 +3,34 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ClassTimetableTab } from "@/components/timetable/ClassTimetableTab";
 import { TeacherTimetableTab } from "@/components/timetable/TeacherTimetableTab";
 import { ManageSlotsTab } from "@/components/timetable/ManageSlotsTab";
+import Box from "@mui/material/Box";
 
 const Timetable = () => {
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
         <div>
-          <h1 className="text-4xl sm:text-3xl md:text-4xl font-bold">Timetable & Schedule</h1>
-          <p className="text-lg sm:text-base text-muted-foreground mt-2 sm:mt-1">
+          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Timetable & Schedule</Box>
+          <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
             Manage class schedules, periods, and teacher assignments
-          </p>
+          </Box>
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="class" className="space-y-6 sm:space-y-6">
-          <TabsList className="w-full sm:w-auto flex-wrap h-auto gap-2 sm:gap-0 p-1.5 sm:p-1">
-            <TabsTrigger value="class" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation flex-1 sm:flex-initial">
-              <span className="hidden sm:inline">Class Timetables</span>
-              <span className="sm:hidden">Class</span>
+        <Tabs defaultValue="class" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } }}>
+          <TabsList sx={{ width: { sm: 'auto' }, flexWrap: 'wrap', height: 'auto', gap: { sm: 0 }, p: { sm: 0.5 } }}>
+            <TabsTrigger value="class" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 }, flex: 1 }}>
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Class Timetables</Box>
+              <Box component="span" sx={{ display: { sm: 'none' } }}>Class</Box>
             </TabsTrigger>
-            <TabsTrigger value="teacher" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation flex-1 sm:flex-initial">
-              <span className="hidden sm:inline">Teacher Schedules</span>
-              <span className="sm:hidden">Teachers</span>
+            <TabsTrigger value="teacher" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 }, flex: 1 }}>
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Teacher Schedules</Box>
+              <Box component="span" sx={{ display: { sm: 'none' } }}>Teachers</Box>
             </TabsTrigger>
-            <TabsTrigger value="manage" className="text-base sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation flex-1 sm:flex-initial">
-              <span className="hidden sm:inline">Manage Slots</span>
-              <span className="sm:hidden">Slots</span>
+            <TabsTrigger value="manage" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 }, flex: 1 }}>
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Manage Slots</Box>
+              <Box component="span" sx={{ display: { sm: 'none' } }}>Slots</Box>
             </TabsTrigger>
           </TabsList>
 
@@ -45,7 +46,7 @@ const Timetable = () => {
             <ManageSlotsTab />
           </TabsContent>
         </Tabs>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 };

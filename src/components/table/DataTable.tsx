@@ -26,7 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -111,43 +111,43 @@ export function DataTable<TData, TValue>({
   const selectedCount = table.getFilteredSelectedRowModel().rows.length;
 
   return (
-    <div className="space-y-3 sm:space-y-4">
+    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
       {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 min-w-0">
+      <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, gap: { sm: 2 } }}>
+        <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, gap: 1, flex: 1, minWidth: 0 }}>
           {searchable && (
-            <div className="relative w-full sm:max-w-sm sm:flex-1">
-              <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
+            <Box sx={{ position: 'relative', width: '100%', flex: { sm: 1 }, maxWidth: { sm: '24rem' } }}>
+              <SearchIcon className="left-2.5 top-1/2 -translate-y-1/2" sx={{ position: 'absolute', height: 16, width: 16, color: 'text.secondary', pointerEvents: 'none' }} aria-hidden="true" />
               <Input
                 placeholder={searchPlaceholder}
                 value={globalFilter}
                 onChange={(e) => setGlobalFilter(e.target.value)}
-                className="pl-8 w-full"
+                sx={{ pl: 4, width: '100%' }}
                 aria-label="Search table"
                 role="searchbox"
               />
-            </div>
+            </Box>
           )}
           {selectedCount > 0 && bulkActions && (
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm text-muted-foreground whitespace-nowrap">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary', whiteSpace: 'nowrap' }}>
                 {selectedCount} selected
-              </span>
+              </Box>
               {bulkActions}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
 
-        <div className="flex items-center gap-2">
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {/* Density toggle */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="flex-1 sm:flex-none" aria-label="Change table density">
-                <TuneIcon className="h-4 w-4 sm:mr-2" aria-hidden="true" />
-                <span className="hidden sm:inline">Density</span>
+              <Button variant="outline" size="sm" sx={{ flex: { sm: 'none' } }} aria-label="Change table density">
+                <TuneIcon sx={{ height: 16, width: 16, mr: { sm: 1 } }} aria-hidden="true" />
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Density</Box>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-popover z-50">
+            <DropdownMenuContent align="end" sx={{ zIndex: 50 }}>
               <DropdownMenuLabel>Display density</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
@@ -168,13 +168,13 @@ export function DataTable<TData, TValue>({
           {/* Column visibility */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="flex-1 sm:flex-none">
-                <span className="hidden sm:inline">Columns</span>
-                <span className="sm:hidden">Cols</span>
-                <KeyboardArrowDownIcon className="ml-2 h-4 w-4" />
+              <Button variant="outline" size="sm" sx={{ flex: { sm: 'none' } }}>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Columns</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Cols</Box>
+                <KeyboardArrowDownIcon sx={{ ml: 1, height: 16, width: 16 }} />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[180px] bg-popover z-50">
+            <DropdownMenuContent align="end" sx={{ width: '180px', zIndex: 50 }}>
               <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
               <DropdownMenuSeparator />
               {table
@@ -193,20 +193,20 @@ export function DataTable<TData, TValue>({
                 })}
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Table */}
-      <div className="rounded-lg border overflow-hidden">
-        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-thin scrollbar-thumb-primary scrollbar-track-muted">
-          <Table role="table" aria-label={caption || "Data table"} className="min-w-full">
+      <Box sx={{ borderRadius: 2, border: 1, borderColor: 'divider', overflow: 'hidden' }}>
+        <Box sx={{ overflowX: 'auto', px: { sm: 0 }, mx: { sm: 0 } }}>
+          <Table role="table" aria-label={caption || "Data table"} sx={{ minWidth: '100%' }}>
             {caption && (
-              <caption className="sr-only">{caption}</caption>
+              <Box component="caption" sx={{ position: 'absolute', width: 1, height: 1, p: 0, m: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}>{caption}</Box>
             )}
             {!caption && (
-              <caption className="sr-only">Data table with {table.getRowModel().rows.length} rows</caption>
+              <Box component="caption" sx={{ position: 'absolute', width: 1, height: 1, p: 0, m: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}>Data table with {table.getRowModel().rows.length} rows</Box>
             )}
-          <TableHeader className="sticky top-0 bg-background z-10">
+          <TableHeader sx={{ position: 'sticky', top: 0, bgcolor: 'background.default', zIndex: 10 }}>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
@@ -218,10 +218,10 @@ export function DataTable<TData, TValue>({
                     <TableHead
                       key={header.id}
                       scope="col"
-                      className={cn(
-                        density === "compact" ? "py-2" : "py-2 sm:py-3",
-                        isSortable && "cursor-pointer select-none focus:outline focus:outline-2 focus:outline-primary focus:outline-offset-2"
-                      )}
+                      sx={{
+                        py: density === "compact" ? 1 : { xs: 1, sm: 1.5 },
+                        ...(isSortable && { cursor: 'pointer', userSelect: 'none', '&:focus': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '2px' } }),
+                      }}
                       aria-sort={isSortable ? ariaSort : undefined}
                       onClick={header.column.getToggleSortingHandler()}
                       onKeyDown={(e) => {
@@ -277,16 +277,14 @@ export function DataTable<TData, TValue>({
                     }
                   }}
                   data-row-id={row.id}
-                  className="focus:outline focus:outline-2 focus:outline-primary focus:outline-offset-2"
+                  sx={{ '&:focus': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '2px' } }}
                   role="row"
                   aria-selected={row.getIsSelected()}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      className={cn(
-                        density === "compact" ? "py-2" : "py-2 sm:py-3"
-                      )}
+                      sx={{ py: density === "compact" ? 1 : { xs: 1, sm: 1.5 } }}
                       role="gridcell"
                     >
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -296,50 +294,48 @@ export function DataTable<TData, TValue>({
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={enhancedColumns.length} className="h-24 text-center">
+                <TableCell colSpan={enhancedColumns.length} sx={{ height: 96, textAlign: 'center' }}>
                   No results.
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Pagination */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="text-xs sm:text-sm text-muted-foreground order-2 sm:order-1">
+      <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
+        <Box sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', order: { xs: 2, sm: 1 } }}>
           {table.getFilteredSelectedRowModel().rows.length} of{" "}
           {table.getFilteredRowModel().rows.length} row(s) selected
-        </div>
-        <div className="flex items-center gap-2 order-1 sm:order-2" role="navigation" aria-label="Table pagination">
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, order: { xs: 1, sm: 2 } }} role="navigation" aria-label="Table pagination">
           <Button
             variant="outline"
             size="sm"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
-            className="touch-manipulation"
             aria-label="Go to previous page"
           >
-            <span className="hidden sm:inline">Previous</span>
-            <span className="sm:hidden">Prev</span>
+            <Box component="span" sx={{ display: { sm: 'inline' } }}>Previous</Box>
+            <Box component="span" sx={{ display: { sm: 'none' } }}>Prev</Box>
           </Button>
-          <div className="text-xs sm:text-sm whitespace-nowrap" aria-live="polite" aria-atomic="true">
+          <Box sx={{ fontSize: { sm: '0.875rem' }, whiteSpace: 'nowrap' }} aria-live="polite" aria-atomic="true">
             Page {table.getState().pagination.pageIndex + 1} of{" "}
             {table.getPageCount()}
-          </div>
+          </Box>
           <Button
             variant="outline"
             size="sm"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
-            className="touch-manipulation"
             aria-label="Go to next page"
           >
             Next
           </Button>
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

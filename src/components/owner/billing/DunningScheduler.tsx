@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Box } from "@mui/material";
 
 type DunningRule = {
   id: string;
@@ -71,81 +72,81 @@ export function DunningScheduler() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <CardTitle>Dunning Scheduler</CardTitle>
             <CardDescription>Automated payment reminders for overdue invoices</CardDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Label htmlFor="global-dunning">Enable Dunning</Label>
             <Switch
               id="global-dunning"
               checked={globalEnabled}
               onCheckedChange={setGlobalEnabled}
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {!globalEnabled && (
-          <div className="p-4 bg-muted rounded-lg text-sm text-muted-foreground">
+          <Box sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
             Automated reminders are currently disabled. Enable dunning to start sending payment reminders.
-          </div>
+          </Box>
         )}
 
         {globalEnabled && (
           <>
             {/* Dunning Rules */}
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {rules.map((rule) => (
-                <div
+                <Box
                   key={rule.id}
-                  className={`p-4 border rounded-lg ${!rule.enabled ? "opacity-60" : ""}`}
+                  sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, opacity: !rule.enabled ? 0.6 : 1 }}
                 >
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <CalendarTodayIcon className="h-5 w-5 text-muted-foreground" />
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 1.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      <CalendarTodayIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
                       <div>
-                        <div className="font-medium">
+                        <Box sx={{ fontWeight: 500 }}>
                           Day {rule.days_after_due} - {rule.reminder_type} Reminder
-                        </div>
-                        <div className="text-sm text-muted-foreground">
+                        </Box>
+                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Sent {rule.days_after_due} days after invoice due date
-                        </div>
+                        </Box>
                       </div>
-                    </div>
+                    </Box>
                     <Switch
                       checked={rule.enabled}
                       onCheckedChange={() => handleToggleRule(rule.id)}
                     />
-                  </div>
+                  </Box>
 
-                  <div className="flex items-center gap-2 ml-8">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 4 }}>
                     <Badge variant={getReminderColor(rule.reminder_type)}>
                       {rule.reminder_type}
                     </Badge>
                     {rule.channels.map((channel) => (
-                      <Badge key={channel} variant="outline" className="capitalize">
+                      <Badge key={channel} variant="outline" sx={{ textTransform: 'capitalize' }}>
                         {channel}
                       </Badge>
                     ))}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
 
             {/* Configuration Options */}
-            <div className="space-y-4 p-4 bg-muted rounded-lg">
-              <div className="font-medium">Additional Settings</div>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
+              <Box sx={{ fontWeight: 500 }}>Additional Settings</Box>
               
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
+              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Max Reminders per Invoice</Label>
                   <Input type="number" defaultValue="3" min="1" max="10" />
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Pause Dunning After</Label>
                   <Select defaultValue="never">
                     <SelectTrigger>
@@ -158,47 +159,47 @@ export function DunningScheduler() {
                       <SelectItem value="90">90 days</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label>Send Summary to Admin</Label>
-                  <div className="text-sm text-muted-foreground">
+                  <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Daily email with dunning activity
-                  </div>
-                </div>
+                  </Box>
+                </Box>
                 <Switch defaultChecked />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
             {/* Manual Actions */}
-            <div className="flex gap-2">
-              <Button onClick={handleSaveRules} className="flex-1">
-                <NotificationsIcon className="mr-2 h-4 w-4" />
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button onClick={handleSaveRules} sx={{ flex: 1 }}>
+                <NotificationsIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Save Schedule
               </Button>
               <Button variant="outline">
-                <SendIcon className="mr-2 h-4 w-4" />
+                <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Test Reminder
               </Button>
-            </div>
+            </Box>
 
             {/* Stats Preview */}
-            <div className="grid grid-cols-3 gap-4 p-4 border rounded-lg">
-              <div className="text-center">
-                <div className="text-2xl font-bold">15</div>
-                <div className="text-sm text-muted-foreground">Pending Reminders</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold">42</div>
-                <div className="text-sm text-muted-foreground">Sent This Week</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold">85%</div>
-                <div className="text-sm text-muted-foreground">Response Rate</div>
-              </div>
-            </div>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+              <Box sx={{ textAlign: 'center' }}>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>15</Box>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Pending Reminders</Box>
+              </Box>
+              <Box sx={{ textAlign: 'center' }}>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>42</Box>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Sent This Week</Box>
+              </Box>
+              <Box sx={{ textAlign: 'center' }}>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>85%</Box>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Response Rate</Box>
+              </Box>
+            </Box>
           </>
         )}
       </CardContent>

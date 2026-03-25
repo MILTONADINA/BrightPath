@@ -5,6 +5,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { useAuth } from "@/contexts/AuthContext";
+import { Box } from "@mui/material";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -55,50 +56,50 @@ export function UsageMonitoringTab() {
   const staffUsagePercent = totalQuotaStaff > 0 ? (totalStaff / totalQuotaStaff) * 100 : 0;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Network-wide Summary */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Students</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalStudents}</div>
-            <Progress value={studentUsagePercent} className="mt-2" />
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalStudents}</Box>
+            <Progress value={studentUsagePercent} sx={{ mt: 1 }} />
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               {totalStudents} of {totalQuotaStudents} ({studentUsagePercent.toFixed(1)}%)
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Staff</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Staff</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalStaff}</div>
-            <Progress value={staffUsagePercent} className="mt-2" />
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalStaff}</Box>
+            <Progress value={staffUsagePercent} sx={{ mt: 1 }} />
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               {totalStaff} of {totalQuotaStaff} ({staffUsagePercent.toFixed(1)}%)
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Schools</CardTitle>
-            <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Schools</CardTitle>
+            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{usageData?.length || 0}</div>
-            <p className="text-xs text-muted-foreground mt-2">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{usageData?.length || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
               Institutions in network
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Per-School Breakdown */}
       <Card>
@@ -109,7 +110,7 @@ export function UsageMonitoringTab() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {usageData?.map((school) => {
               const studentPct = school.quota_students > 0
                 ? (school.students_count / school.quota_students) * 100
@@ -120,46 +121,46 @@ export function UsageMonitoringTab() {
               const isNearLimit = studentPct > 85 || staffPct > 85;
 
               return (
-                <div key={school.school_id} className="space-y-2 border-b pb-4 last:border-0">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="font-semibold">{school.school_name}</h4>
-                      <Badge variant="outline" className="mt-1">
+                <Box key={school.school_id} sx={{ display: 'flex', flexDirection: 'column', gap: 1, borderBottom: 1, borderColor: 'divider', pb: 2, '&:last-child': { border: 'none' } }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box>
+                      <Box component="h4" sx={{ fontWeight: 600 }}>{school.school_name}</Box>
+                      <Badge variant="outline" sx={{ mt: 0.5 }}>
                         {school.plan_tier}
                       </Badge>
-                    </div>
+                    </Box>
                     {isNearLimit && (
-                      <ErrorIcon className="h-5 w-5 text-destructive" />
+                      <ErrorIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
                     )}
-                  </div>
+                  </Box>
 
-                  <div className="grid gap-2 md:grid-cols-2">
-                    <div>
-                      <div className="flex justify-between text-sm mb-1">
-                        <span className="text-muted-foreground">Students</span>
-                        <span className="font-medium">
+                  <Box sx={{ display: 'grid', gap: 1, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+                    <Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', mb: 0.5 }}>
+                        <Box component="span" sx={{ color: 'text.secondary' }}>Students</Box>
+                        <Box component="span" sx={{ fontWeight: 500 }}>
                           {school.students_count} / {school.quota_students}
-                        </span>
-                      </div>
+                        </Box>
+                      </Box>
                       <Progress value={studentPct} />
-                    </div>
+                    </Box>
 
-                    <div>
-                      <div className="flex justify-between text-sm mb-1">
-                        <span className="text-muted-foreground">Staff</span>
-                        <span className="font-medium">
+                    <Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', mb: 0.5 }}>
+                        <Box component="span" sx={{ color: 'text.secondary' }}>Staff</Box>
+                        <Box component="span" sx={{ fontWeight: 500 }}>
                           {school.staff_count} / {school.quota_staff}
-                        </span>
-                      </div>
+                        </Box>
+                      </Box>
                       <Progress value={staffPct} />
-                    </div>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                </Box>
               );
             })}
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

@@ -7,10 +7,14 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { DomainException } from '../errors/domain.exception';
 
 /**
- * Global exception filter that formats all errors in a standard API response format
- * Aligns with BLUEPRINT section 14 - Error handling patterns
+ * Global exception filter — formats all errors in standard API response format.
+ * Handles both generic HttpExceptions and domain-specific DomainExceptions (Batch 1.3).
+ *
+ * DomainException responses include a structured error code (e.g., ATTENDANCE.RECORD.ALREADY_EXISTS)
+ * that web and Flutter clients can switch on for domain-specific UX handling.
  */
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -23,9 +27,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message = 'An unexpected error occurred';
-    let errors: Record<string, string[]> | null = null;
+    let code: string = 'INTERNAL_SERVER_ERROR';
+    let details: Record<string, unknown> | null = null;
+    let validationErrors: Record<string, string[]> | null = null;
 
-    if (exception instanceof HttpException) {
+    if (exception instanceof DomainException) {
+      // Domain-specific error — use the structured error code
+      status = exception.getStatus();
+      code = exception.code;
+      message = (exception.getResponse() as Record<string, unknown>).message as string;
+      details = exception.details || null;
+    } else if (exception instanceof HttpException) {
       status = exception.getStatus();
       const exceptionResponse = exception.getResponse();
 
@@ -35,16 +47,25 @@ export class HttpExceptionFilter implements ExceptionFilter {
         const responseObj = exceptionResponse as Record<string, unknown>;
         message = (responseObj.message as string) || message;
 
-        // Handle validation errors (from class-validator)
+        // Handle validation errors (from class-validator via ValidationPipe)
         if (Array.isArray(responseObj.message)) {
           message = 'Validation failed';
-          errors = { validation: responseObj.message as string[] };
+          validationErrors = { validation: responseObj.message as string[] };
+          code = 'VALIDATION.FAILED';
+        } else if (responseObj.errors && Array.isArray(responseObj.errors)) {
+          // Handle structured validation errors from our custom exceptionFactory
+          message = (responseObj.message as string) || 'Validation failed';
+          validationErrors = { fields: responseObj.errors as string[] };
+          code = 'VALIDATION.FAILED';
         }
+      }
+
+      // Use generic HTTP status code mapping if no domain code set
+      if (code === 'INTERNAL_SERVER_ERROR') {
+        code = this.httpStatusToCode(status);
       }
     } else if (exception instanceof Error) {
       message = exception.message;
-
-      // Log unexpected errors
       this.logger.error(
         `Unexpected error: ${exception.message}`,
         exception.stack,
@@ -58,15 +79,17 @@ export class HttpExceptionFilter implements ExceptionFilter {
       status === HttpStatus.INTERNAL_SERVER_ERROR
     ) {
       message = 'An unexpected error occurred. Please try again later.';
+      details = null;
     }
 
     const errorResponse = {
       success: false,
       data: null,
       error: {
-        code: this.getErrorCode(status),
+        code,
         message,
-        ...(errors && { errors }),
+        ...(details && { details }),
+        ...(validationErrors && { errors: validationErrors }),
       },
       meta: {
         timestamp: new Date().toISOString(),
@@ -78,7 +101,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     response.status(status).json(errorResponse);
   }
 
-  private getErrorCode(status: number): string {
+  private httpStatusToCode(status: number): string {
     const codeMap: Record<number, string> = {
       400: 'BAD_REQUEST',
       401: 'UNAUTHORIZED',
@@ -91,7 +114,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
       502: 'BAD_GATEWAY',
       503: 'SERVICE_UNAVAILABLE',
     };
-
     return codeMap[status] || 'UNKNOWN_ERROR';
   }
 }

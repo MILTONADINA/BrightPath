@@ -19,6 +19,7 @@ import { useGenerateReportCard, useGenerateBulkReportCards } from "@/hooks/useRe
 
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 export default function ReportCardsGenerator() {
   const { t } = useTranslation('pages');
   const [studentId, setStudentId] = useState("");
@@ -42,59 +43,59 @@ export default function ReportCardsGenerator() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Report Cards Generator" description="Generate and download student report cards" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Single Report</CardTitle>
-            <PersonIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Single Report</CardTitle>
+            <PersonIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-sm">Generate for one student</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '0.875rem' }}>Generate for one student</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Bulk Generation</CardTitle>
-            <ClassIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Bulk Generation</CardTitle>
+            <ClassIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-sm">Generate for entire class</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '0.875rem' }}>Generate for entire class</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Format</CardTitle>
-            <DescriptionIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Format</CardTitle>
+            <DescriptionIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-sm">PDF Download</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '0.875rem' }}>PDF Download</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-            <DownloadIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
+            <DownloadIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-sm">{generateSingle.isPending || generateBulk.isPending ? "Generating..." : "Ready"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '0.875rem' }}>{generateSingle.isPending || generateBulk.isPending ? "Generating..." : "Ready"}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="single" className="space-y-4">
+      <Tabs defaultValue="single" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList><TabsTrigger value="single">Single Student</TabsTrigger><TabsTrigger value="bulk">Bulk (Class)</TabsTrigger></TabsList>
 
         <TabsContent value="single">
           <Card>
             <CardHeader><CardTitle>Generate Single Report Card</CardTitle><CardDescription>Generate a report card for one student</CardDescription></CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Student ID</Label>
                   <Input value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder="Enter student ID..." />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Term ID</Label>
                   <Input value={termId} onChange={(e) => setTermId(e.target.value)} placeholder="Enter term ID..." />
-                </div>
-              </div>
+                </Box>
+              </Box>
               <Button onClick={handleGenerateSingle} disabled={!studentId || !termId || generateSingle.isPending}>
-                {generateSingle.isPending ? <CircularProgress size={16} className="mr-2" /> : <DownloadIcon className="mr-2 h-4 w-4" />}
+                {generateSingle.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Generate & Download
               </Button>
             </CardContent>
@@ -104,25 +105,25 @@ export default function ReportCardsGenerator() {
         <TabsContent value="bulk">
           <Card>
             <CardHeader><CardTitle>Generate Bulk Report Cards</CardTitle><CardDescription>Generate report cards for all students in a class</CardDescription></CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Class ID</Label>
                   <Input value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter class ID..." />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Term ID</Label>
                   <Input value={bulkTermId} onChange={(e) => setBulkTermId(e.target.value)} placeholder="Enter term ID..." />
-                </div>
-              </div>
+                </Box>
+              </Box>
               <Button onClick={handleGenerateBulk} disabled={!classId || !bulkTermId || generateBulk.isPending}>
-                {generateBulk.isPending ? <CircularProgress size={16} className="mr-2" /> : <DownloadIcon className="mr-2 h-4 w-4" />}
+                {generateBulk.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Generate All Report Cards
               </Button>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

@@ -4,7 +4,7 @@
  */
 
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface MobileFormGridProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -12,21 +12,25 @@ interface MobileFormGridProps extends React.HTMLAttributes<HTMLDivElement> {
   cols?: 1 | 2 | 3 | 4;
 }
 
-export function MobileFormGrid({ children, className, cols = 2, ...props }: MobileFormGridProps) {
-  const gridClasses = {
-    1: "grid-cols-1",
-    2: "grid-cols-1 sm:grid-cols-2",
-    3: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
-    4: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4",
-  };
+const gridTemplates: Record<number, object> = {
+  1: { gridTemplateColumns: "1fr" },
+  2: { gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } },
+  3: { gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", lg: "1fr 1fr 1fr" } },
+  4: { gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", lg: "1fr 1fr 1fr 1fr" } },
+};
 
+export function MobileFormGrid({ children, className, cols = 2, ...props }: MobileFormGridProps) {
   return (
-    <div
-      className={cn("grid gap-4", gridClasses[cols], className)}
+    <Box
+      className={className}
+      sx={{
+        display: "grid",
+        gap: 2,
+        ...gridTemplates[cols],
+      }}
       {...props}
     >
       {children}
-    </div>
+    </Box>
   );
 }
-

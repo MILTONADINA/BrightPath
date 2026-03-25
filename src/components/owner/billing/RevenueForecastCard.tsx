@@ -5,6 +5,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { useMemo } from "react";
 import { BillingInvoice } from "@/types/common";
+import { Box } from "@mui/material";
 
 export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }) {
   const forecastData = useMemo(() => {
@@ -76,49 +77,49 @@ export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <CardTitle>Revenue Forecast</CardTitle>
             <CardDescription>Projected revenue based on historical trends</CardDescription>
           </div>
-          <TrendingUpIcon className="h-5 w-5 text-muted-foreground" />
-        </div>
+          <TrendingUpIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+        </Box>
       </CardHeader>
 
-      <CardContent className="space-y-6">
-        <div className="grid grid-cols-3 gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <CalendarTodayIcon className="h-4 w-4" />
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+              <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
               Next Month
-            </div>
-            <div className="text-2xl font-bold">
+            </Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               KES {forecastMetrics.nextMonth.toLocaleString()}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <CalendarTodayIcon className="h-4 w-4" />
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+              <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
               Next 3 Months
-            </div>
-            <div className="text-2xl font-bold">
+            </Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               KES {forecastMetrics.next3Months.toLocaleString()}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <AttachMoneyIcon className="h-4 w-4" />
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+              <AttachMoneyIcon sx={{ height: 16, width: 16 }} />
               Next 6 Months
-            </div>
-            <div className="text-2xl font-bold">
+            </Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               KES {forecastMetrics.next6Months.toLocaleString()}
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
-        <div className="h-[300px]">
+        <Box sx={{ height: '300px' }}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={forecastData}>
               <CartesianGrid strokeDasharray="3 3" />
@@ -156,11 +157,11 @@ export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }
               />
             </LineChart>
           </ResponsiveContainer>
-        </div>
+        </Box>
 
-        <div className="text-xs text-muted-foreground">
+        <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
           * Forecast based on historical growth trends and current subscription base
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

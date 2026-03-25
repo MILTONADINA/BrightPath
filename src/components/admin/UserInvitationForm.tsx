@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/useToast";
 import { createInvitation } from "@/lib/api/invitations";
+import { Box } from "@mui/material";
 
 /**
  * DEPRECATED: Use InviteUserDialog instead
@@ -68,18 +69,18 @@ export function UserInvitationForm() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center gap-2">
-          <PersonAddIcon className="h-5 w-5 text-primary" />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <PersonAddIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
           <CardTitle>Invite New User</CardTitle>
-        </div>
+        </Box>
         <CardDescription>
           Add staff, students, or parents to your school. They will need to change their temporary password on first login.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-2">
+        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="full-name">Full Name *</Label>
               <Input
                 id="full-name"
@@ -88,8 +89,8 @@ export function UserInvitationForm() {
                 placeholder="John Doe"
                 required
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="email">Email Address *</Label>
               <Input
                 id="email"
@@ -99,8 +100,8 @@ export function UserInvitationForm() {
                 placeholder="user@school.edu"
                 required
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="phone">Phone Number</Label>
               <Input
                 id="phone"
@@ -109,8 +110,8 @@ export function UserInvitationForm() {
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+254700000000"
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="role">User Role *</Label>
               <Select value={role} onValueChange={setRole} required>
                 <SelectTrigger id="role">
@@ -125,14 +126,14 @@ export function UserInvitationForm() {
                   <SelectItem value="finance">Finance Officer</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <Button type="submit" disabled={isCreating} className="w-full">
-            {isCreating && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+          <Button type="submit" disabled={isCreating} sx={{ width: '100%' }}>
+            {isCreating && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
             Create Invitation
           </Button>
-        </form>
+        </Box>
       </CardContent>
     </Card>
   );

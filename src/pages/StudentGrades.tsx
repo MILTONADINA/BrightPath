@@ -6,6 +6,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { StudentStatsCard } from "@/components/grades/StudentStatsCard";
 import { DashboardLayout } from "@/components/DashboardLayout";
+import Box from "@mui/material/Box";
 
 export default function StudentGrades() {
   const { profile } = useAuth();
@@ -39,7 +40,7 @@ export default function StudentGrades() {
     return (
       <DashboardLayout>
         <Alert variant="destructive">
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             {studentError?.message || gradesError?.message || "Failed to load grades. Please try again."}
           </AlertDescription>
@@ -52,7 +53,7 @@ export default function StudentGrades() {
     return (
       <DashboardLayout>
         <Alert variant="destructive">
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>Student profile not found</AlertDescription>
         </Alert>
       </DashboardLayout>
@@ -61,17 +62,17 @@ export default function StudentGrades() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8 sm:space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-5xl sm:text-3xl font-bold">My Grades</h1>
-            <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">View your academic performance and statistics</p>
+            <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>My Grades</Box>
+            <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>View your academic performance and statistics</Box>
           </div>
-        </div>
+        </Box>
 
         {/* Student Statistics */}
         <StudentStatsCard studentId={studentData.id} />
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

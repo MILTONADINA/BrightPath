@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import GppMaybeIcon from "@mui/icons-material/GppMaybe";
@@ -83,20 +84,20 @@ export function ChangePasswordPrompt() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 bg-muted/30">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1 text-center">
-          <div className="flex justify-center mb-4">
-            <GppMaybeIcon className="h-12 w-12 text-warning" />
-          </div>
-          <CardTitle className="text-2xl font-bold">Change Your Password</CardTitle>
+    <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 2, bgcolor: 'action.hover' }}>
+      <Card sx={{ width: '100%', maxWidth: 'md' }}>
+        <CardHeader sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+            <GppMaybeIcon sx={{ height: 48, width: 48, color: 'warning.main' }} />
+          </Box>
+          <CardTitle sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Change Your Password</CardTitle>
           <CardDescription>
             For security, you must change your temporary password before continuing
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleChangePassword} className="space-y-4">
-            <div className="space-y-2">
+          <Box component="form" onSubmit={handleChangePassword} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <PasswordInput
                 id="new-password"
                 value={newPassword}
@@ -105,11 +106,11 @@ export function ChangePasswordPrompt() {
                 required
                 label="New Password"
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Must be at least 10 characters with uppercase, lowercase, number, and special character
-              </p>
-            </div>
-            <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <PasswordInput
                 id="confirm-password"
                 value={confirmPassword}
@@ -120,20 +121,20 @@ export function ChangePasswordPrompt() {
                 matchValue={newPassword}
                 label="Confirm New Password"
               />
-            </div>
+            </Box>
             <Button
               type="submit"
-              className="w-full"
+              sx={{ width: '100%' }}
               disabled={isChanging}
             >
               {isChanging && (
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
               )}
               Change Password
             </Button>
-          </form>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

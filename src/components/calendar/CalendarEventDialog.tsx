@@ -22,7 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Calendar as CalendarIcon } from "lucide-react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Calendar } from "@/components/ui/calendar";
 import {
   Popover,
@@ -41,7 +41,7 @@ import {
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/useDepartments";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface CalendarEventDialogProps {
   open: boolean;
@@ -222,21 +222,21 @@ export function CalendarEventDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ width: 'calc(100%-2rem)', maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-xl sm:text-2xl">
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: { sm: '1.5rem' } }}>
             {event ? "Edit Event" : "Create New Event"}
           </DialogTitle>
-          <DialogDescription className="text-sm sm:text-base">
+          <DialogDescription sx={{ fontSize: { sm: '1rem' } }}>
             {event
               ? "Update the event details below"
               : "Fill in the details to create a new calendar event"}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-5 sm:space-y-6">
-          <div className="space-y-2 sm:space-y-2.5">
-            <Label htmlFor="title" className="text-base sm:text-sm">
+        <Box component="form" onSubmit={handleSubmit} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } }}>
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.25 } }}>
+            <Label htmlFor="title" sx={{ fontSize: { sm: '0.875rem' } }}>
               Event Title
             </Label>
             <Input
@@ -248,10 +248,10 @@ export function CalendarEventDialog({
               placeholder="Enter event title"
               required
             />
-          </div>
+          </Box>
 
-          <div className="space-y-2 sm:space-y-2.5">
-            <Label htmlFor="event_type" className="text-base sm:text-sm">
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.25 } }}>
+            <Label htmlFor="event_type" sx={{ fontSize: { sm: '0.875rem' } }}>
               Event Type
             </Label>
             <Select
@@ -276,27 +276,24 @@ export function CalendarEventDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-4">
-            <div className="space-y-2 sm:space-y-2.5">
-              <Label className="text-base sm:text-sm">Start Date</Label>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { sm: 2 } }}>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.25 } }}>
+              <Label sx={{ fontSize: { sm: '0.875rem' } }}>Start Date</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal min-h-[44px] sm:min-h-[40px] text-base sm:text-sm",
-                      !formData.start_date && "text-muted-foreground"
-                    )}
+                    sx={{ width: '100%', justifyContent: 'flex-start', textAlign: 'left', fontWeight: 'normal', minHeight: { xs: 44, sm: 40 }, fontSize: { xs: '1rem', sm: '0.875rem' }, color: !formData.start_date ? 'text.secondary' : 'inherit' }}
                   >
-                    <CalendarIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                    <CalendarTodayIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
                     {formData.start_date
                       ? format(formData.start_date, "PPP")
                       : "Pick a date"}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
+                <PopoverContent sx={{ width: 'auto', p: 0 }}>
                   <Calendar
                     mode="single"
                     selected={formData.start_date}
@@ -306,26 +303,23 @@ export function CalendarEventDialog({
                   />
                 </PopoverContent>
               </Popover>
-            </div>
+            </Box>
 
-            <div className="space-y-2 sm:space-y-2.5">
-              <Label className="text-base sm:text-sm">End Date</Label>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.25 } }}>
+              <Label sx={{ fontSize: { sm: '0.875rem' } }}>End Date</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal min-h-[44px] sm:min-h-[40px] text-base sm:text-sm",
-                      !formData.end_date && "text-muted-foreground"
-                    )}
+                    sx={{ width: '100%', justifyContent: 'flex-start', textAlign: 'left', fontWeight: 'normal', minHeight: { xs: 44, sm: 40 }, fontSize: { xs: '1rem', sm: '0.875rem' }, color: !formData.end_date ? 'text.secondary' : 'inherit' }}
                   >
-                    <CalendarIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                    <CalendarTodayIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
                     {formData.end_date
                       ? format(formData.end_date, "PPP")
                       : "Pick a date"}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
+                <PopoverContent sx={{ width: 'auto', p: 0 }}>
                   <Calendar
                     mode="single"
                     selected={formData.end_date}
@@ -335,22 +329,22 @@ export function CalendarEventDialog({
                   />
                 </PopoverContent>
               </Popover>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {/* Meeting Integration */}
-          <div className="space-y-4 sm:space-y-4 p-4 sm:p-4 border rounded-lg bg-muted/30">
-            <div className="flex items-center gap-2">
-              <LinkIcon className="h-5 w-5 sm:h-5 sm:w-5" />
-              <Label className="text-base sm:text-base font-medium">
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, p: { sm: 2 }, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'action.hover' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <LinkIcon sx={{ height: { sm: 20 }, width: { sm: 20 } }} />
+              <Label sx={{ fontSize: { sm: '1rem' }, fontWeight: 500 }}>
                 Meeting Integration (Optional)
               </Label>
-            </div>
+            </Box>
 
-            <div className="space-y-2 sm:space-y-2.5">
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.25 } }}>
               <Label
                 htmlFor="meeting_platform"
-                className="text-base sm:text-sm"
+                sx={{ fontSize: { sm: '0.875rem' } }}
               >
                 Platform
               </Label>
@@ -371,11 +365,11 @@ export function CalendarEventDialog({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
             {formData.meeting_platform && (
-              <div className="space-y-2 sm:space-y-2.5">
-                <Label htmlFor="meeting_url" className="text-base sm:text-sm">
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.25 } }}>
+                <Label htmlFor="meeting_url" sx={{ fontSize: { sm: '0.875rem' } }}>
                   Meeting Link
                 </Label>
                 <Input
@@ -387,23 +381,23 @@ export function CalendarEventDialog({
                   placeholder="https://meet.google.com/xxx-yyyy-zzz"
                   type="url"
                 />
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
 
           {/* Reminder Settings */}
-          <div className="space-y-4 sm:space-y-4 p-4 sm:p-4 border rounded-lg bg-muted/30">
-            <div className="flex items-center gap-2">
-              <NotificationsIcon className="h-5 w-5 sm:h-5 sm:w-5" />
-              <Label className="text-base sm:text-base font-medium">
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, p: { sm: 2 }, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'action.hover' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <NotificationsIcon sx={{ height: { sm: 20 }, width: { sm: 20 } }} />
+              <Label sx={{ fontSize: { sm: '1rem' }, fontWeight: 500 }}>
                 Reminder Settings
               </Label>
-            </div>
+            </Box>
 
-            <div className="flex items-center justify-between">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Label
                 htmlFor="reminder_enabled"
-                className="text-base sm:text-sm"
+                sx={{ fontSize: { sm: '0.875rem' } }}
               >
                 Enable Reminders
               </Label>
@@ -414,13 +408,13 @@ export function CalendarEventDialog({
                   setFormData({ ...formData, reminder_enabled: checked })
                 }
               />
-            </div>
+            </Box>
 
             {formData.reminder_enabled && (
-              <div className="space-y-2 sm:space-y-2.5">
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.25 } }}>
                 <Label
                   htmlFor="reminder_hours"
-                  className="text-base sm:text-sm"
+                  sx={{ fontSize: { sm: '0.875rem' } }}
                 >
                   Hours Before Event
                 </Label>
@@ -437,11 +431,11 @@ export function CalendarEventDialog({
                     })
                   }
                 />
-              </div>
+              </Box>
             )}
 
-            <div className="flex items-center justify-between">
-              <Label htmlFor="sync_calendar" className="text-base sm:text-sm">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Label htmlFor="sync_calendar" sx={{ fontSize: { sm: '0.875rem' } }}>
                 Sync to Google Calendar
               </Label>
               <Switch
@@ -451,21 +445,21 @@ export function CalendarEventDialog({
                   setFormData({ ...formData, sync_to_calendar: checked })
                 }
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {/* Attendees (only for new events) */}
           {!event && (
-            <div className="space-y-4 sm:space-y-4 p-4 sm:p-4 border rounded-lg bg-muted/30">
-              <div className="flex items-center gap-2">
-                <PeopleIcon className="h-5 w-5 sm:h-5 sm:w-5" />
-                <Label className="text-base sm:text-base font-medium">
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, p: { sm: 2 }, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'action.hover' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PeopleIcon sx={{ height: { sm: 20 }, width: { sm: 20 } }} />
+                <Label sx={{ fontSize: { sm: '1rem' }, fontWeight: 500 }}>
                   Who Should Receive Reminders?
                 </Label>
-              </div>
+              </Box>
 
-              <div className="space-y-2 sm:space-y-2.5">
-                <Label className="text-base sm:text-sm">Attendee Type</Label>
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.25 } }}>
+                <Label sx={{ fontSize: { sm: '0.875rem' } }}>Attendee Type</Label>
                 <Select
                   value={attendeeSettings.attendee_type}
                   onValueChange={(value) =>
@@ -490,10 +484,10 @@ export function CalendarEventDialog({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
               {attendeeSettings.attendee_type === "department" && (
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Department</Label>
                   <Select
                     value={attendeeSettings.department_id}
@@ -515,11 +509,11 @@ export function CalendarEventDialog({
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
               )}
 
               {attendeeSettings.attendee_type === "class" && (
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Class</Label>
                   <Select
                     value={attendeeSettings.class_id}
@@ -541,11 +535,11 @@ export function CalendarEventDialog({
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
               )}
 
               {attendeeSettings.attendee_type === "role" && (
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Role</Label>
                   <Select
                     value={attendeeSettings.role}
@@ -565,13 +559,13 @@ export function CalendarEventDialog({
                       <SelectItem value="student">Student</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
           )}
 
           {formData.class_id && (
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="class">Associated Class (Optional)</Label>
               <Select
                 value={formData.class_id}
@@ -590,10 +584,10 @@ export function CalendarEventDialog({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
           )}
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="description">Description (Optional)</Label>
             <Textarea
               id="description"
@@ -604,14 +598,14 @@ export function CalendarEventDialog({
               placeholder="Enter event description"
               rows={3}
             />
-          </div>
+          </Box>
 
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
+              sx={{ minHeight: { sm: '40px' }, width: { sm: 'auto' } }}
             >
               Cancel
             </Button>
@@ -619,13 +613,13 @@ export function CalendarEventDialog({
               type="submit"
               disabled={isLoading}
               style={{ backgroundColor: selectedType?.color }}
-              className="text-primary-foreground min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
+              sx={{ minHeight: { sm: '40px' }, width: { sm: 'auto' }, color: 'primary.contrastText' }}
             >
-              {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               {event ? "Update Event" : "Create Event"}
             </Button>
           </DialogFooter>
-        </form>
+        </Box>
       </DialogContent>
     </Dialog>
   );

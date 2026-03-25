@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Box } from "@mui/material";
 
 interface FeeStructuresTableProps {
   searchQuery: string;
@@ -29,25 +30,25 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
 
   if (isLoading) {
     return (
-      <div className="space-y-3">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         {[...Array(5)].map((_, i) => (
-          <Skeleton key={i} className="h-16 w-full" />
+          <Skeleton key={i} sx={{ height: 64, width: '100%' }} />
         ))}
-      </div>
+      </Box>
     );
   }
 
   if (!structures || structures.length === 0) {
     return (
-      <div className="text-center py-12 border rounded-lg">
-        <p className="text-muted-foreground">No fee structures found</p>
-      </div>
+      <Box sx={{ textAlign: 'center', py: 6, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+        <Box component="p" sx={{ color: 'text.secondary' }}>No fee structures found</Box>
+      </Box>
     );
   }
 
   return (
-    <div className="border rounded-lg overflow-hidden">
-      <div className="overflow-x-auto">
+    <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
+      <Box sx={{ overflowX: 'auto' }}>
         <Table role="table" aria-label="Fee structures list">
           <TableHeader>
             <TableRow>
@@ -55,35 +56,35 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
               <TableHead>Amount</TableHead>
               <TableHead>Frequency</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {structures.map((structure: unknown) => (
               <TableRow key={structure.id}>
-                <TableCell className="font-medium">{structure.name}</TableCell>
+                <TableCell sx={{ fontWeight: 500 }}>{structure.name}</TableCell>
                 <TableCell>${Number(structure.amount).toLocaleString()}</TableCell>
-                <TableCell className="capitalize">{structure.frequency}</TableCell>
+                <TableCell sx={{ textTransform: 'capitalize' }}>{structure.frequency}</TableCell>
                 <TableCell>
                   <Badge variant={structure.is_active ? "default" : "secondary"}>
                     {structure.is_active ? "Active" : "Inactive"}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-2">
+                <TableCell sx={{ textAlign: 'right' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                     <Button size="sm" variant="ghost" aria-label={`Edit ${structure.name}`}>
-                      <EditIcon className="h-4 w-4" aria-hidden="true" />
+                      <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
                     <Button size="sm" variant="ghost" aria-label={`Delete ${structure.name}`}>
-                      <DeleteIcon className="h-4 w-4" aria-hidden="true" />
+                      <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
-                  </div>
+                  </Box>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

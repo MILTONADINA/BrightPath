@@ -47,6 +47,7 @@ import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
 import { exportAssessmentGrades } from "@/lib/exportUtils";
 import { toast } from "sonner";
 import type { GradeStatus } from "@/types/common";
+import Box from "@mui/material/Box";
 
 const GradeEntry = () => {
   const { assessmentId } = useParams<{ assessmentId: string }>();
@@ -244,13 +245,13 @@ const GradeEntry = () => {
   // Early return after all hooks
   if (!assessmentId) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <Alert>
           <AlertDescription>
             Assessment ID is missing. Please navigate from a valid assessment.
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
@@ -409,10 +410,10 @@ const GradeEntry = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Button
               variant="outline"
               size="icon"
@@ -427,36 +428,31 @@ const GradeEntry = () => {
                         error
                       );
                     })
-                    .catch(() =>
-                      console.error(
-                        "[GradeEntry] Logger import failed, error:",
-                        error
-                      )
-                    );
+                    .catch(() => {});
                 }
               }}
               aria-label="Go back to grades"
             >
-              <ArrowBackIcon className="h-4 w-4" aria-hidden="true" />
+              <ArrowBackIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
             </Button>
             <div>
-              <h1 className="text-3xl font-bold">{assessment.name}</h1>
-              <p className="text-muted-foreground">
+              <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{assessment.name}</Box>
+              <Box component="p" sx={{ color: 'text.secondary' }}>
                 {assessment.class_sections?.name} -{" "}
                 {assessment.courses?.name || "General"}
-              </p>
+              </Box>
             </div>
-          </div>
-          <div className="flex gap-2">
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1 }}>
             {!isOnline && (
-              <Badge variant="destructive" className="flex items-center gap-1">
-                <WifiOffIcon className="h-3 w-3" />
+              <Badge variant="destructive" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <WifiOffIcon sx={{ height: 12, width: 12 }} />
                 Offline
               </Badge>
             )}
             {pendingCount > 0 && isOnline && (
-              <Badge variant="secondary" className="flex items-center gap-1">
-                <CloudIcon className="h-3 w-3" />
+              <Badge variant="secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <CloudIcon sx={{ height: 12, width: 12 }} />
                 {pendingCount} pending
               </Badge>
             )}
@@ -465,7 +461,7 @@ const GradeEntry = () => {
               onClick={handleExport}
               disabled={!existingGrades || existingGrades.length === 0}
             >
-              <DownloadIcon className="mr-2 h-4 w-4" />
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Export
             </Button>
             <Button
@@ -473,7 +469,7 @@ const GradeEntry = () => {
               onClick={() => setImportDialogOpen(true)}
               disabled={!students.length}
             >
-              <FileUp className="mr-2 h-4 w-4" />
+              <FileUp sx={{ mr: 1, height: 16, width: 16 }} />
               Import
             </Button>
             <Button
@@ -481,7 +477,7 @@ const GradeEntry = () => {
               onClick={() => handleSaveGrades(false)}
               disabled={bulkUpsertMutation.isPending}
             >
-              <SaveIcon className="mr-2 h-4 w-4" />
+              <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
               {bulkUpsertMutation.isPending ? "Saving..." : "Save Draft"}
             </Button>
             {assessment?.workflow_status === "draft" && (
@@ -491,14 +487,14 @@ const GradeEntry = () => {
                   bulkUpsertMutation.isPending || updateStatusMutation.isPending
                 }
               >
-                <SendIcon className="mr-2 h-4 w-4" />
+                <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 {updateStatusMutation.isPending
                   ? "Submitting..."
                   : "Submit for Verification"}
               </Button>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Workflow Status */}
         {assessment && (
@@ -510,64 +506,64 @@ const GradeEntry = () => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                   {assessment.workflow_status === "draft" && (
                     <>
-                      <AccessTimeIcon className="h-5 w-5 text-muted-foreground" />
+                      <AccessTimeIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
                       <div>
-                        <p className="font-medium">Draft</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>Draft</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Grades being entered
-                        </p>
+                        </Box>
                       </div>
                     </>
                   )}
                   {assessment.workflow_status === "submitted" && (
                     <>
-                      <SendIcon className="h-5 w-5 text-blue-500" />
+                      <SendIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
                       <div>
-                        <p className="font-medium">Submitted</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>Submitted</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Awaiting HOD verification
-                        </p>
+                        </Box>
                       </div>
                     </>
                   )}
                   {assessment.workflow_status === "hod_verified" && (
                     <>
-                      <CheckCircleIcon className="h-5 w-5 text-purple-500" />
+                      <CheckCircleIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
                       <div>
-                        <p className="font-medium">HOD Verified</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>HOD Verified</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Awaiting Exam Officer verification
-                        </p>
+                        </Box>
                       </div>
                     </>
                   )}
                   {assessment.workflow_status === "exam_verified" && (
                     <>
-                      <VerifiedUserIcon className="h-5 w-5 text-orange-500" />
+                      <VerifiedUserIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
                       <div>
-                        <p className="font-medium">Exam Verified</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>Exam Verified</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Awaiting Principal release
-                        </p>
+                        </Box>
                       </div>
                     </>
                   )}
                   {assessment.workflow_status === "released" && (
                     <>
-                      <CheckCircleIcon className="h-5 w-5 text-green-500" />
+                      <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
                       <div>
-                        <p className="font-medium">Released</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>Released</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Visible to students and parents
-                        </p>
+                        </Box>
                       </div>
                     </>
                   )}
-                </div>
+                </Box>
                 {assessment.workflow_status !== "released" && (
                   <GradeWorkflowActions
                     assessmentId={assessmentId!}
@@ -576,7 +572,7 @@ const GradeEntry = () => {
                     departmentId={assessment.courses?.department_id}
                   />
                 )}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         )}
@@ -584,7 +580,7 @@ const GradeEntry = () => {
         {/* Offline Warning */}
         {!isOnline && (
           <Alert>
-            <WifiOffIcon className="h-4 w-4" />
+            <WifiOffIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               You're currently offline. Your changes will be saved locally and
               synced automatically when you're back online.
@@ -593,56 +589,56 @@ const GradeEntry = () => {
         )}
 
         {/* Assessment Info & Stats */}
-        <div className="grid gap-4 md:grid-cols-5">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="pb-2">
+            <CardHeader sx={{ pb: 1 }}>
               <CardDescription>Total Marks</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{assessment.total_marks}</p>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{assessment.total_marks}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
+            <CardHeader sx={{ pb: 1 }}>
               <CardDescription>Passing Marks</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {assessment.passing_marks || "N/A"}
-              </p>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
+            <CardHeader sx={{ pb: 1 }}>
               <CardDescription>Average Score</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {stats?.average.toFixed(1) || "0"}
-              </p>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
+            <CardHeader sx={{ pb: 1 }}>
               <CardDescription>Passed</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-success">
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
                 {stats?.passed || 0}
-              </p>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
+            <CardHeader sx={{ pb: 1 }}>
               <CardDescription>Failed</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-destructive">
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
                 {stats?.failed || 0}
-              </p>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Grade Entry Table */}
         <Card>
@@ -655,20 +651,20 @@ const GradeEntry = () => {
           </CardHeader>
           <CardContent>
             {!enrollments || enrollments.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                 No students enrolled in this class
-              </div>
+              </Box>
             ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[60px]">#</TableHead>
+                    <TableHead sx={{ width: '60px' }}>#</TableHead>
                     <TableHead>Student</TableHead>
                     <TableHead>Admission No.</TableHead>
-                    <TableHead className="w-[120px]">Score</TableHead>
-                    <TableHead className="w-[80px]">Grade</TableHead>
+                    <TableHead sx={{ width: '120px' }}>Score</TableHead>
+                    <TableHead sx={{ width: '80px' }}>Grade</TableHead>
                     <TableHead>Remarks</TableHead>
-                    <TableHead className="w-[80px]">Status</TableHead>
+                    <TableHead sx={{ width: '80px' }}>Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -687,7 +683,7 @@ const GradeEntry = () => {
                     return (
                       <TableRow key={studentId}>
                         <TableCell>{index + 1}</TableCell>
-                        <TableCell className="font-medium">
+                        <TableCell sx={{ fontWeight: 500 }}>
                           {enrollment.students?.profiles?.full_name || "N/A"}
                         </TableCell>
                         <TableCell>
@@ -704,7 +700,7 @@ const GradeEntry = () => {
                               handleScoreChange(studentId, e.target.value)
                             }
                             placeholder="0"
-                            className="w-full"
+                            sx={{ width: '100%' }}
                           />
                         </TableCell>
                         <TableCell>
@@ -727,16 +723,16 @@ const GradeEntry = () => {
                             onChange={(e) =>
                               handleRemarksChange(studentId, e.target.value)
                             }
-                            className="w-full"
+                            sx={{ width: '100%' }}
                           />
                         </TableCell>
                         <TableCell>
                           {gradeData.score !== null ? (
-                            <CheckCircleIcon className="h-4 w-4 text-success" />
+                            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                           ) : (
-                            <span className="text-xs text-muted-foreground">
+                            <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                               Pending
-                            </span>
+                            </Box>
                           )}
                         </TableCell>
                       </TableRow>
@@ -747,7 +743,7 @@ const GradeEntry = () => {
             )}
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Import Dialog */}
       <GradeImportDialog

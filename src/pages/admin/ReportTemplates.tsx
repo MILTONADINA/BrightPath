@@ -56,6 +56,7 @@ import { useReportTemplates } from "@/hooks/useReportTemplates";
 import { format } from "date-fns";
 import { IconButton, Tooltip } from "@mui/material";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const reportTypeColors: Record<string, string> = {
   finance: "bg-green-100 text-green-800",
@@ -131,9 +132,9 @@ export default function ReportTemplates() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -149,61 +150,61 @@ export default function ReportTemplates() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Report Templates"
         description="Manage reusable analytics report configurations"
       />
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Templates</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Templates</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{templates?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{templates?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Finance</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Finance</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {templates?.filter((t) => t.report_type === "finance").length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-blue-600">Academic</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'primary.main' }}>Academic</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
               {templates?.filter((t) => t.report_type === "academic").length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-purple-600">Attendance</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'secondary.main' }}>Attendance</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>
               {templates?.filter((t) => t.report_type === "attendance").length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Actions */}
-      <div className="flex justify-end">
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Template
         </Button>
-      </div>
+      </Box>
 
       {/* Templates Table */}
       <Card>
@@ -219,16 +220,16 @@ export default function ReportTemplates() {
                   <TableHead>Name</TableHead>
                   <TableHead>Description</TableHead>
                   <TableHead>Type</TableHead>
-                  <TableHead className="text-center">Visibility</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Visibility</TableHead>
                   <TableHead>Created</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {templates.map((template) => (
                   <TableRow key={template.id}>
-                    <TableCell className="font-medium">{template.name}</TableCell>
-                    <TableCell className="max-w-[200px] truncate text-muted-foreground">
+                    <TableCell sx={{ fontWeight: 500 }}>{template.name}</TableCell>
+                    <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'text.secondary' }}>
                       {template.description || "-"}
                     </TableCell>
                     <TableCell>
@@ -236,25 +237,25 @@ export default function ReportTemplates() {
                         {template.report_type}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       {template.is_public ? (
-                        <PublicIcon className="h-4 w-4 text-green-500 mx-auto" />
+                        <PublicIcon sx={{ height: 16, width: 16, color: 'success.main', mx: 'auto' }} />
                       ) : (
-                        <LockIcon className="h-4 w-4 text-gray-400 mx-auto" />
+                        <LockIcon sx={{ height: 16, width: 16, color: 'text.disabled', mx: 'auto' }} />
                       )}
                     </TableCell>
                     <TableCell>
                       {format(new Date(template.created_at), "MMM d, yyyy")}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <Tooltip title="Delete Template">
                         <IconButton
-                          className="text-destructive"
+                          sx={{ color: 'error.main' }}
                           onClick={() => setDeleteTemplateId(template.id)}
                           aria-label="Delete template"
                           size="small"
                         >
-                          <DeleteIcon className="h-4 w-4" />
+                          <DeleteIcon sx={{ height: 16, width: 16 }} />
                         </IconButton>
                       </Tooltip>
                     </TableCell>
@@ -263,32 +264,32 @@ export default function ReportTemplates() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No report templates yet</p>
               <Button
                 variant="outline"
-                className="mt-4"
+                sx={{ mt: 2 }}
                 onClick={() => setIsCreateDialogOpen(true)}
               >
                 Create your first template
               </Button>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
           <DialogHeader>
             <DialogTitle>Create Report Template</DialogTitle>
             <DialogDescription>
               Create a new reusable report configuration
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Template Name *</Label>
               <Input
                 id="name"
@@ -296,8 +297,8 @@ export default function ReportTemplates() {
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -305,8 +306,8 @@ export default function ReportTemplates() {
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="type">Report Type</Label>
               <Select
                 value={formData.report_type}
@@ -325,14 +326,14 @@ export default function ReportTemplates() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label htmlFor="public">Public Template</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Share this template across your organization
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 id="public"
                 checked={formData.is_public}
@@ -340,8 +341,8 @@ export default function ReportTemplates() {
                   setFormData({ ...formData, is_public: checked })
                 }
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
@@ -366,7 +367,7 @@ export default function ReportTemplates() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
               onClick={handleDelete}
             >
               Delete
@@ -374,6 +375,6 @@ export default function ReportTemplates() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }

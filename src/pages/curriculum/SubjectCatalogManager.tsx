@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSubjects, useDeleteSubject, useOptionGroups } from "@/hooks/useSubjectCatalog";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Subject { id: string; code: string; name: string; description?: string; category?: string; is_active?: boolean }
 interface OptionGroup { id: string; category: string; subjects_count: number }
@@ -27,7 +28,7 @@ export default function SubjectCatalogManager() {
   const deleteSubject = useDeleteSubject();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -50,66 +51,66 @@ export default function SubjectCatalogManager() {
   const categoryColors: Record<string, string> = { core: "bg-blue-100 text-blue-800", elective: "bg-purple-100 text-purple-800", "co-curricular": "bg-green-100 text-green-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Subject Catalog" description="Manage institution subjects" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Subjects</CardTitle>
-            <BookIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Subjects</CardTitle>
+            <BookIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedSubjects.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedSubjects.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{activeSubjects.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{activeSubjects.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Core</CardTitle>
-            <BookIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Core</CardTitle>
+            <BookIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-blue-600">{coreSubjects.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{coreSubjects.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Electives</CardTitle>
-            <CategoryIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Electives</CardTitle>
+            <CategoryIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{electiveSubjects.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{electiveSubjects.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Subjects</CardTitle><CardDescription>{typedSubjects.length} subjects</CardDescription></CardHeader>
         <CardContent>
           {typedSubjects.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead>Description</TableHead><TableHead className="text-center">Category</TableHead><TableHead className="text-center">Active</TableHead><TableHead className="text-center">Actions</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Name</TableHead><TableHead>Description</TableHead><TableHead sx={{ textAlign: 'center' }}>Category</TableHead><TableHead sx={{ textAlign: 'center' }}>Active</TableHead><TableHead sx={{ textAlign: 'center' }}>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedSubjects.slice(0, 15).map((s) => (
                   <TableRow key={s.id}>
-                    <TableCell className="font-medium">{s.code}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{s.code}</TableCell>
                     <TableCell>{s.name}</TableCell>
-                    <TableCell className="max-w-[200px] truncate">{s.description || "-"}</TableCell>
-                    <TableCell className="text-center"><Badge className={categoryColors[s.category || ""] || "bg-gray-100 text-gray-800"}>{s.category || "core"}</Badge></TableCell>
-                    <TableCell className="text-center"><Badge className={s.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{s.is_active ? "Yes" : "No"}</Badge></TableCell>
-                    <TableCell className="text-center">
-                      <Button size="sm" variant="outline" onClick={() => deleteSubject.mutate(s.id)} className="text-red-600">
-                        <DeleteIcon className="h-4 w-4" />
+                    <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.description || "-"}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={categoryColors[s.category || ""] || "bg-gray-100 text-gray-800"}>{s.category || "core"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={s.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{s.is_active ? "Yes" : "No"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
+                      <Button size="sm" variant="outline" onClick={() => deleteSubject.mutate(s.id)} sx={{ color: 'error.main' }}>
+                        <DeleteIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><BookIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No subjects</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><BookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No subjects</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

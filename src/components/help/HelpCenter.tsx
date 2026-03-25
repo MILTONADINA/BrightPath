@@ -15,6 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface HelpArticle {
   id: string;
@@ -107,27 +108,27 @@ export function HelpCenter() {
   });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Help Center</h1>
-        <p className="text-muted-foreground">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Help Center</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Find answers to common questions and learn how to use SchoolHub
-        </p>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="flex gap-4">
-        <div className="flex-1">
-          <div className="relative">
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <Box sx={{ display: 'flex', gap: 2 }}>
+        <Box sx={{ flex: 1 }}>
+          <Box sx={{ position: 'relative' }}>
+            <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
             <Input
               placeholder="Search help articles..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
+              sx={{ pl: 5 }}
             />
-          </div>
-        </div>
-        <div className="flex gap-2">
+          </Box>
+        </Box>
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
             variant={selectedCategory === null ? "default" : "outline"}
             onClick={() => setSelectedCategory(null)}
@@ -143,53 +144,53 @@ export function HelpCenter() {
               {category}
             </Button>
           ))}
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
         {filteredArticles.map((article) => (
           <Card
             key={article.id}
-            className="cursor-pointer hover:shadow-md transition-shadow"
+            className="hover:shadow-md transition-shadow" sx={{ cursor: 'pointer' }}
           >
             <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <CardTitle className="text-lg">{article.title}</CardTitle>
-                  <CardDescription className="mt-2">{article.description}</CardDescription>
-                </div>
-                {article.type === "video" && <VideocamIcon className="h-5 w-5 text-primary" />}
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                <Box sx={{ flex: 1 }}>
+                  <CardTitle sx={{ fontSize: '1.125rem' }}>{article.title}</CardTitle>
+                  <CardDescription sx={{ mt: 1 }}>{article.description}</CardDescription>
+                </Box>
+                {article.type === "video" && <VideocamIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />}
                 {article.type === "external" && (
-                  <OpenInNewIcon className="h-5 w-5 text-muted-foreground" />
+                  <OpenInNewIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
                 )}
-                {article.type === "article" && <DescriptionIcon className="h-5 w-5 text-muted-foreground" />}
-              </div>
+                {article.type === "article" && <DescriptionIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />}
+              </Box>
             </CardHeader>
             <CardContent>
-              <div className="flex items-center justify-between">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Badge variant="outline">{article.category}</Badge>
-                <div className="flex gap-1">
+                <Box sx={{ display: 'flex', gap: 0.5 }}>
                   {article.tags.slice(0, 2).map((tag) => (
-                    <Badge key={tag} variant="secondary" className="text-xs">
+                    <Badge key={tag} variant="secondary" sx={{ fontSize: '0.75rem' }}>
                       {tag}
                     </Badge>
                   ))}
-                </div>
-              </div>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {filteredArticles.length === 0 && (
         <Card>
-          <CardContent className="py-12 text-center">
-            <SearchIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
-            <p className="text-muted-foreground">No articles found matching your search.</p>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <SearchIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, color: 'text.secondary', opacity: 0.5 }} />
+            <Box component="p" sx={{ color: 'text.secondary' }}>No articles found matching your search.</Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }
 

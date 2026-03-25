@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { useMedicalRecords } from "@/hooks/useMedicalRecords";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface MedicalRecord { id: string; student_id: string; blood_type?: string; allergies?: string; chronic_conditions?: string; emergency_contact?: string; insurance_provider?: string; medical_notes?: string; created_at: string; students?: { first_name: string; last_name: string }; }
 
@@ -23,7 +24,7 @@ export default function MedicalRecordsPage() {
   const { data: records, isLoading, error: recordsError } = useMedicalRecords();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -42,39 +43,39 @@ export default function MedicalRecordsPage() {
   const withConditions = typedRecords.filter(r => r.chronic_conditions && r.chronic_conditions.trim().length > 0);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Medical Records" description="View student health information" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Records</CardTitle>
-            <LocalHospitalIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Records</CardTitle>
+            <LocalHospitalIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedRecords.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedRecords.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">With Allergies</CardTitle>
-            <WarningIcon className="h-4 w-4 text-red-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>With Allergies</CardTitle>
+            <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-red-600">{withAllergies.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{withAllergies.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Chronic Conditions</CardTitle>
-            <WarningIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Chronic Conditions</CardTitle>
+            <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{withConditions.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{withConditions.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">With Insurance</CardTitle>
-            <LocalHospitalIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>With Insurance</CardTitle>
+            <LocalHospitalIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{typedRecords.filter(r => r.insurance_provider).length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedRecords.filter(r => r.insurance_provider).length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Student Medical Records</CardTitle><CardDescription>{typedRecords.length} records</CardDescription></CardHeader>
@@ -85,19 +86,19 @@ export default function MedicalRecordsPage() {
               <TableBody>
                 {typedRecords.map((record) => (
                   <TableRow key={record.id}>
-                    <TableCell className="font-medium"><div className="flex items-center gap-2"><PersonIcon className="h-4 w-4 text-muted-foreground" />{record.students ? `${record.students.first_name} ${record.students.last_name}` : record.student_id}</div></TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />{record.students ? `${record.students.first_name} ${record.students.last_name}` : record.student_id}</Box></TableCell>
                     <TableCell>{record.blood_type ? <Badge variant="outline">{record.blood_type}</Badge> : "-"}</TableCell>
-                    <TableCell>{record.allergies ? <Badge variant="destructive" className="text-xs">{record.allergies.length > 20 ? record.allergies.substring(0, 20) + "..." : record.allergies}</Badge> : "-"}</TableCell>
-                    <TableCell>{record.chronic_conditions ? <span className="text-sm">{record.chronic_conditions.length > 25 ? record.chronic_conditions.substring(0, 25) + "..." : record.chronic_conditions}</span> : "-"}</TableCell>
+                    <TableCell>{record.allergies ? <Badge variant="destructive" sx={{ fontSize: '0.75rem' }}>{record.allergies.length > 20 ? record.allergies.substring(0, 20) + "..." : record.allergies}</Badge> : "-"}</TableCell>
+                    <TableCell>{record.chronic_conditions ? <Box component="span" sx={{ fontSize: '0.875rem' }}>{record.chronic_conditions.length > 25 ? record.chronic_conditions.substring(0, 25) + "..." : record.chronic_conditions}</Box> : "-"}</TableCell>
                     <TableCell>{record.insurance_provider || "-"}</TableCell>
                     <TableCell>{format(new Date(record.created_at), "MMM d, yyyy")}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><LocalHospitalIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No medical records</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><LocalHospitalIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No medical records</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

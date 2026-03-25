@@ -10,9 +10,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/useToast";
+import { Box } from "@mui/material";
 
 interface OnboardingLayoutProps {
   children: React.ReactNode;
@@ -63,16 +63,16 @@ export function OnboardingLayout({
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default', display: 'flex', flexDirection: 'column' }}>
       {/* Progress Bar */}
-      <div className="w-full bg-muted/30 sticky top-0 z-10">
-        <Progress value={progress} className="h-1 rounded-none" />
-      </div>
+      <Box sx={{ width: '100%', position: 'sticky', top: 0, zIndex: 10, bgcolor: 'action.selected' }}>
+        <Progress value={progress} sx={{ height: 4, borderRadius: 0 }} />
+      </Box>
 
       {/* Header */}
-      <header className="border-b bg-background/80 backdrop-blur-sm supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between max-w-7xl">
-          <div className="flex items-center gap-4">
+      <Box component="header" sx={{ borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
+        <Box sx={{ mx: 'auto', px: 2, py: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: '7xl' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             {showBack && onBack && (
               <Button
                 variant="ghost"
@@ -80,69 +80,69 @@ export function OnboardingLayout({
                 onClick={onBack}
                 aria-label="Go back"
               >
-                <ArrowBackIcon className="h-4 w-4" />
+                <ArrowBackIcon sx={{ height: 16, width: 16 }} />
               </Button>
             )}
-            <div>
-              <h1 className="text-xl font-semibold">{title}</h1>
+            <Box>
+              <Box component="h1" sx={{ fontSize: '1.25rem', fontWeight: 600 }}>{title}</Box>
               {description && (
-                <p className="text-sm text-muted-foreground">{description}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{description}</Box>
               )}
-            </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <div className="text-sm text-muted-foreground">
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Step {currentStep + 1} of {totalSteps}
-            </div>
+            </Box>
             {onSaveAndContinueLater && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" aria-label="More options">
-                    <MoreVertIcon className="h-4 w-4" />
+                    <MoreVertIcon sx={{ height: 16, width: 16 }} />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={handleSaveAndContinueLater}>
-                    <SaveIcon className="h-4 w-4 mr-2" />
+                    <SaveIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Save and Continue Later
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate("/dashboard")}>
-                    <LogoutIcon className="h-4 w-4 mr-2" />
+                    <LogoutIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Exit to Dashboard
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-          </div>
-        </div>
-      </header>
+          </Box>
+        </Box>
+      </Box>
 
       {/* Main Content */}
-      <main className={cn("flex-1 container mx-auto px-4 py-8 max-w-7xl", className)}>
+      <Box component="main" sx={{ flex: 1, mx: 'auto', px: 2, py: 4, maxWidth: '7xl', width: '100%' }}>
         {children}
-      </main>
+      </Box>
 
       {/* Footer - Progress Status */}
-      <footer className="border-t bg-muted/30 py-3">
-        <div className="container mx-auto px-4 max-w-7xl">
-          <div className="flex items-center justify-between">
-            <p className="text-xs text-muted-foreground">
+      <Box component="footer" sx={{ borderTop: 1, borderColor: 'divider', py: 1.5, bgcolor: 'action.hover' }}>
+        <Box sx={{ mx: 'auto', px: 2, maxWidth: '7xl' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Your progress is saved automatically
-            </p>
+            </Box>
             {onSaveAndContinueLater && (
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={handleSaveAndContinueLater}
-                className="text-xs"
+                sx={{ fontSize: '0.75rem' }}
               >
-                <SaveIcon className="h-3 w-3 mr-1" />
+                <SaveIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                 Save & Continue Later
               </Button>
             )}
-          </div>
-        </div>
-      </footer>
-    </div>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }

@@ -26,6 +26,7 @@ import { prodConsole } from "@/lib/production-logger";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { StaffMember } from "@/types/common";
+import { Box } from "@mui/material";
 
 interface CreateStaffDialogProps {
   open: boolean;
@@ -154,7 +155,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '4xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>{staff ? "Edit Staff Member" : "Add Staff Member"}</DialogTitle>
           <DialogDescription>
@@ -164,12 +165,12 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="space-y-6 py-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
             {/* Personal Information */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Personal Information</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Personal Information</Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="full_name">Full Name *</Label>
                   <Input
                     id="full_name"
@@ -177,8 +178,8 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                     onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
                     required
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="email">Email *</Label>
                   <Input
                     id="email"
@@ -187,18 +188,18 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     required
                   />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+                </Box>
+              </Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="phone">Phone</Label>
                   <Input
                     id="phone"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="date_of_birth">Date of Birth</Label>
                   <Input
                     id="date_of_birth"
@@ -206,23 +207,23 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                     value={formData.date_of_birth}
                     onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
                   />
-                </div>
-              </div>
-              <div className="space-y-2">
+                </Box>
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="address">Address</Label>
                 <Textarea
                   id="address"
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
             {/* Employment Information */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Employment Information</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Employment Information</Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="employee_id">Employee ID *</Label>
                   <Input
                     id="employee_id"
@@ -230,8 +231,8 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                     onChange={(e) => setFormData({ ...formData, employee_id: e.target.value })}
                     required
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="role">Role *</Label>
                   <Select
                     value={formData.role}
@@ -247,10 +248,10 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                       <SelectItem value="support">Support Staff</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+                </Box>
+              </Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="designation">Designation</Label>
                   <Select
                     value={formData.designation}
@@ -282,11 +283,11 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                       <SelectItem value="cleaner">Cleaner</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Staff position within the school hierarchy
-                  </p>
-                </div>
-                <div className="space-y-2">
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="employee_type">Employee Type</Label>
                   <Select
                     value={formData.employee_type}
@@ -301,43 +302,43 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                       <SelectItem value="support">Support Staff</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+                </Box>
+              </Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="department_id">Department (Optional)</Label>
                   <Select
                     value={formData.department_id}
                     onValueChange={(value) => setFormData({ ...formData, department_id: value })}
                   >
-                    <SelectTrigger className="bg-background">
+                    <SelectTrigger sx={{ bgcolor: 'background.default' }}>
                       <SelectValue placeholder="Select department (optional)" />
                     </SelectTrigger>
-                    <SelectContent className="bg-popover z-50">
+                    <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}>
                       <SelectItem value="">None (assign later)</SelectItem>
                       {departments?.length === 0 ? (
-                        <div className="p-2 text-sm text-muted-foreground">
+                        <Box sx={{ p: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                           No departments found. You can create departments from the Staff page.
-                        </div>
+                        </Box>
                       ) : (
                         departments?.map((dept: unknown) => (
                           <SelectItem key={dept.id} value={dept.id}>
-                            <div className="flex flex-col">
-                              <span className="font-medium">{dept.name}</span>
-                              <span className="text-xs text-muted-foreground">{dept.code}</span>
-                            </div>
+                            <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                              <Box component="span" sx={{ fontWeight: 500 }}>{dept.name}</Box>
+                              <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{dept.code}</Box>
+                            </Box>
                           </SelectItem>
                         ))
                       )}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     {departments?.length === 0
                       ? "Create departments from the Staff page to organize staff members"
                       : "Assign staff to a department for better organization"}
-                  </p>
-                </div>
-                <div className="space-y-2">
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="hire_date">Hire Date</Label>
                   <Input
                     id="hire_date"
@@ -345,10 +346,10 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                     value={formData.hire_date}
                     onChange={(e) => setFormData({ ...formData, hire_date: e.target.value })}
                   />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+                </Box>
+              </Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="salary">Salary (KES)</Label>
                   <Input
                     id="salary"
@@ -358,8 +359,8 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                     value={formData.salary}
                     onChange={(e) => setFormData({ ...formData, salary: e.target.value })}
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="qualifications">Qualifications</Label>
                   <Input
                     id="qualifications"
@@ -367,85 +368,85 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                     onChange={(e) => setFormData({ ...formData, qualifications: e.target.value })}
                     placeholder="e.g., B.Ed Mathematics, M.Sc Physics"
                   />
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
             {/* Emergency Contact */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Emergency Contact</h3>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Emergency Contact</Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="emergency_contact_name">Contact Name</Label>
                   <Input
                     id="emergency_contact_name"
                     value={formData.emergency_contact_name}
                     onChange={(e) => setFormData({ ...formData, emergency_contact_name: e.target.value })}
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="emergency_contact_phone">Contact Phone</Label>
                   <Input
                     id="emergency_contact_phone"
                     value={formData.emergency_contact_phone}
                     onChange={(e) => setFormData({ ...formData, emergency_contact_phone: e.target.value })}
                   />
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
             {/* Course & Class Assignment (for Teachers) */}
             {formData.role === "teacher" && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold">Teaching Assignment (Optional)</h3>
-                <p className="text-sm text-muted-foreground">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Teaching Assignment (Optional)</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Assign subjects and classes to this teacher. You can also do this later via the Timetable.
-                </p>
+                </Box>
 
                 {/* Courses */}
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Subjects/Courses</Label>
-                  <div className="relative">
-                    <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Box sx={{ position: 'relative' }}>
+                    <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
                     <Input
                       placeholder="Search subjects..."
                       value={courseSearch}
                       onChange={(e) => setCourseSearch(e.target.value)}
-                      className="pl-10"
+                      sx={{ pl: 5 }}
                     />
-                  </div>
+                  </Box>
 
                   {/* Selected Courses */}
                   {selectedCourses.length > 0 && (
-                    <div className="flex flex-wrap gap-2 p-2 border rounded-md">
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                       {selectedCourses.map((courseId) => {
                         const course = availableCourses?.find((c: unknown) => c.id === courseId);
                         return (
-                          <Badge key={courseId} variant="secondary" className="gap-1">
+                          <Badge key={courseId} variant="secondary" sx={{ gap: 0.5 }}>
                             {course?.name} ({course?.code})
                             <CloseIcon
-                              className="h-3 w-3 cursor-pointer"
+                              sx={{ height: 12, width: 12, cursor: 'pointer' }}
                               onClick={() => setSelectedCourses(prev => prev.filter(id => id !== courseId))}
                             />
                           </Badge>
                         );
                       })}
-                    </div>
+                    </Box>
                   )}
 
                   {/* Course List */}
                   {courseSearch && (
-                    <ScrollArea className="h-48 border rounded-md">
-                      <div className="p-2 space-y-1">
+                    <ScrollArea sx={{ height: 192, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                      <Box sx={{ p: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                         {availableCourses
                           ?.filter((course: unknown) =>
                             course.name.toLowerCase().includes(courseSearch.toLowerCase()) ||
                             course.code.toLowerCase().includes(courseSearch.toLowerCase())
                           )
                           .map((course: unknown) => (
-                            <div
+                            <Box
                               key={course.id}
-                              className="p-2 hover:bg-accent rounded cursor-pointer flex items-center justify-between"
+                              sx={{ p: 1, borderRadius: 1, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', '&:hover': { bgcolor: 'action.selected' } }}
                               onClick={() => {
                                 if (!selectedCourses.includes(course.id)) {
                                   setSelectedCourses(prev => [...prev, course.id]);
@@ -454,61 +455,61 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                               }}
                             >
                               <div>
-                                <p className="font-medium">{course.name}</p>
-                                <p className="text-xs text-muted-foreground">
+                                <Box component="p" sx={{ fontWeight: 500 }}>{course.name}</Box>
+                                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                   {course.code} • {course.programs?.name} • {course.departments?.name}
-                                </p>
+                                </Box>
                               </div>
-                            </div>
+                            </Box>
                           ))}
-                      </div>
+                      </Box>
                     </ScrollArea>
                   )}
-                </div>
+                </Box>
 
                 {/* Classes */}
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Classes</Label>
-                  <div className="relative">
-                    <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Box sx={{ position: 'relative' }}>
+                    <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
                     <Input
                       placeholder="Search classes..."
                       value={classSearch}
                       onChange={(e) => setClassSearch(e.target.value)}
-                      className="pl-10"
+                      sx={{ pl: 5 }}
                     />
-                  </div>
+                  </Box>
 
                   {/* Selected Classes */}
                   {selectedClasses.length > 0 && (
-                    <div className="flex flex-wrap gap-2 p-2 border rounded-md">
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                       {selectedClasses.map((classId) => {
                         const classItem = availableClasses?.find((c: unknown) => c.id === classId);
                         return (
-                          <Badge key={classId} variant="secondary" className="gap-1">
+                          <Badge key={classId} variant="secondary" sx={{ gap: 0.5 }}>
                             {classItem?.name}
                             <CloseIcon
-                              className="h-3 w-3 cursor-pointer"
+                              sx={{ height: 12, width: 12, cursor: 'pointer' }}
                               onClick={() => setSelectedClasses(prev => prev.filter(id => id !== classId))}
                             />
                           </Badge>
                         );
                       })}
-                    </div>
+                    </Box>
                   )}
 
                   {/* Class List */}
                   {classSearch && (
-                    <ScrollArea className="h-48 border rounded-md">
-                      <div className="p-2 space-y-1">
+                    <ScrollArea sx={{ height: 192, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                      <Box sx={{ p: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                         {availableClasses
                           ?.filter((cls: unknown) =>
                             cls.name.toLowerCase().includes(classSearch.toLowerCase())
                           )
                           .map((cls: unknown) => (
-                            <div
+                            <Box
                               key={cls.id}
-                              className="p-2 hover:bg-accent rounded cursor-pointer flex items-center justify-between"
+                              sx={{ p: 1, borderRadius: 1, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', '&:hover': { bgcolor: 'action.selected' } }}
                               onClick={() => {
                                 if (!selectedClasses.includes(cls.id)) {
                                   setSelectedClasses(prev => [...prev, cls.id]);
@@ -517,20 +518,20 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                               }}
                             >
                               <div>
-                                <p className="font-medium">{cls.name}</p>
-                                <p className="text-xs text-muted-foreground">
+                                <Box component="p" sx={{ fontWeight: 500 }}>{cls.name}</Box>
+                                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                   {cls.programs?.name}
-                                </p>
+                                </Box>
                               </div>
-                            </div>
+                            </Box>
                           ))}
-                      </div>
+                      </Box>
                     </ScrollArea>
                   )}
-                </div>
-              </div>
+                </Box>
+              </Box>
             )}
-          </div>
+          </Box>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel

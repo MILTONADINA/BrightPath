@@ -7,7 +7,9 @@ import {
   Query,
   UseGuards,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import {
   EntitlementsService,
@@ -15,9 +17,16 @@ import {
   Entitlement,
 } from './entitlements.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { IncrementUsageDto } from './dto/increment-usage.dto';
+import { SubscribeToPlanDto } from './dto/subscribe-to-plan.dto';
 
+@ApiTags('Entitlements')
+@ApiBearerAuth('supabase-jwt')
 @Controller('entitlements')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, RolesGuard)
+@Roles(UserRole.ADMIN, UserRole.OWNER)
 export class EntitlementsController {
   constructor(private readonly entitlementsService: EntitlementsService) {}
 
@@ -25,6 +34,7 @@ export class EntitlementsController {
    * Get all entitlements for the current tenant
    */
   @Get()
+  @ApiOperation({ summary: 'Get all entitlements for the current tenant' })
   async getTenantEntitlements(@Req() req: Request): Promise<Entitlement[]> {
     const tenantId = req.user?.tenant_id;
     if (!tenantId) {
@@ -37,8 +47,9 @@ export class EntitlementsController {
    * Get entitlements for a specific tenant (admin use)
    */
   @Get('tenant/:tenantId')
+  @ApiOperation({ summary: 'Get entitlements for a specific tenant' })
   async getEntitlementsForTenant(
-    @Param('tenantId') tenantId: string,
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
   ): Promise<Entitlement[]> {
     return this.entitlementsService.getTenantEntitlements(tenantId);
   }
@@ -47,6 +58,7 @@ export class EntitlementsController {
    * Check if quota is available
    */
   @Get('quota/check')
+  @ApiOperation({ summary: 'Check if quota is available for a counter' })
   async checkQuota(
     @Req() req: Request,
     @Query('counterKey') counterKey: string,
@@ -67,9 +79,10 @@ export class EntitlementsController {
    * Increment usage counter
    */
   @Post('quota/increment')
+  @ApiOperation({ summary: 'Increment a usage counter' })
   async incrementUsage(
     @Req() req: Request,
-    @Body() body: { counterKey: string; incrementBy?: number },
+    @Body() dto: IncrementUsageDto,
   ): Promise<{ success: boolean }> {
     const tenantId = req.user?.tenant_id;
     if (!tenantId) {
@@ -77,8 +90,8 @@ export class EntitlementsController {
     }
     await this.entitlementsService.incrementUsage(
       tenantId,
-      body.counterKey,
-      body.incrementBy || 1,
+      dto.counterKey,
+      dto.incrementBy || 1,
     );
     return { success: true };
   }
@@ -87,6 +100,7 @@ export class EntitlementsController {
    * Get current usage for a counter
    */
   @Get('quota/usage')
+  @ApiOperation({ summary: 'Get current usage for a counter' })
   async getCurrentUsage(
     @Req() req: Request,
     @Query('counterKey') counterKey: string,
@@ -106,6 +120,7 @@ export class EntitlementsController {
    * Log an entitlement denial
    */
   @Post('denial')
+  @ApiOperation({ summary: 'Log an entitlement denial' })
   async logDenial(
     @Req() req: Request,
     @Body()
@@ -129,6 +144,73 @@ export class EntitlementsController {
       body.requestedAction,
       body.metadata,
     );
+    return { success: true };
+  }
+
+  // ==================== Subscription & Plan Endpoints ====================
+
+  /**
+   * Get all active plans from catalog
+   */
+  @Get('plans')
+  @ApiOperation({ summary: 'Get all active plans from catalog' })
+  async getActivePlans(): Promise<unknown[]> {
+    return await this.entitlementsService.getActivePlans();
+  }
+
+  /**
+   * Get features for a specific plan
+   */
+  @Get('plans/:planId/features')
+  @ApiOperation({ summary: 'Get features for a specific plan' })
+  async getPlanFeatures(@Param('planId', ParseUUIDPipe) planId: string): Promise<unknown[]> {
+    return await this.entitlementsService.getPlanFeatures(planId);
+  }
+
+  /**
+   * Get current tenant's subscription
+   */
+  @Get('subscription')
+  @ApiOperation({ summary: 'Get current tenant subscription' })
+  async getTenantSubscription(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id;
+    if (!tenantId) {
+      return null;
+    }
+    return await this.entitlementsService.getTenantSubscription(tenantId);
+  }
+
+  /**
+   * Subscribe the current tenant to a plan (or update subscription)
+   */
+  @Post('subscription')
+  @ApiOperation({ summary: 'Subscribe tenant to a plan' })
+  async subscribeToPlan(
+    @Req() req: Request,
+    @Body() dto: SubscribeToPlanDto,
+  ): Promise<unknown> {
+    const tenantId = req.user?.tenant_id;
+    if (!tenantId) {
+      return { success: false };
+    }
+    return await this.entitlementsService.subscribeToPlan(
+      tenantId,
+      dto.planId,
+      dto.startTrial ?? true,
+    );
+  }
+
+  /**
+   * Cancel the current tenant's subscription at period end
+   */
+  @Post('subscription/cancel')
+  @ApiOperation({ summary: 'Cancel tenant subscription at period end' })
+  async cancelSubscription(@Req() req: Request): Promise<{ success: boolean }> {
+    const tenantId = req.user?.tenant_id;
+    if (!tenantId) {
+      return { success: false };
+    }
+    await this.entitlementsService.cancelSubscription(tenantId);
     return { success: true };
   }
 }

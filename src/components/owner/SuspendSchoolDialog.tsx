@@ -2,6 +2,7 @@ import { useState } from "react";
 import BlockIcon from "@mui/icons-material/Block";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import WarningIcon from "@mui/icons-material/Warning";
+import { Box } from "@mui/material";
 import {
   Dialog,
   DialogContent,
@@ -122,7 +123,7 @@ export function SuspendSchoolDialog({
 
         {!isSuspended && (
           <Alert variant="destructive">
-            <WarningIcon className="h-4 w-4" />
+            <WarningIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Suspending a school will immediately prevent all users from accessing the system.
               This action should only be used in cases of non-payment, policy violations, or
@@ -131,11 +132,11 @@ export function SuspendSchoolDialog({
           </Alert>
         )}
 
-        <div className="space-y-4 py-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
           {!isSuspended && (
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="reason">
-                Reason for Suspension <span className="text-destructive">*</span>
+                Reason for Suspension <Box component="span" sx={{ color: 'error.main' }}>*</Box>
               </Label>
               <Textarea
                 id="reason"
@@ -145,12 +146,12 @@ export function SuspendSchoolDialog({
                 rows={4}
                 required
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 This reason will be recorded in the audit log.
-              </p>
-            </div>
+              </Box>
+            </Box>
           )}
-        </div>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
@@ -163,12 +164,12 @@ export function SuspendSchoolDialog({
           >
             {isSuspended ? (
               <>
-                <CheckCircleIcon className="h-4 w-4 mr-2" />
+                <CheckCircleIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Reactivate
               </>
             ) : (
               <>
-                <BlockIcon className="h-4 w-4 mr-2" />
+                <BlockIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Suspend School
               </>
             )}
@@ -178,4 +179,3 @@ export function SuspendSchoolDialog({
     </Dialog>
   );
 }
-

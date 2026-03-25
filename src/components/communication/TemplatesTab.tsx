@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -106,25 +107,25 @@ export function TemplatesTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Create New Template */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <DescriptionIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <DescriptionIcon sx={{ height: 20, width: 20 }} />
             Message Templates
           </CardTitle>
         </CardHeader>
         <CardContent>
           {!isCreating ? (
             <Button onClick={() => setIsCreating(true)}>
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Create New Template
             </Button>
           ) : (
-            <div className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="templateName">Template Name</Label>
                   <Input
                     id="templateName"
@@ -132,23 +133,23 @@ export function TemplatesTab() {
                     onChange={(e) => setNewTemplate({ ...newTemplate, name: e.target.value })}
                     placeholder="Enter template name"
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="templateType">Type</Label>
                   <select
                     id="templateType"
                     value={newTemplate.type}
                     onChange={(e) => setNewTemplate({ ...newTemplate, type: e.target.value })}
-                    className="w-full p-2 border rounded-md"
+                    sx={{ width: '100%', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}
                   >
                     <option value="sms">SMS</option>
                     <option value="email">Email</option>
                     <option value="whatsapp">WhatsApp</option>
                   </select>
-                </div>
-              </div>
-              
-              <div className="space-y-2">
+                </Box>
+              </Box>
+
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="templateContent">Message Content</Label>
                 <Textarea
                   id="templateContent"
@@ -157,12 +158,12 @@ export function TemplatesTab() {
                   placeholder="Enter your message template here. Use {variable} for dynamic content."
                   rows={4}
                 />
-                <p className="text-xs text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   Use variables like student_name, amount, date for dynamic content
-                </p>
-              </div>
-              
-              <div className="space-y-2">
+                </Box>
+              </Box>
+
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="templateCategory">Category</Label>
                 <Input
                   id="templateCategory"
@@ -170,18 +171,18 @@ export function TemplatesTab() {
                   onChange={(e) => setNewTemplate({ ...newTemplate, category: e.target.value })}
                   placeholder="e.g., Financial, Academic, Attendance"
                 />
-              </div>
-              
-              <div className="flex gap-2">
+              </Box>
+
+              <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button onClick={handleCreateTemplate}>
-                  <AddIcon className="h-4 w-4 mr-2" />
+                  <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   Create Template
                 </Button>
                 <Button variant="outline" onClick={() => setIsCreating(false)}>
                   Cancel
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -206,37 +207,37 @@ export function TemplatesTab() {
             <TableBody>
               {templates.map((template) => (
                 <TableRow key={template.id}>
-                  <TableCell className="font-medium">{template.name}</TableCell>
+                  <TableCell sx={{ fontWeight: 500 }}>{template.name}</TableCell>
                   <TableCell>
                     <Badge variant={getTypeColor(template.type)}>
                       {template.type.toUpperCase()}
                     </Badge>
                   </TableCell>
                   <TableCell>{template.category}</TableCell>
-                  <TableCell className="max-w-xs truncate">
+                  <TableCell sx={{ maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {template.content.substring(0, 50)}...
                   </TableCell>
                   <TableCell>{template.created}</TableCell>
                   <TableCell>
-                    <div className="flex gap-2">
+                    <Box sx={{ display: 'flex', gap: 1 }}>
                       <Button variant="outline" size="sm">
-                        <EditIcon className="h-4 w-4" />
+                        <EditIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                       <Button 
                         variant="outline" 
                         size="sm"
                         onClick={() => handleCopyTemplate(template)}
                       >
-                        <ContentCopyIcon className="h-4 w-4" />
+                        <ContentCopyIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                       <Button 
                         variant="outline" 
                         size="sm"
                         onClick={() => handleDeleteTemplate(template.id)}
                       >
-                        <DeleteIcon className="h-4 w-4" />
+                        <DeleteIcon sx={{ height: 16, width: 16 }} />
                       </Button>
-                    </div>
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))}

@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { useActivities } from "@/hooks/useActivityFeed";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
+import { Box } from "@mui/material";
 
 export function RecentActivityCard() {
   const { data: activities, isLoading } = useActivities(10);
@@ -11,16 +12,16 @@ export function RecentActivityCard() {
   if (isLoading) {
     return (
     <Card>
-        <CardHeader className="pb-5 sm:pb-4">
-          <CardTitle className="text-3xl sm:text-2xl md:text-lg font-bold">Recent Activity</CardTitle>
-          <CardDescription className="text-xl sm:text-lg md:text-sm">Latest actions in the system</CardDescription>
+        <CardHeader sx={{ pb: { sm: 2 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700 }}>Recent Activity</CardTitle>
+          <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Latest actions in the system</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-6 sm:space-y-5 md:space-y-3">
+          <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 1.5 } }}>
             {[1, 2, 3, 4, 5].map((i) => (
-              <Skeleton key={i} className="h-28 sm:h-24 md:h-16 w-full" />
+              <Skeleton key={i} sx={{ height: { md: 64 }, width: '100%' }} />
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
     );
@@ -31,40 +32,40 @@ export function RecentActivityCard() {
 
   return (
     <Card>
-      <CardHeader className="pb-5 sm:pb-4">
-        <CardTitle className="text-3xl sm:text-2xl md:text-lg font-bold">Recent Activity</CardTitle>
-        <CardDescription className="text-xl sm:text-lg md:text-sm">Latest actions in the system</CardDescription>
+      <CardHeader sx={{ pb: { sm: 2 } }}>
+        <CardTitle sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700 }}>Recent Activity</CardTitle>
+        <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Latest actions in the system</CardDescription>
       </CardHeader>
       <CardContent>
         {!hasActivities ? (
-          <p className="text-2xl sm:text-xl md:text-lg lg:text-sm text-muted-foreground text-center py-12 sm:py-10 md:py-8 lg:py-6">
+          <Box component="p" sx={{ fontSize: { lg: '0.875rem' }, color: 'text.secondary', textAlign: 'center', py: { lg: 3 } }}>
             No recent activity
-          </p>
+          </Box>
         ) : (
-          <ScrollArea className={activityCount > 5 ? "h-[600px] sm:h-[520px] md:h-[400px]" : ""}>
-            <div className="space-y-7 sm:space-y-6 md:space-y-4">
+          <ScrollArea sx={activityCount > 5 ? { height: { xs: 600, sm: 520, md: 400 } } : {}}>
+            <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
               {activities?.map((activity) => (
-                <div
+                <Box
                   key={activity.id}
-                  className="flex items-start gap-6 sm:gap-5 md:gap-3 pb-6 sm:pb-5 md:pb-3 border-b last:border-0 min-h-[80px] sm:min-h-[72px] md:min-h-[64px] lg:min-h-[auto]"
+                  sx={{ display: 'flex', alignItems: 'flex-start', gap: { md: 1.5 }, pb: { md: 1.5 }, borderBottom: 1, borderColor: 'divider', minHeight: { lg: 'auto' }, '&:last-child': { borderBottom: 0 } }}
                 >
-                  <div className="flex-1 space-y-3 sm:space-y-2.5 md:space-y-1 min-w-0">
-                    <p className="text-xl sm:text-lg md:text-sm font-medium leading-relaxed">
+                  <Box sx={{ flex: 1, display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 0.5 }, minWidth: 0 }}>
+                    <Box component="p" sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500, lineHeight: 1.625 }}>
                       {activity.metadata?.description || "Activity"}
-                    </p>
-                    <p className="text-lg sm:text-base md:text-xs text-muted-foreground">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary' }}>
                       {activity.profiles?.full_name || "System"} •{" "}
                       {formatDistanceToNow(new Date(activity.created_at), {
                         addSuffix: true,
                       })}
-                    </p>
-                  </div>
-                  <Badge variant="outline" className="text-base sm:text-sm md:text-xs shrink-0 px-4 sm:px-3 md:px-2 py-2 sm:py-1.5 md:py-0.5">
+                    </Box>
+                  </Box>
+                  <Badge variant="outline" sx={{ fontSize: { md: '0.75rem' }, flexShrink: 0, px: { md: 1 }, py: { md: 0.25 } }}>
                     {activity.entity_type}
                   </Badge>
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           </ScrollArea>
         )}
       </CardContent>

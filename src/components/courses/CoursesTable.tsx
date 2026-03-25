@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { Box } from "@mui/material";
 
 interface CoursesTableProps {
   searchQuery: string;
@@ -56,32 +57,32 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
 
   if (error) {
     return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">Error loading courses: {error instanceof Error ? error.message : 'Unknown error'}</p>
-      </div>
+      <Box sx={{ textAlign: 'center', py: 6 }}>
+        <Box component="p" sx={{ color: 'text.secondary' }}>Error loading courses: {error instanceof Error ? error.message : 'Unknown error'}</Box>
+      </Box>
     );
   }
 
   if (!courses || courses.length === 0) {
     return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">No courses found</p>
-      </div>
+      <Box sx={{ textAlign: 'center', py: 6 }}>
+        <Box component="p" sx={{ color: 'text.secondary' }}>No courses found</Box>
+      </Box>
     );
   }
 
   // Type guard for course data
   if (!Array.isArray(courses)) {
     return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">Error loading courses</p>
-      </div>
+      <Box sx={{ textAlign: 'center', py: 6 }}>
+        <Box component="p" sx={{ color: 'text.secondary' }}>Error loading courses</Box>
+      </Box>
     );
   }
 
   return (
-    <div className="rounded-md border overflow-hidden">
-      <div className="overflow-x-auto">
+    <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider', overflow: 'hidden' }}>
+      <Box sx={{ overflowX: 'auto' }}>
         <Table role="table" aria-label="Courses list">
         <TableHeader>
           <TableRow>
@@ -90,13 +91,13 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
             <TableHead>Program</TableHead>
             <TableHead>Department</TableHead>
             <TableHead>Credits</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {courses.map((course) => (
             <TableRow key={course.id}>
-              <TableCell className="font-medium">{course.code}</TableCell>
+              <TableCell sx={{ fontWeight: 500 }}>{course.code}</TableCell>
               <TableCell>{course.name}</TableCell>
               <TableCell>
                 <Badge variant="outline">{course.program?.name}</Badge>
@@ -105,24 +106,24 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
                 <Badge variant="secondary">{course.department?.name}</Badge>
               </TableCell>
               <TableCell>{course.credits || "-"}</TableCell>
-              <TableCell className="text-right">
-                <div className="flex justify-end gap-2">
+              <TableCell sx={{ textAlign: 'right' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                   <Button variant="ghost" size="sm" aria-label={`View ${course.name}`} onClick={() => navigate(`/courses/${course.id}`)}>
-                    <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
+                    <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>
                   <Button variant="ghost" size="sm" aria-label={`Edit ${course.name}`} onClick={() => navigate(`/courses/${course.id}/edit`)}>
-                    <EditIcon className="h-4 w-4" aria-hidden="true" />
+                    <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>
                   <Button variant="ghost" size="sm" aria-label={`Delete ${course.name}`} onClick={() => deleteMutation.mutate(course.id)}>
-                    <DeleteIcon className="h-4 w-4" aria-hidden="true" />
+                    <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>
-                </div>
+                </Box>
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

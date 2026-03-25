@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { Box } from "@mui/material";
 
 interface CourseMaterialsTableProps {
   searchQuery: string;
@@ -37,8 +38,8 @@ export function CourseMaterialsTable({
 
   const getFileIcon = (mimeType: string | null) => {
     if (mimeType?.includes("pdf") || mimeType?.includes("application/pdf"))
-      return <DescriptionIcon className="h-4 w-4" />;
-    return <InsertDriveFileIcon className="h-4 w-4" />;
+      return <DescriptionIcon sx={{ height: 16, width: 16 }} />;
+    return <InsertDriveFileIcon sx={{ height: 16, width: 16 }} />;
   };
 
   const formatFileSize = (bytes: number) => {
@@ -53,15 +54,15 @@ export function CourseMaterialsTable({
 
   if (!materials || materials.length === 0) {
     return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">No materials found</p>
-      </div>
+      <Box sx={{ textAlign: 'center', py: 6 }}>
+        <Box component="p" sx={{ color: 'text.secondary' }}>No materials found</Box>
+      </Box>
     );
   }
 
   return (
-    <div className="rounded-md border overflow-hidden">
-      <div className="overflow-x-auto">
+    <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider', overflow: 'hidden' }}>
+      <Box sx={{ overflowX: 'auto' }}>
         <Table>
         <TableHeader>
           <TableRow>
@@ -72,36 +73,36 @@ export function CourseMaterialsTable({
             <TableHead>Size</TableHead>
             <TableHead>Uploaded By</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {materials.map((material) => (
             <TableRow key={material.id}>
-              <TableCell className="font-medium">{material.title}</TableCell>
+              <TableCell sx={{ fontWeight: 500 }}>{material.title}</TableCell>
               <TableCell>
-                <div className="flex flex-col">
-                  <span className="text-sm">{(material.courses as { name: string } | null)?.name || '-'}</span>
-                  <span className="text-xs text-muted-foreground">
+                <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                  <Box component="span" sx={{ fontSize: '0.875rem' }}>{(material.courses as { name: string } | null)?.name || '-'}</Box>
+                  <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     {(material.courses as { code: string } | null)?.code || ''}
-                  </span>
-                </div>
+                  </Box>
+                </Box>
               </TableCell>
               <TableCell>
                 <Badge variant="outline">{material.category || 'other'}</Badge>
               </TableCell>
               <TableCell>
-                <div className="flex items-center gap-2">
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   {getFileIcon(material.file_type)}
-                  <span className="text-sm">
+                  <Box component="span" sx={{ fontSize: '0.875rem' }}>
                     {material.file_name || material.title}
-                  </span>
-                </div>
+                  </Box>
+                </Box>
               </TableCell>
-              <TableCell className="text-sm text-muted-foreground">
+              <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 {formatFileSize(material.file_size)}
               </TableCell>
-              <TableCell className="text-sm">
+              <TableCell sx={{ fontSize: '0.875rem' }}>
                 {(material.profiles as { full_name: string } | null)?.full_name || '-'}
               </TableCell>
               <TableCell>
@@ -111,36 +112,36 @@ export function CourseMaterialsTable({
                   <Badge variant="secondary">Draft</Badge>
                 )}
               </TableCell>
-              <TableCell className="text-right">
-                <div className="flex justify-end gap-2">
+              <TableCell sx={{ textAlign: 'right' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                   <Button
                     variant="ghost"
                     size="sm"
                     aria-label={`View ${material.title}`}
                   >
-                    <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
+                    <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
                     aria-label={`Download ${material.title}`}
                   >
-                    <DownloadIcon className="h-4 w-4" aria-hidden="true" />
+                    <DownloadIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
                     aria-label={`Delete ${material.title}`}
                   >
-                    <DeleteIcon className="h-4 w-4" aria-hidden="true" />
+                    <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>
-                </div>
+                </Box>
               </TableCell>
             </TableRow>
           )          )}
         </TableBody>
       </Table>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

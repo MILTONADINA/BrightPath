@@ -25,6 +25,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { createInvitation } from "@/lib/api/invitations";
+import { Box } from "@mui/material";
 
 // Validation schema
 const invitationSchema = z.object({
@@ -150,10 +151,10 @@ export function SendInvitationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <MailIcon className="h-5 w-5" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MailIcon sx={{ height: 20, width: 20 }} />
             Send User Invitation
           </DialogTitle>
           <DialogDescription>
@@ -162,19 +163,19 @@ export function SendInvitationDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="grid gap-4 py-4">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
             {Object.keys(validationErrors).length > 0 && (
               <Alert variant="destructive">
-                <ErrorIcon className="h-4 w-4" />
+                <ErrorIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription>
                   Please fix the errors below before submitting
                 </AlertDescription>
               </Alert>
             )}
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="fullName">
-                Full Name <span className="text-destructive">*</span>
+                Full Name <Box component="span" sx={{ color: 'error.main' }}>*</Box>
               </Label>
               <Input
                 id="fullName"
@@ -187,19 +188,17 @@ export function SendInvitationDialog({
                 }}
                 placeholder="John Doe"
                 required
-                className={
-                  validationErrors.fullName ? "border-destructive" : ""
-                }
+                style={validationErrors.fullName ? { borderColor: 'var(--destructive)' } : undefined}
               />
               {validationErrors.fullName && (
-                <p className="text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   {validationErrors.fullName}
-                </p>
+                </Box>
               )}
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="email">
-                Email Address <span className="text-destructive">*</span>
+                Email Address <Box component="span" sx={{ color: 'error.main' }}>*</Box>
               </Label>
               <Input
                 id="email"
@@ -213,15 +212,15 @@ export function SendInvitationDialog({
                 }}
                 placeholder="john@example.com"
                 required
-                className={validationErrors.email ? "border-destructive" : ""}
+                style={validationErrors.email ? { borderColor: 'var(--destructive)' } : undefined}
               />
               {validationErrors.email && (
-                <p className="text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   {validationErrors.email}
-                </p>
+                </Box>
               )}
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="phone">Phone Number</Label>
               <Input
                 id="phone"
@@ -234,17 +233,17 @@ export function SendInvitationDialog({
                   }
                 }}
                 placeholder="+254712345678"
-                className={validationErrors.phone ? "border-destructive" : ""}
+                style={validationErrors.phone ? { borderColor: 'var(--destructive)' } : undefined}
               />
               {validationErrors.phone && (
-                <p className="text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   {validationErrors.phone}
-                </p>
+                </Box>
               )}
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="role">
-                Role <span className="text-destructive">*</span>
+                Role <Box component="span" sx={{ color: 'error.main' }}>*</Box>
               </Label>
               <Select
                 value={formData.role}
@@ -257,7 +256,7 @@ export function SendInvitationDialog({
               >
                 <SelectTrigger
                   id="role"
-                  className={validationErrors.role ? "border-destructive" : ""}
+                  style={validationErrors.role ? { borderColor: 'var(--destructive)' } : undefined}
                 >
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
@@ -271,12 +270,12 @@ export function SendInvitationDialog({
                 </SelectContent>
               </Select>
               {validationErrors.role && (
-                <p className="text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   {validationErrors.role}
-                </p>
+                </Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button
               type="button"

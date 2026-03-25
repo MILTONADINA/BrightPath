@@ -10,6 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { useStudentStats } from "@/hooks/useStudentStats";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Box } from "@mui/material";
 
 interface StudentStatsCardProps {
   studentId: string;
@@ -29,7 +30,7 @@ export function StudentStatsCard({
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="flex items-center justify-center py-8">
+        <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
           <LoadingSpinner />
         </CardContent>
       </Card>
@@ -39,7 +40,7 @@ export function StudentStatsCard({
   if (error) {
     return (
       <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
+        <AlertCircle sx={{ height: 16, width: 16 }} />
         <AlertDescription>Failed to load student statistics</AlertDescription>
       </Alert>
     );
@@ -48,157 +49,157 @@ export function StudentStatsCard({
   if (!stats || stats.totalAssessments === 0) {
     return (
       <Alert>
-        <AlertCircle className="h-4 w-4" />
+        <AlertCircle sx={{ height: 16, width: 16 }} />
         <AlertDescription>No assessment data available yet</AlertDescription>
       </Alert>
     );
   }
 
   const getTrendIcon = () => {
-    if (stats.trend === "improving") return <TrendingUpIcon className="h-4 w-4 text-success" />;
-    if (stats.trend === "declining") return <TrendingDownIcon className="h-4 w-4 text-destructive" />;
-    return <RemoveIcon className="h-4 w-4 text-muted-foreground" />;
+    if (stats.trend === "improving") return <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
+    if (stats.trend === "declining") return <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
+    return <RemoveIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
   };
 
   const getTrendColor = () => {
-    if (stats.trend === "improving") return "text-success";
-    if (stats.trend === "declining") return "text-destructive";
-    return "text-muted-foreground";
+    if (stats.trend === "improving") return "success.main";
+    if (stats.trend === "declining") return "error.main";
+    return "text.secondary";
   };
 
   return (
-    <div className="space-y-4">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {/* Overview Stats */}
-      <div className="grid gap-5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: { sm: 2 }, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 sm:pb-2">
-            <CardTitle className="text-base sm:text-sm font-medium">Average Score</CardTitle>
-            <GpsFixedIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { sm: 1 } }}>
+            <CardTitle sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>Average Score</CardTitle>
+            <GpsFixedIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary', flexShrink: 0 }} />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{stats.averagePercentage.toFixed(1)}%</div>
-            <Progress value={stats.averagePercentage} className="mt-3 sm:mt-2 h-3 sm:h-2.5 md:h-2" />
+            <Box sx={{ fontSize: { lg: '1.125rem' }, fontWeight: 700 }}>{stats.averagePercentage.toFixed(1)}%</Box>
+            <Progress value={stats.averagePercentage} sx={{ mt: { sm: 1 }, height: { sm: 10, md: 8 } }} />
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 sm:pb-2">
-            <CardTitle className="text-base sm:text-sm font-medium">Pass Rate</CardTitle>
-            <EmojiEventsIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { sm: 1 } }}>
+            <CardTitle sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>Pass Rate</CardTitle>
+            <EmojiEventsIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary', flexShrink: 0 }} />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{stats.passRate.toFixed(1)}%</div>
-            <p className="text-sm sm:text-xs text-muted-foreground mt-2 sm:mt-1">
+            <Box sx={{ fontSize: { lg: '1.125rem' }, fontWeight: 700 }}>{stats.passRate.toFixed(1)}%</Box>
+            <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
               {Math.round((stats.passRate / 100) * stats.totalAssessments)}/{stats.totalAssessments} passed
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 sm:pb-2">
-            <CardTitle className="text-base sm:text-sm font-medium">Performance Trend</CardTitle>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { sm: 1 } }}>
+            <CardTitle sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>Performance Trend</CardTitle>
             {getTrendIcon()}
           </CardHeader>
           <CardContent>
-            <div className={`text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold capitalize ${getTrendColor()}`}>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem', lg: '1.125rem' }, fontWeight: 700, textTransform: 'capitalize', color: getTrendColor() }}>
               {stats.trend}
-            </div>
-            <p className="text-sm sm:text-xs text-muted-foreground mt-2 sm:mt-1">
+            </Box>
+            <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
               {stats.trendPercentage > 0 && `${stats.trendPercentage.toFixed(1)}% change`}
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         {showComparison && stats.classComparison && (
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 sm:pb-2">
-              <CardTitle className="text-base sm:text-sm font-medium">Class Position</CardTitle>
-              <EmojiEventsIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { sm: 1 } }}>
+              <CardTitle sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>Class Position</CardTitle>
+              <EmojiEventsIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary', flexShrink: 0 }} />
             </CardHeader>
             <CardContent>
-              <div className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">
+              <Box sx={{ fontSize: { lg: '1.125rem' }, fontWeight: 700 }}>
                 {stats.classComparison.position}/{stats.classComparison.totalStudents}
-              </div>
-              <p className="text-sm sm:text-xs text-muted-foreground mt-2 sm:mt-1">
+              </Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
                 Class avg: {stats.classComparison.classAverage.toFixed(1)}%
-              </p>
+              </Box>
             </CardContent>
           </Card>
         )}
-      </div>
+      </Box>
 
       {/* Subject Performance */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-3 sm:gap-2.5 md:gap-2 text-2xl sm:text-xl md:text-lg">
-            <MenuBookIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { md: 1 }, fontSize: { md: '1.125rem' } }}>
+            <MenuBookIcon sx={{ height: { md: 20 }, width: { md: 20 } }} />
             Subject Performance
           </CardTitle>
-          <CardDescription className="text-base sm:text-sm">Average scores across different subjects</CardDescription>
+          <CardDescription sx={{ fontSize: { sm: '0.875rem' } }}>Average scores across different subjects</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-6 sm:space-y-5 md:space-y-4">
+          <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
             {stats.subjectStats.map((subject) => (
-              <div key={subject.code} className="space-y-3 sm:space-y-2">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3 sm:gap-2 flex-wrap">
-                    <span className="font-medium text-lg sm:text-base">{subject.name}</span>
-                    <Badge variant="outline" className="text-sm sm:text-xs">{subject.code}</Badge>
-                  </div>
-                  <div className="flex items-center gap-3 sm:gap-2 shrink-0">
-                    <span className="text-base sm:text-sm text-muted-foreground">
+              <Box key={subject.code} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, flexWrap: 'wrap' }}>
+                    <Box component="span" sx={{ fontWeight: 500, fontSize: { sm: '1rem' } }}>{subject.name}</Box>
+                    <Badge variant="outline" sx={{ fontSize: { sm: '0.75rem' } }}>{subject.code}</Badge>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, flexShrink: 0 }}>
+                    <Box component="span" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
                       {subject.average.toFixed(1)}%
-                    </span>
-                    <Badge className="text-sm sm:text-xs">{subject.grade}</Badge>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3 sm:gap-2">
-                  <Progress value={subject.average} className="flex-1 h-3 sm:h-2.5 md:h-2" />
-                  <span className="text-sm sm:text-xs text-muted-foreground min-w-[100px] sm:min-w-[80px] text-right">
+                    </Box>
+                    <Badge sx={{ fontSize: { sm: '0.75rem' } }}>{subject.grade}</Badge>
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 } }}>
+                  <Progress value={subject.average} sx={{ flex: 1, height: { sm: 10, md: 8 } }} />
+                  <Box component="span" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary', minWidth: { sm: '80px' }, textAlign: 'right' }}>
                     {subject.count} assessment{subject.count !== 1 ? "s" : ""}
-                  </span>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Recent Assessments */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl sm:text-xl md:text-lg">Recent Assessments</CardTitle>
-          <CardDescription className="text-base sm:text-sm">Latest assessment results</CardDescription>
+          <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Recent Assessments</CardTitle>
+          <CardDescription sx={{ fontSize: { sm: '0.875rem' } }}>Latest assessment results</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4 sm:space-y-3">
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
             {stats.recentAssessments.map((assessment) => (
-              <div
+              <Box
                 key={assessment.id}
-                className="flex items-center justify-between p-5 sm:p-4 md:p-3 border rounded-lg hover:bg-accent/50 transition-colors touch-manipulation"
+                sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: { md: 1.5 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }}
               >
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3 sm:gap-2 mb-2 sm:mb-1.5 md:mb-1 flex-wrap">
-                    <p className="font-medium text-base sm:text-sm">{assessment.name}</p>
-                    <Badge variant="outline" className="text-sm sm:text-xs">
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, mb: { md: 0.5 }, flexWrap: 'wrap' }}>
+                    <Box component="p" sx={{ fontWeight: 500, fontSize: { sm: '0.875rem' } }}>{assessment.name}</Box>
+                    <Badge variant="outline" sx={{ fontSize: { sm: '0.75rem' } }}>
                       {assessment.courseName}
                     </Badge>
-                  </div>
-                  <p className="text-sm sm:text-xs text-muted-foreground">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>
                     {new Date(assessment.date).toLocaleDateString()}
-                  </p>
-                </div>
-                <div className="text-right ml-4 shrink-0">
-                  <div className="font-bold text-xl sm:text-lg md:text-base">{assessment.grade}</div>
-                  <div className="text-base sm:text-sm text-muted-foreground">
+                  </Box>
+                </Box>
+                <Box sx={{ textAlign: 'right', ml: 2, flexShrink: 0 }}>
+                  <Box sx={{ fontWeight: 700, fontSize: { md: '1rem' } }}>{assessment.grade}</Box>
+                  <Box sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
                     {assessment.score}/{assessment.totalMarks}
-                  </div>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

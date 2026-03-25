@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Progress } from '@/components/ui/progress';
 import { format } from 'date-fns';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const ReadingProgram: React.FC = () => {
   const { PersonIcon, tenantId, error: authError } = useAuth();
@@ -63,98 +64,98 @@ const ReadingProgram: React.FC = () => {
 
   return (
     <>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+        <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <MenuBookIcon className="h-8 w-8 text-purple-500" />
+            <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <MenuBookIcon sx={{ height: 32, width: 32, color: 'secondary.main' }} />
               Reading Program
-            </h1>
-            <p className="text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Track student literacy and reading progress
-            </p>
+            </Box>
           </div>
           <Button>
-            <TrendingUpIcon className="mr-2 h-4 w-4" />
+            <TrendingUpIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Run Assessment
           </Button>
-        </div>
+        </Box>
 
         {/* Stats Overview */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Students</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{filteredStudents?.length || 0}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{filteredStudents?.length || 0}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Avg. Fluency</CardTitle>
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg. Fluency</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{averageFluency} WPM</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{averageFluency} WPM</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">At Grade Level</CardTitle>
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>At Grade Level</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
                 {filteredStudents?.filter(s => ['Fluent', 'Advanced'].includes(s.reading_level)).length || 0}
-              </div>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Need Support</CardTitle>
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Need Support</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-orange-600">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
                 {filteredStudents?.filter(s => ['Pre-emergent', 'Emergent'].includes(s.reading_level)).length || 0}
-              </div>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Level Distribution */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <GpsFixedIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <GpsFixedIcon sx={{ height: 20, width: 20 }} />
               Reading Level Distribution
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(6, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               {levelDistribution.map((level) => (
                 <div key={level.level} className={`p-4 rounded-lg ${level.color}`}>
-                  <p className="font-medium">{level.level}</p>
-                  <p className="text-2xl font-bold">{level.count}</p>
-                  <p className="text-xs text-muted-foreground">{level.description}</p>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{level.level}</Box>
+                  <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{level.count}</Box>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{level.description}</Box>
                 </div>
               ))}
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         {/* Filters */}
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="flex-1 relative">
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ flex: 1, position: 'relative' }}>
+            <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
             <Input
               placeholder="Search students..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
+              sx={{ pl: 5 }}
             />
-          </div>
+          </Box>
           <Select value={selectedClass} onValueChange={setSelectedClass}>
-            <SelectTrigger className="w-[200px]">
+            <SelectTrigger sx={{ width: '200px' }}>
               <SelectValue placeholder="All Classes" />
             </SelectTrigger>
             <SelectContent>
@@ -164,7 +165,7 @@ const ReadingProgram: React.FC = () => {
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
         {/* Student List */}
         <Card>
@@ -173,52 +174,50 @@ const ReadingProgram: React.FC = () => {
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="text-center py-8">Loading...</div>
+              <Box sx={{ textAlign: 'center', py: 4 }}>Loading...</Box>
             ) : filteredStudents?.length ? (
-              <div className="space-y-3">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {filteredStudents.map((student) => (
-                  <div 
-                    key={student.id} 
-                    className="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
-                        <PersonIcon className="h-5 w-5 text-gray-500" />
-                      </div>
+                  <Box 
+                    key={student.id} className="hover:bg-gray-50" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box sx={{ width: '40px', height: '40px', borderRadius: '9999px', bgcolor: 'gray.200', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <PersonIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+                      </Box>
                       <div>
-                        <p className="font-medium">{student.first_name} {student.last_name}</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.first_name} {student.last_name}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {student.classes?.name || 'No Class'}
-                        </p>
+                        </Box>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-6">
-                      <div className="text-right">
-                        <p className="text-sm text-muted-foreground">Fluency</p>
-                        <p className="font-medium">{student.fluency_wpm || '-'} WPM</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-sm text-muted-foreground">Accuracy</p>
-                        <p className="font-medium">{student.accuracy_percent || '-'}%</p>
-                      </div>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Fluency</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.fluency_wpm || '-'} WPM</Box>
+                      </Box>
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Accuracy</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.accuracy_percent || '-'}%</Box>
+                      </Box>
                       <Badge className={getLevelColor(student.reading_level)}>
                         {student.reading_level}
                       </Badge>
                       <Button variant="ghost" size="sm">
                         Record Assessment
                       </Button>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             ) : (
-              <div className="text-center py-8 text-muted-foreground">
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                 No students found
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </>
   );
 };

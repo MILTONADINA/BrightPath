@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { fetchActivePlanInstances, generateBulkInvoice } from "@/lib/api/owner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Box } from "@mui/material";
 
 export function BulkInvoiceGenerationDialog({
   open,
@@ -100,77 +101,77 @@ export function BulkInvoiceGenerationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <DescriptionIcon className="h-5 w-5" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <DescriptionIcon sx={{ height: 20, width: 20 }} />
             Bulk Invoice Generation
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
-            <div className="text-sm">
-              <div className="font-medium">Billing Period</div>
-              <div className="text-muted-foreground">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'grey.100', borderRadius: 2 }}>
+            <Box sx={{ fontSize: '0.875rem' }}>
+              <Box sx={{ fontWeight: 500 }}>Billing Period</Box>
+              <Box sx={{ color: 'text.secondary' }}>
                 {new Date(_billingPeriod.start).toLocaleDateString()} - {new Date(_billingPeriod.end).toLocaleDateString()}
-              </div>
-            </div>
-            <div className="text-sm text-muted-foreground">
+              </Box>
+            </Box>
+            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               {selectedInstances.length} selected
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Label>Select Plan Instances</Label>
               <Button variant="outline" size="sm" onClick={toggleAll}>
                 {selectedInstances.length === planInstances?.length ? "Deselect All" : "Select All"}
               </Button>
-            </div>
+            </Box>
 
             {isLoading ? (
-              <div className="flex items-center justify-center p-8">
-                <CircularProgress className="h-6 w-6 animate-spin" />
-              </div>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 4 }}>
+                <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite' }} />
+              </Box>
             ) : (
-              <ScrollArea className="h-[300px] border rounded-md p-4">
-                <div className="space-y-3">
+              <ScrollArea sx={{ height: '300px', border: 1, borderColor: 'divider', borderRadius: 1, p: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {planInstances?.map((instance) => (
-                    <div
+                    <Box
                       key={instance.id}
-                      className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer"
+                      sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1.5, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                       onClick={() => toggleInstance(instance.id)}
                     >
                       <Checkbox
                         checked={selectedInstances.includes(instance.id)}
                         onCheckedChange={() => toggleInstance(instance.id)}
                       />
-                      <div className="flex-1">
-                        <div className="font-medium">
+                      <Box sx={{ flex: 1 }}>
+                        <Box sx={{ fontWeight: 500 }}>
                           {instance.organizations?.name || instance.tenants?.name || 'Unknown'}
-                        </div>
-                        <div className="text-sm text-muted-foreground">
+                        </Box>
+                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {instance.template_snapshot?.name || 'Custom Plan'} - {instance.cadence}
-                        </div>
-                      </div>
-                      <div className="text-sm font-medium">
+                        </Box>
+                      </Box>
+                      <Box sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                         KES {(instance.monthly_price || 0).toLocaleString()}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               </ScrollArea>
             )}
-          </div>
+          </Box>
 
-          <div className="flex gap-2">
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Button
               onClick={() => generateBulkInvoices.mutate()}
               disabled={generateBulkInvoices.isPending || selectedInstances.length === 0}
-              className="flex-1"
+              sx={{ flex: 1 }}
             >
-              {generateBulkInvoices.isPending && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {generateBulkInvoices.isPending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               {generateBulkInvoices.isPending 
                 ? `Generating ${selectedInstances.length} Invoices...` 
                 : `Generate ${selectedInstances.length} Invoices`}
@@ -178,8 +179,8 @@ export function BulkInvoiceGenerationDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </DialogContent>
     </Dialog>
   );

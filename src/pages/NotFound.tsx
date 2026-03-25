@@ -7,6 +7,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import HomeIcon from "@mui/icons-material/Home";
 import SearchIcon from "@mui/icons-material/Search";
+import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
@@ -30,59 +31,59 @@ export default function NotFound() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <Card className="max-w-2xl w-full">
+    <Box sx={{  bgcolor: 'background.default' ,  minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2  }}>
+      <Card sx={{ maxWidth: '2xl', width: '100%' }}>
         <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="h-16 w-16 rounded-lg bg-muted flex items-center justify-center">
-              <SearchIcon className="h-8 w-8 text-muted-foreground" />
-            </div>
-            <div>
-              <CardTitle className="text-4xl">404</CardTitle>
-              <CardDescription className="text-lg">
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Box sx={{  bgcolor: 'grey.100' ,  height: '64px', width: '64px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center'  }}>
+              <SearchIcon sx={{  color: 'text.secondary' ,  height: '32px', width: '32px'  }} />
+            </Box>
+            <Box>
+              <CardTitle sx={{ fontSize: '2.25rem' }}>404</CardTitle>
+              <CardDescription sx={{ fontSize: '1.125rem' }}>
                 Page not found
               </CardDescription>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="space-y-2">
-            <p className="text-muted-foreground">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               The page you're looking for doesn't exist or has been moved.
-            </p>
-            <p className="text-sm text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{  color: 'text.secondary' ,  fontSize: '0.875rem'  }}>
               Check the URL for typos, or navigate back to your dashboard.
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Button onClick={() => navigate(getHomeRoute())} className="flex-1">
-              <HomeIcon className="h-4 w-4 mr-2" />
+          <Box sx={{ flexDirection: { sm: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Button onClick={() => navigate(getHomeRoute())} sx={{ flex: 1 }}>
+              <HomeIcon sx={{  mr: 1 ,  height: '16px', width: '16px'  }} />
               Go to Dashboard
             </Button>
-            <Button onClick={() => navigate(-1)} variant="outline" className="flex-1">
-              <ArrowBackIcon className="h-4 w-4 mr-2" />
+            <Button onClick={() => navigate(-1)} variant="outline" sx={{ flex: 1 }}>
+              <ArrowBackIcon sx={{  mr: 1 ,  height: '16px', width: '16px'  }} />
               Go Back
             </Button>
-            <Button asChild variant="secondary" className="flex-1">
+            <Button asChild variant="secondary" sx={{ flex: 1 }}>
               <Link to="/">
-                <HomeIcon className="h-4 w-4 mr-2" />
+                <HomeIcon sx={{  mr: 1 ,  height: '16px', width: '16px'  }} />
                 Home
               </Link>
             </Button>
-          </div>
+          </Box>
 
-          <div className="rounded-lg bg-muted p-4 text-sm">
-            <p className="font-medium mb-2">What you can do:</p>
-            <ul className="space-y-1 text-muted-foreground">
-              <li>• Check if the URL is correct</li>
-              <li>• Return to your dashboard</li>
-              <li>• Use the search or navigation menu</li>
-              <li>• Contact support if you believe this is an error</li>
-            </ul>
-          </div>
+          <Box sx={{  bgcolor: 'grey.100' ,  borderRadius: '8px', p: 2, fontSize: '0.875rem'  }}>
+            <Box component="p" sx={{ fontWeight: 500, mb: 1 }}>What you can do:</Box>
+            <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, color: 'text.secondary' }}>
+              <li>Check if the URL is correct</li>
+              <li>Return to your dashboard</li>
+              <li>Use the search or navigation menu</li>
+              <li>Contact support if you believe this is an error</li>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

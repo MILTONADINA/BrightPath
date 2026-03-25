@@ -37,6 +37,7 @@ export class BoardingService {
         },
       },
       orderBy: { name: 'asc' },
+      take: 100,
     });
   }
 
@@ -76,7 +77,12 @@ export class BoardingService {
   }
 
   // ========== ROOMS ==========
-  async createRoom(data: Prisma.dormitory_roomsUncheckedCreateInput) {
+  async createRoom(tenantId: string, data: Prisma.dormitory_roomsUncheckedCreateInput) {
+    // Verify the parent dormitory belongs to this tenant
+    const dormitory = await this.prisma.dormitories.findFirst({
+      where: { id: data.dormitory_id, tenant_id: tenantId },
+    });
+    if (!dormitory) throw new NotFoundException('Dormitory not found');
     return this.prisma.dormitory_rooms.create({ data });
   }
 
@@ -97,20 +103,32 @@ export class BoardingService {
         },
       },
       orderBy: { room_number: 'asc' },
+      take: 100,
     });
   }
 
   async updateRoom(
     id: string,
+    tenantId: string,
     data: Prisma.dormitory_roomsUncheckedUpdateInput,
   ) {
+    // Verify ownership via parent dormitory's tenant_id
+    const room = await this.prisma.dormitory_rooms.findFirst({
+      where: { id, dormitories: { tenant_id: tenantId } },
+    });
+    if (!room) throw new NotFoundException('Room not found');
     return this.prisma.dormitory_rooms.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
     });
   }
 
-  async deleteRoom(id: string) {
+  async deleteRoom(id: string, tenantId: string) {
+    // Verify ownership via parent dormitory's tenant_id
+    const room = await this.prisma.dormitory_rooms.findFirst({
+      where: { id, dormitories: { tenant_id: tenantId } },
+    });
+    if (!room) throw new NotFoundException('Room not found');
     return this.prisma.dormitory_rooms.delete({ where: { id } });
   }
 
@@ -218,6 +236,7 @@ export class BoardingService {
         dormitory_rooms: { include: { dormitories: true } },
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -249,6 +268,7 @@ export class BoardingService {
       where,
       include: { students: true },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -323,6 +343,7 @@ export class BoardingService {
       where,
       include: { hostel_allocations: true },
       orderBy: { billing_period_start: 'desc' },
+      take: 100,
     });
   }
 

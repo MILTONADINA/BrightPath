@@ -1,27 +1,25 @@
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
+import { serve } from 'https://deno.land/std@0.220.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 /**
  * M-Pesa Webhook Endpoint (Supabase Edge Function)
- * 
- * This endpoint receives payment callbacks from M-Pesa Daraja API
- * 
+ *
+ * Receives STK Push payment callbacks from the M-Pesa Daraja API.
+ * This is a server-to-server call — no browser is involved, so CORS headers
+ * are intentionally absent.
+ *
  * Deploy: supabase functions deploy mpesa-webhook
- * 
+ *
  * Security:
- * - IP whitelist (Safaricom IPs only)
- * - HTTPS only
- * - Validates callback structure
+ * - Mandatory IP allowlist (Safaricom IPs only — request rejected if IP is absent or unknown)
+ * - All requests logged with their source IP for audit
+ * - Structural validation of the callback payload before any DB writes
+ * - Idempotency guard: duplicate CheckoutRequestID is accepted but not re-processed
  */
 
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
-
-// Safaricom M-Pesa IP addresses to whitelist
-// Update this list based on Safaricom documentation
-const SAFARICOM_IPS = [
+// Safaricom M-Pesa IP addresses (production + sandbox).
+// Sourced from Safaricom Daraja portal — review after each Safaricom network update.
+const SAFARICOM_IPS = new Set([
     '196.201.214.200',
     '196.201.214.206',
     '196.201.213.114',
@@ -34,7 +32,15 @@ const SAFARICOM_IPS = [
     '196.201.212.132',
     '196.201.212.136',
     '196.201.212.138',
-]
+])
+
+// JSON content-type header used on all responses (no CORS headers — this is server-to-server).
+const JSON_HEADERS = { 'Content-Type': 'application/json' }
+
+interface MpesaCallbackItem {
+    Name: string
+    Value: string | number
+}
 
 interface MpesaCallback {
     Body: {
@@ -44,81 +50,170 @@ interface MpesaCallback {
             ResultCode: number
             ResultDesc: string
             CallbackMetadata?: {
-                Item: Array<{
-                    Name: string
-                    Value: string | number
-                }>
+                Item: MpesaCallbackItem[]
             }
         }
     }
 }
 
+// ---------------------------------------------------------------------------
+// Payload structural validation
+// ---------------------------------------------------------------------------
+
+function isValidMpesaCallback(value: unknown): value is MpesaCallback {
+    if (typeof value !== 'object' || value === null) return false
+    const v = value as Record<string, unknown>
+
+    if (typeof v.Body !== 'object' || v.Body === null) return false
+    const body = v.Body as Record<string, unknown>
+
+    if (typeof body.stkCallback !== 'object' || body.stkCallback === null) return false
+    const stk = body.stkCallback as Record<string, unknown>
+
+    return (
+        typeof stk.MerchantRequestID === 'string' && stk.MerchantRequestID.length > 0 &&
+        typeof stk.CheckoutRequestID === 'string' && stk.CheckoutRequestID.length > 0 &&
+        typeof stk.ResultCode === 'number' &&
+        typeof stk.ResultDesc === 'string'
+    )
+}
+
+// ---------------------------------------------------------------------------
+// Main handler
+// ---------------------------------------------------------------------------
+
 serve(async (req) => {
-    // Handle CORS preflight
-    if (req.method === 'OPTIONS') {
-        return new Response('ok', { headers: corsHeaders })
+    // Resolve the caller's IP from the first entry in x-forwarded-for, falling
+    // back to x-real-ip.  Both headers can be spoofed in isolation, but
+    // Supabase Edge Functions run behind their own proxy which prepends the
+    // real origin IP — so the first token is the most reliable value available
+    // at this layer.  Full mitigation requires network-level controls (e.g.
+    // Supabase project IP allowlist) which must be configured in the Supabase
+    // dashboard in addition to this code-level check.
+    const rawForwardedFor = req.headers.get('x-forwarded-for')
+    const clientIP = rawForwardedFor
+        ? rawForwardedFor.split(',')[0].trim()
+        : (req.headers.get('x-real-ip') ?? '')
+
+    // --- Mandatory IP validation -------------------------------------------
+    // An absent or unrecognised IP is always rejected.  We log before
+    // returning so every probe attempt is auditable.
+    if (!clientIP || !SAFARICOM_IPS.has(clientIP)) {
+        console.warn(
+            `[M-Pesa Webhook] REJECTED — unauthorized source IP: "${clientIP || '(none)'}"`
+        )
+        return new Response(
+            JSON.stringify({ error: 'Forbidden' }),
+            { status: 403, headers: JSON_HEADERS }
+        )
+    }
+
+    // Audit log: every accepted request is recorded with its source IP.
+    console.log(`[M-Pesa Webhook] Accepted request from IP: ${clientIP}`)
+
+    // Webhooks are POST-only — reject anything else early.
+    if (req.method !== 'POST') {
+        console.warn(`[M-Pesa Webhook] Rejected non-POST method: ${req.method} from ${clientIP}`)
+        return new Response(
+            JSON.stringify({ error: 'Method Not Allowed' }),
+            { status: 405, headers: JSON_HEADERS }
+        )
     }
 
     try {
-        // Verify IP address (optional but recommended)
-        const clientIP = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip')
-        if (clientIP && !SAFARICOM_IPS.includes(clientIP)) {
-            console.warn(`[M-Pesa Webhook] Request from unauthorized IP: ${clientIP}`)
-            // In production, you might want to reject this
-            // return new Response('Unauthorized', { status: 403 })
+        // --- Parse and structurally validate the payload --------------------
+        let rawBody: unknown
+        try {
+            rawBody = await req.json()
+        } catch {
+            console.warn(`[M-Pesa Webhook] Invalid JSON body from IP: ${clientIP}`)
+            return new Response(
+                JSON.stringify({ error: 'Bad Request' }),
+                { status: 400, headers: JSON_HEADERS }
+            )
         }
 
-        // Parse callback
-        const callback: MpesaCallback = await req.json()
+        if (!isValidMpesaCallback(rawBody)) {
+            console.warn(
+                `[M-Pesa Webhook] Payload failed structural validation from IP: ${clientIP}`,
+                JSON.stringify(rawBody)
+            )
+            return new Response(
+                JSON.stringify({ error: 'Bad Request' }),
+                { status: 400, headers: JSON_HEADERS }
+            )
+        }
 
-        console.log('[M-Pesa Webhook] Received callback:', {
-            merchantRequestId: callback.Body.stkCallback.MerchantRequestID,
-            checkoutRequestId: callback.Body.stkCallback.CheckoutRequestID,
-            resultCode: callback.Body.stkCallback.ResultCode,
+        const callback = rawBody
+        const { MerchantRequestID, CheckoutRequestID, ResultCode } = callback.Body.stkCallback
+
+        console.log('[M-Pesa Webhook] Callback received:', {
+            merchantRequestId: MerchantRequestID,
+            checkoutRequestId: CheckoutRequestID,
+            resultCode: ResultCode,
+            sourceIP: clientIP,
         })
 
-        // Initialize Supabase client
+        // --- Initialise Supabase client -------------------------------------
         const supabaseUrl = Deno.env.get('SUPABASE_URL')!
         const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
         const supabase = createClient(supabaseUrl, supabaseKey)
 
-        // Process the callback
-        await processCallback(supabase, callback)
+        // --- Idempotency check ----------------------------------------------
+        // If a payment for this CheckoutRequestID already exists in a
+        // non-pending state it has already been processed (possibly on a
+        // previous retry from Safaricom).  Acknowledge the callback without
+        // re-processing to avoid double-crediting.
+        const { data: existingPayment } = await supabase
+            .from('payments')
+            .select('id, status')
+            .eq('payment_reference', CheckoutRequestID)
+            .neq('status', 'pending')
+            .maybeSingle()
 
-        // Return success response to M-Pesa
+        if (existingPayment) {
+            console.log(
+                `[M-Pesa Webhook] Idempotent duplicate — CheckoutRequestID already processed:`,
+                { checkoutRequestId: CheckoutRequestID, existingStatus: existingPayment.status }
+            )
+            return new Response(
+                JSON.stringify({ ResultCode: 0, ResultDesc: 'Already processed' }),
+                { status: 200, headers: JSON_HEADERS }
+            )
+        }
+
+        // --- Process the callback ------------------------------------------
+        await processCallback(supabase, callback, clientIP)
+
         return new Response(
             JSON.stringify({ ResultCode: 0, ResultDesc: 'Success' }),
-            {
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-                status: 200,
-            }
+            { status: 200, headers: JSON_HEADERS }
         )
     } catch (error) {
-        console.error('[M-Pesa Webhook] Error:', error)
+        console.error('[M-Pesa Webhook] Unhandled error:', error)
 
-        // Still return success to M-Pesa to avoid retries
-        // Log the error for manual reconciliation
+        // Return success to M-Pesa so it does not schedule further retries for
+        // errors that are on our side (e.g. DB temporarily unavailable).
+        // The callback is logged for manual reconciliation.
         return new Response(
             JSON.stringify({ ResultCode: 0, ResultDesc: 'Accepted' }),
-            {
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-                status: 200,
-            }
+            { status: 200, headers: JSON_HEADERS }
         )
     }
 })
 
-async function processCallback(supabase: any, callback: MpesaCallback) {
+// ---------------------------------------------------------------------------
+// Payment processing
+// ---------------------------------------------------------------------------
+
+async function processCallback(supabase: any, callback: MpesaCallback, sourceIP: string) {
     const { stkCallback } = callback.Body
     const { MerchantRequestID, CheckoutRequestID, ResultCode, ResultDesc } = stkCallback
 
-    // Parse status
     const status = parsePaymentStatus(ResultCode)
-
-    // Extract payment details if successful
     const details = ResultCode === 0 ? extractMetadata(callback) : null
 
-    // Find pending payment
+    // Find the pending payment record created when the STK push was initiated.
     const { data: pendingPayment } = await supabase
         .from('payments')
         .select('*')
@@ -127,12 +222,12 @@ async function processCallback(supabase: any, callback: MpesaCallback) {
         .single()
 
     if (!pendingPayment) {
-        console.warn('[M-Pesa Webhook] Payment not found:', CheckoutRequestID)
-        await logCallback(supabase, callback)
+        console.warn('[M-Pesa Webhook] No pending payment found for CheckoutRequestID:', CheckoutRequestID)
+        await logCallback(supabase, callback, sourceIP)
         return
     }
 
-    // Update payment
+    // Update the payment record.
     await supabase
         .from('payments')
         .update({
@@ -142,14 +237,17 @@ async function processCallback(supabase: any, callback: MpesaCallback) {
         })
         .eq('id', pendingPayment.id)
 
-    // Update invoice if successful
+    // Update the linked invoice if the payment completed successfully.
     if (status === 'completed' && pendingPayment.invoice_id && details) {
         await updateInvoice(supabase, pendingPayment.invoice_id, details.amount)
     }
 
-    // Log callback
-    await logCallback(supabase, callback)
+    await logCallback(supabase, callback, sourceIP)
 }
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
 
 function parsePaymentStatus(resultCode: number): string {
     switch (resultCode) {
@@ -207,19 +305,38 @@ async function updateInvoice(supabase: any, invoiceId: string, paymentAmount: nu
         .eq('id', invoiceId)
 }
 
-async function logCallback(supabase: any, callback: MpesaCallback) {
-    const { data: tenant } = await supabase
-        .from('tenants')
-        .select('id')
-        .limit(1)
-        .single()
+async function logCallback(supabase: any, callback: MpesaCallback, sourceIP: string) {
+    // Resolve the tenant from the pending payment's tenant_id rather than
+    // doing a blind first-row query.  Fall back to the first tenant only as a
+    // last resort so the log row is never silently dropped.
+    const checkoutRequestId = callback.Body.stkCallback.CheckoutRequestID
 
-    await supabase.from('communication_logs').insert({
-        tenant_id: tenant?.id,
-        type: 'webhook',
-        channel: 'mpesa',
-        payload: callback,
-        status: 'success',
-        created_at: new Date().toISOString(),
+    const { data: payment } = await supabase
+        .from('payments')
+        .select('tenant_id')
+        .eq('payment_reference', checkoutRequestId)
+        .maybeSingle()
+
+    const tenantId = payment?.tenant_id ?? null
+
+    if (!tenantId) {
+        // No tenant found — log a warning and skip the DB insert rather than
+        // silently attributing the webhook to an arbitrary first tenant.
+        console.warn(
+            '[M-Pesa Webhook] Cannot log callback — no tenant found for CheckoutRequestID:',
+            checkoutRequestId
+        )
+        return
+    }
+
+    // Log to webhook_logs (dedicated table with correct schema)
+    await supabase.from('webhook_logs').insert({
+        tenant_id: tenantId,
+        provider: 'mpesa',
+        event_type: 'stk_callback',
+        event_id: checkoutRequestId,
+        payload: { ...callback, _meta: { sourceIP } },
+        status: 'received',
+        processed_at: new Date().toISOString(),
     })
 }

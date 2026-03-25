@@ -3,7 +3,8 @@
  * Provides authorization checks and audit logging for mutations
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"; // auth only
+import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
@@ -18,14 +19,12 @@ export interface MutationContext {
  * Get mutation context from authenticated user
  */
 export async function getMutationContext(): Promise<MutationContext> {
+  // auth call - allowed
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("tenant_id, id")
-    .eq("id", user.id)
-    .maybeSingle();
+  // TODO: Create backend endpoint GET /auth/profile/context (returns tenant_id, id)
+  const { data: profile } = await backendApi.get<{ tenant_id: string; id: string }>("/auth/profile/context");
 
   if (!profile?.tenant_id) {
     throw new Error("User profile is not fully loaded");
@@ -90,20 +89,17 @@ export async function getEntityForAudit<T>(
   table: string,
   id: string,
   tenantId: string,
-  select?: string
+  _select?: string
 ): Promise<T | null> {
-  const query = supabase
-    .from(table)
-    .select(select || "*")
-    .eq("id", id)
-    .eq("tenant_id", tenantId)
-    .maybeSingle();
-
-  const { data, error } = await query;
-  if (error && error.code !== "PGRST116") {
+  try {
+    // TODO: Create backend endpoint GET /admin/entity-for-audit/:table/:id?tenantId=...
+    const { data } = await backendApi.get<T>(`/admin/entity-for-audit/${table}/${id}`, {
+      params: { tenantId },
+    });
+    return data ?? null;
+  } catch (error) {
     prodConsole.error(`Failed to fetch ${table} for audit:`, error);
     return null;
   }
-  return data as T | null;
 }
 

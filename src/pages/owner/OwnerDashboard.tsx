@@ -5,6 +5,7 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
+import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -46,6 +47,7 @@ import {
   fetchDashboardMetrics,
   type DashboardSchoolItem,
 } from "@/lib/api/owner";
+import { prodConsole } from "@/lib/production-logger";
 
 export default function OwnerDashboard() {
   const navigate = useNavigate();
@@ -91,7 +93,7 @@ export default function OwnerDashboard() {
       try {
         return await fetchNetworkSubscription();
       } catch (error) {
-        console.warn("[OwnerDashboard] Subscription fetch failed:", error);
+        prodConsole.warn("[OwnerDashboard] Subscription fetch failed:", error);
         return null;
       }
     },
@@ -119,7 +121,7 @@ export default function OwnerDashboard() {
       try {
         return await fetchDashboardMetrics();
       } catch (error) {
-        console.warn("[OwnerDashboard] Metrics fetch failed:", error);
+        prodConsole.warn("[OwnerDashboard] Metrics fetch failed:", error);
         return null;
       }
     },
@@ -130,9 +132,9 @@ export default function OwnerDashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
@@ -142,12 +144,12 @@ export default function OwnerDashboard() {
       accessorKey: "name",
       header: "School Name",
       cell: ({ row }: { row: { original: DashboardSchoolItem } }) => (
-        <div>
-          <p className="font-medium">{row.original.name}</p>
-          <p className="text-xs text-muted-foreground">
+        <Box>
+          <Box component="p" sx={{ fontWeight: 500 }}>{row.original.name}</Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             {row.original.location || "No location"}
-          </p>
-        </div>
+          </Box>
+        </Box>
       ),
     },
     {
@@ -162,7 +164,7 @@ export default function OwnerDashboard() {
           <Button
             variant="link"
             size="sm"
-            className="h-auto p-0"
+            sx={{ height: 'auto', p: 0 }}
             onClick={() => {
               try {
                 navigate(`/owner/assign-principals?school=${row.original.id}`);
@@ -174,12 +176,7 @@ export default function OwnerDashboard() {
                       error
                     );
                   })
-                  .catch(() =>
-                    console.error(
-                      "[OwnerDashboard] Logger import failed, navigation error:",
-                      error
-                    )
-                  );
+                  .catch(() => {});
               }
             }}
           >
@@ -191,14 +188,14 @@ export default function OwnerDashboard() {
       accessorKey: "student_count",
       header: "Students",
       cell: ({ row }: { row: { original: DashboardSchoolItem } }) => (
-        <span className="font-medium">{row.original.student_count}</span>
+        <Box component="span" sx={{ fontWeight: 500 }}>{row.original.student_count}</Box>
       ),
     },
     {
       accessorKey: "staff_count",
       header: "Staff",
       cell: ({ row }: { row: { original: DashboardSchoolItem } }) => (
-        <span className="font-medium">{row.original.staff_count}</span>
+        <Box component="span" sx={{ fontWeight: 500 }}>{row.original.staff_count}</Box>
       ),
     },
     {
@@ -218,12 +215,12 @@ export default function OwnerDashboard() {
           >
             {status === "active" ? (
               <>
-                <CheckCircleIcon className="h-3 w-3 mr-1" />
+                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                 Active
               </>
             ) : status === "suspended" ? (
               <>
-                <ErrorIcon className="h-3 w-3 mr-1" />
+                <ErrorIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                 Suspended
               </>
             ) : (
@@ -237,7 +234,7 @@ export default function OwnerDashboard() {
       id: "actions",
       header: "Actions",
       cell: ({ row }: { row: { original: DashboardSchoolItem } }) => (
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
             variant="ghost"
             size="sm"
@@ -252,12 +249,7 @@ export default function OwnerDashboard() {
                       error
                     );
                   })
-                  .catch(() =>
-                    console.error(
-                      "[OwnerDashboard] Logger import failed, navigation error:",
-                      error
-                    )
-                  );
+                  .catch(() => {});
               }
             }}
           >
@@ -271,9 +263,9 @@ export default function OwnerDashboard() {
                 setSelectedSchool(row.original);
                 setSuspendDialogOpen(true);
               }}
-              className="text-destructive hover:text-destructive"
+              sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}
             >
-              <BlockIcon className="h-4 w-4 mr-1" />
+              <BlockIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
               Suspend
             </Button>
           ) : (
@@ -284,19 +276,19 @@ export default function OwnerDashboard() {
                 setSelectedSchool(row.original);
                 setSuspendDialogOpen(true);
               }}
-              className="text-success hover:text-success"
+              sx={{ color: 'success.main', '&:hover': { color: 'success.dark' } }}
             >
-              <CheckCircleIcon className="h-4 w-4 mr-1" />
+              <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
               Reactivate
             </Button>
           )}
-        </div>
+        </Box>
       ),
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Network Dashboard"
         description={`Managing ${networkStats?.totalSchools || 0
@@ -312,41 +304,41 @@ export default function OwnerDashboard() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-4">
-            <div>
-              <p className="text-sm text-muted-foreground">Total Schools</p>
-              <p className="text-2xl font-bold">
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
+            <Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Schools</Box>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {networkStats?.totalSchools || 0}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Total Students</p>
-              <p className="text-2xl font-bold">
+              </Box>
+            </Box>
+            <Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Students</Box>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {networkStats?.totalStudents || 0}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Total Staff</p>
-              <p className="text-2xl font-bold">
+              </Box>
+            </Box>
+            <Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Staff</Box>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {networkStats?.totalStaff || 0}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Subscription</p>
-              <Badge variant="outline" className="mt-1">
+              </Box>
+            </Box>
+            <Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Subscription</Box>
+              <Badge variant="outline" sx={{ mt: 0.5 }}>
                 {subscription?.plan_catalog
                   ?.display_name || "Free Tier"}
               </Badge>
               {subscription?.current_period_end && (
-                <p className="text-xs text-muted-foreground mt-1">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                   Renews:{" "}
                   {new Date(
                     subscription.current_period_end
                   ).toLocaleDateString()}
-                </p>
+                </Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
@@ -360,35 +352,35 @@ export default function OwnerDashboard() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div>
-                <p className="text-sm text-muted-foreground mb-2">
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+              <Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                   Recent Enrollments (Last 3 Months)
-                </p>
-                <p className="text-2xl font-bold">
+                </Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                   {networkMetrics.recentEnrollments}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground mb-2">
+                </Box>
+              </Box>
+              <Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                   Fee Collection Rates
-                </p>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   {networkMetrics.collectionRates.slice(0, 3).map((rate) => (
-                    <div
+                    <Box
                       key={rate.schoolId}
-                      className="flex items-center justify-between"
+                      sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
                     >
-                      <span className="text-sm">{rate.schoolName}</span>
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>{rate.schoolName}</Box>
                       <Badge variant="outline">{rate.rate}%</Badge>
-                    </div>
+                    </Box>
                   ))}
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
             <Button
               variant="outline"
-              className="w-full mt-4"
+              sx={{ width: '100%', mt: 2 }}
               onClick={() => {
                 try {
                   navigate("/owner/analytics");
@@ -400,16 +392,11 @@ export default function OwnerDashboard() {
                         error
                       );
                     })
-                    .catch(() =>
-                      console.error(
-                        "[OwnerDashboard] Logger import failed, navigation error:",
-                        error
-                      )
-                    );
+                    .catch(() => {});
                 }
               }}
             >
-              View Network Analytics <ArrowForwardIcon className="ml-2 h-4 w-4" />
+              View Network Analytics <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
           </CardContent>
         </Card>
@@ -418,11 +405,11 @@ export default function OwnerDashboard() {
       {/* School List */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box>
               <CardTitle>Schools</CardTitle>
               <CardDescription>Manage schools in your network</CardDescription>
-            </div>
+            </Box>
             <Button
               onClick={() => {
                 try {
@@ -435,32 +422,27 @@ export default function OwnerDashboard() {
                         error
                       );
                     })
-                    .catch(() =>
-                      console.error(
-                        "[OwnerDashboard] Logger import failed, navigation error:",
-                        error
-                      )
-                    );
+                    .catch(() => {});
                 }
               }}
             >
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add New School
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
-          <div className="mb-4">
-            <div className="relative">
-              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Box sx={{ mb: 2 }}>
+            <Box sx={{ position: 'relative' }}>
+              <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search schools..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                sx={{ pl: 5 }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {schoolsList && schoolsList.length > 0 ? (
             <DataTable
@@ -469,12 +451,12 @@ export default function OwnerDashboard() {
               searchKey="name"
             />
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <BusinessIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
               <p>No schools in your network yet</p>
               <Button
                 variant="outline"
-                className="mt-4"
+                sx={{ mt: 2 }}
                 onClick={() => {
                   try {
                     navigate("/owner/schools?action=add");
@@ -486,19 +468,14 @@ export default function OwnerDashboard() {
                           error
                         );
                       })
-                      .catch(() =>
-                        console.error(
-                          "[OwnerDashboard] Logger import failed, navigation error:",
-                          error
-                        )
-                      );
+                      .catch(() => {});
                   }
                 }}
               >
-                <AddIcon className="h-4 w-4 mr-2" />
+                <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Add Your First School
               </Button>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -510,10 +487,10 @@ export default function OwnerDashboard() {
           <CardDescription>Common network management tasks</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+          <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' } }}>
             <Button
               variant="outline"
-              className="h-20 flex flex-col gap-2"
+              sx={{ height: '5rem', display: 'flex', flexDirection: 'column', gap: 1 }}
               onClick={() => {
                 try {
                   navigate("/owner/schools?action=add");
@@ -525,21 +502,16 @@ export default function OwnerDashboard() {
                         error
                       );
                     })
-                    .catch(() =>
-                      console.error(
-                        "[OwnerDashboard] Logger import failed, navigation error:",
-                        error
-                      )
-                    );
+                    .catch(() => {});
                 }
               }}
             >
-              <AddIcon className="h-5 w-5" />
+              <AddIcon sx={{ height: 20, width: 20 }} />
               <span>Add New School</span>
             </Button>
             <Button
               variant="outline"
-              className="h-20 flex flex-col gap-2"
+              sx={{ height: '5rem', display: 'flex', flexDirection: 'column', gap: 1 }}
               onClick={() => {
                 try {
                   navigate("/owner/assign-principals");
@@ -551,21 +523,16 @@ export default function OwnerDashboard() {
                         error
                       );
                     })
-                    .catch(() =>
-                      console.error(
-                        "[OwnerDashboard] Logger import failed, navigation error:",
-                        error
-                      )
-                    );
+                    .catch(() => {});
                 }
               }}
             >
-              <PersonAddIcon className="h-5 w-5" />
+              <PersonAddIcon sx={{ height: 20, width: 20 }} />
               <span>Invite Principal</span>
             </Button>
             <Button
               variant="outline"
-              className="h-20 flex flex-col gap-2"
+              sx={{ height: '5rem', display: 'flex', flexDirection: 'column', gap: 1 }}
               onClick={() => {
                 try {
                   navigate("/owner/analytics");
@@ -577,21 +544,16 @@ export default function OwnerDashboard() {
                         error
                       );
                     })
-                    .catch(() =>
-                      console.error(
-                        "[OwnerDashboard] Logger import failed, navigation error:",
-                        error
-                      )
-                    );
+                    .catch(() => {});
                 }
               }}
             >
-              <TrendingUpIcon className="h-5 w-5" />
+              <TrendingUpIcon sx={{ height: 20, width: 20 }} />
               <span>Network Analytics</span>
             </Button>
             <Button
               variant="outline"
-              className="h-20 flex flex-col gap-2"
+              sx={{ height: '5rem', display: 'flex', flexDirection: 'column', gap: 1 }}
               onClick={() => {
                 try {
                   navigate("/owner/billing");
@@ -603,19 +565,14 @@ export default function OwnerDashboard() {
                         error
                       );
                     })
-                    .catch(() =>
-                      console.error(
-                        "[OwnerDashboard] Logger import failed, navigation error:",
-                        error
-                      )
-                    );
+                    .catch(() => {});
                 }
               }}
             >
-              <AttachMoneyIcon className="h-5 w-5" />
+              <AttachMoneyIcon sx={{ height: 20, width: 20 }} />
               <span>Manage Billing</span>
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -631,6 +588,6 @@ export default function OwnerDashboard() {
           isSuspended={selectedSchool.status === "suspended"}
         />
       )}
-    </div>
+    </Box>
   );
 }

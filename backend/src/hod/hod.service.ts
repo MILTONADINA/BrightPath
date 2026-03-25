@@ -39,6 +39,7 @@ export class HodService {
       where: { tenant_id: tenantId, department: department.name },
       include: { profiles: { select: { full_name: true, email: true } } },
       orderBy: { created_at: 'asc' },
+      take: 100,
     });
   }
 
@@ -56,6 +57,7 @@ export class HodService {
     return this.prisma.department_delegations.findMany({
       where: { department_id: departmentId, tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -67,6 +69,7 @@ export class HodService {
         is_active: true,
       },
       orderBy: { start_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -108,6 +111,7 @@ export class HodService {
         category: department.name,
       },
       orderBy: { name: 'asc' },
+      take: 100,
     });
   }
 

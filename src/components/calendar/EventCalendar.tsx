@@ -1,9 +1,9 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useCalendarEvents } from "@/hooks/useCalendarEvents";
 import { Calendar } from "@/components/ui/calendar";
-import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { Box } from "@mui/material";
 
 interface EventCalendarProps {
   selectedDate: Date | undefined;
@@ -24,13 +24,13 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
   const eventDates = events?.map(e => new Date(e.start_date)) || [];
 
   return (
-    <div className="grid md:grid-cols-2 gap-6 sm:gap-5 md:gap-4">
+    <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: { md: 2 } }}>
       <div>
         <Calendar
           mode="single"
           selected={selectedDate}
           onSelect={onSelectDate}
-          className={cn("rounded-md border pointer-events-auto text-base sm:text-sm")}
+          className="border pointer-events-auto text-base sm:text-sm" sx={{ borderRadius: 1.5 }}
           modifiers={{
             event: eventDates,
           }}
@@ -43,36 +43,36 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
         />
       </div>
 
-      <div className="space-y-4 sm:space-y-3">
-        <h3 className="font-semibold text-lg sm:text-base">
+      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
+        <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1rem' } }}>
           {selectedDate ? format(selectedDate, "MMMM d, yyyy") : "Select a date"}
-        </h3>
+        </Box>
 
         {dayEvents && dayEvents.length > 0 ? (
-          <div className="space-y-3 sm:space-y-2">
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
             {dayEvents.map((event) => (
-              <div
+              <Box
                 key={event.id}
-                className="p-4 sm:p-3 rounded-lg border space-y-2 sm:space-y-1.5"
+                sx={{ p: { sm: 1.5 }, borderRadius: 2, border: 1, borderColor: 'divider', display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}
                 style={{ borderLeftWidth: "4px", borderLeftColor: event.color || "hsl(var(--primary))" }}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <h4 className="font-medium text-base sm:text-sm">{event.title}</h4>
-                  <Badge variant="outline" className="text-xs">{event.event_type}</Badge>
-                </div>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
+                  <Box component="h4" sx={{ fontWeight: 500, fontSize: { sm: '0.875rem' } }}>{event.title}</Box>
+                  <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>{event.event_type}</Badge>
+                </Box>
                 {event.description && (
-                  <p className="text-sm sm:text-xs text-muted-foreground">{event.description}</p>
+                  <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>{event.description}</Box>
                 )}
-                <div className="text-xs sm:text-[10px] text-muted-foreground">
+                <Box sx={{ fontSize: { xs: '0.75rem', sm: '0.625rem' }, color: 'text.secondary' }}>
                   {format(new Date(event.start_date), "MMM d")} - {format(new Date(event.end_date), "MMM d")}
-                </div>
-              </div>
+                </Box>
+              </Box>
             ))}
-          </div>
+          </Box>
         ) : (
-          <p className="text-muted-foreground text-sm sm:text-xs">No events for this date</p>
+          <Box component="p" sx={{ color: 'text.secondary', fontSize: { sm: '0.75rem' } }}>No events for this date</Box>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

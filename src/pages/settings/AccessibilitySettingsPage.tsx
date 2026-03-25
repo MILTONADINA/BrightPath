@@ -15,13 +15,14 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useAccessibility } from "@/hooks/useAccessibility";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function AccessibilitySettingsPage() {
   const { t } = useTranslation('pages');
   const { preferences, isLoading, updatePreference, isUpdating, error } = useAccessibility();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -47,57 +48,57 @@ export default function AccessibilitySettingsPage() {
   const enabledCount = settings.filter(s => preferences[s.key as keyof typeof preferences]).length;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Accessibility Settings" description="Manage your accessibility preferences" />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Settings</CardTitle>
-            <AccessibilityNewIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Settings</CardTitle>
+            <AccessibilityNewIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{enabledCount}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{enabledCount}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Large Text</CardTitle>
-            <TextFieldsIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Large Text</CardTitle>
+            <TextFieldsIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{preferences.large_text ? "On" : "Off"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{preferences.large_text ? "On" : "Off"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">High Contrast</CardTitle>
-            <ContrastIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>High Contrast</CardTitle>
+            <ContrastIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{preferences.high_contrast ? "On" : "Off"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{preferences.high_contrast ? "On" : "Off"}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Preferences</CardTitle><CardDescription>Customize your accessibility experience</CardDescription></CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {settings.map((setting) => {
             const Icon = setting.icon;
             return (
-              <div key={setting.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                <div className="flex items-center gap-4">
+              <Box key={setting.key} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: 'gray.50', borderRadius: '8px' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                   <Icon className={`h-6 w-6 ${setting.color}`} />
                   <div>
-                    <Label className="font-medium">{setting.label}</Label>
-                    <p className="text-sm text-muted-foreground">{setting.description}</p>
+                    <Label sx={{ fontWeight: 500 }}>{setting.label}</Label>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{setting.description}</Box>
                   </div>
-                </div>
+                </Box>
                 <Switch 
                   checked={!!preferences[setting.key as keyof typeof preferences]} 
                   onCheckedChange={(checked) => updatePreference({ [setting.key]: checked })}
                   disabled={isUpdating}
                 />
-              </div>
+              </Box>
             );
           })}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

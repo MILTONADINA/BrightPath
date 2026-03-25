@@ -9,14 +9,35 @@ import {
   Query,
   UseGuards,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { TimetableService } from './timetable.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { Prisma } from '@prisma/client';
+import {
+  CreateTimetableDto,
+  UpdateTimetableDto,
+  TimetableQueryDto,
+  CreateTimetableEntryDto,
+  UpdateTimetableEntryDto,
+  TimetableEntriesQueryDto,
+  CheckConflictDto,
+  CheckSlotConflictsDto,
+  AvailableSlotsQueryDto,
+  AssignTeacherDto,
+} from './dto/timetable.dto';
 
+@ApiTags('Timetables')
+@ApiBearerAuth('supabase-jwt')
 @Controller('timetables')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TimetableController {
@@ -26,37 +47,30 @@ export class TimetableController {
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  create(
-    @Body()
-    data: Omit<Prisma.timetablesUncheckedCreateInput, 'tenant_id'>,
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Create a timetable' })
+  @ApiResponse({ status: 201, description: 'Timetable created' })
+  create(@Body() dto: CreateTimetableDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.create({
-      ...data,
-      tenant_id: tenantId,
-    });
+    return this.timetableService.create(dto as any, tenantId);
   }
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  findAll(
-    @Req() req: Request,
-    @Query('academicYearId') academicYearId?: string,
-    @Query('termId') termId?: string,
-    @Query('isActive') isActive?: string,
-  ) {
+  @ApiOperation({ summary: 'List timetables with optional filters' })
+  @ApiResponse({ status: 200, description: 'Timetable list' })
+  findAll(@Req() req: Request, @Query() query: TimetableQueryDto) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.timetableService.findAll(tenantId, {
-      academicYearId,
-      termId,
-      isActive:
-        isActive === 'true' ? true : isActive === 'false' ? false : undefined,
+      academicYearId: query.academicYearId,
+      termId: query.termId,
+      isActive: query.isActive === 'true' ? true : query.isActive === 'false' ? false : undefined,
     });
   }
 
   @Get('active')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
+  @ApiOperation({ summary: 'Get the currently active timetable' })
+  @ApiResponse({ status: 200, description: 'Active timetable with entries' })
   findActive(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.timetableService.findActive(tenantId);
@@ -64,6 +78,8 @@ export class TimetableController {
 
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Get timetable statistics (coverage, conflicts, etc.)' })
+  @ApiResponse({ status: 200, description: 'Timetable stats' })
   getStats(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.timetableService.getStats(tenantId);
@@ -71,39 +87,50 @@ export class TimetableController {
 
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  findOne(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Get a timetable by ID' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Timetable with entries' })
+  findOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.timetableService.findById(id, tenantId);
   }
 
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  update(
-    @Param('id') id: string,
-    @Body() data: Prisma.timetablesUncheckedUpdateInput,
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Update a timetable' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Timetable updated' })
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTimetableDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.update(id, tenantId, data);
+    return this.timetableService.update(id, tenantId, dto as any);
   }
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
-  remove(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Delete a timetable' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Timetable deleted' })
+  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.timetableService.delete(id, tenantId);
   }
 
   @Post(':id/activate')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  setActive(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Set a timetable as the active timetable (deactivates others)' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Timetable activated' })
+  setActive(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.timetableService.setActive(id, tenantId);
   }
 
   @Post(':id/clear')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  clearTimetable(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Remove all entries from a timetable' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Timetable cleared' })
+  clearTimetable(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.timetableService.clearTimetable(id, tenantId);
   }
@@ -112,70 +139,54 @@ export class TimetableController {
 
   @Post('entries')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  createEntry(
-    @Body() data: Prisma.timetable_entriesUncheckedCreateInput,
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Create a timetable entry (class-subject-teacher-time slot)' })
+  @ApiResponse({ status: 201, description: 'Entry created' })
+  createEntry(@Body() dto: CreateTimetableEntryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.createEntry({
-      ...data,
-      tenant_id: tenantId,
-    });
+    return this.timetableService.createEntry(dto as any, tenantId);
   }
 
   @Post('entries/bulk')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  bulkCreateEntries(
-    @Body() entries: Prisma.timetable_entriesUncheckedCreateInput[],
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Bulk create timetable entries' })
+  @ApiResponse({ status: 201, description: 'Entries created' })
+  bulkCreateEntries(@Body() dtos: CreateTimetableEntryDto[], @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    const entriesWithTenant = entries.map((e) => ({
-      ...e,
-      tenant_id: tenantId,
-    }));
-    return this.timetableService.bulkCreateEntries(entriesWithTenant);
+    return this.timetableService.bulkCreateEntries(dtos as any, tenantId);
   }
 
   @Get('entries')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  findEntries(
-    @Req() req: Request,
-    @Query('timetableId') timetableId?: string,
-    @Query('classSectionId') classSectionId?: string,
-    @Query('teacherId') teacherId?: string,
-    @Query('dayOfWeek') dayOfWeek?: string,
-  ) {
+  @ApiOperation({ summary: 'List timetable entries with optional filters' })
+  @ApiResponse({ status: 200, description: 'Entry list' })
+  findEntries(@Req() req: Request, @Query() query: TimetableEntriesQueryDto) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.findEntries(tenantId, {
-      timetableId,
-      classSectionId,
-      teacherId,
-      dayOfWeek,
-    });
+    return this.timetableService.findEntries(tenantId, query);
   }
 
   @Get('entries/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  findEntry(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Get a timetable entry by ID' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  findEntry(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.timetableService.findEntryById(id, tenantId);
   }
 
   @Patch('entries/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  updateEntry(
-    @Param('id') id: string,
-    @Body() data: Prisma.timetable_entriesUncheckedUpdateInput,
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Update a timetable entry' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  updateEntry(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTimetableEntryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.updateEntry(id, tenantId, data);
+    return this.timetableService.updateEntry(id, tenantId, dto as any);
   }
 
   @Delete('entries/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  removeEntry(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Delete a timetable entry' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  removeEntry(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.timetableService.deleteEntry(id, tenantId);
   }
@@ -184,20 +195,20 @@ export class TimetableController {
 
   @Get('teacher/:teacherId/schedule')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  getTeacherSchedule(
-    @Param('teacherId') teacherId: string,
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Get a teacher\'s weekly schedule from the active timetable' })
+  @ApiParam({ name: 'teacherId', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Teacher schedule organized by day of week' })
+  getTeacherSchedule(@Param('teacherId', ParseUUIDPipe) teacherId: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.timetableService.getTeacherSchedule(teacherId, tenantId);
   }
 
   @Get('class/:classSectionId/schedule')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
-  getClassSchedule(
-    @Param('classSectionId') classSectionId: string,
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Get a class section\'s weekly schedule from the active timetable' })
+  @ApiParam({ name: 'classSectionId', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Class schedule organized by day of week' })
+  getClassSchedule(@Param('classSectionId', ParseUUIDPipe) classSectionId: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.timetableService.getClassSchedule(classSectionId, tenantId);
   }
@@ -206,78 +217,45 @@ export class TimetableController {
 
   @Post('check-conflict')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  checkConflict(
-    @Body()
-    data: {
-      classSectionId?: string;
-      teacherId?: string;
-      dayOfWeek: string;
-      startTime: string;
-      endTime: string;
-      excludeEntryId?: string;
-    },
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Check if a proposed time slot conflicts with existing entries' })
+  @ApiResponse({ status: 200, description: 'Conflict check result with details' })
+  checkConflict(@Body() dto: CheckConflictDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.checkConflicts(tenantId, data);
+    return this.timetableService.checkConflicts(tenantId, dto);
   }
 
   @Post('check-slot-conflicts')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  async checkSlotConflicts(
-    @Body()
-    data: {
-      class_section_id: string;
-      day_of_week: string;
-      start_time: string;
-      end_time: string;
-      teacher_id?: string;
-      excludeEntryId?: string;
-    },
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Check slot conflicts (returns string array of conflict descriptions)' })
+  @ApiResponse({ status: 200, description: 'Array of conflict descriptions (empty = no conflicts)' })
+  async checkSlotConflicts(@Body() dto: CheckSlotConflictsDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    // Used by frontend for comprehensive check returns string[] of conflicts
     const result = await this.timetableService.checkConflicts(tenantId, {
-      classSectionId: data.class_section_id,
-      teacherId: data.teacher_id,
-      dayOfWeek: data.day_of_week,
-      startTime: data.start_time,
-      endTime: data.end_time,
-      excludeEntryId: data.excludeEntryId,
+      classSectionId: dto.class_section_id,
+      teacherId: dto.teacher_id,
+      dayOfWeek: dto.day_of_week,
+      startTime: dto.start_time,
+      endTime: dto.end_time,
+      excludeEntryId: dto.excludeEntryId,
     });
     return result.hasConflict ? ['Time slot conflict detected'] : [];
   }
 
   @Get('available-slots')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  getAvailableSlots(
-    @Query('classId') classId: string,
-    @Query('teacherId') teacherId: string,
-    @Query('dayOfWeek') dayOfWeek: string,
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Get available time slots for a class and teacher on a given day' })
+  @ApiResponse({ status: 200, description: 'Available time slots' })
+  getAvailableSlots(@Query() query: AvailableSlotsQueryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.getAvailableSlots(tenantId, {
-      classId,
-      teacherId,
-      dayOfWeek,
-    });
+    return this.timetableService.getAvailableSlots(tenantId, query);
   }
 
   @Post('assign-teacher')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  assignTeacher(
-    @Body()
-    data: {
-      userId: string;
-      subjectId: string;
-      classId: string;
-      timetableId?: string;
-    },
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Assign a teacher to a subject and class' })
+  @ApiResponse({ status: 201, description: 'Teacher assigned' })
+  assignTeacher(@Body() dto: AssignTeacherDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.assignTeacher(tenantId, data);
+    return this.timetableService.assignTeacher(tenantId, dto);
   }
 }

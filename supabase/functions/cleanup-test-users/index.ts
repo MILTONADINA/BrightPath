@@ -1,5 +1,5 @@
 // Edge Function: Cleanup Test Users
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -14,6 +14,11 @@ serve(async (req: Request) => {
   }
 
   try {
+    // Hard guard: this function must only run in development.
+    if (Deno.env.get("ENVIRONMENT") !== "development") {
+      throw new Error("cleanup-test-users is disabled outside of development environments.");
+    }
+
     // Block in production
     const environment = Deno.env.get("ENVIRONMENT") || "development";
     if (environment === "production") {

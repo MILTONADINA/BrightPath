@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAnnouncements, type Announcement } from "@/hooks/useAnnouncements";
+import Box from "@mui/material/Box";
 
 export default function GlobalAnnouncements() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -133,28 +134,28 @@ export default function GlobalAnnouncements() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Global Announcements</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Global Announcements</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Create and manage announcements visible to all users across the platform
-          </p>
+          </Box>
         </div>
         <Button onClick={() => {
           resetForm();
           setEditingAnnouncement(null);
           setIsDialogOpen(true);
         }}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           New Announcement
         </Button>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CampaignIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <CampaignIcon sx={{ height: 20, width: 20 }} />
             Active Announcements
           </CardTitle>
           <CardDescription>
@@ -163,9 +164,9 @@ export default function GlobalAnnouncements() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <CircularProgress className="h-8 w-8 animate-spin" />
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+              <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -181,14 +182,14 @@ export default function GlobalAnnouncements() {
               <TableBody>
                 {announcements?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
+                    <TableCell colSpan={6} sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
                       No announcements found. Create one to get started.
                     </TableCell>
                   </TableRow>
                 ) : (
                   announcements?.map((announcement) => (
                     <TableRow key={announcement.id}>
-                      <TableCell className="font-medium">{announcement.title}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{announcement.title}</TableCell>
                       <TableCell>
                         <Badge variant={getTypeColor(announcement.type || 'info')}>{announcement.type || 'info'}</Badge>
                       </TableCell>
@@ -202,7 +203,7 @@ export default function GlobalAnnouncements() {
                           <Badge variant="secondary">Inactive</Badge>
                         )}
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
+                      <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {announcement.start_date && (
                           <div>From: {format(new Date(announcement.start_date), "PP")}</div>
                         )}
@@ -212,22 +213,22 @@ export default function GlobalAnnouncements() {
                         {!announcement.start_date && !announcement.end_date && "No date range"}
                       </TableCell>
                       <TableCell>
-                        <div className="flex gap-2">
+                        <Box sx={{ display: 'flex', gap: 1 }}>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleEdit(announcement)}
                           >
-                            <EditIcon className="h-4 w-4" />
+                            <EditIcon sx={{ height: 16, width: 16 }} />
                           </Button>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleDelete(announcement.id)}
                           >
-                            <DeleteIcon className="h-4 w-4" />
+                            <DeleteIcon sx={{ height: 16, width: 16 }} />
                           </Button>
-                        </div>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   ))
@@ -240,7 +241,7 @@ export default function GlobalAnnouncements() {
 
       {/* Create/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent sx={{ maxWidth: '2xl' }}>
           <DialogHeader>
             <DialogTitle>
               {editingAnnouncement ? "Edit Announcement" : "Create Announcement"}
@@ -249,17 +250,17 @@ export default function GlobalAnnouncements() {
               Create a global announcement that will be visible to all users
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Title *</Label>
               <Input
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder="Enter announcement title"
               />
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Message *</Label>
               <Textarea
                 value={formData.message}
@@ -267,10 +268,10 @@ export default function GlobalAnnouncements() {
                 placeholder="Enter announcement message"
                 rows={4}
               />
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Type</Label>
                 <Select
                   value={formData.type}
@@ -286,9 +287,9 @@ export default function GlobalAnnouncements() {
                     <SelectItem value="success">Success</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Priority</Label>
                 <Select
                   value={formData.priority}
@@ -303,29 +304,29 @@ export default function GlobalAnnouncements() {
                     <SelectItem value="high">High</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Start Date (Optional)</Label>
                 <Input
                   type="datetime-local"
                   value={formData.start_date}
                   onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>End Date (Optional)</Label>
                 <Input
                   type="datetime-local"
                   value={formData.end_date}
                   onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
                 />
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
               Cancel
@@ -333,7 +334,7 @@ export default function GlobalAnnouncements() {
             <Button onClick={handleSave} disabled={isCreating || isUpdating}>
               {(isCreating || isUpdating) ? (
                 <>
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   Saving...
                 </>
               ) : (
@@ -343,7 +344,7 @@ export default function GlobalAnnouncements() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }
 

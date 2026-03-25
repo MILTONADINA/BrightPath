@@ -1,3 +1,6 @@
+import React from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -13,81 +16,76 @@ interface InvoiceSummaryCardProps {
   overdueCount: number;
 }
 
-export function InvoiceSummaryCard({
-  totalAmount,
-  paidAmount,
-  invoiceCount,
-  overdueCount,
-}: InvoiceSummaryCardProps) {
+export const InvoiceSummaryCard = React.memo(function InvoiceSummaryCard({ totalAmount, paidAmount, invoiceCount, overdueCount }: InvoiceSummaryCardProps) {
   const outstandingAmount = totalAmount - paidAmount;
   const collectionRate = totalAmount > 0 ? (paidAmount / totalAmount) * 100 : 0;
 
   return (
-    <div className="grid gap-5 sm:gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <Box sx={{ display: 'grid', gap: { xs: 2.5, sm: 2 }, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' } }}>
       <Card>
-        <CardHeader className="pb-3 sm:pb-2">
-          <div className="flex items-center gap-3 sm:gap-2">
-            <AttachMoneyIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-primary shrink-0" />
-            <p className="text-base sm:text-sm text-muted-foreground">Total Invoiced</p>
-          </div>
+        <CardHeader sx={{ pb: { sm: 1 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
+            <AttachMoneyIcon sx={{ height: { xs: '1.5rem', sm: '1.25rem' }, width: { xs: '1.5rem', sm: '1.25rem' }, color: 'primary.main', flexShrink: 0 }} />
+            <Typography sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}>Total Invoiced</Typography>
+          </Box>
         </CardHeader>
         <CardContent>
-          <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{formatCurrency(totalAmount)}</p>
-          <p className="text-sm sm:text-xs text-muted-foreground mt-2 sm:mt-1">
+          <Typography sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>{formatCurrency(totalAmount)}</Typography>
+          <Typography sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
             {invoiceCount} invoices
-          </p>
+          </Typography>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader className="pb-3 sm:pb-2">
-          <div className="flex items-center gap-3 sm:gap-2">
-            <TrendingUpIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-success shrink-0" />
-            <p className="text-base sm:text-sm text-muted-foreground">Collected</p>
-          </div>
+        <CardHeader sx={{ pb: { sm: 1 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
+            <TrendingUpIcon sx={{ height: { xs: '1.5rem', sm: '1.25rem' }, width: { xs: '1.5rem', sm: '1.25rem' }, color: 'success.main', flexShrink: 0 }} />
+            <Typography sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}>Collected</Typography>
+          </Box>
         </CardHeader>
         <CardContent>
-          <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold text-success">
+          <Typography sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700, color: 'success.main' }}>
             {formatCurrency(paidAmount)}
-          </p>
-          <Progress value={collectionRate} className="mt-3 sm:mt-2 h-3 sm:h-2.5 md:h-2" />
-          <p className="text-sm sm:text-xs text-muted-foreground mt-2 sm:mt-1">
+          </Typography>
+          <Progress value={collectionRate} sx={{ mt: { sm: 1 }, height: { sm: 10, md: 8 } }} />
+          <Typography sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
             {collectionRate.toFixed(1)}% collection rate
-          </p>
+          </Typography>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader className="pb-3 sm:pb-2">
-          <div className="flex items-center gap-3 sm:gap-2">
-            <ErrorIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-destructive shrink-0" />
-            <p className="text-base sm:text-sm text-muted-foreground">Outstanding</p>
-          </div>
+        <CardHeader sx={{ pb: { sm: 1 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
+            <ErrorIcon sx={{ height: { xs: '1.5rem', sm: '1.25rem' }, width: { xs: '1.5rem', sm: '1.25rem' }, color: 'error.main', flexShrink: 0 }} />
+            <Typography sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}>Outstanding</Typography>
+          </Box>
         </CardHeader>
         <CardContent>
-          <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold text-destructive">
+          <Typography sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700, color: 'error.main' }}>
             {formatCurrency(outstandingAmount)}
-          </p>
-          <p className="text-sm sm:text-xs text-muted-foreground mt-2 sm:mt-1">
+          </Typography>
+          <Typography sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
             Pending collection
-          </p>
+          </Typography>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader className="pb-3 sm:pb-2">
-          <div className="flex items-center gap-3 sm:gap-2">
-            <ErrorIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-warning shrink-0" />
-            <p className="text-base sm:text-sm text-muted-foreground">Overdue</p>
-          </div>
+        <CardHeader sx={{ pb: { sm: 1 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
+            <ErrorIcon sx={{ height: { xs: '1.5rem', sm: '1.25rem' }, width: { xs: '1.5rem', sm: '1.25rem' }, color: 'warning.main', flexShrink: 0 }} />
+            <Typography sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}>Overdue</Typography>
+          </Box>
         </CardHeader>
         <CardContent>
-          <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold text-warning">{overdueCount}</p>
-          <Badge variant="destructive" className="mt-3 sm:mt-2 text-sm sm:text-xs">
+          <Typography sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700, color: 'warning.main' }}>{overdueCount}</Typography>
+          <Badge variant="destructive" sx={{ mt: { sm: 1 }, fontSize: { sm: '0.75rem' } }}>
             Action Required
           </Badge>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
-}
+});

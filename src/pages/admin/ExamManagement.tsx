@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import Box from "@mui/material/Box";
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -31,41 +32,41 @@ export default function ExamManagementPage() {
     const activePeriod = examPeriods?.find(p => p.status === 'in_progress') || examPeriods?.[0];
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <PageHeader
                 title="Exam Management"
                 description="Manage exam periods, timetables, and venues for tertiary education"
                 action={
                     <Button>
-                        <AddIcon className="h-4 w-4 mr-2" />
+                        <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Create Exam Period
                     </Button>
                 }
             />
 
             {/* Stats */}
-            <div className="grid gap-4 md:grid-cols-4">
-                <Card className="p-6">
-                    <h3 className="text-sm font-medium text-muted-foreground">Active Period</h3>
-                    <p className="text-lg font-bold mt-2">{activePeriod?.exam_period_name || 'None'}</p>
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
+                <Card sx={{ p: 3 }}>
+                    <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Active Period</Box>
+                    <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 700, mt: 1 }}>{activePeriod?.exam_period_name || 'None'}</Box>
                 </Card>
-                <Card className="p-6">
-                    <h3 className="text-sm font-medium text-muted-foreground">Total Exams</h3>
-                    <p className="text-2xl font-bold mt-2">{timetable?.length || 0}</p>
+                <Card sx={{ p: 3 }}>
+                    <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Exams</Box>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mt: 1 }}>{timetable?.length || 0}</Box>
                 </Card>
-                <Card className="p-6">
-                    <h3 className="text-sm font-medium text-muted-foreground">Registrations</h3>
-                    <p className="text-2xl font-bold mt-2">-</p>
+                <Card sx={{ p: 3 }}>
+                    <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Registrations</Box>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mt: 1 }}>-</Box>
                 </Card>
-                <Card className="p-6">
-                    <h3 className="text-sm font-medium text-muted-foreground">Venues</h3>
-                    <p className="text-2xl font-bold mt-2">-</p>
+                <Card sx={{ p: 3 }}>
+                    <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Venues</Box>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mt: 1 }}>-</Box>
                 </Card>
-            </div>
+            </Box>
 
             {/* Exam Periods */}
-            <Card className="p-6">
-                <h2 className="text-lg font-semibold mb-4">Exam Periods</h2>
+            <Card sx={{ p: 3 }}>
+                <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 2 }}>Exam Periods</Box>
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -80,14 +81,14 @@ export default function ExamManagementPage() {
                     <TableBody>
                         {examPeriods?.map((period) => (
                             <TableRow key={period.id}>
-                                <TableCell className="font-medium">{period.exam_period_name}</TableCell>
+                                <TableCell sx={{ fontWeight: 500 }}>{period.exam_period_name}</TableCell>
                                 <TableCell>
                                     <Badge variant="outline">{period.exam_type}</Badge>
                                 </TableCell>
-                                <TableCell className="text-sm">
+                                <TableCell sx={{ fontSize: '0.875rem' }}>
                                     {new Date(period.start_date).toLocaleDateString()} - {new Date(period.end_date).toLocaleDateString()}
                                 </TableCell>
-                                <TableCell className="text-sm">
+                                <TableCell sx={{ fontSize: '0.875rem' }}>
                                     {new Date(period.registration_start).toLocaleDateString()} - {new Date(period.registration_end).toLocaleDateString()}
                                 </TableCell>
                                 <TableCell>
@@ -95,7 +96,7 @@ export default function ExamManagementPage() {
                                 </TableCell>
                                 <TableCell>
                                     <Button size="sm" variant="outline" onClick={() => setSelectedPeriod(period.id)}>
-                                        <CalendarTodayIcon className="h-4 w-4 mr-2" />
+                                        <CalendarTodayIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                         Timetable
                                     </Button>
                                 </TableCell>
@@ -107,12 +108,12 @@ export default function ExamManagementPage() {
 
             {/* Exam Timetable */}
             {selectedPeriod && (
-                <Card className="p-6">
-                    <div className="flex justify-between items-center mb-4">
-                        <h2 className="text-lg font-semibold">Exam Timetable</h2>
-                        <div className="flex gap-2">
+                <Card sx={{ p: 3 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                        <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Exam Timetable</Box>
+                        <Box sx={{ display: 'flex', gap: 1 }}>
                             <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-                                <SelectTrigger className="w-[250px]">
+                                <SelectTrigger sx={{ width: '250px' }}>
                                     <SelectValue placeholder="Select period" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -124,11 +125,11 @@ export default function ExamManagementPage() {
                                 </SelectContent>
                             </Select>
                             <Button>
-                                <AddIcon className="h-4 w-4 mr-2" />
+                                <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                 Schedule Exam
                             </Button>
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -145,7 +146,7 @@ export default function ExamManagementPage() {
                                 <TableRow key={exam.id}>
                                     <TableCell>{new Date(exam.exam_date).toLocaleDateString()}</TableCell>
                                     <TableCell>{exam.start_time} - {exam.end_time}</TableCell>
-                                    <TableCell className="font-medium">Course Code</TableCell>
+                                    <TableCell sx={{ fontWeight: 500 }}>Course Code</TableCell>
                                     <TableCell>{exam.duration_minutes} mins</TableCell>
                                     <TableCell>-</TableCell>
                                     <TableCell>-</TableCell>
@@ -155,6 +156,6 @@ export default function ExamManagementPage() {
                     </Table>
                 </Card>
             )}
-        </div>
+        </Box>
     );
 }

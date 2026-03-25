@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect } from "react";
+import Box from "@mui/material/Box";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CancelIcon from "@mui/icons-material/Cancel";
 import ChatIcon from "@mui/icons-material/Chat";
@@ -34,6 +35,7 @@ import {
   useSaveMpesaSettings,
   useTestMpesaConnection
 } from "@/hooks/useIntegrations";
+import { prodConsole } from "@/lib/production-logger";
 
 export default function Integrations() {
   const { t } = useTranslation();
@@ -134,7 +136,7 @@ export default function Integrations() {
       // Success toast is handled by the hook
     } catch (error) {
        // Error toast handled by hooks mostly, but we can log if needed
-       console.error("API Key regeneration error", error);
+       prodConsole.error("API Key regeneration error", error);
     } finally {
       setIsRegenerating(null);
     }
@@ -147,7 +149,6 @@ export default function Integrations() {
       description: 'Accept fee payments via M-Pesa',
       icon: SmartphoneIcon,
       status: mpesaSettings?.is_enabled ? 'active' : 'inactive',
-      color: 'text-green-600',
     },
     {
       id: 'whatsapp',
@@ -155,7 +156,6 @@ export default function Integrations() {
       description: 'Send messages via WhatsApp',
       icon: ChatIcon,
       status: 'inactive',
-      color: 'text-green-600',
     },
     {
       id: 'sms',
@@ -163,7 +163,6 @@ export default function Integrations() {
       description: 'Send SMS notifications',
       icon: SmartphoneIcon,
       status: 'inactive',
-      color: 'text-blue-600',
     },
     {
       id: 'email',
@@ -171,7 +170,6 @@ export default function Integrations() {
       description: 'Send email notifications',
       icon: MailIcon,
       status: 'active',
-      color: 'text-purple-600',
     },
     {
       id: 'sso',
@@ -179,19 +177,18 @@ export default function Integrations() {
       description: 'Enable SSO authentication',
       icon: VpnKeyIcon,
       status: 'inactive',
-      color: 'text-orange-600',
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Integrations"
         description="Configure payment rails, messaging, and authentication"
       />
 
       {/* Integration Cards */}
-      <div className="grid gap-6 md:grid-cols-2">
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
         {integrations.map((integration) => {
           const Icon = integration.icon;
           const isActive = integration.status === 'active';
@@ -199,35 +196,35 @@ export default function Integrations() {
           return (
             <Card key={integration.id}>
               <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className={`p-2 rounded-lg bg-accent/50 ${integration.color}`}>
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-lg">{integration.name}</CardTitle>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <Box sx={{ p: 1, borderRadius: '8px', bgcolor: 'action.selected' }}>
+                      <Icon sx={{ height: 20, width: 20 }} />
+                    </Box>
+                    <Box>
+                      <CardTitle sx={{ fontSize: '1.125rem' }}>{integration.name}</CardTitle>
                       <CardDescription>{integration.description}</CardDescription>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                   <Badge variant={isActive ? 'default' : 'outline'}>
                     {isActive ? (
                       <>
-                        <CheckCircleIcon className="h-3 w-3 mr-1" />
+                        <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                         Active
                       </>
                     ) : (
                       <>
-                        <CancelIcon className="h-3 w-3 mr-1" />
+                        <CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                         Inactive
                       </>
                     )}
                   </Badge>
-                </div>
+                </Box>
               </CardHeader>
               <CardContent>
                 <Button
                   variant={isActive ? 'outline' : 'default'}
-                  className="w-full"
+                  sx={{ width: '100%' }}
                   onClick={() => {
                     if (integration.id === 'mpesa') {
                       // Scroll to M-Pesa configuration section
@@ -251,28 +248,28 @@ export default function Integrations() {
             </Card>
           );
         })}
-      </div>
+      </Box>
 
       {/* M-Pesa Configuration */}
       <Card id="mpesa-config">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AttachMoneyIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <AttachMoneyIcon sx={{ height: 20, width: 20 }} />
             M-Pesa Configuration
           </CardTitle>
           <CardDescription>
             Configure your M-Pesa integration for fee collection
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {isLoadingMpesa ? (
-            <div className="flex items-center justify-center py-8">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
               <LoadingSpinner />
-            </div>
+            </Box>
           ) : (
             <>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
+              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="shortcode">Paybill/Till Number *</Label>
                   <Input
                     id="shortcode"
@@ -280,8 +277,8 @@ export default function Integrations() {
                     onChange={(e) => setMpesaForm({ ...mpesaForm, shortcode: e.target.value })}
                     placeholder="Enter shortcode (e.g., 174379)"
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="consumer-key">Consumer Key *</Label>
                   <Input
                     id="consumer-key"
@@ -290,8 +287,8 @@ export default function Integrations() {
                     onChange={(e) => setMpesaForm({ ...mpesaForm, consumer_key: e.target.value })}
                     placeholder="••••••••"
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="consumer-secret">Consumer Secret *</Label>
                   <Input
                     id="consumer-secret"
@@ -300,8 +297,8 @@ export default function Integrations() {
                     onChange={(e) => setMpesaForm({ ...mpesaForm, consumer_secret: e.target.value })}
                     placeholder="••••••••"
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="passkey">Passkey *</Label>
                   <Input
                     id="passkey"
@@ -310,30 +307,30 @@ export default function Integrations() {
                     onChange={(e) => setMpesaForm({ ...mpesaForm, passkey: e.target.value })}
                     placeholder="••••••••"
                   />
-                </div>
-              </div>
-              <div className="flex items-center justify-between pt-4">
-                <div className="space-y-0.5">
+                </Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label>Use Sandbox (Test Mode)</Label>
-                  <p className="text-sm text-muted-foreground">Enable for testing with M-Pesa sandbox</p>
-                </div>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Enable for testing with M-Pesa sandbox</Box>
+                </Box>
                 <Switch
                   checked={mpesaForm.is_sandbox}
                   onCheckedChange={(checked) => setMpesaForm({ ...mpesaForm, is_sandbox: checked })}
                 />
-              </div>
-              <div className="flex items-center justify-between pt-2">
-                <div className="space-y-0.5">
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label>Enable M-Pesa Payments</Label>
-                  <p className="text-sm text-muted-foreground">Accept payments via M-Pesa</p>
-                </div>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Accept payments via M-Pesa</Box>
+                </Box>
                 <Switch
                   checked={mpesaForm.is_enabled}
                   onCheckedChange={(checked) => setMpesaForm({ ...mpesaForm, is_enabled: checked })}
                   disabled={!mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret || !mpesaForm.passkey}
                 />
-              </div>
-              <div className="flex gap-2">
+              </Box>
+              <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button onClick={handleTestConnection} disabled={testConnectionMutation.isPending || !mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret}>
                   {testConnectionMutation.isPending ? "Testing..." : "Test Connection"}
                 </Button>
@@ -344,7 +341,7 @@ export default function Integrations() {
                 >
                   {saveMpesaMutation.isPending ? "Saving..." : "Save Configuration"}
                 </Button>
-              </div>
+              </Box>
             </>
           )}
         </CardContent>
@@ -354,8 +351,8 @@ export default function Integrations() {
       <FeatureGate featureKey="api_access">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <VpnKeyIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <VpnKeyIcon sx={{ height: 20, width: 20 }} />
               API Keys
             </CardTitle>
             <CardDescription>
@@ -364,23 +361,23 @@ export default function Integrations() {
           </CardHeader>
           <CardContent>
             {isLoadingAPIKeys ? (
-              <div className="flex items-center justify-center py-8">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
                 <LoadingSpinner />
-              </div>
+              </Box>
             ) : (
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 border rounded-lg">
-                  <div>
-                    <h4 className="font-medium">Production API Key</h4>
-                    <p className="text-sm text-muted-foreground font-mono">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                  <Box>
+                    <Box component="h4" sx={{ fontWeight: 500 }}>Production API Key</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', fontFamily: 'monospace' }}>
                       {productionKey ? `${productionKey.key_prefix}••••••••` : "No production key"}
-                    </p>
+                    </Box>
                     {productionKey?.expires_at && (
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                         Expires: {new Date(productionKey.expires_at).toLocaleDateString()}
-                      </p>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
                   <Button
                     variant="outline"
                     size="sm"
@@ -389,19 +386,19 @@ export default function Integrations() {
                   >
                     {isRegenerating === "production" ? "Regenerating..." : "Regenerate"}
                   </Button>
-                </div>
-                <div className="flex items-center justify-between p-4 border rounded-lg">
-                  <div>
-                    <h4 className="font-medium">Test API Key</h4>
-                    <p className="text-sm text-muted-foreground font-mono">
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                  <Box>
+                    <Box component="h4" sx={{ fontWeight: 500 }}>Test API Key</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', fontFamily: 'monospace' }}>
                       {testKey ? `${testKey.key_prefix}••••••••` : "No test key"}
-                    </p>
+                    </Box>
                     {testKey?.expires_at && (
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                         Expires: {new Date(testKey.expires_at).toLocaleDateString()}
-                      </p>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
                   <Button
                     variant="outline"
                     size="sm"
@@ -410,8 +407,8 @@ export default function Integrations() {
                   >
                     {isRegenerating === "test" ? "Regenerating..." : "Regenerate"}
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             )}
           </CardContent>
         </Card>
@@ -428,6 +425,6 @@ export default function Integrations() {
 
       {/* Email Configuration Dialog */}
       <EmailConfigDialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen} />
-    </div>
+    </Box>
   );
 }

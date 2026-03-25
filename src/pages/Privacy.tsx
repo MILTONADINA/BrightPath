@@ -6,152 +6,153 @@ import SecurityIcon from "@mui/icons-material/Security";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import Box from "@mui/material/Box";
 
 export default function Privacy() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
-      <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-4xl">
+    <Box sx={{ minHeight: '100vh' }}>
+      <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '56rem', mx: 'auto', px: 3, py: 5 }}>
         <Button
           variant="ghost"
-          className="mb-10 sm:mb-6 touch-manipulation min-h-[56px] sm:min-h-[44px]"
+          sx={{ mb: { sm: 3 }, minHeight: { sm: '44px' } }}
           asChild
         >
           <Link to="/">
-            <ArrowBackIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
-            <span className="text-lg sm:text-base">Back to Home</span>
+            <ArrowBackIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
+            <Box component="span" sx={{ fontSize: { sm: '1rem' } }}>Back to Home</Box>
           </Link>
         </Button>
 
-        <div className="space-y-10 sm:space-y-8">
-          <div className="text-center space-y-5 sm:space-y-4">
-            <h1 className="text-6xl sm:text-4xl font-bold tracking-tight">Privacy Policy</h1>
-            <p className="text-xl sm:text-base text-muted-foreground">
+        <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 4 } ,  display: 'flex', flexDirection: 'column', gap: 5 }}>
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } ,  textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+            <Box component="h1" sx={{ fontSize: { sm: '2.25rem' }, fontWeight: 700 }}>Privacy Policy</Box>
+            <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary' }}>
               Last updated: {new Date().toLocaleDateString()}
-            </p>
-          </div>
+            </Box>
+          </Box>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-3 sm:gap-2 text-3xl sm:text-xl">
-                <SecurityIcon className="h-8 w-8 sm:h-5 sm:w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { sm: '1.25rem' } }}>
+                <SecurityIcon sx={{ height: { sm: 20 }, width: { sm: 20 } }} />
                 Our Commitment to Privacy
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-5 sm:space-y-4">
-              <p className="text-lg sm:text-base text-muted-foreground">
+            <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
+              <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary' }}>
                 SchoolHub is committed to protecting the privacy and security of your personal information.
                 This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our platform.
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <DescriptionIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <DescriptionIcon sx={{ height: 20, width: 20 }} />
                 Information We Collect
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div>
-                <h3 className="font-semibold mb-2">Personal Information</h3>
-                <p className="text-sm text-muted-foreground mb-2">
+                <Box component="h3" sx={{ fontWeight: 600, mb: 1 }}>Personal Information</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                   We collect information that you provide directly to us, including:
-                </p>
-                <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground ml-4">
+                </Box>
+                <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem', color: 'text.secondary', ml: 2 }}>
                   <li>Name, email address, and contact information</li>
                   <li>Student and staff records (as required for school operations)</li>
                   <li>Academic records, grades, and attendance data</li>
                   <li>Financial information for payment processing</li>
                   <li>Communications and support requests</li>
-                </ul>
+                </Box>
               </div>
 
               <div>
-                <h3 className="font-semibold mb-2">Automatically Collected Information</h3>
-                <p className="text-sm text-muted-foreground mb-2">
+                <Box component="h3" sx={{ fontWeight: 600, mb: 1 }}>Automatically Collected Information</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                   We automatically collect certain information about your device and usage:
-                </p>
-                <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground ml-4">
+                </Box>
+                <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem', color: 'text.secondary', ml: 2 }}>
                   <li>Device information and browser type</li>
                   <li>IP address and location data</li>
                   <li>Usage patterns and feature interactions</li>
                   <li>Performance metrics and error logs</li>
-                </ul>
+                </Box>
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <VisibilityIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <VisibilityIcon sx={{ height: 20, width: 20 }} />
                 How We Use Your Information
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <ul className="space-y-3 text-sm text-muted-foreground">
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+              <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>Provide, maintain, and improve our services</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>Process transactions and send transaction notifications</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>Send administrative information and updates</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>Respond to your comments, questions, and requests</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>Monitor and analyze trends, usage, and activities</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>Detect, prevent, and address technical issues and security threats</span>
-                </li>
-              </ul>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <LockIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <LockIcon sx={{ height: 20, width: 20 }} />
                 Data Security
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 We implement industry-standard security measures to protect your information:
-              </p>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+              </Box>
+              <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>End-to-end encryption for sensitive data</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>Role-based access control (RBAC)</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>Multi-tenant data isolation</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>Regular security audits and penetration testing</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>Secure data centers with 24/7 monitoring</span>
-                </li>
-              </ul>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
 
@@ -159,32 +160,32 @@ export default function Privacy() {
             <CardHeader>
               <CardTitle>Your Rights</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Depending on your location, you may have the following rights:
-              </p>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+              </Box>
+              <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span><strong>Access:</strong> Request access to your personal data</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span><strong>Correction:</strong> Request correction of inaccurate data</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span><strong>Deletion:</strong> Request deletion of your personal data</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span><strong>Portability:</strong> Request transfer of your data</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span><strong>Objection:</strong> Object to processing of your data</span>
-                </li>
-              </ul>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
 
@@ -193,14 +194,14 @@ export default function Privacy() {
               <CardTitle>Contact Us</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-sm text-muted-foreground mb-4">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
                 If you have any questions about this Privacy Policy, please contact us at:
-              </p>
-              <p className="text-sm font-medium">privacy@schoolhub.example.com</p>
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>privacy@schoolhub.example.com</Box>
             </CardContent>
           </Card>
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

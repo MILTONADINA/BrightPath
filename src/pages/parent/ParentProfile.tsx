@@ -24,6 +24,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { toast } from "sonner";
+import Box from "@mui/material/Box";
 
 interface ProfileData {
   full_name: string;
@@ -165,39 +166,39 @@ const ParentProfile = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-64" />
-        <div className="grid gap-4 md:grid-cols-2">
-          <Skeleton className="h-64 w-full" />
-          <Skeleton className="h-64 w-full" />
-        </div>
-      </div>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Skeleton sx={{ height: 32, width: 256 }} />
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+          <Skeleton sx={{ height: 256, width: '100%' }} />
+          <Skeleton sx={{ height: 256, width: '100%' }} />
+        </Box>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">My Profile</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>My Profile</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Update contact information and consent preferences
-          </p>
+          </Box>
         </div>
-      </div>
+      </Box>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
         {/* Contact Information */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <PersonIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PersonIcon sx={{ height: 20, width: 20 }} />
               Contact Information
             </CardTitle>
             <CardDescription>Keep your details up to date</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="fullName">Full Name</Label>
               <Input
                 id="fullName"
@@ -205,29 +206,29 @@ const ParentProfile = () => {
                 onChange={(e) => setProfileData({ ...profileData, full_name: e.target.value })}
                 placeholder="Enter your full name"
               />
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="email">Email Address</Label>
-              <div className="flex items-center gap-2">
-                <MailIcon className="h-4 w-4 text-muted-foreground" />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <MailIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                 <Input
                   id="email"
                   type="email"
                   value={profileData.email}
                   disabled
-                  className="bg-muted"
+                  sx={{ bgcolor: 'grey.100' }}
                 />
-              </div>
-              <p className="text-xs text-muted-foreground">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Contact support to change your email address
-              </p>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="phone">Phone Number</Label>
-              <div className="flex items-center gap-2">
-                <PhoneIcon className="h-4 w-4 text-muted-foreground" />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PhoneIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                 <Input
                   id="phone"
                   type="tel"
@@ -235,14 +236,14 @@ const ParentProfile = () => {
                   onChange={(e) => setProfileData({ ...profileData, phone: e.target.value })}
                   placeholder="+254 7XX XXX XXX"
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="pt-4 border-t">
-              <h4 className="font-medium mb-3">Emergency Contact</h4>
+            <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
+              <Box component="h4" sx={{ fontWeight: 500, mb: 1.5 }}>Emergency Contact</Box>
               
-              <div className="space-y-3">
-                <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="emergencyName">Contact Name</Label>
                   <Input
                     id="emergencyName"
@@ -250,9 +251,9 @@ const ParentProfile = () => {
                     onChange={(e) => setProfileData({ ...profileData, emergency_contact_name: e.target.value })}
                     placeholder="Emergency contact name"
                   />
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="emergencyPhone">Contact Phone</Label>
                   <Input
                     id="emergencyPhone"
@@ -261,9 +262,9 @@ const ParentProfile = () => {
                     onChange={(e) => setProfileData({ ...profileData, emergency_contact_phone: e.target.value })}
                     placeholder="+254 7XX XXX XXX"
                   />
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="emergencyRelationship">Relationship</Label>
                   <Input
                     id="emergencyRelationship"
@@ -271,23 +272,23 @@ const ParentProfile = () => {
                     onChange={(e) => setProfileData({ ...profileData, emergency_contact_relationship: e.target.value })}
                     placeholder="e.g., Spouse, Sibling"
                   />
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
             <Button
               onClick={handleSaveProfile}
               disabled={updateProfileMutation.isPending}
-              className="w-full"
+              sx={{ width: '100%' }}
             >
               {updateProfileMutation.isPending ? (
                 <>
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   Saving...
                 </>
               ) : (
                 <>
-                  <SaveIcon className="mr-2 h-4 w-4" />
+                  <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Save Contact Information
                 </>
               )}
@@ -298,28 +299,28 @@ const ParentProfile = () => {
         {/* Consent Preferences */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <SecurityIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <SecurityIcon sx={{ height: 20, width: 20 }} />
               Consent & Preferences
             </CardTitle>
             <CardDescription>Manage how the school can contact you</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {/* Communication Channels */}
-            <div className="space-y-4">
-              <h4 className="font-medium flex items-center gap-2">
-                <NotificationsIcon className="h-4 w-4" />
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="h4" sx={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <NotificationsIcon sx={{ height: 16, width: 16 }} />
                 Communication Channels
-              </h4>
+              </Box>
               
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                     <Label htmlFor="emailNotif">Email Notifications</Label>
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Receive updates and announcements via email
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                   <Switch
                     id="emailNotif"
                     checked={consentPreferences.email_notifications}
@@ -327,15 +328,15 @@ const ParentProfile = () => {
                       setConsentPreferences({ ...consentPreferences, email_notifications: checked })
                     }
                   />
-                </div>
+                </Box>
 
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                     <Label htmlFor="smsNotif">SMS Notifications</Label>
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Receive urgent alerts via SMS
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                   <Switch
                     id="smsNotif"
                     checked={consentPreferences.sms_notifications}
@@ -343,18 +344,18 @@ const ParentProfile = () => {
                       setConsentPreferences({ ...consentPreferences, sms_notifications: checked })
                     }
                   />
-                </div>
+                </Box>
 
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Label htmlFor="whatsappNotif">WhatsApp Notifications</Label>
-                      <ChatIcon className="h-4 w-4 text-green-600" />
-                    </div>
-                    <p className="text-sm text-muted-foreground">
+                      <ChatIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Receive messages via WhatsApp
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                   <Switch
                     id="whatsappNotif"
                     checked={consentPreferences.whatsapp_notifications}
@@ -362,22 +363,22 @@ const ParentProfile = () => {
                       setConsentPreferences({ ...consentPreferences, whatsapp_notifications: checked })
                     }
                   />
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
             {/* Privacy Consents */}
-            <div className="space-y-4 pt-4 border-t">
-              <h4 className="font-medium">Privacy & Consent</h4>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+              <Box component="h4" sx={{ fontWeight: 500 }}>Privacy & Consent</Box>
               
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                     <Label htmlFor="photoConsent">Photo/Video Consent</Label>
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Allow school to use my child's photos in newsletters/website
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                   <Switch
                     id="photoConsent"
                     checked={consentPreferences.photo_consent}
@@ -385,15 +386,15 @@ const ParentProfile = () => {
                       setConsentPreferences({ ...consentPreferences, photo_consent: checked })
                     }
                   />
-                </div>
+                </Box>
 
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                     <Label htmlFor="dataConsent">Data Sharing Consent</Label>
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Allow sharing data with educational partners
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                   <Switch
                     id="dataConsent"
                     checked={consentPreferences.data_sharing_consent}
@@ -401,15 +402,15 @@ const ParentProfile = () => {
                       setConsentPreferences({ ...consentPreferences, data_sharing_consent: checked })
                     }
                   />
-                </div>
+                </Box>
 
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                     <Label htmlFor="marketingConsent">Marketing Communications</Label>
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Receive newsletters and promotional content
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                   <Switch
                     id="marketingConsent"
                     checked={consentPreferences.marketing_emails}
@@ -417,30 +418,30 @@ const ParentProfile = () => {
                       setConsentPreferences({ ...consentPreferences, marketing_emails: checked })
                     }
                   />
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
             <Button
               onClick={handleSavePreferences}
               disabled={updatePreferencesMutation.isPending}
-              className="w-full"
+              sx={{ width: '100%' }}
             >
               {updatePreferencesMutation.isPending ? (
                 <>
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   Saving...
                 </>
               ) : (
                 <>
-                  <CheckCircleIcon className="mr-2 h-4 w-4" />
+                  <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Save Preferences
                 </>
               )}
             </Button>
 
             <Alert>
-              <SecurityIcon className="h-4 w-4" />
+              <SecurityIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 Your preferences are saved securely and you can change them at any time.
                 Required school communications will always be sent regardless of preferences.
@@ -448,8 +449,8 @@ const ParentProfile = () => {
             </Alert>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 };
 

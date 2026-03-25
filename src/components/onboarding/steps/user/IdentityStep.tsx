@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import InfoIcon from "@mui/icons-material/Info";
 import SecurityIcon from "@mui/icons-material/Security";
@@ -135,7 +136,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
   };
 
   return (
-    <Card className="max-w-md mx-auto">
+    <Card sx={{ maxWidth: 'md', mx: 'auto' }}>
       <CardHeader>
         <CardTitle>Secure Your Account</CardTitle>
         <CardDescription>
@@ -144,23 +145,23 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
       </CardHeader>
       <CardContent>
         <Tabs value={authMethod} onValueChange={(v) => setAuthMethod(v as "password" | "passkey")}>
-          <TabsList className="grid w-full grid-cols-2">
+          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
             <TabsTrigger value="password">Password</TabsTrigger>
             <TabsTrigger value="passkey">Passkey</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="password" className="space-y-4">
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <TabsContent value="password" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Alert>
-                <InfoIcon className="h-4 w-4" />
-                <AlertDescription className="text-xs">
+                <InfoIcon sx={{ height: 16, width: 16 }} />
+                <AlertDescription sx={{ fontSize: '0.75rem' }}>
                   Password must be at least 8 characters with uppercase, lowercase, and numbers
                 </AlertDescription>
               </Alert>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="password">Password *</Label>
-                <div className="relative">
+                <Box sx={{ position: 'relative' }}>
                   <Input
                     id="password"
                     type={showPassword ? "text" : "password"}
@@ -171,31 +172,32 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="absolute right-0 top-0"
+                    sx={{ position: 'absolute', right: 0, top: 0 }}
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? (
-                      <VisibilityOffIcon className="h-4 w-4" aria-hidden="true" />
+                      <VisibilityOffIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     ) : (
-                      <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
+                      <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     )}
                   </Button>
-                </div>
+                </Box>
                 {errors.password && (
-                  <p
+                  <Box
+                    component="p"
                     id="password-error"
-                    className="text-sm text-destructive font-medium"
+                    sx={{ fontSize: '0.875rem', color: 'error.main', fontWeight: 500 }}
                     role="alert"
                     aria-live="polite"
                     aria-atomic="true"
                   >
                     {errors.password.message}
-                  </p>
+                  </Box>
                 )}
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="confirmPassword">Confirm Password *</Label>
                 <Input
                   id="confirmPassword"
@@ -204,58 +206,59 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
                   aria-invalid={!!errors.confirmPassword}
                 />
                 {errors.confirmPassword && (
-                  <p
+                  <Box
+                    component="p"
                     id="confirmPassword-error"
-                    className="text-sm text-destructive font-medium"
+                    sx={{ fontSize: '0.875rem', color: 'error.main', fontWeight: 500 }}
                     role="alert"
                     aria-live="polite"
                     aria-atomic="true"
                   >
                     {errors.confirmPassword.message}
-                  </p>
+                  </Box>
                 )}
-              </div>
+              </Box>
 
               <Card>
-                <CardContent className="pt-6">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <SecurityIcon className="h-4 w-4" />
+                <CardContent sx={{ pt: 3 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <SecurityIcon sx={{ height: 16, width: 16 }} />
                         <Label htmlFor="mfa">Multi-Factor Authentication</Label>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         Add an extra layer of security
-                      </p>
-                    </div>
+                      </Box>
+                    </Box>
                     <Switch
                       id="mfa"
                       checked={enableMFA}
                       onCheckedChange={(checked) => setValue("enableMFA", checked)}
                     />
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
 
               {enableMFA && (
                 <Alert>
-                  <SecurityIcon className="h-4 w-4" />
-                  <AlertDescription className="text-xs">
+                  <SecurityIcon sx={{ height: 16, width: 16 }} />
+                  <AlertDescription sx={{ fontSize: '0.75rem' }}>
                     You'll be prompted to set up MFA after completing this step
                   </AlertDescription>
                 </Alert>
               )}
 
-              <Button type="submit" disabled={isSaving} className="w-full">
-                {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              <Button type="submit" disabled={isSaving} sx={{ width: '100%' }}>
+                {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                 Set Password & Continue
               </Button>
-            </form>
+            </Box>
           </TabsContent>
 
-          <TabsContent value="passkey" className="space-y-4">
+          <TabsContent value="passkey" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Alert>
-              <VpnKeyIcon className="h-4 w-4" />
+              <VpnKeyIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 Passkeys use biometric authentication (fingerprint, face recognition) for secure,
                 password-free access.
@@ -265,24 +268,24 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
             <Button
               onClick={setupPasskey}
               disabled={isSettingUpPasskey || !isWebAuthnSupported()}
-              className="w-full"
+              sx={{ width: '100%' }}
             >
               {isSettingUpPasskey ? (
                 <>
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   Setting Up...
                 </>
               ) : (
                 <>
-                  <VpnKeyIcon className="mr-2 h-4 w-4" />
+                  <VpnKeyIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Set Up Passkey
                 </>
               )}
             </Button>
 
-            <p className="text-xs text-center text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.75rem', textAlign: 'center', color: 'text.secondary' }}>
               Requires compatible device with biometric authentication
-            </p>
+            </Box>
           </TabsContent>
         </Tabs>
       </CardContent>

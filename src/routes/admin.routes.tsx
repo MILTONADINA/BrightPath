@@ -1,0 +1,191 @@
+/**
+ * Admin / school-admin route definitions.
+ * Includes /admin/*, /hr/*, and related management routes.
+ */
+
+import { RouteObject, Navigate } from "react-router-dom";
+import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
+
+// Admin lazy imports
+const AdminDashboard = lazyWithRetry(() => import("@/pages/admin/AdminDashboard"), "AdminDashboard");
+const AdvancedAnalytics = lazyWithRetry(() => import("@/pages/AdvancedAnalytics"), "AdvancedAnalytics");
+const UsersRoles = lazyWithRetry(() => import("@/pages/admin/UsersRoles"), "UsersRoles");
+const SchoolSettings = lazyWithRetry(() => import("@/pages/admin/SchoolSettings"), "SchoolSettings");
+const AcademicStructure = lazyWithRetry(() => import("@/pages/admin/AcademicStructure"), "AcademicStructure");
+const Enrollment = lazyWithRetry(() => import("@/pages/admin/Enrollment"), "Enrollment");
+const Integrations = lazyWithRetry(() => import("@/pages/admin/Integrations"), "Integrations");
+const CommunicationsPolicies = lazyWithRetry(() => import("@/pages/admin/CommunicationsPolicies"), "CommunicationsPolicies");
+const DataTools = lazyWithRetry(() => import("@/pages/admin/DataTools"), "DataTools");
+const SecurityEvents = lazyWithRetry(() => import("@/pages/security/SecurityEvents"), "SecurityEvents");
+const ImpersonationAudit = lazyWithRetry(() => import("@/pages/admin/ImpersonationAudit"), "ImpersonationAudit");
+const SessionManagement = lazyWithRetry(() => import("@/pages/settings/SessionManagement"), "SessionManagement");
+const TransportManagement = lazyWithRetry(() => import("@/pages/admin/TransportManagement"), "TransportManagement");
+const DisciplinaryManagement = lazyWithRetry(() => import("@/pages/admin/DisciplinaryManagement"), "DisciplinaryManagement");
+const ActivitiesManagement = lazyWithRetry(() => import("@/pages/admin/ActivitiesManagement"), "ActivitiesManagement");
+const BoardingManagement = lazyWithRetry(() => import("@/pages/admin/BoardingManagement"), "BoardingManagement");
+const RubricsManagement = lazyWithRetry(() => import("@/pages/admin/RubricsManagement"), "RubricsManagement");
+const ExamManagement = lazyWithRetry(() => import("@/pages/admin/ExamManagement"), "ExamManagement");
+const AssetManagement = lazyWithRetry(() => import("@/pages/admin/AssetManagement"), "AssetManagement");
+const InventoryManagement = lazyWithRetry(() => import("@/pages/inventory/InventoryManagement"), "InventoryManagement");
+const SubjectCatalog = lazyWithRetry(() => import("@/pages/admin/SubjectCatalog"), "SubjectCatalog");
+const AutomationWorkflows = lazyWithRetry(() => import("@/pages/admin/AutomationWorkflows"), "AutomationWorkflows");
+const PredictiveAnalytics = lazyWithRetry(() => import("@/pages/analytics/PredictiveAnalytics"), "PredictiveAnalytics");
+const WebhooksManagement = lazyWithRetry(() => import("@/pages/admin/WebhooksManagement"), "WebhooksManagement");
+const APIKeysManagement = lazyWithRetry(() => import("@/pages/admin/APIKeysManagement"), "APIKeysManagement");
+const ErrorLogs = lazyWithRetry(() => import("@/pages/admin/ErrorLogs"), "ErrorLogs");
+const CommunicationTemplates = lazyWithRetry(() => import("@/pages/admin/CommunicationTemplates"), "CommunicationTemplates");
+const ReportTemplates = lazyWithRetry(() => import("@/pages/admin/ReportTemplates"), "ReportTemplates");
+const PaymentGatewaySettings = lazyWithRetry(() => import("@/pages/admin/PaymentGatewaySettings"), "PaymentGatewaySettings");
+const BroadcastLogs = lazyWithRetry(() => import("@/pages/admin/BroadcastLogs"), "BroadcastLogs");
+const UsageDashboard = lazyWithRetry(() => import("@/pages/admin/UsageDashboard"), "UsageDashboard");
+const OnboardingAnalytics = lazyWithRetry(() => import("@/pages/analytics/OnboardingAnalytics"), "OnboardingAnalytics");
+const ActivityFeed = lazyWithRetry(() => import("@/pages/admin/ActivityFeed"), "ActivityFeed");
+const ExtraCurricularActivities = lazyWithRetry(() => import("@/pages/admin/ExtraCurricularActivities"), "ExtraCurricularActivities");
+const EventManagement = lazyWithRetry(() => import("@/pages/admin/EventManagement"), "EventManagement");
+const StaffLeaveRequests = lazyWithRetry(() => import("@/pages/hr/StaffLeaveRequests"), "StaffLeaveRequests");
+const SchoolCalendar = lazyWithRetry(() => import("@/pages/admin/SchoolCalendar"), "SchoolCalendar");
+const GuardianManagement = lazyWithRetry(() => import("@/pages/admin/GuardianManagement"), "GuardianManagement");
+const AcademicYearManagement = lazyWithRetry(() => import("@/pages/admin/AcademicYearManagement"), "AcademicYearManagement");
+const GradeLevelManagement = lazyWithRetry(() => import("@/pages/admin/GradeLevelManagement"), "GradeLevelManagement");
+const ClassesManagement = lazyWithRetry(() => import("@/pages/admin/ClassesManagement"), "ClassesManagement");
+const LeaveBalanceManagement = lazyWithRetry(() => import("@/pages/hr/LeaveBalanceManagement"), "LeaveBalanceManagement");
+const AlumniManagement = lazyWithRetry(() => import("@/pages/admin/AlumniManagement"), "AlumniManagement");
+const AnnouncementsManagement = lazyWithRetry(() => import("@/pages/admin/AnnouncementsManagement"), "AnnouncementsManagement");
+const LibraryBookManagement = lazyWithRetry(() => import("@/pages/library/LibraryBookManagement"), "LibraryBookManagement");
+const TransportRouteManagement = lazyWithRetry(() => import("@/pages/transport/TransportRouteManagement"), "TransportRouteManagement");
+const AttendanceReports = lazyWithRetry(() => import("@/pages/analytics/AttendanceReports"), "AttendanceReports");
+const AIAssistant = lazyWithRetry(() => import("@/pages/admin/AIAssistant"), "AIAssistant");
+const AccessibilitySettings = lazyWithRetry(() => import("@/pages/settings/AccessibilitySettings"), "AccessibilitySettings");
+const HousesList = lazyWithRetry(() => import("@/pages/admin/HouseManagement"), "HousesList");
+const StudentBulkImport = lazyWithRetry(() => import("@/pages/admin/StudentBulkImport"), "StudentBulkImport");
+const DocumentManager = lazyWithRetry(() => import("@/pages/admin/DocumentManager"), "DocumentManager");
+const ExtraCurricularManager = lazyWithRetry(() => import("@/pages/admin/ExtraCurricularManager"), "ExtraCurricularManager");
+const AuditLogViewer = lazyWithRetry(() => import("@/pages/admin/AuditLogViewer"), "AuditLogViewer");
+const TransportFleet = lazyWithRetry(() => import("@/pages/transport/TransportFleet"), "TransportFleet");
+const BackendHealthDashboard = lazyWithRetry(() => import("@/pages/admin/BackendHealthDashboard"), "BackendHealthDashboard");
+const BulkOperationsManager = lazyWithRetry(() => import("@/pages/admin/BulkOperationsManager"), "BulkOperationsManager");
+const AutomationWorkflowsManager = lazyWithRetry(() => import("@/pages/admin/AutomationWorkflowsManager"), "AutomationWorkflowsManager");
+const AdminGuardiansManager = lazyWithRetry(() => import("@/pages/admin/GuardiansManager"), "AdminGuardiansManager");
+const LeaveManagementDashboard = lazyWithRetry(() => import("@/pages/hr/LeaveManagementDashboard"), "LeaveManagementDashboard");
+const DisciplinaryDashboard = lazyWithRetry(() => import("@/pages/admin/DisciplinaryDashboard"), "DisciplinaryDashboard");
+const BatchOperationsDashboard = lazyWithRetry(() => import("@/pages/admin/BatchOperationsDashboard"), "BatchOperationsDashboard");
+const EnrollmentsDashboard = lazyWithRetry(() => import("@/pages/admin/EnrollmentsDashboard"), "EnrollmentsDashboard");
+const UsageTrackingDashboard = lazyWithRetry(() => import("@/pages/admin/UsageTrackingDashboard"), "UsageTrackingDashboard");
+const WebhooksDashboard = lazyWithRetry(() => import("@/pages/admin/WebhooksDashboard"), "WebhooksDashboard");
+const AIToolsPage = lazyWithRetry(() => import("@/pages/admin/AIToolsPage"), "AIToolsPage");
+const ErrorLogsDashboard = lazyWithRetry(() => import("@/pages/admin/ErrorLogsDashboard"), "ErrorLogsDashboard");
+const EnrollmentManager = lazyWithRetry(() => import("@/pages/admin/EnrollmentManager"), "EnrollmentManager");
+const SchoolOverviewDashboard = lazyWithRetry(() => import("@/pages/admin/SchoolOverviewDashboard"), "SchoolOverviewDashboard");
+const SystemNotificationsDashboard = lazyWithRetry(() => import("@/pages/admin/SystemNotificationsDashboard"), "SystemNotificationsDashboard");
+const AssetsDashboard = lazyWithRetry(() => import("@/pages/admin/AssetsDashboard"), "AssetsDashboard");
+const AuditLogsDashboard = lazyWithRetry(() => import("@/pages/admin/AuditLogsDashboard"), "AuditLogsDashboard");
+const AutomationWorkflowsPage = lazyWithRetry(() => import("@/pages/admin/AutomationWorkflowsPage"), "AutomationWorkflowsPage");
+const EntitlementsPage = lazyWithRetry(() => import("@/pages/admin/EntitlementsPage"), "EntitlementsPage");
+const DepartmentsManager = lazyWithRetry(() => import("@/pages/admin/DepartmentsManager"), "DepartmentsManager");
+const DataToolsPage = lazyWithRetry(() => import("@/pages/admin/DataToolsPage"), "DataToolsPage");
+const DepartmentPresetsPage = lazyWithRetry(() => import("@/pages/admin/DepartmentPresetsPage"), "DepartmentPresetsPage");
+const HODAssignmentsPage = lazyWithRetry(() => import("@/pages/admin/HODAssignmentsPage"), "HODAssignmentsPage");
+const ImportWizardPage = lazyWithRetry(() => import("@/pages/admin/ImportWizardPage"), "ImportWizardPage");
+const OfflinePacksPage = lazyWithRetry(() => import("@/pages/admin/OfflinePacksPage"), "OfflinePacksPage");
+const OfflinePacksManagement = lazyWithRetry(() => import("@/pages/OfflinePacksManagement"), "OfflinePacksManagement");
+const CoursesManagement = lazyWithRetry(() => import("@/pages/courses/CoursesManagement"), "CoursesManagement");
+const SecurityDashboard = lazyWithRetry(() => import("@/pages/support/security/Dashboard"), "SecurityDashboard");
+const CalendarEventsPage = lazyWithRetry(() => import("@/pages/admin/CalendarEventsPage"), "CalendarEventsPage");
+const RateLimitConfiguration = lazyWithRetry(() => import("@/pages/platform/RateLimitConfiguration"), "RateLimitConfiguration");
+const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/SystemHealthDashboard"), "SystemHealthDashboard");
+
+// HR
+const StaffDirectory = lazyWithRetry(() => import("@/pages/hr/StaffDirectory"), "StaffDirectory");
+const StaffAssignmentsPage = lazyWithRetry(() => import("@/pages/hr/StaffAssignmentsPage"), "StaffAssignmentsPage");
+const LeaveManagement = lazyWithRetry(() => import("@/pages/hr/LeaveManagement"), "LeaveManagement");
+
+export const adminRoutes: RouteObject[] = [
+  // Admin Routes
+  rbacRoute("/admin/dashboard", AdminDashboard),
+  rbacRoute("/analytics/advanced", AdvancedAnalytics),
+  rbacRoute("/admin/users-roles", UsersRoles),
+  rbacRoute("/admin/school-settings", SchoolSettings),
+  rbacRoute("/admin/academic-structure", AcademicStructure),
+  rbacRoute("/admin/enrollment", Enrollment),
+  rbacRoute("/admin/integrations", Integrations),
+  rbacRoute("/admin/communications-policies", CommunicationsPolicies),
+  rbacRoute("/admin/data-tools", DataTools),
+  rbacRoute("/admin/automation", AutomationWorkflows),
+  rbacRoute("/analytics/predictive", PredictiveAnalytics),
+  rbacRoute("/admin/rubrics", RubricsManagement),
+  rbacRoute("/admin/webhooks", WebhooksManagement),
+  rbacRoute("/admin/api-keys", APIKeysManagement),
+  rbacRoute("/admin/security", SecurityDashboard),
+  rbacRoute("/security/events", SecurityEvents),
+  rbacRoute("/admin/error-logs", ErrorLogs),
+  rbacRoute("/admin/communication-templates", CommunicationTemplates),
+  rbacRoute("/admin/report-templates", ReportTemplates),
+  rbacRoute("/admin/payment-gateways", PaymentGatewaySettings),
+  rbacRoute("/admin/broadcast-logs", BroadcastLogs),
+  rbacRoute("/admin/usage", UsageDashboard),
+  rbacRoute("/admin/impersonation-audit", ImpersonationAudit),
+  rbacRoute("/admin/transport", TransportManagement),
+  rbacRoute("/admin/disciplinary", DisciplinaryManagement),
+  rbacRoute("/admin/activities", ActivitiesManagement),
+  rbacRoute("/admin/boarding", BoardingManagement),
+  rbacRoute("/admin/exams", ExamManagement),
+  rbacRoute("/admin/assets", AssetManagement),
+  rbacRoute("/admin/inventory", InventoryManagement),
+  rbacRoute("/admin/courses", CoursesManagement),
+  rbacRoute("/admin/subjects", SubjectCatalog),
+  rbacRoute("/admin/activity-feed", ActivityFeed),
+  rbacRoute("/admin/extra-curricular", ExtraCurricularActivities),
+  rbacRoute("/admin/events", EventManagement),
+  rbacRoute("/admin/calendar", SchoolCalendar),
+  rbacRoute("/admin/guardians", GuardianManagement),
+  rbacRoute("/admin/academic-years", AcademicYearManagement),
+  rbacRoute("/admin/grade-levels", GradeLevelManagement),
+  rbacRoute("/admin/classes", ClassesManagement),
+  rbacRoute("/admin/alumni", AlumniManagement),
+  rbacRoute("/admin/announcements", AnnouncementsManagement),
+  rbacRoute("/admin/student-import", StudentBulkImport),
+  rbacRoute("/admin/documents", DocumentManager),
+  rbacRoute("/admin/activities-manager", ExtraCurricularManager),
+  rbacRoute("/admin/calendar-events", CalendarEventsPage),
+  rbacRoute("/admin/enrollments", EnrollmentManager),
+  rbacRoute("/admin/ai-assistant", AIAssistant),
+  rbacRoute("/admin/houses", HousesList),
+  rbacRoute("/admin/audit-logs", AuditLogViewer),
+  rbacRoute("/admin/backend-health", BackendHealthDashboard),
+  rbacRoute("/admin/bulk-operations", BulkOperationsManager),
+  rbacRoute("/admin/guardians-manager", AdminGuardiansManager),
+  rbacRoute("/admin/batch-operations", BatchOperationsDashboard),
+  rbacRoute("/admin/usage-tracking", UsageTrackingDashboard),
+  rbacRoute("/admin/ai-tools", AIToolsPage),
+  rbacRoute("/admin/school-overview", SchoolOverviewDashboard),
+  rbacRoute("/admin/system-notifications", SystemNotificationsDashboard),
+  rbacRoute("/admin/system-health", SystemHealthDashboard),
+  rbacRoute("/admin/entitlements", EntitlementsPage),
+  rbacRoute("/admin/departments", DepartmentsManager),
+  rbacRoute("/admin/department-presets", DepartmentPresetsPage),
+  rbacRoute("/admin/hod-assignments", HODAssignmentsPage),
+  rbacRoute("/admin/import", ImportWizardPage),
+  rbacRoute("/admin/offline-packs", OfflinePacksPage),
+  rbacRoute("/admin/rate-limits", RateLimitConfiguration),
+  rbacRoute("/admin/offline-content", OfflinePacksManagement),
+
+  // HR Routes
+  rbacRoute("/hr/leave-requests", StaffLeaveRequests),
+  rbacRoute("/hr/leave-balance", LeaveBalanceManagement),
+  rbacRoute("/hr/staff-directory", StaffDirectory),
+  rbacRoute("/hr/staff-assignments", StaffAssignmentsPage),
+  rbacRoute("/hr/leave", LeaveManagement),
+  rbacRoute("/hr/leave-management", LeaveManagementDashboard),
+
+  // Analytics routes under admin
+  rbacRoute("/analytics/onboarding", OnboardingAnalytics),
+  rbacRoute("/analytics/attendance-reports", AttendanceReports),
+
+  // E2E Test Compatibility: Settings route aliases
+  { path: "/admin/settings", element: <Navigate to="/settings" replace /> },
+  { path: "/admin/settings/ai", element: <Navigate to="/settings" replace /> },
+  { path: "/admin/settings/admission-numbers", element: <Navigate to="/settings" replace /> },
+  { path: "/admin/settings/contracts", element: <Navigate to="/settings" replace /> },
+  { path: "/owner/settings/subscription", element: <Navigate to="/owner/billing" replace /> },
+];

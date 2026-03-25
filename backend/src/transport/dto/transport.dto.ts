@@ -1,0 +1,445 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsString,
+  IsUUID,
+  IsOptional,
+  IsBoolean,
+  IsNumber,
+  IsInt,
+  IsArray,
+  IsDateString,
+  IsNotEmpty,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+
+// ============ VEHICLES ============
+
+export class CreateVehicleDto {
+  @ApiProperty({ description: 'Vehicle registration number', example: 'KAA 123B' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50)
+  vehicle_registration: string;
+
+  @ApiProperty({ description: 'Vehicle type', example: 'bus' })
+  @IsString()
+  @IsNotEmpty()
+  vehicle_type: string;
+
+  @ApiProperty({ description: 'Seating capacity', example: 30 })
+  @IsInt()
+  capacity: number;
+
+  @ApiProperty({ description: 'Organization ID', format: 'uuid' })
+  @IsUUID()
+  organization_id: string;
+
+  @ApiPropertyOptional({ description: 'Vehicle make', example: 'Toyota' })
+  @IsOptional()
+  @IsString()
+  make?: string;
+
+  @ApiPropertyOptional({ description: 'Vehicle model', example: 'HiAce' })
+  @IsOptional()
+  @IsString()
+  model?: string;
+
+  @ApiPropertyOptional({ description: 'Year of manufacture', example: 2020 })
+  @IsOptional()
+  @IsInt()
+  year?: number;
+
+  @ApiPropertyOptional({ description: 'Vehicle status', example: 'active' })
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @ApiPropertyOptional({ description: 'Insurance policy number' })
+  @IsOptional()
+  @IsString()
+  insurance_policy?: string;
+
+  @ApiPropertyOptional({ description: 'Insurance expiry date' })
+  @IsOptional()
+  @IsDateString()
+  insurance_expiry?: string;
+
+  @ApiPropertyOptional({ description: 'Fuel type', example: 'diesel' })
+  @IsOptional()
+  @IsString()
+  fuel_type?: string;
+
+  @ApiPropertyOptional({ description: 'Vehicle condition', example: 'good' })
+  @IsOptional()
+  @IsString()
+  condition?: string;
+
+  @ApiPropertyOptional({ description: 'Notes' })
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+export class UpdateVehicleDto {
+  @ApiPropertyOptional({ description: 'Vehicle registration number' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  vehicle_registration?: string;
+
+  @ApiPropertyOptional({ description: 'Vehicle type' })
+  @IsOptional()
+  @IsString()
+  vehicle_type?: string;
+
+  @ApiPropertyOptional({ description: 'Vehicle make' })
+  @IsOptional()
+  @IsString()
+  make?: string;
+
+  @ApiPropertyOptional({ description: 'Vehicle model' })
+  @IsOptional()
+  @IsString()
+  model?: string;
+
+  @ApiPropertyOptional({ description: 'Year of manufacture' })
+  @IsOptional()
+  @IsInt()
+  year?: number;
+
+  @ApiPropertyOptional({ description: 'Seating capacity' })
+  @IsOptional()
+  @IsInt()
+  capacity?: number;
+
+  @ApiPropertyOptional({ description: 'Vehicle status' })
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @ApiPropertyOptional({ description: 'Insurance expiry date' })
+  @IsOptional()
+  @IsDateString()
+  insurance_expiry?: string;
+
+  @ApiPropertyOptional({ description: 'Fuel type' })
+  @IsOptional()
+  @IsString()
+  fuel_type?: string;
+
+  @ApiPropertyOptional({ description: 'Vehicle condition' })
+  @IsOptional()
+  @IsString()
+  condition?: string;
+
+  @ApiPropertyOptional({ description: 'Notes' })
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+// ============ DRIVERS ============
+
+export class CreateDriverDto {
+  @ApiProperty({ description: 'Driver first name', example: 'John' })
+  @IsString()
+  @IsNotEmpty()
+  first_name: string;
+
+  @ApiProperty({ description: 'Driver last name', example: 'Doe' })
+  @IsString()
+  @IsNotEmpty()
+  last_name: string;
+
+  @ApiProperty({ description: 'Phone number', example: '+254712345678' })
+  @IsString()
+  @IsNotEmpty()
+  phone: string;
+
+  @ApiProperty({ description: 'License number' })
+  @IsString()
+  @IsNotEmpty()
+  license_number: string;
+
+  @ApiProperty({ description: 'License expiry date' })
+  @IsDateString()
+  license_expiry: string;
+
+  @ApiProperty({ description: 'Organization ID', format: 'uuid' })
+  @IsUUID()
+  organization_id: string;
+
+  @ApiPropertyOptional({ description: 'Staff ID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  staff_id?: string;
+
+  @ApiPropertyOptional({ description: 'National ID number' })
+  @IsOptional()
+  @IsString()
+  national_id?: string;
+
+  @ApiPropertyOptional({ description: 'License class' })
+  @IsOptional()
+  @IsString()
+  license_class?: string;
+
+  @ApiPropertyOptional({ description: 'Driver status', example: 'active' })
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @ApiPropertyOptional({ description: 'Notes' })
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+export class UpdateDriverDto {
+  @ApiPropertyOptional({ description: 'Driver first name' })
+  @IsOptional()
+  @IsString()
+  first_name?: string;
+
+  @ApiPropertyOptional({ description: 'Driver last name' })
+  @IsOptional()
+  @IsString()
+  last_name?: string;
+
+  @ApiPropertyOptional({ description: 'Phone number' })
+  @IsOptional()
+  @IsString()
+  phone?: string;
+
+  @ApiPropertyOptional({ description: 'License number' })
+  @IsOptional()
+  @IsString()
+  license_number?: string;
+
+  @ApiPropertyOptional({ description: 'License expiry date' })
+  @IsOptional()
+  @IsDateString()
+  license_expiry?: string;
+
+  @ApiPropertyOptional({ description: 'Driver status' })
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @ApiPropertyOptional({ description: 'Notes' })
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+// ============ DRIVER-VEHICLE ASSIGNMENTS ============
+
+export class AssignDriverToVehicleDto {
+  @ApiProperty({ description: 'Vehicle ID to assign', format: 'uuid' })
+  @IsUUID()
+  vehicleId: string;
+}
+
+// ============ ROUTES ============
+
+export class CreateRouteDto {
+  @ApiProperty({ description: 'Route name', example: 'Westlands Route' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  route_name: string;
+
+  @ApiProperty({ description: 'Organization ID', format: 'uuid' })
+  @IsUUID()
+  organization_id: string;
+
+  @ApiPropertyOptional({ description: 'Vehicle registration for this route' })
+  @IsOptional()
+  @IsString()
+  vehicle_registration?: string;
+
+  @ApiPropertyOptional({ description: 'Whether route is active', example: true })
+  @IsOptional()
+  @IsBoolean()
+  is_active?: boolean;
+
+  @ApiPropertyOptional({ description: 'Route description' })
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Route code' })
+  @IsOptional()
+  @IsString()
+  route_code?: string;
+
+  @ApiPropertyOptional({ description: 'Driver name' })
+  @IsOptional()
+  @IsString()
+  driver_name?: string;
+
+  @ApiPropertyOptional({ description: 'Driver phone' })
+  @IsOptional()
+  @IsString()
+  driver_phone?: string;
+
+  @ApiPropertyOptional({ description: 'Capacity' })
+  @IsOptional()
+  @IsInt()
+  capacity?: number;
+
+  @ApiPropertyOptional({ description: 'Monthly fee' })
+  @IsOptional()
+  @IsNumber()
+  monthly_fee?: number;
+}
+
+export class UpdateRouteDto {
+  @ApiPropertyOptional({ description: 'Route name' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  route_name?: string;
+
+  @ApiPropertyOptional({ description: 'Vehicle registration' })
+  @IsOptional()
+  @IsString()
+  vehicle_registration?: string;
+
+  @ApiPropertyOptional({ description: 'Whether route is active' })
+  @IsOptional()
+  @IsBoolean()
+  is_active?: boolean;
+
+  @ApiPropertyOptional({ description: 'Route description' })
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Route code' })
+  @IsOptional()
+  @IsString()
+  route_code?: string;
+
+  @ApiPropertyOptional({ description: 'Driver name' })
+  @IsOptional()
+  @IsString()
+  driver_name?: string;
+
+  @ApiPropertyOptional({ description: 'Driver phone' })
+  @IsOptional()
+  @IsString()
+  driver_phone?: string;
+
+  @ApiPropertyOptional({ description: 'Capacity' })
+  @IsOptional()
+  @IsInt()
+  capacity?: number;
+
+  @ApiPropertyOptional({ description: 'Monthly fee' })
+  @IsOptional()
+  @IsNumber()
+  monthly_fee?: number;
+}
+
+// ============ ROUTE STOPS ============
+
+export class CreateRouteStopDto {
+  @ApiProperty({ description: 'Stop name', example: 'Westlands Junction' })
+  @IsString()
+  @IsNotEmpty()
+  stop_name: string;
+
+  @ApiProperty({ description: 'Stop order / sequence number', example: 1 })
+  @IsInt()
+  stop_order: number;
+
+  @ApiPropertyOptional({ description: 'Pickup time' })
+  @IsOptional()
+  @IsString()
+  pickup_time?: string;
+
+  @ApiPropertyOptional({ description: 'Dropoff time' })
+  @IsOptional()
+  @IsString()
+  dropoff_time?: string;
+
+  @ApiPropertyOptional({ description: 'Location description' })
+  @IsOptional()
+  @IsString()
+  location_description?: string;
+}
+
+export class UpdateRouteStopDto {
+  @ApiPropertyOptional({ description: 'Stop name' })
+  @IsOptional()
+  @IsString()
+  stop_name?: string;
+
+  @ApiPropertyOptional({ description: 'Stop order' })
+  @IsOptional()
+  @IsInt()
+  stop_order?: number;
+
+  @ApiPropertyOptional({ description: 'Pickup time' })
+  @IsOptional()
+  @IsString()
+  pickup_time?: string;
+
+  @ApiPropertyOptional({ description: 'Dropoff time' })
+  @IsOptional()
+  @IsString()
+  dropoff_time?: string;
+
+  @ApiPropertyOptional({ description: 'Location description' })
+  @IsOptional()
+  @IsString()
+  location_description?: string;
+}
+
+export class StopOrderItemDto {
+  @ApiProperty({ description: 'Stop ID', format: 'uuid' })
+  @IsUUID()
+  stopId: string;
+
+  @ApiProperty({ description: 'New order', example: 1 })
+  @IsInt()
+  order: number;
+}
+
+export class ReorderStopsDto {
+  @ApiProperty({ description: 'Array of stop order updates', type: [StopOrderItemDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => StopOrderItemDto)
+  stops: StopOrderItemDto[];
+}
+
+// ============ STUDENT ASSIGNMENTS ============
+
+export class AssignStudentDto {
+  @ApiProperty({ description: 'Student ID', format: 'uuid' })
+  @IsUUID()
+  studentId: string;
+
+  @ApiProperty({ description: 'Route ID', format: 'uuid' })
+  @IsUUID()
+  routeId: string;
+
+  @ApiPropertyOptional({ description: 'Stop ID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  stopId?: string;
+
+  @ApiPropertyOptional({ description: 'Pickup time', example: '06:45' })
+  @IsOptional()
+  @IsString()
+  pickupTime?: string;
+
+  @ApiPropertyOptional({ description: 'Dropoff time', example: '16:45' })
+  @IsOptional()
+  @IsString()
+  dropoffTime?: string;
+}

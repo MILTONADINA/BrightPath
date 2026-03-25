@@ -3,6 +3,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import QrCodeIcon from "@mui/icons-material/QrCode";
 import SecurityIcon from "@mui/icons-material/Security";
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@mui/material";
 
 interface PDFVerificationProps {
   documentId: string;
@@ -20,61 +21,61 @@ export function PDFVerification({
   const verificationUrl = `${window.location.origin}/verify/${documentId}`;
   
   return (
-    <Card className="border-primary/20">
+    <Card sx={{ border: '1px solid', borderColor: 'primary.light' }}>
       <CardHeader>
-        <div className="flex items-center gap-2">
-          <SecurityIcon className="h-5 w-5 text-primary" />
-          <CardTitle className="text-base">Document Verification</CardTitle>
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <SecurityIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+          <CardTitle sx={{ fontSize: '1rem' }}>Document Verification</CardTitle>
+        </Box>
         <CardDescription>
           This document is digitally verified and can be authenticated
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid gap-2 text-sm">
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Document ID:</span>
-            <code className="text-xs bg-muted px-2 py-1 rounded">{documentId}</code>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Type:</span>
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'grid', gap: 1, fontSize: '0.875rem' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box component="span" sx={{ color: 'text.secondary' }}>Document ID:</Box>
+            <code sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 1, py: 0.5, borderRadius: 1 }}>{documentId}</code>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box component="span" sx={{ color: 'text.secondary' }}>Type:</Box>
             <Badge variant="outline">{documentType}</Badge>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Generated:</span>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box component="span" sx={{ color: 'text.secondary' }}>Generated:</Box>
             <span>{new Date(generatedAt).toLocaleString()}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Checksum:</span>
-            <code className="text-xs bg-muted px-2 py-1 rounded">
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box component="span" sx={{ color: 'text.secondary' }}>Checksum:</Box>
+            <code sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 1, py: 0.5, borderRadius: 1 }}>
               {checksum.substring(0, 16)}...
             </code>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="border-t pt-4">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
-            <QrCodeIcon className="h-4 w-4" />
+        <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary', mb: 1.5 }}>
+            <QrCodeIcon sx={{ height: 16, width: 16 }} />
             <span>Scan QR code to verify authenticity:</span>
-          </div>
-          <div className="flex justify-center">
-            <div className="bg-card p-4 rounded-lg border">
+          </Box>
+          <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+            <Box sx={{ p: 2, borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
               {/* QR Code would be generated here with verificationUrl */}
-              <div className="w-32 h-32 bg-muted flex items-center justify-center text-xs text-center">
+              <Box sx={{ width: 128, height: 128, bgcolor: 'grey.100', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem', textAlign: 'center' }}>
                 QR Code
                 <br />
                 {verificationUrl}
-              </div>
-            </div>
-          </div>
-        </div>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
 
-        <div className="flex items-center gap-2 p-3 bg-primary/10 rounded-lg">
-          <CheckCircleIcon className="h-4 w-4 text-primary" />
-          <p className="text-xs text-muted-foreground">
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1.5, borderRadius: 2, bgcolor: 'action.selected' }}>
+          <CheckCircleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             This document is cryptographically signed and tamper-proof
-          </p>
-        </div>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

@@ -18,6 +18,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, BarChart, Bar } from "recharts";
 import { format, subMonths } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const COLORS = ["#22c55e", "#f59e0b", "#ef4444", "#6366f1"];
 
@@ -91,9 +92,9 @@ export default function ChurnAnalysisDashboard() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -111,60 +112,60 @@ export default function ChurnAnalysisDashboard() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Churn Analysis</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Churn Analysis</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Track conversions, cancellations, and retention metrics
-          </p>
+          </Box>
         </div>
 
         {/* Key Metrics */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Churn Rate</CardTitle>
-              <TrendingDownIcon className="h-4 w-4 text-red-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Churn Rate</CardTitle>
+              <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-600">{churnData?.churnRate}%</div>
-              <p className="text-xs text-muted-foreground">Monthly churn</p>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{churnData?.churnRate}%</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Monthly churn</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Conversion Rate</CardTitle>
-              <TrendingUpIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Conversion Rate</CardTitle>
+              <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">{churnData?.trialConversionRate}%</div>
-              <p className="text-xs text-muted-foreground">Trial to paid</p>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{churnData?.trialConversionRate}%</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Trial to paid</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Active</CardTitle>
-              <StarIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+              <StarIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{churnData?.activeTenants}</div>
-              <p className="text-xs text-muted-foreground">Active tenants</p>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{churnData?.activeTenants}</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Active tenants</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Churned</CardTitle>
-              <PersonOffIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Churned</CardTitle>
+              <PersonOffIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{churnData?.cancelledSubscriptions}</div>
-              <p className="text-xs text-muted-foreground">Cancelled</p>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{churnData?.cancelledSubscriptions}</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Cancelled</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Charts */}
-        <div className="grid gap-6 md:grid-cols-2">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
           {/* Monthly Trend */}
           <Card>
             <CardHeader>
@@ -172,7 +173,7 @@ export default function ChurnAnalysisDashboard() {
               <CardDescription>Signups, conversions, and churn over time</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-[300px]">
+              <Box sx={{ height: '300px' }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={churnData?.monthlyTrend}>
                     <CartesianGrid strokeDasharray="3 3" />
@@ -185,7 +186,7 @@ export default function ChurnAnalysisDashboard() {
                     <Line type="monotone" dataKey="churned" stroke="#ef4444" name="Churned" />
                   </LineChart>
                 </ResponsiveContainer>
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
@@ -196,7 +197,7 @@ export default function ChurnAnalysisDashboard() {
               <CardDescription>Why customers leave</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-[300px]">
+              <Box sx={{ height: '300px' }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -215,10 +216,10 @@ export default function ChurnAnalysisDashboard() {
                     <Tooltip />
                   </PieChart>
                 </ResponsiveContainer>
-              </div>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Conversion Funnel */}
         <Card>
@@ -227,7 +228,7 @@ export default function ChurnAnalysisDashboard() {
             <CardDescription>Customer journey from signup to active</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-[200px]">
+            <Box sx={{ height: '200px' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={churnData?.funnelData} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" />
@@ -237,7 +238,7 @@ export default function ChurnAnalysisDashboard() {
                   <Bar dataKey="value" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
@@ -251,16 +252,16 @@ export default function ChurnAnalysisDashboard() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Reason</TableHead>
-                  <TableHead className="text-right">Count</TableHead>
-                  <TableHead className="text-right">Percentage</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Count</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Percentage</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {churnData?.churnReasons.map((reason) => (
                   <TableRow key={reason.reason}>
-                    <TableCell className="font-medium">{reason.reason}</TableCell>
-                    <TableCell className="text-right">{reason.count}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ fontWeight: 500 }}>{reason.reason}</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>{reason.count}</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <Badge variant="outline">{reason.percent}%</Badge>
                     </TableCell>
                   </TableRow>
@@ -269,7 +270,7 @@ export default function ChurnAnalysisDashboard() {
             </Table>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

@@ -35,6 +35,7 @@ import { FeatureGate } from "@/components/ui/FeatureGate";
 import { useAuth } from "@/contexts/AuthContext";
 import { useState } from "react";
 import { useResponsive } from "@/hooks/useResponsive";
+import Box from "@mui/material/Box";
 
 const SettingsPage = () => {
   const { profile } = useAuth();
@@ -42,139 +43,139 @@ const SettingsPage = () => {
   const { isMobile, isTablet } = useResponsive();
 
   return (
-    <div className="space-y-6 sm:space-y-6 px-2 md:px-0">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, px: { xs: 1, md: 0 } }}>
         {/* Header */}
-        <div className="space-y-3 sm:space-y-2">
-          <h1 className="text-4xl sm:text-3xl md:text-4xl font-bold">Settings & Configuration</h1>
-          <p className="text-lg sm:text-base text-muted-foreground">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
+          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Settings & Configuration</Box>
+          <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary' }}>
             Manage your school settings, user preferences, and system configuration
-          </p>
-        </div>
+          </Box>
+        </Box>
 
         {/* Quick Settings Cards */}
-        <div className="grid gap-5 sm:gap-4 grid-cols-2 lg:grid-cols-4">
+        <Box sx={{ display: 'grid', gap: { xs: 2.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, 1fr)' } }}>
           <Card
-            className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary touch-manipulation min-h-[130px] sm:min-h-[100px]"
+            className="hover:shadow-lg active:scale-95 hover:border-primary" sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' } }}
             onClick={() => setActiveTab("school")}
           >
-            <CardHeader className="pb-3 sm:pb-3 p-5 sm:p-4 md:p-6">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <BusinessIcon className="h-8 w-8 sm:h-4 sm:w-4 md:h-5 md:w-5 text-primary" />
-                <p className="text-base sm:text-xs text-muted-foreground">School</p>
-              </div>
+            <CardHeader sx={{ pb: { sm: 1.5 }, p: { md: 3 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
+                <BusinessIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'primary.main' }} />
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>School</Box>
+              </Box>
             </CardHeader>
-            <CardContent className="p-5 pt-0 sm:p-4 sm:pt-0 md:p-6 md:pt-0">
-              <p className="text-2xl sm:text-xl md:text-2xl font-bold">Settings</p>
+            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
+              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>Settings</Box>
             </CardContent>
           </Card>
           <Card
-            className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary touch-manipulation min-h-[130px] sm:min-h-[100px]"
+            className="hover:shadow-lg active:scale-95 hover:border-primary" sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' } }}
             onClick={() => setActiveTab("user")}
           >
-            <CardHeader className="pb-3 sm:pb-3 p-5 sm:p-4 md:p-6">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <PersonIcon className="h-8 w-8 sm:h-4 sm:w-4 md:h-5 md:w-5 text-success" />
-                <p className="text-base sm:text-xs text-muted-foreground">Profile</p>
-              </div>
+            <CardHeader sx={{ pb: { sm: 1.5 }, p: { md: 3 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
+                <PersonIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'success.main' }} />
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>Profile</Box>
+              </Box>
             </CardHeader>
-            <CardContent className="p-5 pt-0 sm:p-4 sm:pt-0 md:p-6 md:pt-0">
-              <p className="text-2xl sm:text-xl md:text-2xl font-bold">User</p>
+            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
+              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>User</Box>
             </CardContent>
           </Card>
           <Card
-            className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary touch-manipulation min-h-[130px] sm:min-h-[100px]"
+            className="hover:shadow-lg active:scale-95 hover:border-primary" sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' } }}
             onClick={() => setActiveTab("notifications")}
           >
-            <CardHeader className="pb-3 sm:pb-3 p-5 sm:p-4 md:p-6">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <NotificationsIcon className="h-8 w-8 sm:h-4 sm:w-4 md:h-5 md:w-5 text-warning" />
-                <p className="text-base sm:text-xs text-muted-foreground">Notifications</p>
-              </div>
+            <CardHeader sx={{ pb: { sm: 1.5 }, p: { md: 3 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
+                <NotificationsIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'warning.main' }} />
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>Notifications</Box>
+              </Box>
             </CardHeader>
-            <CardContent className="p-5 pt-0 sm:p-4 sm:pt-0 md:p-6 md:pt-0">
-              <p className="text-2xl sm:text-xl md:text-2xl font-bold">Alerts</p>
+            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
+              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>Alerts</Box>
             </CardContent>
           </Card>
           <Card
-            className="cursor-pointer transition-all hover:shadow-lg active:scale-95 hover:border-primary touch-manipulation min-h-[130px] sm:min-h-[100px]"
+            className="hover:shadow-lg active:scale-95 hover:border-primary" sx={{ cursor: 'pointer', transition: 'all 150ms', minHeight: { sm: '100px' } }}
             onClick={() => setActiveTab("security")}
           >
-            <CardHeader className="pb-3 sm:pb-3 p-5 sm:p-4 md:p-6">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <SecurityIcon className="h-8 w-8 sm:h-4 sm:w-4 md:h-5 md:w-5 text-blue-500" />
-                <p className="text-base sm:text-xs text-muted-foreground">Security</p>
-              </div>
+            <CardHeader sx={{ pb: { sm: 1.5 }, p: { md: 3 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
+                <SecurityIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'primary.main' }} />
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>Security</Box>
+              </Box>
             </CardHeader>
-            <CardContent className="p-5 pt-0 sm:p-4 sm:pt-0 md:p-6 md:pt-0">
-              <p className="text-2xl sm:text-xl md:text-2xl font-bold">Privacy</p>
+            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
+              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>Privacy</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6 sm:space-y-6">
-          <div className="relative">
+        <Tabs value={activeTab} onValueChange={setActiveTab} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } }}>
+          <Box sx={{ position: 'relative' }}>
             {/* Fade indicators for scrollability */}
-            <div className="absolute left-0 top-0 bottom-0 w-10 sm:w-8 bg-gradient-to-r from-background to-transparent z-10 pointer-events-none rounded-l-lg md:hidden" />
-            <div className="absolute right-0 top-0 bottom-0 w-10 sm:w-8 bg-gradient-to-l from-background to-transparent z-10 pointer-events-none rounded-r-lg md:hidden" />
+            <Box sx={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: { xs: '40px', sm: 32 }, zIndex: 10, pointerEvents: 'none', display: { md: 'none' }, background: 'linear-gradient(to right, var(--background), transparent)', borderRadius: '4px 0 0 4px' }}/>
+            <Box sx={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: { xs: '40px', sm: 32 }, zIndex: 10, pointerEvents: 'none', display: { md: 'none' }, background: 'linear-gradient(to left, var(--background), transparent)', borderRadius: '0 4px 4px 0' }}/>
 
-            <ScrollArea className="w-full rounded-lg">
-              <TabsList className="inline-flex w-max md:w-auto justify-start gap-2 sm:gap-1 p-2 sm:p-1">
-              <TabsTrigger value="plan" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">
-                <InventoryIcon className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
-                <span className="hidden sm:inline">Plan & Usage</span>
-                <span className="sm:hidden">Plan</span>
+            <ScrollArea sx={{ width: '100%', borderRadius: 2 }}>
+              <TabsList sx={{ display: 'inline-flex', width: { md: 'auto' }, justifyContent: 'flex-start', gap: { sm: 0.5 }, p: { sm: 0.5 } }}>
+              <TabsTrigger value="plan" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>
+                <InventoryIcon sx={{ mr: { md: 1 }, height: { md: 16 }, width: { md: 16 } }} />
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Plan & Usage</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Plan</Box>
               </TabsTrigger>
-              <TabsTrigger value="school" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">
-                <BusinessIcon className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
-                <span className="hidden sm:inline">School Settings</span>
-                <span className="sm:hidden">School</span>
+              <TabsTrigger value="school" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>
+                <BusinessIcon sx={{ mr: { md: 1 }, height: { md: 16 }, width: { md: 16 } }} />
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>School Settings</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>School</Box>
               </TabsTrigger>
-              <TabsTrigger value="user" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">
-                <PersonIcon className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
-                <span className="hidden sm:inline">User Profile</span>
-                <span className="sm:hidden">User</span>
+              <TabsTrigger value="user" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>
+                <PersonIcon sx={{ mr: { md: 1 }, height: { md: 16 }, width: { md: 16 } }} />
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>User Profile</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>User</Box>
               </TabsTrigger>
-              <TabsTrigger value="notifications" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">
-                <NotificationsIcon className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
-                <span className="hidden sm:inline">Notifications</span>
-                <span className="sm:hidden">Alerts</span>
+              <TabsTrigger value="notifications" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>
+                <NotificationsIcon sx={{ mr: { md: 1 }, height: { md: 16 }, width: { md: 16 } }} />
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Notifications</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Alerts</Box>
               </TabsTrigger>
-              <TabsTrigger value="security" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">
-                <SecurityIcon className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
+              <TabsTrigger value="security" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>
+                <SecurityIcon sx={{ mr: { md: 1 }, height: { md: 16 }, width: { md: 16 } }} />
                 Security
               </TabsTrigger>
-              <TabsTrigger value="integrations" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">Integrations</TabsTrigger>
-              <TabsTrigger value="monitoring" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">Monitoring</TabsTrigger>
-              <TabsTrigger value="backup" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">
-                <span className="hidden sm:inline">Backup & Restore</span>
-                <span className="sm:hidden">Backup</span>
+              <TabsTrigger value="integrations" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>Integrations</TabsTrigger>
+              <TabsTrigger value="monitoring" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>Monitoring</TabsTrigger>
+              <TabsTrigger value="backup" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Backup & Restore</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Backup</Box>
               </TabsTrigger>
-              <TabsTrigger value="audit" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">
-                <span className="hidden sm:inline">Audit Log</span>
-                <span className="sm:hidden">Audit</span>
+              <TabsTrigger value="audit" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Audit Log</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Audit</Box>
               </TabsTrigger>
-              <TabsTrigger value="channels" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">
-                <span className="hidden sm:inline">Notification Channels</span>
-                <span className="sm:hidden">Channels</span>
+              <TabsTrigger value="channels" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Notification Channels</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Channels</Box>
               </TabsTrigger>
-              <TabsTrigger value="privacy" className="text-sm sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation">
-                <span className="hidden sm:inline">Data Privacy</span>
-                <span className="sm:hidden">Privacy</span>
+              <TabsTrigger value="privacy" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Data Privacy</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Privacy</Box>
               </TabsTrigger>
               <FeatureGate permission="request_principal_transfer">
-                <TabsTrigger value="ownership" className="text-sm sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation">Ownership</TabsTrigger>
+                <TabsTrigger value="ownership" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>Ownership</TabsTrigger>
               </FeatureGate>
               <FeatureGate permission="manage_system_settings">
-                <TabsTrigger value="validation" className="text-sm sm:text-sm min-h-[44px] sm:min-h-[36px] px-4 sm:px-3 touch-manipulation">
-                  <span className="hidden sm:inline">Validation Rules</span>
-                  <span className="sm:hidden">Validation</span>
+                <TabsTrigger value="validation" sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '36px' }, px: { sm: 1.5 } }}>
+                  <Box component="span" sx={{ display: { sm: 'inline' } }}>Validation Rules</Box>
+                  <Box component="span" sx={{ display: { sm: 'none' } }}>Validation</Box>
                 </TabsTrigger>
               </FeatureGate>
             </TabsList>
-            <ScrollBar orientation="horizontal" className="h-4 sm:h-2.5 md:h-2" />
+            <ScrollBar orientation="horizontal" sx={{ height: { md: 8 } }} />
           </ScrollArea>
-          </div>
+          </Box>
 
           <TabsContent value="plan">
             <PlanSettings />
@@ -182,48 +183,48 @@ const SettingsPage = () => {
 
           <TabsContent value="school">
             {profile?.tenant_id && <CountrySettingsCard tenantId={profile.tenant_id} />}
-            <div className="mt-4">
+            <Box sx={{ mt: 2 }}>
               <SchoolSettings />
-            </div>
-            <div className="mt-4">
+            </Box>
+            <Box sx={{ mt: 2 }}>
               <UserGuideSection />
-            </div>
+            </Box>
           </TabsContent>
 
           <TabsContent value="user">
-            <div className="space-y-5 sm:space-y-6">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2.5, sm: 3 } }}>
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-xl sm:text-xl">Appearance</CardTitle>
+                  <CardTitle sx={{ fontSize: { sm: '1.25rem' } }}>Appearance</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex items-center justify-between">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
-                      <p className="font-medium text-base sm:text-base">Theme</p>
-                      <p className="text-base sm:text-sm text-muted-foreground">
+                      <Box component="p" sx={{ fontWeight: 500, fontSize: { sm: '1rem' } }}>Theme</Box>
+                      <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
                         Choose your preferred color theme
-                      </p>
+                      </Box>
                     </div>
                     <ThemeToggle />
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
               <UserSettings />
-            </div>
+            </Box>
           </TabsContent>
 
           <TabsContent value="notifications">
-            <div className="space-y-6">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <CommunicationSandboxToggle />
               <NotificationSettings />
-            </div>
+            </Box>
           </TabsContent>
 
           <TabsContent value="security">
-            <div className="space-y-6">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <SecuritySettings />
               <SessionManagement />
-            </div>
+            </Box>
           </TabsContent>
 
           <TabsContent value="integrations">
@@ -247,12 +248,12 @@ const SettingsPage = () => {
           </TabsContent>
 
           <TabsContent value="privacy">
-            <div className="space-y-6">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <DataPrivacy />
               <FeatureGate permission="manage_system_settings">
                 <GDPRTools />
               </FeatureGate>
-            </div>
+            </Box>
           </TabsContent>
 
           <FeatureGate permission="request_principal_transfer">
@@ -267,7 +268,7 @@ const SettingsPage = () => {
             </TabsContent>
           </FeatureGate>
         </Tabs>
-    </div>
+    </Box>
   );
 };
 

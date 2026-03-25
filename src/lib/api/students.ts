@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { prodConsole } from "@/lib/production-logger";
 
 // ============================================================================
 // CORE TYPES
@@ -912,7 +913,7 @@ export async function fetchStudentActivities(studentId: string): Promise<Activit
     const { data } = await backendApi.get<ActivityItem[]>(`/students/${studentId}/activities`);
     return data;
   } catch (error) {
-    console.error("Error in fetchStudentActivities:", error);
+    prodConsole.error("Error in fetchStudentActivities:", error);
     return [];
   }
 }

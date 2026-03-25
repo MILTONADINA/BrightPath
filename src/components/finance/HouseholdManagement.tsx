@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useHouseholds } from "@/hooks/useHouseholds";
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@mui/material";
 
 export function HouseholdManagement() {
   const { households, createHousehold, isCreating } = useHouseholds();
@@ -51,31 +52,31 @@ export function HouseholdManagement() {
   };
 
   return (
-    <div className="space-y-8 sm:space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 sm:gap-4">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-4xl sm:text-3xl md:text-2xl font-bold">Household Management</h2>
-          <p className="text-xl sm:text-lg md:text-base lg:text-sm text-muted-foreground mt-3 sm:mt-2 md:mt-1">
+    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } }}>
+      <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: { sm: 2 } }}>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Box component="h2" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>Household Management</Box>
+          <Box component="p" sx={{ fontSize: { lg: '0.875rem' }, color: 'text.secondary', mt: { md: 0.5 } }}>
             Group students by family for consolidated billing
-          </p>
-        </div>
+          </Box>
+        </Box>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button className="w-full sm:w-auto shrink-0 min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base touch-manipulation">
-              <AddIcon className="mr-3 sm:mr-2 h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4" />
+            <Button sx={{ width: { sm: 'auto' }, flexShrink: 0, minHeight: { md: '44px' }, fontSize: { md: '1rem' } }}>
+              <AddIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
               New Household
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl sm:max-w-md">
+          <DialogContent sx={{ maxWidth: { sm: 'md' } }}>
             <DialogHeader>
-              <DialogTitle className="text-3xl sm:text-2xl md:text-xl">Create Household</DialogTitle>
-              <DialogDescription className="text-xl sm:text-lg md:text-base lg:text-sm">
+              <DialogTitle sx={{ fontSize: { md: '1.25rem' } }}>Create Household</DialogTitle>
+              <DialogDescription sx={{ fontSize: { lg: '0.875rem' } }}>
                 Add a new family household for billing purposes
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-5 md:space-y-4">
-              <div className="space-y-3 sm:space-y-2">
-                <Label htmlFor="household_name" className="text-lg sm:text-base md:text-sm">Household Name</Label>
+            <Box component="form" onSubmit={handleSubmit} sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+                <Label htmlFor="household_name" sx={{ fontSize: { md: '0.875rem' } }}>Household Name</Label>
                 <Input
                   id="household_name"
                   placeholder="e.g., The Kamau Family"
@@ -84,101 +85,101 @@ export function HouseholdManagement() {
                     setFormData({ ...formData, household_name: e.target.value })
                   }
                   required
-                  className="min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base"
+                  sx={{ minHeight: { md: '44px' }, fontSize: { md: '1rem' } }}
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-3 sm:space-y-2">
-                <Label htmlFor="phone" className="text-lg sm:text-base md:text-sm">Phone Number</Label>
-                <div className="relative">
-                  <PhoneIcon className="absolute left-4 sm:left-3 top-5 sm:top-4 md:top-3 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+                <Label htmlFor="phone" sx={{ fontSize: { md: '0.875rem' } }}>Phone Number</Label>
+                <Box sx={{ position: 'relative' }}>
+                  <PhoneIcon sx={{ position: 'absolute', left: { sm: 12 }, top: { md: 12 }, height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
                   <Input
                     id="phone"
                     type="tel"
-                    className="pl-14 sm:pl-12 md:pl-9 min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base"
+                    sx={{ pl: { md: 4.5 }, minHeight: { md: '44px' }, fontSize: { md: '1rem' } }}
                     placeholder="+254..."
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="space-y-3 sm:space-y-2">
-                <Label htmlFor="email" className="text-lg sm:text-base md:text-sm">Email</Label>
-                <div className="relative">
-                  <MailIcon className="absolute left-4 sm:left-3 top-5 sm:top-4 md:top-3 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+                <Label htmlFor="email" sx={{ fontSize: { md: '0.875rem' } }}>Email</Label>
+                <Box sx={{ position: 'relative' }}>
+                  <MailIcon sx={{ position: 'absolute', left: { sm: 12 }, top: { md: 12 }, height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
                   <Input
                     id="email"
                     type="email"
-                    className="pl-14 sm:pl-12 md:pl-9 min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base"
+                    sx={{ pl: { md: 4.5 }, minHeight: { md: '44px' }, fontSize: { md: '1rem' } }}
                     placeholder="family@example.com"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="space-y-3 sm:space-y-2">
-                <Label htmlFor="address" className="text-lg sm:text-base md:text-sm">Address</Label>
-                <div className="relative">
-                  <PlaceIcon className="absolute left-4 sm:left-3 top-5 sm:top-4 md:top-3 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+                <Label htmlFor="address" sx={{ fontSize: { md: '0.875rem' } }}>Address</Label>
+                <Box sx={{ position: 'relative' }}>
+                  <PlaceIcon sx={{ position: 'absolute', left: { sm: 12 }, top: { md: 12 }, height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
                   <Input
                     id="address"
-                    className="pl-14 sm:pl-12 md:pl-9 min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base"
+                    sx={{ pl: { md: 4.5 }, minHeight: { md: '44px' }, fontSize: { md: '1rem' } }}
                     placeholder="123 Main St, Nairobi"
                     value={formData.address}
                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <Button type="submit" disabled={isCreating} className="w-full min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base touch-manipulation">
-                {isCreating && <CircularProgress className="mr-3 sm:mr-2 h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 animate-spin" />}
+              <Button type="submit" disabled={isCreating} sx={{ width: '100%', minHeight: { md: '44px' }, fontSize: { md: '1rem' } }}>
+                {isCreating && <CircularProgress sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 }, animation: 'spin 1s linear infinite' }} />}
                 Create Household
               </Button>
-            </form>
+            </Box>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
 
-      <div className="grid gap-6 sm:gap-5 md:gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+      <Box sx={{ display: 'grid', gap: { md: 2 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
         {households.map((household) => (
           <Card key={household.id}>
-            <CardHeader className="pb-4 sm:pb-3">
-              <div className="flex items-start justify-between gap-3 sm:gap-2">
-                <div className="flex items-center gap-3 sm:gap-2 min-w-0 flex-1">
-                  <PeopleIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-primary shrink-0" />
-                  <CardTitle className="text-2xl sm:text-xl md:text-lg truncate">{household.household_name}</CardTitle>
-                </div>
-                <Badge variant="secondary" className="text-base sm:text-sm md:text-xs shrink-0">Active</Badge>
-              </div>
+            <CardHeader sx={{ pb: { sm: 1.5 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: { sm: 1 } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, minWidth: 0, flex: 1 }}>
+                  <PeopleIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'primary.main', flexShrink: 0 }} />
+                  <CardTitle sx={{ fontSize: { md: '1.125rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{household.household_name}</CardTitle>
+                </Box>
+                <Badge variant="secondary" sx={{ fontSize: { md: '0.75rem' }, flexShrink: 0 }}>Active</Badge>
+              </Box>
             </CardHeader>
-            <CardContent className="space-y-3 sm:space-y-2">
+            <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
               {household.phone && (
-                <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
-                  <PhoneIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { md: '0.875rem' } }}>
+                  <PhoneIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary', flexShrink: 0 }} />
                   <span>{household.phone}</span>
-                </div>
+                </Box>
               )}
               {household.email && (
-                <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
-                  <MailIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
-                  <span className="truncate">{household.email}</span>
-                </div>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { md: '0.875rem' } }}>
+                  <MailIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary', flexShrink: 0 }} />
+                  <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{household.email}</Box>
+                </Box>
               )}
               {household.address && (
-                <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
-                  <PlaceIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
-                  <span className="text-muted-foreground">{household.address}</span>
-                </div>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { md: '0.875rem' } }}>
+                  <PlaceIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary', flexShrink: 0 }} />
+                  <Box component="span" sx={{ color: 'text.secondary' }}>{household.address}</Box>
+                </Box>
               )}
-              <Button variant="outline" size="sm" className="w-full mt-5 sm:mt-4 md:mt-3 min-h-[52px] sm:min-h-[48px] md:min-h-[36px] text-lg sm:text-base md:text-sm touch-manipulation">
+              <Button variant="outline" size="sm" sx={{ width: '100%', mt: { md: 1.5 }, minHeight: { md: '36px' }, fontSize: { md: '0.875rem' } }}>
                 View Details
               </Button>
             </CardContent>
           </Card>
         ))}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

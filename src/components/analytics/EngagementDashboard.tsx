@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import PeopleIcon from "@mui/icons-material/People";
@@ -18,9 +19,9 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
     if (isLoading) {
         return (
             <Card>
-                <CardContent className="p-12 text-center">
-                    <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
-                    <p className="mt-4 text-muted-foreground">Loading engagement data...</p>
+                <CardContent sx={{ p: 6, textAlign: 'center' }}>
+                    <Box sx={{  height: 32, width: 32, border: 4, borderColor: 'primary.main', borderTop: '4px solid transparent', borderRadius: '50%', mx: 'auto' ,  animation: 'spin 1s linear infinite'  }} />
+                    <Box component="p" sx={{ mt: 2, color: 'text.secondary' }}>Loading engagement data...</Box>
                 </CardContent>
             </Card>
         );
@@ -29,9 +30,9 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
     if (!engagementData || engagementData.length === 0) {
         return (
             <Card>
-                <CardContent className="p-12 text-center">
-                    <TimelineIcon className="h-12 w-12 mx-auto text-muted-foreground opacity-50" />
-                    <p className="mt-4 text-muted-foreground">No engagement data available yet</p>
+                <CardContent sx={{ p: 6, textAlign: 'center' }}>
+                    <TimelineIcon sx={{ height: 48, width: 48, mx: 'auto', color: 'text.secondary', opacity: 0.5 }} />
+                    <Box component="p" sx={{ mt: 2, color: 'text.secondary' }}>No engagement data available yet</Box>
                 </CardContent>
             </Card>
         );
@@ -65,56 +66,56 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
             : 0;
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {/* Metric Cards */}
-            <div className="grid gap-4 md:grid-cols-4">
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' } }}>
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">DAU</CardTitle>
-                        <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>DAU</CardTitle>
+                        <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{formatNumber(dau)}</div>
-                        <p className="text-xs text-muted-foreground">Daily active users</p>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatNumber(dau)}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Daily active users</Box>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">WAU</CardTitle>
-                        <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>WAU</CardTitle>
+                        <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{formatNumber(wau)}</div>
-                        <p className="text-xs text-muted-foreground">Weekly active users</p>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatNumber(wau)}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Weekly active users</Box>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">MAU</CardTitle>
-                        <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>MAU</CardTitle>
+                        <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{formatNumber(mau)}</div>
-                        <p className="text-xs text-muted-foreground">Monthly active users</p>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatNumber(mau)}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Monthly active users</Box>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">User Growth</CardTitle>
-                        <TrendingUpIcon className={`h-4 w-4 ${userGrowth >= 0 ? 'text-green-600' : 'text-red-600'}`} />
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>User Growth</CardTitle>
+                        <TrendingUpIcon sx={{ height: 16, width: 16, color: userGrowth >= 0 ? 'success.main' : 'error.main' }} />
                     </CardHeader>
                     <CardContent>
-                        <div className={`text-2xl font-bold ${userGrowth >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: userGrowth >= 0 ? 'success.main' : 'error.main' }}>
                             {userGrowth > 0 ? '+' : ''}
                             {userGrowth.toFixed(1)}%
-                        </div>
-                        <p className="text-xs text-muted-foreground">vs. previous week</p>
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>vs. previous week</Box>
                     </CardContent>
                 </Card>
-            </div>
+            </Box>
 
             {/* Engagement Chart */}
             <Card>
@@ -133,12 +134,12 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
                                     if (active && payload && payload.length) {
                                         const data = payload[0].payload;
                                         return (
-                                            <div className="bg-background border rounded-lg p-3 shadow-lg">
-                                                <p className="font-medium">{data.date}</p>
-                                                <p className="text-sm text-blue-600">Active: {data.activeUsers}</p>
-                                                <p className="text-sm text-green-600">Engaged: {data.engagedUsers}</p>
-                                                <p className="text-sm text-muted-foreground">Events: {data.events}</p>
-                                            </div>
+                                            <Box sx={{ bgcolor: 'background.default', border: 1, borderColor: 'divider', borderRadius: 2, p: 1.5, boxShadow: 3 }}>
+                                                <Box component="p" sx={{ fontWeight: 500 }}>{data.date}</Box>
+                                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'primary.main' }}>Active: {data.activeUsers}</Box>
+                                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'success.main' }}>Engaged: {data.engagedUsers}</Box>
+                                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Events: {data.events}</Box>
+                                            </Box>
                                         );
                                     }
                                     return null;
@@ -167,29 +168,29 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
             </Card>
 
             {/* Additional Metrics */}
-            <div className="grid gap-4 md:grid-cols-2">
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
                 <Card>
                     <CardHeader>
                         <CardTitle>Engagement Rate</CardTitle>
                         <CardDescription>Percentage of active users who are engaged</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-4xl font-bold">{engagementRate.toFixed(1)}%</div>
-                        <div className="mt-4">
-                            <div className="w-full bg-secondary rounded-full h-3">
-                                <div
-                                    className="bg-primary h-3 rounded-full transition-all"
+                        <Box sx={{ fontSize: '2.25rem', fontWeight: 700 }}>{engagementRate.toFixed(1)}%</Box>
+                        <Box sx={{ mt: 2 }}>
+                            <Box sx={{ width: '100%', bgcolor: 'grey.200', borderRadius: '9999px', height: 12 }}>
+                                <Box
+                                    sx={{ bgcolor: 'primary.main', height: 12, borderRadius: '9999px', transition: 'all 0.2s' }}
                                     style={{ width: `${Math.min(engagementRate, 100)}%` }}
                                 />
-                            </div>
-                        </div>
-                        <p className="text-sm text-muted-foreground mt-2">
+                            </Box>
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
                             {engagementRate >= 70
-                                ? '✅ Great engagement!'
+                                ? 'Great engagement!'
                                 : engagementRate >= 50
-                                    ? '⚠️ Room for improvement'
-                                    : '❌ Needs attention'}
-                        </p>
+                                    ? 'Room for improvement'
+                                    : 'Needs attention'}
+                        </Box>
                     </CardContent>
                 </Card>
 
@@ -199,30 +200,30 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
                         <CardDescription>Average time users spend in the system</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <div className="flex items-center gap-2">
-                            <AccessTimeIcon className="h-8 w-8 text-muted-foreground" />
-                            <div className="text-4xl font-bold">
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <AccessTimeIcon sx={{ height: 32, width: 32, color: 'text.secondary' }} />
+                            <Box sx={{ fontSize: '2.25rem', fontWeight: 700 }}>
                                 {Math.floor(avgSessionDuration / 60)}
-                                <span className="text-2xl text-muted-foreground">m</span>
+                                <Box component="span" sx={{ fontSize: '1.5rem', color: 'text.secondary' }}>m</Box>
                                 {avgSessionDuration % 60 > 0 && (
                                     <>
                                         {' '}
                                         {avgSessionDuration % 60}
-                                        <span className="text-2xl text-muted-foreground">s</span>
+                                        <Box component="span" sx={{ fontSize: '1.5rem', color: 'text.secondary' }}>s</Box>
                                     </>
                                 )}
-                            </div>
-                        </div>
-                        <p className="text-sm text-muted-foreground mt-4">
+                            </Box>
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 2 }}>
                             {avgSessionDuration > 600
-                                ? '✅ High engagement time'
+                                ? 'High engagement time'
                                 : avgSessionDuration > 300
-                                    ? '⚠️ Moderate engagement'
-                                    : '❌ Low engagement time'}
-                        </p>
+                                    ? 'Moderate engagement'
+                                    : 'Low engagement time'}
+                        </Box>
                     </CardContent>
                 </Card>
-            </div>
+            </Box>
 
             {/* Insights */}
             <Card>
@@ -230,21 +231,21 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
                     <CardTitle>Insights & Recommendations</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <ul className="space-y-2 text-sm">
-                        {userGrowth > 20 && <li className="text-green-600">✅ Strong user growth trend</li>}
-                        {userGrowth < 0 && <li className="text-red-600">❌ User decline detected - investigate causes</li>}
+                    <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
+                        {userGrowth > 20 && <Box component="li" sx={{ color: 'success.main' }}>Strong user growth trend</Box>}
+                        {userGrowth < 0 && <Box component="li" sx={{ color: 'error.main' }}>User decline detected - investigate causes</Box>}
                         {engagementRate < 50 && (
-                            <li className="text-yellow-600">⚠️ Low engagement rate - consider improving onboarding UX</li>
+                            <Box component="li" sx={{ color: 'warning.main' }}>Low engagement rate - consider improving onboarding UX</Box>
                         )}
                         {avgSessionDuration < 300 && (
-                            <li className="text-yellow-600">
-                                ⚠️ Short session duration - users may be encountering friction
-                            </li>
+                            <Box component="li" sx={{ color: 'warning.main' }}>
+                                Short session duration - users may be encountering friction
+                            </Box>
                         )}
-                        {mau > 1000 && <li className="text-green-600">✅ Reached 1K+ monthly active users milestone</li>}
-                    </ul>
+                        {mau > 1000 && <Box component="li" sx={{ color: 'success.main' }}>Reached 1K+ monthly active users milestone</Box>}
+                    </Box>
                 </CardContent>
             </Card>
-        </div>
+        </Box>
     );
 }

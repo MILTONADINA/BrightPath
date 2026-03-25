@@ -5,6 +5,7 @@
  */
 
 import { useState, useEffect } from "react";
+import Box from "@mui/material/Box";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import WarningIcon from "@mui/icons-material/Warning";
 import { useQuery } from "@tanstack/react-query";
@@ -65,17 +66,17 @@ export function DuplicatePaymentDetector({
 
   return (
     <Alert variant="destructive">
-      <WarningIcon className="h-4 w-4" />
-      <AlertDescription className="space-y-2">
-        <p className="font-medium">Duplicate Transaction ID Detected</p>
-        <p className="text-sm">
+      <WarningIcon sx={{ height: 16, width: 16 }} />
+      <AlertDescription>
+        <Box component="p" sx={{ fontWeight: 500 }}>Duplicate Transaction ID Detected</Box>
+        <Box component="p" sx={{ fontSize: '0.875rem' }}>
           A payment with transaction ID <strong>{transactionId}</strong> already
           exists in the system.
-        </p>
-        <Card className="mt-2">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Existing Payment</CardTitle>
-            <CardDescription className="text-xs">
+        </Box>
+        <Card sx={{ mt: 1 }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem' }}>Existing Payment</CardTitle>
+            <CardDescription sx={{ fontSize: '0.75rem' }}>
               This payment was recorded on{" "}
               {format(
                 new Date(existingPayment.created_at),
@@ -83,34 +84,34 @@ export function DuplicatePaymentDetector({
               )}
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-1 text-sm">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Amount:</span>
-              <span className="font-medium">
+          <CardContent sx={{ fontSize: '0.875rem' }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>Amount:</Box>
+              <Box component="span" sx={{ fontWeight: 500 }}>
                 {existingPayment.amount.toLocaleString()} KES
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Status:</span>
-              <span className="font-medium">{existingPayment.status}</span>
-            </div>
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>Status:</Box>
+              <Box component="span" sx={{ fontWeight: 500 }}>{existingPayment.status}</Box>
+            </Box>
             {invoice && (
               <>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Invoice:</span>
-                  <span className="font-medium">{invoice.invoice_number}</span>
-                </div>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Invoice:</Box>
+                  <Box component="span" sx={{ fontWeight: 500 }}>{invoice.invoice_number}</Box>
+                </Box>
                 {invoice.students?.profiles && (
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Student:</span>
-                    <span className="font-medium">
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Student:</Box>
+                    <Box component="span" sx={{ fontWeight: 500 }}>
                       {invoice.students.profiles.full_name}
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                 )}
               </>
             )}
-            <div className="pt-2">
+            <Box sx={{ pt: 1 }}>
               <Button
                 variant="outline"
                 size="sm"
@@ -125,20 +126,15 @@ export function DuplicatePaymentDetector({
                           error
                         );
                       })
-                      .catch(() =>
-                        console.error(
-                          "[DuplicatePaymentDetector] Logger import failed, error:",
-                          error
-                        )
-                      );
+                      .catch(() => {});
                   }
                 }}
-                className="w-full"
+                sx={{ width: '100%' }}
               >
-                <OpenInNewIcon className="h-3 w-3 mr-2" />
+                <OpenInNewIcon sx={{ height: 12, width: 12, mr: 1 }} />
                 View Existing Payment
               </Button>
-            </div>
+            </Box>
           </CardContent>
         </Card>
       </AlertDescription>

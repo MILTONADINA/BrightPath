@@ -19,6 +19,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
 import { useOnboardingStatus, type OnboardingStep, type TenantOnboarding } from "@/hooks/usePlatform";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const ONBOARDING_STEPS = [
   { id: "profile", name: "Complete Profile" },
@@ -47,9 +48,9 @@ export default function OnboardingStatusTracker() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -67,52 +68,52 @@ export default function OnboardingStatusTracker() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Onboarding Status</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Onboarding Status</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Track tenant setup progress and identify those needing help
-          </p>
+          </Box>
         </div>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Tenants</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Tenants</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{onboardingData?.length || 0}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{onboardingData?.length || 0}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Complete</CardTitle>
-              <CheckCircleIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Complete</CardTitle>
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">{completeCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{completeCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">In Progress</CardTitle>
-              <PendingIcon className="h-4 w-4 text-yellow-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>In Progress</CardTitle>
+              <PendingIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-yellow-600">{inProgressCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{inProgressCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Stalled</CardTitle>
-              <ErrorIcon className="h-4 w-4 text-red-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Stalled</CardTitle>
+              <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-600">{stalledCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{stalledCount}</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Onboarding Table */}
         <Card>
@@ -129,21 +130,21 @@ export default function OnboardingStatusTracker() {
                   <TableHead>Steps Completed</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Signed Up</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {onboardingData?.map((tenant) => (
                   <TableRow key={tenant.tenant_id}>
-                    <TableCell className="font-medium">{tenant.tenant_name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{tenant.tenant_name}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2 w-32">
-                        <Progress value={tenant.completion_percent} className="h-2" />
-                        <span className="text-sm text-muted-foreground">{tenant.completion_percent}%</span>
-                      </div>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, width: '128px' }}>
+                        <Progress value={tenant.completion_percent} sx={{ height: 8 }} />
+                        <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{tenant.completion_percent}%</Box>
+                      </Box>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-1">
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {tenant.steps.map((step) => (
                           <Badge
                             key={step.id}
@@ -153,7 +154,7 @@ export default function OnboardingStatusTracker() {
                             {step.completed ? "✓" : "○"} {step.name.split(" ")[0]}
                           </Badge>
                         ))}
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       <Badge
@@ -165,17 +166,17 @@ export default function OnboardingStatusTracker() {
                         {tenant.status.replace("_", " ")}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {formatDistanceToNow(new Date(tenant.created_at), { addSuffix: true })}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       {tenant.status !== "complete" && (
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => handleSendReminder(tenant.tenant_name)}
                         >
-                          <EmailIcon className="h-4 w-4 mr-1" />
+                          <EmailIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                           Remind
                         </Button>
                       )}
@@ -186,7 +187,7 @@ export default function OnboardingStatusTracker() {
             </Table>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

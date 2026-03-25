@@ -20,6 +20,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { USER_ROLES } from "@/lib/constants/roles";
+import { Box } from "@mui/material";
 
 interface EditUserRoleDialogProps {
   open: boolean;
@@ -160,10 +161,10 @@ export function EditUserRoleDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ManageAccountsIcon className="h-5 w-5" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ManageAccountsIcon sx={{ height: 20, width: 20 }} />
             Edit User
           </DialogTitle>
           <DialogDescription>
@@ -171,19 +172,19 @@ export function EditUserRoleDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="py-4 space-y-4">
+          <Box sx={{ py: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
             {Object.keys(validationErrors).length > 0 && (
               <Alert variant="destructive">
-                <ErrorIcon className="h-4 w-4" />
+                <ErrorIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription>
                   Please fix the errors below before submitting
                 </AlertDescription>
               </Alert>
             )}
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="full_name">
-                Full Name <span className="text-destructive">*</span>
+                Full Name <Box component="span" sx={{ color: 'error.main' }}>*</Box>
               </Label>
               <Input
                 id="full_name"
@@ -196,20 +197,18 @@ export function EditUserRoleDialog({
                 }}
                 placeholder="John Doe"
                 required
-                className={
-                  validationErrors.full_name ? "border-destructive" : ""
-                }
+                style={validationErrors.full_name ? { borderColor: 'var(--destructive)' } : undefined}
               />
               {validationErrors.full_name && (
-                <p className="text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   {validationErrors.full_name}
-                </p>
+                </Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="email">
-                Email Address <span className="text-destructive">*</span>
+                Email Address <Box component="span" sx={{ color: 'error.main' }}>*</Box>
               </Label>
               <Input
                 id="email"
@@ -223,16 +222,16 @@ export function EditUserRoleDialog({
                 }}
                 placeholder="john@example.com"
                 required
-                className={validationErrors.email ? "border-destructive" : ""}
+                style={validationErrors.email ? { borderColor: 'var(--destructive)' } : undefined}
               />
               {validationErrors.email && (
-                <p className="text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   {validationErrors.email}
-                </p>
+                </Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="phone">Phone Number</Label>
               <Input
                 id="phone"
@@ -245,19 +244,19 @@ export function EditUserRoleDialog({
                   }
                 }}
                 placeholder="+254712345678"
-                className={validationErrors.phone ? "border-destructive" : ""}
+                style={validationErrors.phone ? { borderColor: 'var(--destructive)' } : undefined}
               />
               {validationErrors.phone && (
-                <p className="text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   {validationErrors.phone}
-                </p>
+                </Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-3 pt-4 border-t">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pt: 2, borderTop: 1, borderColor: 'divider' }}>
               <Label>Assigned Roles</Label>
               {USER_ROLES.map((role) => (
-                <div key={role.value} className="flex items-center space-x-2">
+                <Box key={role.value} sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                   <Checkbox
                     id={`role-${role.value}`}
                     checked={selectedRoles.includes(role.value)}
@@ -265,14 +264,14 @@ export function EditUserRoleDialog({
                   />
                   <label
                     htmlFor={`role-${role.value}`}
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                    sx={{ fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer' }}
                   >
                     {role.label}
                   </label>
-                </div>
+                </Box>
               ))}
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button
               type="button"

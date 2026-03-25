@@ -48,6 +48,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useWebhooks } from "@/hooks/useWebhooks";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const availableEvents = [
   { id: "student.created", label: "Student Created" },
@@ -118,9 +119,9 @@ export default function WebhooksManagement() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -136,51 +137,51 @@ export default function WebhooksManagement() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Webhooks"
         description="Configure webhook endpoints for external integrations"
       />
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Webhooks</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Webhooks</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{webhooks?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{webhooks?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Active</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Active</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {webhooks?.filter((w) => w.is_active).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">Inactive</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Inactive</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-gray-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'gray.600' }}>
               {webhooks?.filter((w) => !w.is_active).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Actions */}
-      <div className="flex justify-end">
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Add Webhook
         </Button>
-      </div>
+      </Box>
 
       {/* Webhooks Table */}
       <Card>
@@ -196,33 +197,33 @@ export default function WebhooksManagement() {
                   <TableHead>Name</TableHead>
                   <TableHead>URL</TableHead>
                   <TableHead>Events</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
                   <TableHead>Created</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {webhooks.map((webhook) => (
                   <TableRow key={webhook.id}>
-                    <TableCell className="font-medium">{webhook.name}</TableCell>
-                    <TableCell className="max-w-[200px] truncate text-muted-foreground">
+                    <TableCell sx={{ fontWeight: 500 }}>{webhook.name}</TableCell>
+                    <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'text.secondary' }}>
                       {webhook.url}
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-1">
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {webhook.events.slice(0, 2).map((event) => (
-                          <Badge key={event} variant="outline" className="text-xs">
+                          <Badge key={event} variant="outline" sx={{ fontSize: '0.75rem' }}>
                             {event}
                           </Badge>
                         ))}
                         {webhook.events.length > 2 && (
-                          <Badge variant="secondary" className="text-xs">
+                          <Badge variant="secondary" sx={{ fontSize: '0.75rem' }}>
                             +{webhook.events.length - 2}
                           </Badge>
                         )}
-                      </div>
+                      </Box>
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Switch
                         checked={webhook.is_active}
                         onCheckedChange={() => handleToggle(webhook.id, webhook.is_active)}
@@ -231,14 +232,14 @@ export default function WebhooksManagement() {
                     <TableCell>
                       {format(new Date(webhook.created_at), "MMM d, yyyy")}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-destructive"
+                        sx={{ height: 32, width: 32, color: 'error.main' }}
                         onClick={() => setDeleteWebhookId(webhook.id)}
                       >
-                        <DeleteIcon className="h-4 w-4" />
+                        <DeleteIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -246,32 +247,32 @@ export default function WebhooksManagement() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <WebhookIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <WebhookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No webhook endpoints configured</p>
               <Button
                 variant="outline"
-                className="mt-4"
+                sx={{ mt: 2 }}
                 onClick={() => setIsCreateDialogOpen(true)}
               >
                 Add your first webhook
               </Button>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
           <DialogHeader>
             <DialogTitle>Add Webhook Endpoint</DialogTitle>
             <DialogDescription>
               Configure a new webhook to receive event notifications
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Endpoint Name *</Label>
               <Input
                 id="name"
@@ -279,8 +280,8 @@ export default function WebhooksManagement() {
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="url">Webhook URL *</Label>
               <Input
                 id="url"
@@ -289,8 +290,8 @@ export default function WebhooksManagement() {
                 value={formData.url}
                 onChange={(e) => setFormData({ ...formData, url: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="secret">Signing Secret</Label>
               <Input
                 id="secret"
@@ -299,28 +300,29 @@ export default function WebhooksManagement() {
                 value={formData.secret}
                 onChange={(e) => setFormData({ ...formData, secret: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Events *</Label>
-              <div className="grid grid-cols-2 gap-2 mt-2">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, mt: 1 }}>
                 {availableEvents.map((event) => (
-                  <div key={event.id} className="flex items-center space-x-2">
+                  <Box key={event.id} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Checkbox
                       id={event.id}
                       checked={formData.events.includes(event.id)}
                       onCheckedChange={() => toggleEvent(event.id)}
                     />
-                    <label
+                    <Box
+                      component="label"
                       htmlFor={event.id}
-                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                      sx={{ lineHeight: 1, fontSize: '0.875rem', fontWeight: 500, '&:disabled': { cursor: 'not-allowed', opacity: 0.7 } }}
                     >
                       {event.label}
-                    </label>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
@@ -343,7 +345,7 @@ export default function WebhooksManagement() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
               onClick={handleDelete}
             >
               Delete
@@ -351,6 +353,6 @@ export default function WebhooksManagement() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }

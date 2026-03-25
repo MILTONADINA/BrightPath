@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import PeopleIcon from "@mui/icons-material/People";
@@ -18,9 +19,9 @@ export function OnboardingFunnel({ startDate, endDate }: OnboardingFunnelProps) 
     if (isLoading) {
         return (
             <Card>
-                <CardContent className="p-12 text-center">
-                    <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
-                    <p className="mt-4 text-muted-foreground">Loading funnel data...</p>
+                <CardContent sx={{ p: 6, textAlign: 'center' }}>
+                    <Box sx={{  height: 32, width: 32, border: 4, borderColor: 'primary.main', borderTop: '4px solid transparent', borderRadius: '50%', mx: 'auto' ,  animation: 'spin 1s linear infinite'  }} />
+                    <Box component="p" sx={{ mt: 2, color: 'text.secondary' }}>Loading funnel data...</Box>
                 </CardContent>
             </Card>
         );
@@ -53,61 +54,61 @@ export function OnboardingFunnel({ startDate, endDate }: OnboardingFunnelProps) 
     });
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {/* Summary Cards */}
-            <div className="grid gap-4 md:grid-cols-4">
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' } }}>
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Total Started</CardTitle>
-                        <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Started</CardTitle>
+                        <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{total_started}</div>
-                        <p className="text-xs text-muted-foreground">Onboarding attempts</p>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{total_started}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Onboarding attempts</Box>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Completion Rate</CardTitle>
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completion Rate</CardTitle>
                         {overall_completion_rate >= 70 ? (
-                            <TrendingUpIcon className="h-4 w-4 text-green-600" />
+                            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                         ) : (
-                            <TrendingDownIcon className="h-4 w-4 text-red-600" />
+                            <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                         )}
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{overall_completion_rate.toFixed(1)}%</div>
-                        <p className="text-xs text-muted-foreground">
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{overall_completion_rate.toFixed(1)}%</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {overall_completion_rate >= 70 ? 'Healthy conversion' : 'Needs improvement'}
-                        </p>
+                        </Box>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Avg. Time</CardTitle>
-                        <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg. Time</CardTitle>
+                        <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{formatDuration(avg_completion_time)}</div>
-                        <p className="text-xs text-muted-foreground">To complete onboarding</p>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatDuration(avg_completion_time)}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>To complete onboarding</Box>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Completed</CardTitle>
-                        <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completed</CardTitle>
+                        <TrendingUpIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                             {Math.round((total_started * overall_completion_rate) / 100)}
-                        </div>
-                        <p className="text-xs text-muted-foreground">Successful completions</p>
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Successful completions</Box>
                     </CardContent>
                 </Card>
-            </div>
+            </Box>
 
             {/* Funnel Visualization */}
             <Card>
@@ -126,17 +127,17 @@ export function OnboardingFunnel({ startDate, endDate }: OnboardingFunnelProps) 
                                     if (active && payload && payload.length) {
                                         const data = payload[0].payload;
                                         return (
-                                            <div className="bg-background border rounded-lg p-3 shadow-lg">
-                                                <p className="font-medium">{data.name}</p>
-                                                <p className="text-sm text-green-600">Completed: {data.completed}</p>
-                                                <p className="text-sm text-red-600">Abandoned: {data.abandoned}</p>
-                                                <p className="text-sm text-blue-600">
+                                            <Box sx={{ bgcolor: 'background.default', border: 1, borderColor: 'divider', borderRadius: 2, p: 1.5, boxShadow: 3 }}>
+                                                <Box component="p" sx={{ fontWeight: 500 }}>{data.name}</Box>
+                                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'success.main' }}>Completed: {data.completed}</Box>
+                                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>Abandoned: {data.abandoned}</Box>
+                                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'primary.main' }}>
                                                     Conversion: {data.conversionRate}%
-                                                </p>
-                                                <p className="text-sm text-muted-foreground">
+                                                </Box>
+                                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                                     Avg. Time: {formatDuration(data.avgTime)}
-                                                </p>
-                                            </div>
+                                                </Box>
+                                            </Box>
                                         );
                                     }
                                     return null;
@@ -157,57 +158,56 @@ export function OnboardingFunnel({ startDate, endDate }: OnboardingFunnelProps) 
                     <CardDescription>Percentage of users dropping off at each step</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="space-y-4">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                         {dropOffData.map((item, index) => {
-                            if (index === 0) return null; // Skip first step (no previous step to compare)
+                            if (index === 0) return null;
                             const severity = item.dropOff > 30 ? 'high' : item.dropOff > 15 ? 'medium' : 'low';
                             return (
-                                <div key={item.step} className="flex items-center justify-between">
-                                    <span className="text-sm font-medium">{item.step}</span>
-                                    <div className="flex items-center gap-2">
-                                        <div className="w-48 bg-secondary rounded-full h-2">
-                                            <div
-                                                className={`h-2 rounded-full ${severity === 'high'
-                                                        ? 'bg-red-600'
-                                                        : severity === 'medium'
-                                                            ? 'bg-yellow-600'
-                                                            : 'bg-green-600'
-                                                    }`}
+                                <Box key={item.step} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                                    <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{item.step}</Box>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                        <Box sx={{ width: 192, bgcolor: 'grey.200', borderRadius: '9999px', height: 8 }}>
+                                            <Box
+                                                sx={{
+                                                    height: 8,
+                                                    borderRadius: '9999px',
+                                                    bgcolor: severity === 'high' ? 'error.main' : severity === 'medium' ? 'warning.main' : 'success.main'
+                                                }}
                                                 style={{ width: `${Math.min(item.dropOff, 100)}%` }}
                                             />
-                                        </div>
-                                        <span
-                                            className={`text-sm font-medium ${severity === 'high'
-                                                    ? 'text-red-600'
-                                                    : severity === 'medium'
-                                                        ? 'text-yellow-600'
-                                                        : 'text-green-600'
-                                                }`}
+                                        </Box>
+                                        <Box
+                                            component="span"
+                                            sx={{
+                                                fontSize: '0.875rem',
+                                                fontWeight: 500,
+                                                color: severity === 'high' ? 'error.main' : severity === 'medium' ? 'warning.main' : 'success.main'
+                                            }}
                                         >
                                             {item.dropOff}%
-                                        </span>
-                                    </div>
-                                </div>
+                                        </Box>
+                                    </Box>
+                                </Box>
                             );
                         })}
-                    </div>
-                    <div className="mt-4 pt-4 border-t">
-                        <h4 className="text-sm font-medium mb-2">Recommendations:</h4>
-                        <ul className="text-sm text-muted-foreground space-y-1">
+                    </Box>
+                    <Box sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+                        <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>Recommendations:</Box>
+                        <Box component="ul" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                             {dropOffData.filter(d => d.dropOff > 30).length > 0 && (
-                                <li>• High drop-off detected. Consider simplifying or providing help text for these steps.</li>
+                                <li>High drop-off detected. Consider simplifying or providing help text for these steps.</li>
                             )}
                             {avg_completion_time > 1800 && (
-                                <li>• Average completion time is long. Consider reducing required fields.</li>
+                                <li>Average completion time is long. Consider reducing required fields.</li>
                             )}
                             {overall_completion_rate < 70 && (
-                                <li>• Completion rate is below target. Review step complexity and user guidance.</li>
+                                <li>Completion rate is below target. Review step complexity and user guidance.</li>
                             )}
-                        </ul>
-                    </div>
+                        </Box>
+                    </Box>
                 </CardContent>
             </Card>
-        </div>
+        </Box>
     );
 }
 

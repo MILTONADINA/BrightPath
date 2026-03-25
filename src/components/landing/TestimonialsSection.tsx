@@ -5,6 +5,7 @@
  */
 import { Card } from "@/components/ui/card";
 import StarIcon from "@mui/icons-material/Star";
+import { Box } from "@mui/material";
 
 const Star = StarIcon;
 
@@ -38,42 +39,42 @@ const testimonials: Testimonial[] = [
 
 export function TestimonialsSection() {
   return (
-    <section className="border-b py-24 md:py-32 bg-muted/30">
-      <div className="container mx-auto px-4">
-        <div className="mb-16 text-center">
-          <h2 className="mb-4 text-3xl font-bold tracking-tight md:text-4xl">
+    <Box component="section" sx={{ bgcolor: 'action.hover', borderBottom: 1, borderColor: 'divider', py: { md: 16 } }}>
+      <Box sx={{ mx: 'auto', px: 2, maxWidth: '1280px' }}>
+        <Box sx={{ mb: 8, textAlign: 'center' }}>
+          <Box component="h2" sx={{ mb: 2, fontSize: { md: '2.25rem' }, fontWeight: 700, letterSpacing: '-0.025em' }}>
             Trusted by schools across Africa
-          </h2>
-          <p className="text-lg text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ fontSize: '1.125rem', color: 'text.secondary' }}>
             See what educators are saying about SchoolHub
-          </p>
-        </div>
-        <div className="grid gap-8 md:grid-cols-3 max-w-6xl mx-auto">
+          </Box>
+        </Box>
+        <Box sx={{ display: 'grid', gap: 4, gridTemplateColumns: { md: 'repeat(3, 1fr)' }, maxWidth: '6xl', mx: 'auto' }}>
           {testimonials.map((testimonial, index) => (
-            <Card key={testimonial.name} className="p-6 hover:shadow-lg transition-all duration-300 animate-fade-in" style={{ animationDelay: `${index * 100}ms` }}>
-              <div className="flex gap-1 mb-4">
+            <Card key={testimonial.name} sx={{ p: 3, transition: 'all 300ms', '&:hover': { boxShadow: 6 } }} style={{ animationDelay: `${index * 100}ms` }}>
+              <Box sx={{ display: 'flex', gap: 0.5, mb: 2 }}>
                 {Array.from({ length: testimonial.rating }).map((_, i) => (
-                  <Star key={`star-${i}`} className="h-4 w-4 fill-warning text-warning" />
+                  <Star key={`star-${i}`} sx={{ height: 16, width: 16, color: 'warning.main' }} />
                 ))}
-              </div>
-              <p className="text-sm text-muted-foreground mb-6 leading-relaxed italic">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 3, fontStyle: 'italic', lineHeight: 1.625 }}>
                 "{testimonial.content}"
-              </p>
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <span className="text-sm font-semibold text-primary">
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Box sx={{ height: 40, width: 40, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.light', opacity: 0.85 }}>
+                  <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 600, color: 'primary.main' }}>
                     {testimonial.name.split(' ').map(n => n[0]).join('')}
-                  </span>
-                </div>
-                <div>
-                  <div className="font-semibold text-sm">{testimonial.name}</div>
-                  <div className="text-xs text-muted-foreground">{testimonial.role}</div>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+                <Box>
+                  <Box sx={{ fontWeight: 600, fontSize: '0.875rem' }}>{testimonial.name}</Box>
+                  <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{testimonial.role}</Box>
+                </Box>
+              </Box>
             </Card>
           ))}
-        </div>
-      </div>
-    </section>
+        </Box>
+      </Box>
+    </Box>
   );
 }

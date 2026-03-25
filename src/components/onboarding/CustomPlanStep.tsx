@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/useToast";
+import { Box } from "@mui/material";
 
 interface CustomPlanStepProps {
   onNext: (planConfig: CustomPlanConfig) => void;
@@ -154,29 +155,29 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
   const estimatedPrice = calculatePrice();
 
   return (
-    <div className="space-y-6 sm:space-y-5 md:space-y-4">
-      <div className="text-center">
-        <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">Build Your Custom Plan</h2>
-        <p className="text-muted-foreground mt-2 text-base sm:text-sm">
+    <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
+      <Box sx={{ textAlign: 'center' }}>
+        <Box component="h2" sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Build Your Custom Plan</Box>
+        <Box component="p" sx={{ color: 'text.secondary', mt: 1, fontSize: { sm: '0.875rem' } }}>
           Select the features and capacity you need. Pay only for what you use.
-        </p>
-        <div className="mt-4 sm:mt-3 inline-flex items-center gap-2 sm:gap-1.5 px-4 sm:px-3 py-2 sm:py-1.5 bg-primary/10 rounded-full">
-          <InfoIcon className="h-4 w-4 sm:h-3 sm:w-3 text-primary" />
-          <span className="text-sm sm:text-xs font-medium">Base platform fee: 2,000 KES/month</span>
-        </div>
-      </div>
+        </Box>
+        <Box sx={{ mt: { sm: 1.5 }, display: 'inline-flex', alignItems: 'center', gap: { sm: 0.75 }, px: { sm: 1.5 }, py: { sm: 0.75 }, borderRadius: 2, bgcolor: 'action.selected' }}>
+          <InfoIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, color: 'primary.main' }} />
+          <Box component="span" sx={{ fontSize: { sm: '0.75rem' }, fontWeight: 500 }}>Base platform fee: 2,000 KES/month</Box>
+        </Box>
+      </Box>
 
-      <div className="grid md:grid-cols-2 gap-6 sm:gap-5 md:gap-4">
+      <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: { md: 2 } }}>
         {/* Features Section */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl sm:text-lg md:text-base">Features</CardTitle>
-            <CardDescription className="text-sm sm:text-xs">Select the modules you need</CardDescription>
+            <CardTitle sx={{ fontSize: { md: '1rem' } }}>Features</CardTitle>
+            <CardDescription sx={{ fontSize: { sm: '0.75rem' } }}>Select the modules you need</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 sm:space-y-3 md:space-y-2">
+          <CardContent sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 1 } }}>
             {Object.entries(FEATURE_PRICING).map(([key, config]) => (
-              <div key={key} className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
+              <Box key={key} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                   <Checkbox
                     id={key}
                     checked={features[key as keyof typeof features]}
@@ -185,15 +186,15 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
                   />
                   <Label
                     htmlFor={key}
-                    className={`cursor-pointer ${config.included ? 'text-muted-foreground' : ''}`}
+                    sx={{ cursor: 'pointer', color: config.included ? 'text.secondary' : 'inherit' }}
                   >
                     {config.name}
                   </Label>
-                </div>
-                <span className="text-sm font-medium">
+                </Box>
+                <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                   {config.included ? 'Included' : `+${config.price.toLocaleString()} KES`}
-                </span>
-              </div>
+                </Box>
+              </Box>
             ))}
           </CardContent>
         </Card>
@@ -201,18 +202,18 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
         {/* Parameters Section */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl sm:text-lg md:text-base">Capacity & Limits</CardTitle>
-            <CardDescription className="text-sm sm:text-xs">Configure your usage limits</CardDescription>
+            <CardTitle sx={{ fontSize: { md: '1rem' } }}>Capacity & Limits</CardTitle>
+            <CardDescription sx={{ fontSize: { sm: '0.75rem' } }}>Configure your usage limits</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 sm:space-y-3 md:space-y-2">
+          <CardContent sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 1 } }}>
             {Object.entries(PARAMETER_PRICING).map(([key, config]) => (
-              <div key={key} className="space-y-2">
-                <div className="flex items-center justify-between">
+              <Box key={key} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Label htmlFor={key}>{config.name}</Label>
-                  <span className="text-sm text-muted-foreground">
+                  <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {config.pricePerUnit > 0 && `${config.pricePerUnit} KES per unit`}
-                  </span>
-                </div>
+                  </Box>
+                </Box>
                 <Input
                   id={key}
                   type="number"
@@ -220,39 +221,39 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
                   value={parameters[key as keyof typeof parameters]}
                   onChange={(e) => handleParameterChange(key as keyof typeof parameters, e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   Cost: {(config.basePrice + (parameters[key as keyof typeof parameters] * config.pricePerUnit)).toLocaleString()} KES
-                </p>
-              </div>
+                </Box>
+              </Box>
             ))}
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Price Summary */}
-      <Card className="border-primary bg-primary/5">
-        <CardContent className="pt-6">
-          <div className="space-y-4">
+      <Card sx={{ borderColor: 'primary.main', border: '1px solid', bgcolor: 'action.hover' }}>
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {/* Breakdown */}
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Base Platform Fee</span>
-                <span className="font-medium">2,000 KES</span>
-              </div>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                <Box component="span" sx={{ color: 'text.secondary' }}>Base Platform Fee</Box>
+                <Box component="span" sx={{ fontWeight: 500 }}>2,000 KES</Box>
+              </Box>
               
               {Object.entries(features).some(([key, enabled]) => 
                 enabled && !FEATURE_PRICING[key as keyof typeof FEATURE_PRICING].included
               ) && (
                 <>
-                  <div className="text-xs font-semibold text-muted-foreground uppercase mt-3">Selected Features</div>
+                  <Box sx={{ fontSize: '0.75rem', fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', mt: 1.5 }}>Selected Features</Box>
                   {Object.entries(features).map(([key, enabled]) => {
                     const config = FEATURE_PRICING[key as keyof typeof FEATURE_PRICING];
                     if (enabled && !config.included) {
                       return (
-                        <div key={key} className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">{config.name}</span>
-                          <span className="font-medium">+{config.price.toLocaleString()} KES</span>
-                        </div>
+                        <Box key={key} sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                          <Box component="span" sx={{ color: 'text.secondary' }}>{config.name}</Box>
+                          <Box component="span" sx={{ fontWeight: 500 }}>+{config.price.toLocaleString()} KES</Box>
+                        </Box>
                       );
                     }
                     return null;
@@ -262,55 +263,55 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
               
               {Object.values(parameters).some(v => v > 0) && (
                 <>
-                  <div className="text-xs font-semibold text-muted-foreground uppercase mt-3">Capacity Charges</div>
+                  <Box sx={{ fontSize: '0.75rem', fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', mt: 1.5 }}>Capacity Charges</Box>
                   {Object.entries(parameters).map(([key, value]) => {
                     const config = PARAMETER_PRICING[key as keyof typeof PARAMETER_PRICING];
                     const cost = config.basePrice + (value * config.pricePerUnit);
                     if (cost > 0) {
                       return (
-                        <div key={key} className="flex justify-between text-sm">
-                          <span className="text-muted-foreground">
+                        <Box key={key} sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                          <Box component="span" sx={{ color: 'text.secondary' }}>
                             {config.name} ({value} units)
-                          </span>
-                          <span className="font-medium">+{cost.toLocaleString()} KES</span>
-                        </div>
+                          </Box>
+                          <Box component="span" sx={{ fontWeight: 500 }}>+{cost.toLocaleString()} KES</Box>
+                        </Box>
                       );
                     }
                     return null;
                   })}
                 </>
               )}
-            </div>
+            </Box>
 
-            <div className="border-t pt-4">
-              <div className="flex items-center justify-between">
+            <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>
-                  <h3 className="text-2xl font-bold">Total Monthly Cost</h3>
-                  <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                    <InfoIcon className="h-3 w-3" />
+                  <Box component="h3" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Total Monthly Cost</Box>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <InfoIcon sx={{ height: 12, width: 12 }} />
                     Subject to approval and final negotiation
-                  </p>
+                  </Box>
                 </div>
-                <div className="text-right">
-                  <p className="text-4xl font-bold text-primary">
+                <Box sx={{ textAlign: 'right' }}>
+                  <Box component="p" sx={{ fontSize: '2.25rem', fontWeight: 700, color: 'primary.main' }}>
                     {estimatedPrice.toLocaleString()} KES
-                  </p>
-                  <p className="text-xs text-muted-foreground">per month</p>
-                </div>
-              </div>
-            </div>
-          </div>
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>per month</Box>
+                </Box>
+              </Box>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
-      <div className="flex justify-between pt-6">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 3 }}>
         <Button variant="outline" onClick={onBack}>
           Back
         </Button>
         <Button onClick={handleContinue}>
           Continue to Payment
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

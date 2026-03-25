@@ -1,0 +1,409 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsString,
+  IsUUID,
+  IsOptional,
+  IsEnum,
+  IsNumber,
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsNotEmpty,
+  Min,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+
+// ============ ACTIVITIES ============
+
+export class CreateActivityDto {
+  @ApiProperty({ description: 'Activity name', example: 'Chess Club' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  name: string;
+
+  @ApiPropertyOptional({ description: 'Activity description' })
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Category', example: 'clubs' })
+  @IsOptional()
+  @IsString()
+  category?: string;
+
+  @ApiPropertyOptional({ description: 'Status', enum: ['active', 'inactive', 'suspended'] })
+  @IsOptional()
+  @IsEnum(['active', 'inactive', 'suspended'])
+  status?: string;
+
+  @ApiPropertyOptional({ description: 'Max participants' })
+  @IsOptional()
+  @IsNumber()
+  max_participants?: number;
+
+  @ApiPropertyOptional({ description: 'Patron/Supervisor ID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  patron_id?: string;
+
+  @ApiPropertyOptional({ description: 'Schedule description', example: 'Tuesdays 4-5pm' })
+  @IsOptional()
+  @IsString()
+  schedule?: string;
+
+  @ApiPropertyOptional({ description: 'Venue/location' })
+  @IsOptional()
+  @IsString()
+  venue?: string;
+}
+
+export class UpdateActivityDto {
+  @ApiPropertyOptional({ description: 'Activity name' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  name?: string;
+
+  @ApiPropertyOptional({ description: 'Description' })
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Category' })
+  @IsOptional()
+  @IsString()
+  category?: string;
+
+  @ApiPropertyOptional({ description: 'Status' })
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @ApiPropertyOptional({ description: 'Max participants' })
+  @IsOptional()
+  @IsNumber()
+  max_participants?: number;
+}
+
+export class ActivitiesQueryDto {
+  @ApiPropertyOptional({ description: 'Filter by category' })
+  @IsOptional()
+  @IsString()
+  category?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by status' })
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @ApiPropertyOptional({ description: 'Search by name' })
+  @IsOptional()
+  @IsString()
+  search?: string;
+}
+
+// ============ PARTICIPATION ============
+
+export class EnrollStudentDto {
+  @ApiProperty({ description: 'Student ID to enroll', format: 'uuid' })
+  @IsUUID()
+  studentId: string;
+
+  @ApiPropertyOptional({ description: 'Role within the activity', example: 'member' })
+  @IsOptional()
+  @IsString()
+  role?: string;
+}
+
+export class UpdateParticipationDto {
+  @ApiPropertyOptional({ description: 'Updated role' })
+  @IsOptional()
+  @IsString()
+  role?: string;
+
+  @ApiPropertyOptional({ description: 'Updated status' })
+  @IsOptional()
+  @IsString()
+  status?: string;
+}
+
+export class ParticipationQueryDto {
+  @ApiPropertyOptional({ description: 'Filter by activity', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  activityId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by student', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by status' })
+  @IsOptional()
+  @IsString()
+  status?: string;
+}
+
+// ============ SESSIONS ============
+
+export class CreateSessionDto {
+  @ApiProperty({ description: 'Session date', example: '2026-03-25' })
+  @IsDateString()
+  session_date: string;
+
+  @ApiPropertyOptional({ description: 'Start time', example: '14:00' })
+  @IsOptional()
+  @IsString()
+  start_time?: string;
+
+  @ApiPropertyOptional({ description: 'End time', example: '15:30' })
+  @IsOptional()
+  @IsString()
+  end_time?: string;
+
+  @ApiPropertyOptional({ description: 'Session notes' })
+  @IsOptional()
+  @IsString()
+  notes?: string;
+
+  @ApiPropertyOptional({ description: 'Status', enum: ['scheduled', 'completed', 'cancelled'] })
+  @IsOptional()
+  @IsEnum(['scheduled', 'completed', 'cancelled'])
+  status?: string;
+}
+
+export class UpdateSessionDto {
+  @ApiPropertyOptional({ description: 'Session date' })
+  @IsOptional()
+  @IsDateString()
+  session_date?: string;
+
+  @ApiPropertyOptional({ description: 'Start time' })
+  @IsOptional()
+  @IsString()
+  start_time?: string;
+
+  @ApiPropertyOptional({ description: 'End time' })
+  @IsOptional()
+  @IsString()
+  end_time?: string;
+
+  @ApiPropertyOptional({ description: 'Notes' })
+  @IsOptional()
+  @IsString()
+  notes?: string;
+
+  @ApiPropertyOptional({ description: 'Status' })
+  @IsOptional()
+  @IsString()
+  status?: string;
+}
+
+export class CancelSessionDto {
+  @ApiProperty({ description: 'Reason for cancellation' })
+  @IsString()
+  @IsNotEmpty()
+  reason: string;
+}
+
+export class SessionAttendeeDto {
+  @ApiProperty({ description: 'Student ID', format: 'uuid' })
+  @IsUUID()
+  studentId: string;
+
+  @ApiProperty({ description: 'Whether student was present' })
+  @IsBoolean()
+  present: boolean;
+}
+
+export class RecordSessionAttendanceDto {
+  @ApiProperty({ description: 'Attendance records', type: [SessionAttendeeDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SessionAttendeeDto)
+  attendees: SessionAttendeeDto[];
+}
+
+export class SessionsQueryDto {
+  @ApiPropertyOptional({ description: 'Filter by activity', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  activityId?: string;
+
+  @ApiPropertyOptional({ description: 'From date' })
+  @IsOptional()
+  @IsDateString()
+  fromDate?: string;
+
+  @ApiPropertyOptional({ description: 'To date' })
+  @IsOptional()
+  @IsDateString()
+  toDate?: string;
+
+  @ApiPropertyOptional({ description: 'Upcoming only', example: 'true' })
+  @IsOptional()
+  @IsString()
+  upcoming?: string;
+}
+
+// ============ HOUSES ============
+
+export class CreateHouseDto {
+  @ApiProperty({ description: 'House name', example: 'Eagle House' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  name: string;
+
+  @ApiPropertyOptional({ description: 'House color', example: '#FF0000' })
+  @IsOptional()
+  @IsString()
+  color?: string;
+
+  @ApiPropertyOptional({ description: 'House motto' })
+  @IsOptional()
+  @IsString()
+  motto?: string;
+
+  @ApiPropertyOptional({ description: 'House patron ID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  patron_id?: string;
+}
+
+export class UpdateHouseDto {
+  @ApiPropertyOptional({ description: 'House name' })
+  @IsOptional()
+  @IsString()
+  name?: string;
+
+  @ApiPropertyOptional({ description: 'House color' })
+  @IsOptional()
+  @IsString()
+  color?: string;
+
+  @ApiPropertyOptional({ description: 'House motto' })
+  @IsOptional()
+  @IsString()
+  motto?: string;
+}
+
+export class AssignStudentToHouseDto {
+  @ApiProperty({ description: 'Student ID', format: 'uuid' })
+  @IsUUID()
+  studentId: string;
+
+  @ApiProperty({ description: 'House ID', format: 'uuid' })
+  @IsUUID()
+  houseId: string;
+
+  @ApiProperty({ description: 'Academic year ID', format: 'uuid' })
+  @IsUUID()
+  academicYearId: string;
+}
+
+// ============ HOUSE POINTS ============
+
+export class AwardHousePointsDto {
+  @ApiPropertyOptional({ description: 'Student who earned the points', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  studentId?: string;
+
+  @ApiProperty({ description: 'Points to award', example: 10, minimum: 1 })
+  @IsNumber()
+  @Min(1)
+  points: number;
+
+  @ApiProperty({ description: 'Reason for awarding points' })
+  @IsString()
+  @IsNotEmpty()
+  reason: string;
+
+  @ApiPropertyOptional({ description: 'Category (academic, sports, discipline, etc.)' })
+  @IsOptional()
+  @IsString()
+  category?: string;
+}
+
+// ============ SPORTS ============
+
+export class CreateSportsTeamDto {
+  @ApiProperty({ description: 'Team name', example: 'U16 Football' })
+  @IsString()
+  @IsNotEmpty()
+  name: string;
+
+  @ApiProperty({ description: 'Sport', example: 'Football' })
+  @IsString()
+  @IsNotEmpty()
+  sport: string;
+
+  @ApiPropertyOptional({ description: 'Category (e.g., U14, U16, Open)' })
+  @IsOptional()
+  @IsString()
+  category?: string;
+
+  @ApiPropertyOptional({ description: 'Coach user ID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  coach_id?: string;
+}
+
+export class CreateSportsEventDto {
+  @ApiProperty({ description: 'Event name', example: 'Inter-School Tournament' })
+  @IsString()
+  @IsNotEmpty()
+  name: string;
+
+  @ApiProperty({ description: 'Sport', example: 'Football' })
+  @IsString()
+  @IsNotEmpty()
+  sport: string;
+
+  @ApiPropertyOptional({ description: 'Opponent team/school name' })
+  @IsOptional()
+  @IsString()
+  opponent?: string;
+
+  @ApiPropertyOptional({ description: 'Event location' })
+  @IsOptional()
+  @IsString()
+  location?: string;
+
+  @ApiProperty({ description: 'Event date', example: '2026-04-15' })
+  @IsDateString()
+  event_date: string;
+
+  @ApiPropertyOptional({ description: 'Additional notes' })
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+export class UpdateSportsEventDto {
+  @ApiPropertyOptional({ description: 'Result (e.g., Won, Lost, Draw)' })
+  @IsOptional()
+  @IsString()
+  result?: string;
+
+  @ApiPropertyOptional({ description: 'Final score', example: '3-1' })
+  @IsOptional()
+  @IsString()
+  score?: string;
+}
+
+export class SportsEventsQueryDto {
+  @ApiPropertyOptional({ description: 'Upcoming events only', example: 'true' })
+  @IsOptional()
+  @IsString()
+  upcoming?: string;
+
+  @ApiPropertyOptional({ description: 'Limit results', example: '15' })
+  @IsOptional()
+  @IsString()
+  limit?: string;
+}

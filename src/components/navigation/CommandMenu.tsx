@@ -114,7 +114,7 @@ export function CommandMenu() {
                 key={item.label}
                 onSelect={() => handleSelect(item)}
               >
-                <Icon className="mr-2 h-4 w-4" />
+                <Icon sx={{ mr: 1, height: 16, width: 16 }} />
                 <span>{item.label}</span>
               </CommandItem>
             );

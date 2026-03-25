@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const SUPABASE_URL = 'https://goyccjlekcczyyjipcqx.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdveWNjamxla2Njenl5amlwY3F4Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc2NDI4MDg2OSwiZXhwIjoyMDc5ODU2ODY5fQ.5r9huwx4_cAYUD_QowH5OdbsBOuVWyKC_gEQ3e2RBK4';
+const SUPABASE_KEY = 'process.env.SUPABASE_SERVICE_ROLE_KEY';
 
 const migrationPath = path.resolve(__dirname, '../supabase/migrations/20260120000001_manual_rpc_fix.sql');
 console.log('Reading migration from:', migrationPath);

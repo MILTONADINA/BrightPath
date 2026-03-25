@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -10,21 +14,42 @@ export class AcademicYearsService {
     return this.prisma.academic_years.create({ data });
   }
 
-  findAll() {
+  async findAll(userId: string) {
+    const user = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+
+    if (!user?.tenant_id) {
+      throw new BadRequestException(
+        'User not found or not associated with a tenant',
+      );
+    }
+
     return this.prisma.academic_years.findMany({
+      where: { tenant_id: user.tenant_id },
       orderBy: { start_date: 'desc' },
+      take: 100,
     });
   }
 
-  findOne(id: string) {
-    return this.prisma.academic_years.findUnique({ where: { id } });
+  async findOne(id: string, tenantId: string) {
+    const year = await this.prisma.academic_years.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!year) {
+      throw new NotFoundException('Academic year not found');
+    }
+    return year;
   }
 
-  update(id: string, data: Prisma.academic_yearsUpdateInput) {
+  async update(id: string, tenantId: string, data: Prisma.academic_yearsUpdateInput) {
+    await this.findOne(id, tenantId);
     return this.prisma.academic_years.update({ where: { id }, data });
   }
 
-  remove(id: string) {
+  async remove(id: string, tenantId: string) {
+    await this.findOne(id, tenantId);
     return this.prisma.academic_years.delete({ where: { id } });
   }
 }

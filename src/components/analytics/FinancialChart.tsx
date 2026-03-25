@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import Box from "@mui/material/Box";
 import { fetchFinancialChartData } from "@/lib/api/analytics";
 import {
   LineChart,
@@ -23,9 +24,9 @@ export default function FinancialChart() {
 
   if (!financialData || financialData.length === 0) {
     return (
-      <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '300px', color: 'text.secondary' }}>
         No financial data available
-      </div>
+      </Box>
     );
   }
 

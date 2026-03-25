@@ -1,6 +1,13 @@
 /**
  * Offline Mode Handler
- * Provides graceful degradation when backend is unavailable
+ * Provides graceful degradation when backend is unavailable.
+ *
+ * NOTE: This is the connectivity detection and online/offline state module.
+ * It is the canonical location for isOffline(), enableOfflineMode(),
+ * disableOfflineMode(), handleSupabaseError(), and the useIsOnline() React hook.
+ * It is intentionally separate from the storage/queue modules in src/lib/offline/.
+ * Widely used: supabase client, error-recovery, useOfflineSync, useOfflineQuery,
+ * and the OfflineIndicator component all import from this file.
  */
 
 import { useState, useEffect } from "react";
@@ -55,8 +62,9 @@ const startConnectionCheck = () => {
       }
 
       // Use auth health endpoint for reliable health check
+      // NOTE: Use GET, not HEAD — Supabase returns 405 Method Not Allowed for HEAD requests
       const response = await fetch(`${baseUrl}/auth/v1/health`, {
-        method: 'HEAD',
+        method: 'GET',
         headers: {
           'apikey': key,
         },
@@ -111,17 +119,28 @@ export const disableOfflineMode = () => {
 export const handleSupabaseError = (error: unknown): boolean => {
   if (!error) return false;
 
-  // Network errors
+  // Only treat genuine network failures as offline indicators.
+  // HTTP error responses (403, 404, 500 etc.) mean the connection works
+  // but the specific request failed — this is NOT an offline scenario.
   const errorMessage = error instanceof Error ? error.message : String(error);
   const errorCode = (error as { code?: string })?.code;
-  const isNetworkError =
-    errorMessage?.includes('Failed to fetch') ||
-    errorMessage?.includes('NetworkError') ||
-    errorMessage?.includes('fetch failed') ||
-    errorCode === 'ECONNREFUSED' ||
-    !navigator.onLine;
 
-  if (isNetworkError) {
+  // Check if browser reports truly offline first
+  if (!navigator.onLine) {
+    enableOfflineMode();
+    startConnectionCheck();
+    return true;
+  }
+
+  // Only trigger offline for genuine network failures
+  // "Failed to fetch" can be caused by CORS preflight failures (e.g. 404 on
+  // a Supabase Edge Function that doesn't exist). We check navigator.onLine
+  // above to distinguish real offline from CORS/endpoint issues.
+  const isTrueNetworkError =
+    errorCode === 'ECONNREFUSED' ||
+    (errorMessage?.includes('NetworkError') && !navigator.onLine);
+
+  if (isTrueNetworkError) {
     enableOfflineMode();
     startConnectionCheck();
     return true;
@@ -181,15 +200,9 @@ export function useIsOnline(): boolean {
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
 
-    // Check periodically for offline mode changes
-    const interval = setInterval(() => {
-      setIsOnline(navigator.onLine && !isOfflineMode);
-    }, 1000);
-
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
-      clearInterval(interval);
     };
   }, []);
 

@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import {
   Dialog,
   DialogContent,
@@ -30,6 +31,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useAddBook } from "@/hooks/useLibrary";
 import { useAuth } from "@/contexts/AuthContext";
+import { prodConsole } from "@/lib/production-logger";
 
 interface BookInsertInput {
   title: string;
@@ -87,7 +89,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
 
   const onSubmit = async (values: z.infer<typeof bookSchema>) => {
     if (!profile?.school_id) {
-      console.error("No school ID found");
+      prodConsole.error("No school ID found");
       return;
     }
 
@@ -102,7 +104,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
       form.reset();
       onOpenChange(false);
     } catch (error) {
-      console.error("Failed to add book:", error);
+      prodConsole.error("Failed to add book:", error);
     }
   };
 
@@ -121,7 +123,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Add New Book</DialogTitle>
           <DialogDescription>
@@ -130,8 +132,8 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 2 }}>
               <FormField
                 control={form.control}
                 name="title"
@@ -159,9 +161,9 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
                   </FormItem>
                 )}
               />
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 2 }}>
               <FormField
                 control={form.control}
                 name="isbn"
@@ -200,9 +202,9 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
                   </FormItem>
                 )}
               />
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: 2 }}>
               <FormField
                 control={form.control}
                 name="publisher"
@@ -244,9 +246,9 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
                   </FormItem>
                 )}
               />
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: 2 }}>
               <FormField
                 control={form.control}
                 name="price"
@@ -274,7 +276,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
                   </FormItem>
                 )}
               />
-            </div>
+            </Box>
 
             <FormField
               control={form.control}
@@ -301,11 +303,11 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
                 Cancel
               </Button>
               <Button type="submit" disabled={addBook.isPending}>
-                {addBook.isPending && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                {addBook.isPending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                 Add Book
               </Button>
             </DialogFooter>
-          </form>
+          </Box>
         </Form>
       </DialogContent>
     </Dialog>

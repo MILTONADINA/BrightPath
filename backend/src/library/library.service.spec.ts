@@ -109,9 +109,19 @@ describe('LibraryService', () => {
 
   describe('borrowBook', () => {
     it('should throw when no copies available', async () => {
-      mockPrismaService.library_books.findFirst.mockResolvedValue({
-        id: '1',
-        available_copies: 0,
+      // borrowBook now uses $transaction — mock it to execute the callback with the prisma mock
+      mockPrismaService.$transaction.mockImplementation(async (cb) => {
+        const txMock = {
+          ...mockPrismaService,
+          library_books: {
+            ...mockPrismaService.library_books,
+            findFirst: jest.fn().mockResolvedValue({
+              id: '1',
+              available_copies: 0,
+            }),
+          },
+        };
+        return cb(txMock);
       });
 
       await expect(

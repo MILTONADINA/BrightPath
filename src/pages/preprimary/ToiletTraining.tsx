@@ -22,6 +22,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { fetchToiletTrainingLogs, recordToiletTrainingLog } from '@/lib/api/institution';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const ToiletTraining: React.FC = () => {
   const { profile, error: authError } = useAuth();
@@ -88,25 +89,25 @@ const ToiletTraining: React.FC = () => {
     : 0;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <ChildCareIcon className="h-8 w-8 text-green-500" />
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ChildCareIcon sx={{ height: 32, width: 32, color: 'success.main' }} />
             Toilet Training Tracker
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Track and celebrate toilet training milestones
-          </p>
+          </Box>
         </div>
-      </div>
+      </Box>
 
       {/* Child Selection */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1">
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ flex: 1 }}>
               <Label>Select Child</Label>
               <Select value={selectedChild} onValueChange={setSelectedChild}>
                 <SelectTrigger>
@@ -120,16 +121,16 @@ const ToiletTraining: React.FC = () => {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="w-[200px]">
+            </Box>
+            <Box sx={{ width: '200px' }}>
               <Label>Date</Label>
               <Input 
                 type="date" 
                 value={selectedDate} 
                 onChange={(e) => setSelectedDate(e.target.value)}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
@@ -142,103 +143,103 @@ const ToiletTraining: React.FC = () => {
               <CardDescription>Record a toilet training event quickly</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 <Button 
                   variant="outline" 
-                  className="h-24 flex flex-col gap-2 bg-blue-50 hover:bg-blue-100 border-blue-200"
+                  className="hover:bg-blue-100 border-blue-200" sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'primary.light' }}
                   onClick={() => handleQuickLog('potty_attempt', 'caregiver')}
                 >
-                  <AccessTimeIcon className="h-6 w-6 text-blue-600" />
-                  <span className="text-sm">Potty Attempt</span>
-                  <span className="text-xs text-muted-foreground">Caregiver prompted</span>
+                  <AccessTimeIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
+                  <Box component="span" sx={{ fontSize: '0.875rem' }}>Potty Attempt</Box>
+                  <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Caregiver prompted</Box>
                 </Button>
                 <Button 
                   variant="outline" 
-                  className="h-24 flex flex-col gap-2 bg-green-50 hover:bg-green-100 border-green-200"
+                  className="hover:bg-green-100 border-green-200" sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'success.light' }}
                   onClick={() => handleQuickLog('success', 'child')}
                 >
-                  <CheckCircleIcon className="h-6 w-6 text-green-600" />
-                  <span className="text-sm">Success!</span>
-                  <span className="text-xs text-muted-foreground">Child initiated</span>
+                  <CheckCircleIcon sx={{ height: 24, width: 24, color: 'success.main' }} />
+                  <Box component="span" sx={{ fontSize: '0.875rem' }}>Success!</Box>
+                  <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Child initiated</Box>
                 </Button>
                 <Button 
                   variant="outline" 
-                  className="h-24 flex flex-col gap-2 bg-green-50 hover:bg-green-100 border-green-200"
+                  className="hover:bg-green-100 border-green-200" sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'success.light' }}
                   onClick={() => handleQuickLog('success', 'caregiver')}
                 >
-                  <CheckCircleIcon className="h-6 w-6 text-green-600" />
-                  <span className="text-sm">Success!</span>
-                  <span className="text-xs text-muted-foreground">Caregiver prompted</span>
+                  <CheckCircleIcon sx={{ height: 24, width: 24, color: 'success.main' }} />
+                  <Box component="span" sx={{ fontSize: '0.875rem' }}>Success!</Box>
+                  <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Caregiver prompted</Box>
                 </Button>
                 <Button 
                   variant="outline" 
-                  className="h-24 flex flex-col gap-2 bg-orange-50 hover:bg-orange-100 border-orange-200"
+                  className="hover:bg-orange-100 border-orange-200" sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'warning.light' }}
                   onClick={() => handleQuickLog('accident', 'child')}
                 >
-                  <ErrorIcon className="h-6 w-6 text-orange-600" />
-                  <span className="text-sm">Accident</span>
-                  <span className="text-xs text-muted-foreground">It happens!</span>
+                  <ErrorIcon sx={{ height: 24, width: 24, color: 'warning.main' }} />
+                  <Box component="span" sx={{ fontSize: '0.875rem' }}>Accident</Box>
+                  <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>It happens!</Box>
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
           {/* Stats */}
-          <div className="grid gap-4 md:grid-cols-4">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Total Attempts</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Attempts</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stats.totalAttempts}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.totalAttempts}</Box>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Successes</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Successes</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-600">{stats.successes}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats.successes}</Box>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Accidents</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Accidents</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-orange-600">{stats.accidents}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats.accidents}</Box>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Success Rate</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Success Rate</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{successRate}%</div>
-                <div className="mt-2 h-2 bg-gray-200 rounded-full">
-                  <div 
-                    className="h-2 bg-green-500 rounded-full transition-all" 
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{successRate}%</Box>
+                <Box sx={{ mt: 1, height: '8px', bgcolor: 'gray.200', borderRadius: '9999px' }}>
+                  <Box
+                    sx={{ height: 8, bgcolor: 'success.main', borderRadius: '50%', transition: 'all 150ms' }}
                     style={{ width: `${successRate}%` }}
                   />
-                </div>
+                </Box>
               </CardContent>
             </Card>
-          </div>
+          </Box>
 
           {/* Today's Log */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CalendarTodayIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
                 Today's Log
               </CardTitle>
               <CardDescription>{format(new Date(selectedDate), 'EEEE, MMMM d, yyyy')}</CardDescription>
             </CardHeader>
             <CardContent>
               {isLoading ? (
-                <div className="text-center py-8">Loading...</div>
+                <Box sx={{ textAlign: 'center', py: 4 }}>Loading...</Box>
               ) : logs?.length ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {logs.map((log) => (
                     <div 
                       key={log.id} 
@@ -247,31 +248,31 @@ const ToiletTraining: React.FC = () => {
                         log.event_type === 'accident' ? 'bg-orange-50' : 'bg-blue-50'
                       }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono text-sm">{log.log_time}</span>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                        <Box component="span" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{log.log_time}</Box>
                         <Badge variant={
                           log.event_type === 'success' ? 'default' :
                           log.event_type === 'accident' ? 'destructive' : 'secondary'
                         }>
                           {log.event_type.replace('_', ' ')}
                         </Badge>
-                      </div>
+                      </Box>
                       <Badge variant="outline">
                         {log.initiated_by === 'child' ? '👶 Child initiated' : '🧑‍🏫 Caregiver prompted'}
                       </Badge>
                     </div>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                   No logs for this day yet
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
         </>
       )}
-    </div>
+    </Box>
   );
 };
 

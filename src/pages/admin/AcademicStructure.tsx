@@ -16,70 +16,71 @@ import { ProgramsTab } from "@/components/academic/ProgramsTab";
 import { ClassSectionsTab } from "@/components/academic/ClassSectionsTab";
 import { CoursesTab } from "@/components/academic/CoursesTab";
 import { SubjectsTab } from "@/components/academic/SubjectsTab";
+import Box from "@mui/material/Box";
 
 const AcademicStructure = () => {
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Academic Structure"
         description="Manage academic years, terms, programs, classes, and courses"
       />
 
-      <Tabs defaultValue="years" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-6 h-auto">
-          <TabsTrigger value="years" className="flex items-center gap-2">
-            <CalendarTodayIcon className="h-4 w-4 hidden sm:block" />
-            <span className="hidden md:inline">Academic Years</span>
-            <span className="md:hidden">Years</span>
+      <Tabs defaultValue="years" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(6, 1fr)', height: 'auto' }}>
+          <TabsTrigger value="years" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, display: { sm: 'block' } }} />
+            <Box component="span" sx={{ display: { md: 'inline' } }}>Academic Years</Box>
+            <Box component="span" sx={{ display: { md: 'none' } }}>Years</Box>
           </TabsTrigger>
-          <TabsTrigger value="terms" className="flex items-center gap-2">
-            <CalendarTodayIcon className="h-4 w-4 hidden sm:block" />
+          <TabsTrigger value="terms" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, display: { sm: 'block' } }} />
             <span>Terms</span>
           </TabsTrigger>
-          <TabsTrigger value="programs" className="flex items-center gap-2">
-            <SchoolIcon className="h-4 w-4 hidden sm:block" />
-            <span className="hidden md:inline">Programs</span>
-            <span className="md:hidden">Prog</span>
+          <TabsTrigger value="programs" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <SchoolIcon sx={{ height: 16, width: 16, display: { sm: 'block' } }} />
+            <Box component="span" sx={{ display: { md: 'inline' } }}>Programs</Box>
+            <Box component="span" sx={{ display: { md: 'none' } }}>Prog</Box>
           </TabsTrigger>
-          <TabsTrigger value="classes" className="flex items-center gap-2">
-            <PeopleIcon className="h-4 w-4 hidden sm:block" />
+          <TabsTrigger value="classes" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <PeopleIcon sx={{ height: 16, width: 16, display: { sm: 'block' } }} />
             <span>Classes</span>
           </TabsTrigger>
-          <TabsTrigger value="courses" className="flex items-center gap-2">
-            <LocalLibraryIcon className="h-4 w-4 hidden sm:block" />
+          <TabsTrigger value="courses" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <LocalLibraryIcon sx={{ height: 16, width: 16, display: { sm: 'block' } }} />
             <span>Courses</span>
           </TabsTrigger>
-          <TabsTrigger value="subjects" className="flex items-center gap-2">
-            <MenuBookIcon className="h-4 w-4 hidden sm:block" />
+          <TabsTrigger value="subjects" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MenuBookIcon sx={{ height: 16, width: 16, display: { sm: 'block' } }} />
             <span>Subjects</span>
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="years" className="space-y-4">
+        <TabsContent value="years" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <AcademicYearsTab />
         </TabsContent>
 
-        <TabsContent value="terms" className="space-y-4">
+        <TabsContent value="terms" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TermsTab />
         </TabsContent>
 
-        <TabsContent value="programs" className="space-y-4">
+        <TabsContent value="programs" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <ProgramsTab />
         </TabsContent>
 
-        <TabsContent value="classes" className="space-y-4">
+        <TabsContent value="classes" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <ClassSectionsTab />
         </TabsContent>
 
-        <TabsContent value="courses" className="space-y-4">
+        <TabsContent value="courses" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <CoursesTab />
         </TabsContent>
 
-        <TabsContent value="subjects" className="space-y-4">
+        <TabsContent value="subjects" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <SubjectsTab />
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 };
 

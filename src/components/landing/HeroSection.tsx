@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import ArrowRightIcon from "@mui/icons-material/ArrowRight";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { Button } from "@/components/ui/button";
+import { Box } from "@mui/material";
 
 const ArrowRight = ArrowRightIcon;
 const CheckCircle2 = CheckCircleIcon;
@@ -15,75 +16,75 @@ export function HeroSection() {
   const navigate = useNavigate();
 
   return (
-    <section className="relative overflow-hidden border-b bg-gradient-to-b from-background via-background to-muted/20">
-      <div className="absolute inset-0 bg-grid-pattern opacity-[0.02]" />
-      <div className="container relative mx-auto px-4 sm:px-6 py-16 sm:py-20 md:py-32 lg:py-40">
-        <div className="mx-auto max-w-6xl text-center">
-          <div className="space-y-6 sm:space-y-8 flex flex-col items-center">
-            <h1 className="text-4xl sm:text-4xl md:text-5xl lg:text-7xl xl:text-8xl font-bold tracking-tight animate-fade-in leading-tight">
+    <Box component="section" sx={{ position: 'relative', overflow: 'hidden', borderBottom: 1, borderColor: 'divider', background: 'linear-gradient(to bottom, var(--background), var(--background), var(--muted))' }}>
+      <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, opacity: 0.02 }} />
+      <Box sx={{ position: 'relative', mx: 'auto', px: { sm: 3 }, py: { lg: 20 }, maxWidth: 'lg' }}>
+        <Box sx={{ mx: 'auto', maxWidth: '6xl', textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: { sm: 4 }, alignItems: 'center' }}>
+            <Box component="h1" sx={{ fontSize: { xs: '2.25rem', md: '3rem', lg: '4.5rem', xl: '6rem' }, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.1 }}>
               Modern School
-              <br className="hidden sm:block" />
-              <span className="sm:inline"> </span>management for
+              <Box component="br" sx={{ display: { sm: 'block' } }} />
+              <Box component="span" sx={{ display: { sm: 'inline' } }}> </Box>management for
               <br />
-              <span className="bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent animate-gradient">
+              <Box component="span" sx={{ background: 'linear-gradient(to right, var(--primary), var(--accent), var(--primary))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>
                 Africa
-              </span>
-            </h1>
-            <p className="max-w-2xl text-lg sm:text-lg md:text-xl lg:text-2xl text-muted-foreground animate-fade-in leading-relaxed px-4" style={{ animationDelay: '0.1s' }}>
+              </Box>
+            </Box>
+            <Box component="p" sx={{ maxWidth: '2xl', fontSize: { lg: '1.5rem' }, color: 'text.secondary', px: 2, lineHeight: 1.625 }}>
               Complete platform for student records, academic tracking, fee management,
               and real-time analytics. Built for reliability, works offline.
-            </p>
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center justify-center animate-fade-in w-full sm:w-auto px-4" style={{ animationDelay: '0.2s' }}>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2, alignItems: { sm: 'center' }, justifyContent: 'center', width: { sm: 'auto' }, px: 2 }}>
               <Button
                 size="lg"
-                className="h-16 sm:h-14 px-10 sm:px-10 text-lg sm:text-base font-semibold shadow-md hover:shadow-lg transition-all duration-200 group min-h-[64px] sm:touch-target-sm w-full sm:w-auto"
+                className="hover:shadow-lg duration-200 group sm:touch-target-sm" sx={{ height: { sm: 56 }, px: { sm: 5 }, fontSize: { sm: '1rem' }, fontWeight: 600, boxShadow: 2, transition: 'all 150ms', minHeight: '64px', width: { sm: 'auto' } }}
                 onClick={() => navigate("/school-admin/signup")}
               >
                 Get Started Free
-                <ArrowRight className="ml-3 sm:ml-2 h-6 w-6 sm:h-5 sm:w-5 group-hover:translate-x-1 transition-transform" />
+                <ArrowRight className="group-hover:translate-x-1 transition-transform" sx={{ ml: { sm: 1 }, height: { sm: 20 }, width: { sm: 20 } }} />
               </Button>
               <Button
                 size="lg"
                 variant="outline"
-                className="h-16 sm:h-14 px-10 sm:px-10 text-lg sm:text-base font-semibold border-2 hover:bg-muted/50 transition-all duration-200 min-h-[64px] sm:touch-target-sm w-full sm:w-auto"
+                className="border-2 hover:bg-muted/50 duration-200 sm:touch-target-sm" sx={{ height: { sm: 56 }, px: { sm: 5 }, fontSize: { sm: '1rem' }, fontWeight: 600, transition: 'all 150ms', minHeight: '64px', width: { sm: 'auto' } }}
                 onClick={() => navigate("/auth")}
               >
                 Sign in
               </Button>
-            </div>
-            <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-5 sm:gap-x-8 sm:gap-y-3 text-sm sm:text-sm text-muted-foreground animate-fade-in px-4" style={{ animationDelay: '0.3s' }}>
-              <span className="flex items-center gap-3 sm:gap-2 font-medium min-h-[48px] sm:min-h-0">
-                <CheckCircle2 className="h-6 w-6 sm:h-4 sm:w-4 text-success flex-shrink-0" />
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 2.5, columnGap: { sm: 4 }, rowGap: { sm: 1.5 }, fontSize: { sm: '0.875rem' }, color: 'text.secondary', px: 2 }}>
+              <Box component="span"  sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontWeight: 500, minHeight: '48px' }}>
+                <CheckCircle2 sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'success.main', flexShrink: 0 }} />
                 Free up to 50 students
-              </span>
-              <span className="flex items-center gap-3 sm:gap-2 font-medium min-h-[48px] sm:min-h-0">
-                <CheckCircle2 className="h-6 w-6 sm:h-4 sm:w-4 text-success flex-shrink-0" />
+              </Box>
+              <Box component="span"  sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontWeight: 500, minHeight: '48px' }}>
+                <CheckCircle2 sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'success.main', flexShrink: 0 }} />
                 No credit card required
-              </span>
-              <span className="flex items-center gap-3 sm:gap-2 font-medium min-h-[48px] sm:min-h-0">
-                <CheckCircle2 className="h-6 w-6 sm:h-4 sm:w-4 text-success flex-shrink-0" />
+              </Box>
+              <Box component="span"  sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontWeight: 500, minHeight: '48px' }}>
+                <CheckCircle2 sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'success.main', flexShrink: 0 }} />
                 Works offline
-              </span>
-            </div>
+              </Box>
+            </Box>
 
             {/* Trust indicators */}
-            <div className="mt-10 sm:mt-12 grid grid-cols-3 gap-6 sm:gap-8 md:gap-12 animate-fade-in w-full px-4" style={{ animationDelay: '0.4s' }}>
-              <div className="text-center">
-                <div className="text-3xl sm:text-3xl md:text-4xl font-bold text-foreground mb-2 sm:mb-1">500+</div>
-                <div className="text-sm sm:text-sm text-muted-foreground">Schools</div>
-              </div>
-              <div className="text-center border-x border-border">
-                <div className="text-3xl sm:text-3xl md:text-4xl font-bold text-foreground mb-2 sm:mb-1">50K+</div>
-                <div className="text-sm sm:text-sm text-muted-foreground">Students</div>
-              </div>
-              <div className="text-center">
-                <div className="text-3xl sm:text-3xl md:text-4xl font-bold text-foreground mb-2 sm:mb-1">99.9%</div>
-                <div className="text-sm sm:text-sm text-muted-foreground">Uptime</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+            <Box sx={{ mt: { sm: 6 }, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: { md: 6 }, width: '100%', px: 2 }}>
+              <Box sx={{ textAlign: 'center' }}>
+                <Box sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700, color: 'text.primary', mb: { sm: 0.5 } }}>500+</Box>
+                <Box sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Schools</Box>
+              </Box>
+              <Box sx={{ textAlign: 'center', borderLeft: 1, borderRight: 1, borderColor: 'divider' }}>
+                <Box sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700, color: 'text.primary', mb: { sm: 0.5 } }}>50K+</Box>
+                <Box sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Students</Box>
+              </Box>
+              <Box sx={{ textAlign: 'center' }}>
+                <Box sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700, color: 'text.primary', mb: { sm: 0.5 } }}>99.9%</Box>
+                <Box sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Uptime</Box>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }

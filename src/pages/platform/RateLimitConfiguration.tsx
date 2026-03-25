@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import ErrorIcon from "@mui/icons-material/Error";
 import SaveIcon from "@mui/icons-material/Save";
@@ -82,18 +83,18 @@ export default function RateLimitConfiguration() {
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Rate Limit Configuration</h1>
-        <p className="text-muted-foreground">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Rate Limit Configuration</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Configure rate limits for API endpoints and operations to prevent abuse
-        </p>
-      </div>
+        </Box>
+      </Box>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <TimelineIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <TimelineIcon sx={{ height: 20, width: 20 }} />
             Current Rate Limits
           </CardTitle>
           <CardDescription>
@@ -102,9 +103,9 @@ export default function RateLimitConfiguration() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <CircularProgress className="h-8 w-8 animate-spin" />
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+              <CircularProgress className="animate-spin" sx={{ height: 32, width: 32 }} />
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -120,7 +121,7 @@ export default function RateLimitConfiguration() {
               <TableBody>
                 {configs?.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-12 text-muted-foreground">
+                    <TableCell colSpan={6} className="text-muted-foreground" sx={{ textAlign: 'center', py: 6 }}>
                       No rate limit configurations found
                     </TableCell>
                   </TableRow>
@@ -154,23 +155,23 @@ export default function RateLimitConfiguration() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ErrorIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ErrorIcon sx={{ height: 20, width: 20 }} />
             About Rate Limits
           </CardTitle>
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground space-y-2">
-          <p>
+          <Box component="p">
             <strong>Scope:</strong> Determines how rate limits are applied:
-          </p>
-          <ul className="list-disc list-inside space-y-1 ml-4">
+          </Box>
+          <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', display: 'flex', flexDirection: 'column', gap: 0.5, ml: 2 }}>
             <li><strong>IP:</strong> Limits apply per IP address</li>
             <li><strong>Tenant:</strong> Limits apply per tenant/organization</li>
             <li><strong>User:</strong> Limits apply per authenticated user</li>
-          </ul>
-          <p className="pt-2">
+          </Box>
+          <Box component="p" sx={{ pt: 1 }}>
             <strong>Note:</strong> Rate limits are enforced at the edge function level. Changes take effect immediately but may take a few seconds to propagate.
-          </p>
+          </Box>
         </CardContent>
       </Card>
 
@@ -183,8 +184,8 @@ export default function RateLimitConfiguration() {
               Update rate limit configuration for {editingConfig?.endpoint_key}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Max Requests</Label>
               <Input
                 type="number"
@@ -192,12 +193,12 @@ export default function RateLimitConfiguration() {
                 value={formData.max_requests}
                 onChange={(e) => setFormData({ ...formData, max_requests: parseInt(e.target.value) || 0 })}
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Maximum number of requests allowed in the time window
-              </p>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Window (seconds)</Label>
               <Input
                 type="number"
@@ -205,15 +206,15 @@ export default function RateLimitConfiguration() {
                 value={formData.window_seconds}
                 onChange={(e) => setFormData({ ...formData, window_seconds: parseInt(e.target.value) || 0 })}
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Time window in seconds (e.g., 60 for 1 minute, 3600 for 1 hour)
-              </p>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Scope</Label>
               <select
-                className="w-full px-3 py-2 border rounded-md"
+                className="border" sx={{ width: '100%', px: 1.5, py: 1, borderRadius: 1.5 }}
                 value={formData.scope}
                 onChange={(e) => setFormData({ ...formData, scope: e.target.value as "ip" | "tenant" | "user" })}
               >
@@ -221,16 +222,16 @@ export default function RateLimitConfiguration() {
                 <option value="tenant">Tenant</option>
                 <option value="user">User</option>
               </select>
-            </div>
+            </Box>
 
             {formData.max_requests > 0 && formData.window_seconds > 0 && (
-              <div className="p-3 bg-muted rounded-md">
-                <p className="text-sm">
+              <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 1 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>
                   <strong>Effective Rate:</strong> ~{getRequestsPerMinute(formData.max_requests, formData.window_seconds)} requests per minute
-                </p>
-              </div>
+                </Box>
+              </Box>
             )}
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditingConfig(null)}>
               Cancel
@@ -238,12 +239,12 @@ export default function RateLimitConfiguration() {
             <Button onClick={handleSave} disabled={updateMutation.isPending}>
               {updateMutation.isPending ? (
                 <>
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="animate-spin" sx={{ mr: 1, height: 16, width: 16 }} />
                   Saving...
                 </>
               ) : (
                 <>
-                  <SaveIcon className="mr-2 h-4 w-4" />
+                  <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Save
                 </>
               )}
@@ -251,6 +252,6 @@ export default function RateLimitConfiguration() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

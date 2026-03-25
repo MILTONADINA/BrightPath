@@ -52,6 +52,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import Box from "@mui/material/Box";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -183,84 +184,84 @@ const ProgramsManagement = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-10 w-64" />
-        <Skeleton className="h-96" />
-      </div>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Skeleton sx={{ height: 40, width: 256 }} />
+        <Skeleton sx={{ height: 384 }} />
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader
           title="Academic Programs"
           description="Manage degree and diploma programs"
         />
         <Button onClick={() => { resetForm(); setDialogOpen(true); }}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Add Program
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader sx={{ pb: 1 }}>
             <CardDescription>Total Programs</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold">{programs?.length || 0}</p>
+            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{programs?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader sx={{ pb: 1 }}>
             <CardDescription>Active Programs</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold text-success">
+            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'success.main' }}>
               {programs?.filter((p) => p.is_active).length || 0}
-            </p>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader sx={{ pb: 1 }}>
             <CardDescription>Total Enrollments</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold text-primary">
+            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'primary.main' }}>
               {Object.values(enrollmentCounts || {}).reduce((a, b) => a + b, 0)}
-            </p>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
+          <CardHeader sx={{ pb: 1 }}>
             <CardDescription>Program Types</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold">
+            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
               {new Set(programs?.map((p) => p.program_type)).size || 0}
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Search and Filter */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="relative flex-1">
-              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ position: 'relative', flex: 1 }}>
+              <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search programs..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                sx={{ pl: 5 }}
               />
-            </div>
+            </Box>
             <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger className="w-full md:w-[200px]">
-                <FilterListIcon className="mr-2 h-4 w-4" />
+              <SelectTrigger sx={{ width: { md: '200px' } }}>
+                <FilterListIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 <SelectValue placeholder="All Types" />
               </SelectTrigger>
               <SelectContent>
@@ -272,15 +273,15 @@ const ProgramsManagement = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Programs Table */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <SchoolIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <SchoolIcon sx={{ height: 20, width: 20 }} />
             Programs
           </CardTitle>
           <CardDescription>
@@ -298,18 +299,18 @@ const ProgramsManagement = () => {
                   <TableHead>Duration</TableHead>
                   <TableHead>Enrollments</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredPrograms.map((program) => (
                   <TableRow key={program.id}>
-                    <TableCell className="font-medium">{program.program_code}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{program.program_code}</TableCell>
                     <TableCell>
                       <div>
                         <p>{program.program_name}</p>
                         {program.faculty && (
-                          <p className="text-sm text-muted-foreground">{program.faculty}</p>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{program.faculty}</Box>
                         )}
                       </div>
                     </TableCell>
@@ -320,62 +321,62 @@ const ProgramsManagement = () => {
                     </TableCell>
                     <TableCell>{program.duration_years} years</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-1">
-                        <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                         {enrollmentCounts?.[program.id] || 0}
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       <Badge variant={program.is_active ? "default" : "secondary"}>
                         {program.is_active ? "Active" : "Inactive"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-2">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
                         <Button
                           size="sm"
                           variant="ghost"
                           onClick={() => openEditDialog(program)}
                         >
-                          <EditIcon className="h-4 w-4" />
+                          <EditIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="text-destructive hover:text-destructive"
+                          sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}
                           onClick={() => {
                             setSelectedProgram(program);
                             setDeleteDialogOpen(true);
                           }}
                         >
-                          <DeleteIcon className="h-4 w-4" />
+                          <DeleteIcon sx={{ height: 16, width: 16 }} />
                         </Button>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <SchoolIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
               <p>No programs found</p>
               <Button
                 variant="outline"
-                className="mt-4"
+                sx={{ mt: 2 }}
                 onClick={() => { resetForm(); setDialogOpen(true); }}
               >
-                <AddIcon className="mr-2 h-4 w-4" />
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Create Your First Program
               </Button>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent sx={{ maxWidth: 'lg', maxHeight: '90vh', overflowY: 'auto' }}>
           <DialogHeader>
             <DialogTitle>
               {selectedProgram ? "Edit Program" : "Create Program"}
@@ -386,9 +387,9 @@ const ProgramsManagement = () => {
                 : "Add a new academic program"}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="program_code">Program Code *</Label>
                 <Input
                   id="program_code"
@@ -398,8 +399,8 @@ const ProgramsManagement = () => {
                     setFormData({ ...formData, program_code: e.target.value })
                   }
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="program_type">Program Type *</Label>
                 <Select
                   value={formData.program_type}
@@ -418,10 +419,10 @@ const ProgramsManagement = () => {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="program_name">Program Name *</Label>
               <Input
                 id="program_name"
@@ -431,10 +432,10 @@ const ProgramsManagement = () => {
                   setFormData({ ...formData, program_name: e.target.value })
                 }
               />
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="faculty">Faculty</Label>
                 <Input
                   id="faculty"
@@ -444,8 +445,8 @@ const ProgramsManagement = () => {
                     setFormData({ ...formData, faculty: e.target.value })
                   }
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="department">Department</Label>
                 <Input
                   id="department"
@@ -455,11 +456,11 @@ const ProgramsManagement = () => {
                     setFormData({ ...formData, department: e.target.value })
                   }
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="duration_years">Duration (Years) *</Label>
                 <Input
                   id="duration_years"
@@ -472,8 +473,8 @@ const ProgramsManagement = () => {
                     setFormData({ ...formData, duration_years: e.target.value })
                   }
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="credit_hours">Credit Hours Required</Label>
                 <Input
                   id="credit_hours"
@@ -487,10 +488,10 @@ const ProgramsManagement = () => {
                     })
                   }
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -501,8 +502,8 @@ const ProgramsManagement = () => {
                 }
                 rows={3}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
               Cancel
@@ -540,7 +541,7 @@ const ProgramsManagement = () => {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
               onClick={() => selectedProgram && deleteMutation.mutate(selectedProgram.id)}
             >
               Delete
@@ -548,7 +549,7 @@ const ProgramsManagement = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 };
 

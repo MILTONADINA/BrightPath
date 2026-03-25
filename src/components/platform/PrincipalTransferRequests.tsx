@@ -29,6 +29,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/useToast";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { Box } from "@mui/material";
 
 export function PrincipalTransferRequests() {
   const { toast } = useToast();
@@ -102,7 +103,7 @@ export function PrincipalTransferRequests() {
   const reviewedRequests = requests?.filter((r) => r.status !== "pending") || [];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Card>
         <CardHeader>
           <CardTitle>Pending Transfer Requests</CardTitle>
@@ -112,67 +113,67 @@ export function PrincipalTransferRequests() {
         </CardHeader>
         <CardContent>
           {pendingRequests.length === 0 ? (
-            <p className="text-muted-foreground text-center py-8">
+            <Box component="p" sx={{ color: 'text.secondary', textAlign: 'center', py: 4 }}>
               No pending transfer requests
-            </p>
+            </Box>
           ) : (
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {pendingRequests.map((request) => (
                 <Card key={request.id}>
-                  <CardContent className="pt-6">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="space-y-2 flex-1">
-                        <div className="flex items-center gap-2">
-                          <PersonIcon className="h-4 w-4 text-muted-foreground" />
-                          <span className="font-medium">
+                  <CardContent sx={{ pt: 3 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, flex: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                          <Box component="span" sx={{ fontWeight: 500 }}>
                             {request.tenant_name}
-                          </span>
+                          </Box>
                           <Badge variant="outline">
-                            <AccessTimeIcon className="h-3 w-3 mr-1" />
+                            <AccessTimeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                             Pending
                           </Badge>
-                        </div>
+                        </Box>
 
-                        <div className="grid grid-cols-2 gap-4 text-sm">
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2, fontSize: '0.875rem' }}>
                           <div>
-                            <p className="text-muted-foreground">Current Principal</p>
-                            <p className="font-medium">
+                            <Box component="p" sx={{ color: 'text.secondary' }}>Current Principal</Box>
+                            <Box component="p" sx={{ fontWeight: 500 }}>
                               {request.from_principal?.full_name || "None"}
-                            </p>
+                            </Box>
                           </div>
                           <div>
-                            <p className="text-muted-foreground">
+                            <Box component="p" sx={{ color: 'text.secondary' }}>
                               Requested Principal
-                            </p>
-                            <p className="font-medium">
+                            </Box>
+                            <Box component="p" sx={{ fontWeight: 500 }}>
                               {request.to_principal.full_name}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
+                            </Box>
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                               {request.to_principal.email}
-                            </p>
+                            </Box>
                           </div>
-                        </div>
+                        </Box>
 
                         {request.reason && (
-                          <div className="mt-2">
-                            <p className="text-sm text-muted-foreground">Reason</p>
-                            <p className="text-sm">{request.reason}</p>
-                          </div>
+                          <Box sx={{ mt: 1 }}>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Reason</Box>
+                            <Box component="p" sx={{ fontSize: '0.875rem' }}>{request.reason}</Box>
+                          </Box>
                         )}
 
-                        <p className="text-xs text-muted-foreground">
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           Requested on{" "}
                           {new Date(request.created_at).toLocaleDateString()}
-                        </p>
-                      </div>
+                        </Box>
+                      </Box>
 
-                      <div className="flex gap-2">
+                      <Box sx={{ display: 'flex', gap: 1 }}>
                         <Button
                           size="sm"
                           onClick={() => openDialog(request, "approve")}
                           disabled={reviewMutation.isPending}
                         >
-                          <CheckCircleIcon className="h-4 w-4 mr-1" />
+                          <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                           Approve
                         </Button>
                         <Button
@@ -181,15 +182,15 @@ export function PrincipalTransferRequests() {
                           onClick={() => openDialog(request, "reject")}
                           disabled={reviewMutation.isPending}
                         >
-                          <CancelIcon className="h-4 w-4 mr-1" />
+                          <CancelIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                           Reject
                         </Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -201,21 +202,21 @@ export function PrincipalTransferRequests() {
         </CardHeader>
         <CardContent>
           {reviewedRequests.length === 0 ? (
-            <p className="text-muted-foreground text-center py-4">
+            <Box component="p" sx={{ color: 'text.secondary', textAlign: 'center', py: 2 }}>
               No request history
-            </p>
+            </Box>
           ) : (
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               {reviewedRequests.map((request) => (
-                <div
+                <Box
                   key={request.id}
-                  className="flex items-center justify-between p-3 border rounded-lg"
+                  sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}
                 >
                   <div>
-                    <p className="font-medium">{request.tenant_name}</p>
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontWeight: 500 }}>{request.tenant_name}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {request.to_principal.full_name}
-                    </p>
+                    </Box>
                   </div>
                   <Badge
                     variant={
@@ -224,9 +225,9 @@ export function PrincipalTransferRequests() {
                   >
                     {request.status}
                   </Badge>
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -245,25 +246,25 @@ export function PrincipalTransferRequests() {
           </DialogHeader>
 
           {selectedRequest && (
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div>
-                <p className="text-sm font-medium">Tenant</p>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Tenant</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {selectedRequest.tenant_name}
-                </p>
+                </Box>
               </div>
 
               <div>
-                <p className="text-sm font-medium">New Principal</p>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>New Principal</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {selectedRequest.to_principal.full_name} (
                   {selectedRequest.to_principal.email})
-                </p>
+                </Box>
               </div>
 
               {reviewAction === "reject" && (
                 <div>
-                  <label className="text-sm font-medium">Rejection Reason</label>
+                  <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Rejection Reason</label>
                   <Textarea
                     value={rejectionReason}
                     onChange={(e) => setRejectionReason(e.target.value)}
@@ -273,7 +274,7 @@ export function PrincipalTransferRequests() {
                   />
                 </div>
               )}
-            </div>
+            </Box>
           )}
 
           <DialogFooter>
@@ -301,6 +302,6 @@ export function PrincipalTransferRequests() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

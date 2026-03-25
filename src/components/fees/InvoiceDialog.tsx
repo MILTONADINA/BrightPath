@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,6 @@ import { useInvoices, useFeeProfiles } from "@/hooks/useFees";
 import { prodConsole } from "@/lib/production-logger";
 import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
-import { supabase } from "@/integrations/supabase/client";
 import type { InvoiceItemInput } from "@/hooks/useFees";
 // Define FeeProfile locally or import if exported, use-finance defines FeeStructure but we aliased useFeeProfiles
 // Let's rely on inferred types from useFeeProfiles hook
@@ -137,7 +137,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '3xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Create Invoice</DialogTitle>
           <DialogDescription>
@@ -145,9 +145,9 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="student_id">Student *</Label>
                 <Select
                   value={formData.student_id}
@@ -172,9 +172,9 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                     })}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="term_id">Term *</Label>
                 <Select
                   value={formData.term_id}
@@ -194,10 +194,10 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="due_date">Due Date</Label>
               <Input
                 id="due_date"
@@ -207,20 +207,20 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                   setFormData({ ...formData, due_date: e.target.value })
                 }
               />
-            </div>
+            </Box>
 
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Label>Invoice Items *</Label>
                 <Button type="button" variant="outline" size="sm" onClick={addItem}>
-                  <AddIcon className="mr-2 h-4 w-4" />
+                  <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Add Item
                 </Button>
-              </div>
+              </Box>
 
               {items.map((item, index) => (
-                <div key={item.id} className="flex gap-2 items-start border rounded-lg p-3">
-                  <div className="flex-1 space-y-2">
+                <Box key={item.id} sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', border: 1, borderColor: 'divider', borderRadius: 2, p: 1.5 }}>
+                  <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Select
                       value={item.fee_profile_id || ""}
                       onValueChange={(value) => {
@@ -261,7 +261,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                       onChange={(e) => updateItem(index, "amount", parseFloat(e.target.value) || 0)}
                       required
                     />
-                  </div>
+                  </Box>
 
                   {items.length > 1 && (
                     <Button
@@ -270,23 +270,23 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                       size="icon"
                       onClick={() => removeItem(index)}
                     >
-                      <DeleteIcon className="h-4 w-4" />
+                      <DeleteIcon sx={{ height: 16, width: 16 }} />
                     </Button>
                   )}
-                </div>
+                </Box>
               ))}
 
-              <div className="flex justify-end border-t pt-4">
-                <div className="text-right">
-                  <p className="text-sm text-muted-foreground">Total Amount</p>
-                  <p className="text-2xl font-bold">
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', borderTop: 1, borderColor: 'divider', pt: 2 }}>
+                <Box sx={{ textAlign: 'right' }}>
+                  <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>Total Amount</Box>
+                  <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                     KES {items.reduce((sum, item) => sum + item.amount, 0).toLocaleString()}
-                  </p>
-                </div>
-              </div>
-            </div>
+                  </Box>
+                </Box>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="notes">Notes (Optional)</Label>
               <Input
                 id="notes"
@@ -296,55 +296,55 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                   setFormData({ ...formData, notes: e.target.value })
                 }
               />
-            </div>
+            </Box>
 
             {/* Notification Options */}
-            <div className="space-y-3 border-t pt-4">
-              <div className="flex items-center space-x-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, borderTop: 1, borderColor: 'divider', pt: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <input
                   type="checkbox"
                   id="send_notification"
                   checked={sendNotification}
                   onChange={(e) => setSendNotification(e.target.checked)}
-                  className="h-4 w-4 rounded border-gray-300"
+                  sx={{ height: 16, width: 16, borderRadius: 1, borderColor: 'divider' }}
                   aria-label="Send Notification to Parent/Guardian"
                 />
-                <Label htmlFor="send_notification" className="font-medium cursor-pointer">
+                <Label htmlFor="send_notification" sx={{ fontWeight: 500, cursor: 'pointer' }}>
                   Send Notification to Parent/Guardian
                 </Label>
-              </div>
+              </Box>
               {sendNotification && (
-                <div className="ml-6 space-y-2">
-                  <div className="flex items-center space-x-2">
+                <Box sx={{ ml: 3, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <input
                       type="checkbox"
                       id="send_email"
                       checked={sendEmail}
                       onChange={(e) => setSendEmail(e.target.checked)}
-                      className="h-4 w-4 rounded border-gray-300"
+                      sx={{ height: 16, width: 16, borderRadius: 1, borderColor: 'divider' }}
                       aria-label="Send Email"
                     />
-                    <Label htmlFor="send_email" className="text-sm cursor-pointer">
+                    <Label htmlFor="send_email" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
                       Send Email
                     </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <input
                       type="checkbox"
                       id="send_sms"
                       checked={sendSMS}
                       onChange={(e) => setSendSMS(e.target.checked)}
-                      className="h-4 w-4 rounded border-gray-300"
+                      sx={{ height: 16, width: 16, borderRadius: 1, borderColor: 'divider' }}
                       aria-label="Send SMS"
                     />
-                    <Label htmlFor="send_sms" className="text-sm cursor-pointer">
+                    <Label htmlFor="send_sms" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
                       Send SMS
                     </Label>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel

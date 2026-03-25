@@ -20,6 +20,7 @@ import { verifyReceiptUniquenessViaBackend } from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import type { PaymentMethod } from "@/types/supabase-helpers";
 import { usePayments } from "@/hooks/useFees";
+import { Box } from "@mui/material";
 
 const manualPaymentSchema = z.object({
   receipt_number: z.string().min(3, "Receipt number must be at least 3 characters"),
@@ -113,21 +114,21 @@ export function ManualPaymentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Record Manual Payment</DialogTitle>
         </DialogHeader>
 
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             Recording payment for Invoice <strong>{invoiceNumber}</strong>. Outstanding amount: <strong>KES {outstandingAmount.toLocaleString()}</strong>
           </AlertDescription>
         </Alert>
 
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
+        <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="receipt_type">Payment Method *</Label>
               <Select
                 value={form.watch("receipt_type")}
@@ -145,9 +146,9 @@ export function ManualPaymentDialog({
                   <SelectItem value="cash">Cash</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="amount">Amount (KES) *</Label>
               <Input
                 id="amount"
@@ -156,14 +157,14 @@ export function ManualPaymentDialog({
                 {...form.register("amount", { valueAsNumber: true })}
               />
               {form.formState.errors.amount && (
-                <p className="text-sm text-destructive">{form.formState.errors.amount.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.amount.message}</Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="receipt_number">Receipt/Reference Number *</Label>
-            <div className="flex gap-2">
+            <Box sx={{ display: 'flex', gap: 1 }}>
               <Input
                 id="receipt_number"
                 {...form.register("receipt_number")}
@@ -173,109 +174,109 @@ export function ManualPaymentDialog({
                 <Badge variant="outline">Checking...</Badge>
               )}
               {verificationStatus === 'valid' && (
-                <Badge variant="default" className="gap-1">
-                  <CheckCircleIcon className="h-3 w-3" />
+                <Badge variant="default" sx={{ gap: 0.5 }}>
+                  <CheckCircleIcon sx={{ height: 12, width: 12 }} />
                   Valid
                 </Badge>
               )}
               {verificationStatus === 'duplicate' && (
-                <Badge variant="destructive" className="gap-1">
-                  <CancelIcon className="h-3 w-3" />
+                <Badge variant="destructive" sx={{ gap: 0.5 }}>
+                  <CancelIcon sx={{ height: 12, width: 12 }} />
                   Duplicate
                 </Badge>
               )}
-            </div>
+            </Box>
             {form.formState.errors.receipt_number && (
-              <p className="text-sm text-destructive">{form.formState.errors.receipt_number.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.receipt_number.message}</Box>
             )}
-          </div>
+          </Box>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="payer_name">Payer Name *</Label>
               <Input id="payer_name" {...form.register("payer_name")} />
               {form.formState.errors.payer_name && (
-                <p className="text-sm text-destructive">{form.formState.errors.payer_name.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.payer_name.message}</Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="transaction_date">Transaction Date *</Label>
               <Input
                 id="transaction_date"
                 type="date"
                 {...form.register("transaction_date")}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {form.watch("receipt_type") === "bank_transfer" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="bank_name">Bank Name</Label>
                 <Input id="bank_name" {...form.register("bank_name")} />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="payer_account">Account Number</Label>
                 <Input id="payer_account" {...form.register("payer_account")} />
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
 
           {(form.watch("receipt_type") === "mpesa" ||
             form.watch("receipt_type") === "mtn_momo" ||
             form.watch("receipt_type") === "airtel_money") && (
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="payer_phone">Mobile Number</Label>
                 <Input id="payer_phone" {...form.register("payer_phone")} placeholder="+254..." />
-              </div>
+              </Box>
             )}
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="verification_notes">Notes (Optional)</Label>
             <Textarea
               id="verification_notes"
               {...form.register("verification_notes")}
               placeholder="Add any additional verification notes..."
             />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="receipt_image">Upload Receipt Image (Optional)</Label>
-            <div className="border-2 border-dashed rounded-lg p-4 text-center">
+            <Box sx={{ borderRadius: 2, p: 2, textAlign: 'center', border: '2px dashed', borderColor: 'divider' }}>
               <Input
                 id="receipt_image"
                 type="file"
                 accept="image/*,application/pdf"
                 onChange={(e) => setReceiptImage(e.target.files?.[0] || null)}
-                className="hidden"
+                sx={{ display: 'none' }}
               />
-              <label htmlFor="receipt_image" className="cursor-pointer">
-                <UploadIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">
+              <label htmlFor="receipt_image" sx={{ cursor: 'pointer' }}>
+                <UploadIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1, color: 'text.secondary' }} />
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {receiptImage ? receiptImage.name : "Click to upload receipt image or PDF"}
-                </p>
+                </Box>
               </label>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           <Alert>
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               This payment will be recorded immediately and the invoice status will be updated.
             </AlertDescription>
           </Alert>
 
-          <div className="flex gap-2 justify-end">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={isRecording || verificationStatus === 'duplicate'}>
               {isRecording ? "Recording..." : "Record Payment"}
             </Button>
-          </div>
-        </form>
+          </Box>
+        </Box>
       </DialogContent>
     </Dialog>
   );

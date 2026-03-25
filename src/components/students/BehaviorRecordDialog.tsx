@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,7 +35,7 @@ export function CreateBehaviorRecordDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
           <DialogTitle>Record Student Behavior</DialogTitle>
           <DialogDescription>
@@ -42,9 +43,9 @@ export function CreateBehaviorRecordDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="student">Student</Label>
               <Select>
                 <SelectTrigger id="student">
@@ -56,9 +57,9 @@ export function CreateBehaviorRecordDialog({
                   <SelectItem value="3">David Otieno - 2024/003</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="type">Behavior Type</Label>
               <Select>
                 <SelectTrigger id="type">
@@ -70,11 +71,11 @@ export function CreateBehaviorRecordDialog({
                   <SelectItem value="neutral">Neutral</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="category">Category</Label>
               <Select>
                 <SelectTrigger id="category">
@@ -88,9 +89,9 @@ export function CreateBehaviorRecordDialog({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="points">Points</Label>
               <Input
                 id="points"
@@ -98,37 +99,37 @@ export function CreateBehaviorRecordDialog({
                 placeholder="e.g., 10 or -5"
                 defaultValue={0}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="description">Description</Label>
             <Textarea
               id="description"
               placeholder="Describe the behavior incident in detail..."
               rows={4}
             />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="action">Action Taken (Optional)</Label>
             <Textarea
               id="action"
               placeholder="Describe any action taken or consequences..."
               rows={3}
             />
-          </div>
+          </Box>
 
-          <div className="rounded-lg bg-muted p-4 text-sm">
-            <p className="font-medium mb-2">Behavior Point Guidelines:</p>
-            <ul className="space-y-1 text-muted-foreground">
+          <Box sx={{ borderRadius: 2, bgcolor: 'action.hover', p: 2, fontSize: '0.875rem' }}>
+            <Box component="p" sx={{ fontWeight: 500, mb: 1 }}>Behavior Point Guidelines:</Box>
+            <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, color: 'text.secondary' }}>
               <li>• Positive behaviors: +5 to +20 points</li>
               <li>• Minor infractions: -5 to -10 points</li>
               <li>• Major infractions: -15 to -30 points</li>
               <li>• Exceptional achievements: +25 to +50 points</li>
-            </ul>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

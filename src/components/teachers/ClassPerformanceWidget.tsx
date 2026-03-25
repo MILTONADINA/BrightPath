@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { fetchClassPerformanceData } from "@/lib/api/teacher";
 import { useAuth } from "@/contexts/AuthContext";
+import { Box } from "@mui/material";
 
 export function ClassPerformanceWidget() {
   const { user } = useAuth();
@@ -20,7 +21,7 @@ export function ClassPerformanceWidget() {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="p-4 text-center">Loading performance...</CardContent>
+        <CardContent sx={{ p: 2, textAlign: 'center' }}>Loading performance...</CardContent>
       </Card>
     );
   }
@@ -28,36 +29,36 @@ export function ClassPerformanceWidget() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <BarChartIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <BarChartIcon sx={{ height: 20, width: 20 }} />
           Class Performance
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {classes.length === 0 ? (
-          <div className="text-center py-4 text-muted-foreground">No performance data available</div>
+          <Box sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>No performance data available</Box>
         ) : (
           classes.map((cls) => (
-            <div key={cls.name} className="space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <p className="font-medium">{cls.name}</p>
-                  <Badge variant="outline" className="text-xs">
-                    <PeopleIcon className="h-3 w-3 mr-1" />
+            <Box key={cls.name} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{cls.name}</Box>
+                  <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
+                    <PeopleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                     {cls.students}
                   </Badge>
-                </div>
-                <div className="flex items-center gap-2">
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <TrendingUpIcon
                     className={`h-4 w-4 ${
                       cls.trend === "up" ? "text-green-500" : "text-red-500"
                     }`}
                   />
-                  <p className="font-bold">{cls.average}%</p>
-                </div>
-              </div>
-              <Progress value={cls.average} className="h-2" />
-            </div>
+                  <Box component="p" sx={{ fontWeight: 700 }}>{cls.average}%</Box>
+                </Box>
+              </Box>
+              <Progress value={cls.average} sx={{ height: 8 }} />
+            </Box>
           ))
         )}
       </CardContent>

@@ -35,8 +35,10 @@ import { useAcademicYears } from "@/hooks/useAcademicData";
 import { useGradeLevels } from "@/hooks/useGradeLevels";
 import { useStaff } from "@/hooks/queries/useStaff";
 import { toast } from "sonner";
+import { prodConsole } from "@/lib/production-logger";
 import type { Class } from "@/hooks/useClasses";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Box } from "@mui/material";
 
 export function ClassSectionsTab() {
   // Use new hook
@@ -108,7 +110,7 @@ export function ClassSectionsTab() {
       }
       setIsDialogOpen(false);
     } catch (error) {
-      console.error("Failed to save class", error);
+      prodConsole.error("Failed to save class", error);
     }
   };
 
@@ -131,29 +133,29 @@ export function ClassSectionsTab() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-2">
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1 } }}>
             <div>
-              <CardTitle className="text-2xl sm:text-xl md:text-lg">Class Sections</CardTitle>
+              <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Class Sections</CardTitle>
             </div>
-            <Button onClick={handleCreate} className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation">
-              <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+            <Button onClick={handleCreate} sx={{ width: { sm: 'auto' }, height: { md: 36 } }}>
+              <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
               Add Class
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           {!classes || classes.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-              <PeopleIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
-              <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Classes</h3>
-              <p className="text-base sm:text-sm text-muted-foreground mb-6 sm:mb-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
+              <PeopleIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+              <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Classes</Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
                 Create your first class (e.g., Form 1 East, Grade 8A)
-              </p>
-              <Button onClick={handleCreate} className="h-12 sm:h-10 md:h-9 touch-manipulation">
-                <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+              </Box>
+              <Button onClick={handleCreate} sx={{ height: { md: 36 } }}>
+                <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
                 Add Class
               </Button>
-            </div>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -162,35 +164,35 @@ export function ClassSectionsTab() {
                   <TableHead>Grade Level</TableHead>
                   <TableHead>Capacity</TableHead>
                   <TableHead>Students</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {classes.map((cls: Class) => (
                   <TableRow key={cls.id}>
-                    <TableCell className="font-medium">{cls.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{cls.name}</TableCell>
                     <TableCell>{cls.grade_levels?.name || "N/A"}</TableCell>
                     <TableCell>{cls.capacity || "N/A"}</TableCell>
                     <TableCell>{cls._count?.student_enrollments || 0}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2 sm:gap-1">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { sm: 0.5 } }}>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleEdit(cls)}
-                          className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                          sx={{ height: { md: 36 }, width: { md: 36 } }}
                         >
-                          <EditIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                          <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleDelete(cls.id)}
-                          className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                          sx={{ height: { md: 36 }, width: { md: 36 } }}
                         >
-                          <DeleteIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                          <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -214,8 +216,8 @@ export function ClassSectionsTab() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="name">Class Name *</Label>
                 <Input
                   id="name"
@@ -226,9 +228,9 @@ export function ClassSectionsTab() {
                   }
                   required
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="grade_level_id">Grade Level</Label>
                 <Select
                   value={formData.grade_level_id}
@@ -247,9 +249,9 @@ export function ClassSectionsTab() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="capacity">Capacity</Label>
                 <Input
                   id="capacity"
@@ -261,9 +263,9 @@ export function ClassSectionsTab() {
                     setFormData({ ...formData, capacity: parseInt(e.target.value) })
                   }
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="class_teacher_id">Class Teacher</Label>
                 <Select
                   value={formData.class_teacher_id}
@@ -283,8 +285,8 @@ export function ClassSectionsTab() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="academic_year_id">Academic Year (Optional)</Label>
                 <Select
                   value={formData.academic_year_id}
@@ -304,8 +306,8 @@ export function ClassSectionsTab() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </Box>
+            </Box>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                 Cancel

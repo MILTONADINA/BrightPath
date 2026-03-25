@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { SupabaseService } from '../supabase/supabase.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 export interface QuotaStatus {
   allowed: boolean;
@@ -19,7 +20,12 @@ export interface Entitlement {
 
 @Injectable()
 export class EntitlementsService {
-  constructor(private readonly supabase: SupabaseService) {}
+  private readonly logger = new Logger(EntitlementsService.name);
+
+  constructor(
+    private readonly supabase: SupabaseService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   /**
    * Get all entitlements for a tenant
@@ -186,5 +192,97 @@ export class EntitlementsService {
         requested_action: requestedAction,
         metadata: metadata || {},
       });
+  }
+
+  // ==================== Plan & Subscription Methods ====================
+
+  /**
+   * Get all active plans from the plan catalog.
+   */
+  async getActivePlans() {
+    return this.prisma.plan_catalog.findMany({
+      where: { is_active: true },
+      orderBy: { monthly_price_cents: 'asc' },
+      take: 100,
+    });
+  }
+
+  /**
+   * Get features for a specific subscription plan.
+   */
+  async getPlanFeatures(planId: string) {
+    return this.prisma.plan_features.findMany({
+      where: { plan_id: planId },
+      take: 100,
+    });
+  }
+
+  /**
+   * Get a tenant's current subscription.
+   */
+  async getTenantSubscription(tenantId: string) {
+    return this.prisma.tenant_subscription.findUnique({
+      where: { tenant_id: tenantId },
+      include: { plan_catalog: true },
+    });
+  }
+
+  /**
+   * Subscribe a tenant to a plan, or update their existing subscription.
+   */
+  async subscribeToPlan(
+    tenantId: string,
+    planId: string,
+    startTrial: boolean = true,
+  ) {
+    const plan = await this.prisma.plan_catalog.findUnique({
+      where: { id: planId },
+    });
+
+    if (!plan) {
+      throw new NotFoundException(`Plan ${planId} not found`);
+    }
+
+    const now = new Date();
+    const periodEnd = new Date(
+      now.getFullYear(),
+      now.getMonth() + 1,
+      now.getDate(),
+    );
+
+    return this.prisma.tenant_subscription.upsert({
+      where: { tenant_id: tenantId },
+      create: {
+        tenant_id: tenantId,
+        plan_id: planId,
+        status: startTrial ? 'trial' : 'active',
+        current_period_start: now,
+        current_period_end: periodEnd,
+      },
+      update: {
+        plan_id: planId,
+        status: startTrial ? 'trial' : 'active',
+        current_period_start: now,
+        current_period_end: periodEnd,
+        cancel_at_period_end: false,
+        cancelled_at: null,
+        updated_at: now,
+      },
+    });
+  }
+
+  /**
+   * Cancel a tenant's subscription at the end of the current period.
+   */
+  async cancelSubscription(tenantId: string): Promise<void> {
+    await this.prisma.tenant_subscription.update({
+      where: { tenant_id: tenantId },
+      data: {
+        cancel_at_period_end: true,
+        cancelled_at: new Date(),
+        updated_at: new Date(),
+      },
+    });
+    this.logger.log(`Subscription cancelled for tenant ${tenantId}`);
   }
 }

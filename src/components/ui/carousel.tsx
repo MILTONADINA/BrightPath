@@ -2,9 +2,7 @@ import * as React from "react";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import useEmblaCarousel, { type UseEmblaCarouselType } from "embla-carousel-react";
-
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Box, IconButton } from "@mui/material";
 
 type CarouselApi = UseEmblaCarouselType[1];
 type UseCarouselParameters = Parameters<typeof useEmblaCarousel>;
@@ -116,16 +114,17 @@ const Carousel = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEl
           canScrollNext,
         }}
       >
-        <div
+        <Box
           ref={ref}
           onKeyDownCapture={handleKeyDown}
-          className={cn("relative", className)}
+          className={className}
+          sx={{ position: "relative" }}
           role="region"
           aria-roledescription="carousel"
           {...props}
         >
           {children}
-        </div>
+        </Box>
       </CarouselContext.Provider>
     );
   },
@@ -137,13 +136,19 @@ const CarouselContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HT
     const { carouselRef, orientation } = useCarousel();
 
     return (
-      <div ref={carouselRef} className="overflow-hidden">
-        <div
+      <Box ref={carouselRef} sx={{ overflow: "hidden" }}>
+        <Box
           ref={ref}
-          className={cn("flex", orientation === "horizontal" ? "-ml-4" : "-mt-4 flex-col", className)}
+          className={className}
+          sx={{
+            display: "flex",
+            ...(orientation === "horizontal"
+              ? { ml: -2 }
+              : { mt: -2, flexDirection: "column" }),
+          }}
           {...props}
         />
-      </div>
+      </Box>
     );
   },
 );
@@ -154,11 +159,18 @@ const CarouselItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLD
     const { orientation } = useCarousel();
 
     return (
-      <div
+      <Box
         ref={ref}
         role="group"
         aria-roledescription="slide"
-        className={cn("min-w-0 shrink-0 grow-0 basis-full", orientation === "horizontal" ? "pl-4" : "pt-4", className)}
+        className={className}
+        sx={{
+          minWidth: 0,
+          flexShrink: 0,
+          flexGrow: 0,
+          flexBasis: "100%",
+          ...(orientation === "horizontal" ? { pl: 2 } : { pt: 2 }),
+        }}
         {...props}
       />
     );
@@ -166,57 +178,65 @@ const CarouselItem = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLD
 );
 CarouselItem.displayName = "CarouselItem";
 
-const CarouselPrevious = React.forwardRef<HTMLButtonElement, React.ComponentProps<typeof Button>>(
-  ({ className, variant = "outline", size = "icon", ...props }, ref) => {
+const CarouselPrevious = React.forwardRef<HTMLButtonElement, React.ComponentProps<typeof IconButton> & { variant?: string; size?: string }>(
+  ({ className, ...props }, ref) => {
     const { orientation, scrollPrev, canScrollPrev } = useCarousel();
 
     return (
-      <Button
+      <IconButton
         ref={ref}
-        variant={variant}
-        size={size}
-        className={cn(
-          "absolute h-8 w-8 rounded-full",
-          orientation === "horizontal"
-            ? "-left-12 top-1/2 -translate-y-1/2"
-            : "-top-12 left-1/2 -translate-x-1/2 rotate-90",
-          className,
-        )}
+        className={className}
+        sx={{
+          position: "absolute",
+          height: 32,
+          width: 32,
+          borderRadius: "50%",
+          border: 1,
+          borderColor: "divider",
+          bgcolor: "background.paper",
+          ...(orientation === "horizontal"
+            ? { left: -48, top: "50%", transform: "translateY(-50%)" }
+            : { top: -48, left: "50%", transform: "translateX(-50%) rotate(90deg)" }),
+        }}
         disabled={!canScrollPrev}
         onClick={scrollPrev}
+        aria-label="Previous slide"
         {...props}
       >
-        <ArrowBackIcon className="h-4 w-4" />
-        <span className="sr-only">Previous slide</span>
-      </Button>
+        <ArrowBackIcon sx={{ height: 16, width: 16 }} />
+      </IconButton>
     );
   },
 );
 CarouselPrevious.displayName = "CarouselPrevious";
 
-const CarouselNext = React.forwardRef<HTMLButtonElement, React.ComponentProps<typeof Button>>(
-  ({ className, variant = "outline", size = "icon", ...props }, ref) => {
+const CarouselNext = React.forwardRef<HTMLButtonElement, React.ComponentProps<typeof IconButton> & { variant?: string; size?: string }>(
+  ({ className, ...props }, ref) => {
     const { orientation, scrollNext, canScrollNext } = useCarousel();
 
     return (
-      <Button
+      <IconButton
         ref={ref}
-        variant={variant}
-        size={size}
-        className={cn(
-          "absolute h-8 w-8 rounded-full",
-          orientation === "horizontal"
-            ? "-right-12 top-1/2 -translate-y-1/2"
-            : "-bottom-12 left-1/2 -translate-x-1/2 rotate-90",
-          className,
-        )}
+        className={className}
+        sx={{
+          position: "absolute",
+          height: 32,
+          width: 32,
+          borderRadius: "50%",
+          border: 1,
+          borderColor: "divider",
+          bgcolor: "background.paper",
+          ...(orientation === "horizontal"
+            ? { right: -48, top: "50%", transform: "translateY(-50%)" }
+            : { bottom: -48, left: "50%", transform: "translateX(-50%) rotate(90deg)" }),
+        }}
         disabled={!canScrollNext}
         onClick={scrollNext}
+        aria-label="Next slide"
         {...props}
       >
-        <ArrowForwardIcon className="h-4 w-4" />
-        <span className="sr-only">Next slide</span>
-      </Button>
+        <ArrowForwardIcon sx={{ height: 16, width: 16 }} />
+      </IconButton>
     );
   },
 );

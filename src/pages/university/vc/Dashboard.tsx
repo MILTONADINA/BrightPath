@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function VCDashboard() {
   const { t } = useTranslation('pages');
@@ -42,43 +43,43 @@ export default function VCDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Vice Chancellor Dashboard</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Vice Chancellor Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Welcome back, {user?.email?.split("@")[0]}. Here's your institution overview.
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <CalendarTodayIcon className="mr-2 h-4 w-4" />
+            <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Academic Calendar
           </Button>
           <Button>
-            <NotificationsIcon className="mr-2 h-4 w-4" />
+            <NotificationsIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Send Announcement
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <Box sx={{ gridTemplateColumns: { xl: 'repeat(6, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {statsLoading ? "..." : stat.value.toLocaleString()}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -90,13 +91,13 @@ export default function VCDashboard() {
           <TabsTrigger value="reports">Reports</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
+        <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
             {/* Faculties Overview */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BusinessIcon className="h-5 w-5" />
+                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <BusinessIcon sx={{ height: 20, width: 20 }} />
                   Faculties
                 </CardTitle>
                 <CardDescription>Academic faculties and colleges</CardDescription>
@@ -105,30 +106,28 @@ export default function VCDashboard() {
                 {facultiesLoading ? (
                   <p>Loading faculties...</p>
                 ) : faculties && faculties.length > 0 ? (
-                  <div className="space-y-3">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {faculties.map((faculty) => (
-                      <div
-                        key={faculty.id}
-                        className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 cursor-pointer"
-                      >
+                      <Box
+                        key={faculty.id} className="hover:bg-muted/50" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer' }}>
                         <div>
-                          <p className="font-medium">{faculty.name}</p>
-                          <p className="text-sm text-muted-foreground">{faculty.code}</p>
+                          <Box component="p" sx={{ fontWeight: 500 }}>{faculty.name}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{faculty.code}</Box>
                         </div>
                         <Badge variant={faculty.is_active ? "default" : "secondary"}>
                           {faculty.is_active ? "Active" : "Inactive"}
                         </Badge>
-                      </div>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
                 ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <BusinessIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                    <BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                     <p>No faculties configured yet</p>
-                    <Button variant="link" className="mt-2">
+                    <Button variant="link" sx={{ mt: 1 }}>
                       Add Faculty
                     </Button>
-                  </div>
+                  </Box>
                 )}
               </CardContent>
             </Card>
@@ -136,25 +135,23 @@ export default function VCDashboard() {
             {/* Recent Announcements */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <NotificationsIcon className="h-5 w-5" />
+                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <NotificationsIcon sx={{ height: 20, width: 20 }} />
                   Recent Announcements
                 </CardTitle>
                 <CardDescription>Latest university-wide communications</CardDescription>
               </CardHeader>
               <CardContent>
                 {announcements && announcements.length > 0 ? (
-                  <div className="space-y-3">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {announcements.map((ann) => (
-                      <div
-                        key={ann.id}
-                        className="flex items-start justify-between p-3 border rounded-lg"
-                      >
+                      <Box
+                        key={ann.id} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                         <div>
-                          <p className="font-medium">{ann.title}</p>
-                          <p className="text-sm text-muted-foreground">
+                          <Box component="p" sx={{ fontWeight: 500 }}>{ann.title}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             {format(new Date(ann.created_at), "PPP")}
-                          </p>
+                          </Box>
                         </div>
                         {ann.priority && (
                           <Badge
@@ -169,18 +166,18 @@ export default function VCDashboard() {
                             {ann.priority}
                           </Badge>
                         )}
-                      </div>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
                 ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <NotificationsIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                    <NotificationsIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                     <p>No recent announcements</p>
-                  </div>
+                  </Box>
                 )}
               </CardContent>
             </Card>
-          </div>
+          </Box>
 
           {/* Quick Actions */}
           <Card>
@@ -188,24 +185,24 @@ export default function VCDashboard() {
               <CardTitle>Quick Actions</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-4">
-                <Button variant="outline" className="h-24 flex-col">
-                  <PeopleIcon className="h-6 w-6 mb-2" />
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }}>
+                  <PeopleIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Manage DVCs
                 </Button>
-                <Button variant="outline" className="h-24 flex-col">
-                  <BusinessIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }}>
+                  <BusinessIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Faculty Management
                 </Button>
-                <Button variant="outline" className="h-24 flex-col">
-                  <AttachMoneyIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }}>
+                  <AttachMoneyIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Financial Reports
                 </Button>
-                <Button variant="outline" className="h-24 flex-col">
-                  <TrendingUpIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 96, flexDirection: 'column' }}>
+                  <TrendingUpIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Academic Reports
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -216,9 +213,9 @@ export default function VCDashboard() {
               <CardTitle>Faculty Management</CardTitle>
               <CardDescription>Manage academic faculties and their leadership</CardDescription>
             </CardHeader>
-            <div className="space-y-6">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <FacultyList />
-            </div>
+            </Box>
           </Card>
         </TabsContent>
         
@@ -228,9 +225,9 @@ export default function VCDashboard() {
               <CardTitle>Department Management</CardTitle>
               <CardDescription>Manage academic departments and their chairs</CardDescription>
             </CardHeader>
-            <div className="space-y-6">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               <DepartmentList />
-            </div>
+            </Box>
           </Card>
         </TabsContent>
 
@@ -241,7 +238,7 @@ export default function VCDashboard() {
               <CardDescription>University financial status and reports</CardDescription>
             </CardHeader>
               {/* Features coming soon placeholder removed for production 
-              <p className="text-muted-foreground">Financial dashboard features coming soon...</p>
+              <Box component="p" sx={{ color: 'text.secondary' }}>Financial dashboard features coming soon...</Box>
               */}
           </Card>
         </TabsContent>
@@ -253,11 +250,11 @@ export default function VCDashboard() {
               <CardDescription>Generate and view institutional reports</CardDescription>
             </CardHeader>
               {/* Features coming soon placeholder removed for production 
-              <p className="text-muted-foreground">Reporting features coming soon...</p>
+              <Box component="p" sx={{ color: 'text.secondary' }}>Reporting features coming soon...</Box>
               */}
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

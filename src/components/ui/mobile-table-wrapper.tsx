@@ -4,7 +4,7 @@
  */
 
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { Box, Typography } from "@mui/material";
 
 interface MobileTableWrapperProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
@@ -14,14 +14,27 @@ interface MobileTableWrapperProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function MobileTableWrapper({ children, className, caption, ...props }: MobileTableWrapperProps) {
   return (
-    <div className="border rounded-lg overflow-hidden">
+    <Box sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
       {caption && (
-        <div className="sr-only">{caption}</div>
+        <Typography
+          sx={{
+            position: "absolute",
+            width: 1,
+            height: 1,
+            p: 0,
+            m: -1,
+            overflow: "hidden",
+            clip: "rect(0, 0, 0, 0)",
+            whiteSpace: "nowrap",
+            borderWidth: 0,
+          }}
+        >
+          {caption}
+        </Typography>
       )}
-      <div className={cn("overflow-x-auto", className)} {...props}>
+      <Box className={className} sx={{ overflowX: "auto" }} {...props}>
         {children}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
-

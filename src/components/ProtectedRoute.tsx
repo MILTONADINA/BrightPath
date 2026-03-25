@@ -1,5 +1,6 @@
 import { Navigate, useLocation, Outlet } from "react-router-dom";
 import CircularProgress from "@mui/material/CircularProgress";
+import Box from "@mui/material/Box";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
@@ -15,10 +16,11 @@ import { logUnauthorizedAccess } from "@/lib/auth/securityAuditLogger";
 
 interface ProtectedRouteProps {
   requiredRole?: string;
+  allowedRoles?: string[];
 }
 
-export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
-  const { user, profile, isLoading, hasRole } = useAuth();
+export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRouteProps) {
+  const { user, profile, isLoading, hasRole, hasAnyRole } = useAuth();
   const { canAccessRoute, getHomeRoute } = useCapabilities();
   const {
     isLoading: onboardingLoading,
@@ -71,17 +73,17 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
 
   if (isLoading || checkingPassword || onboardingLoading) {
     return (
-      <div
-        className="flex items-center justify-center min-h-screen"
+      <Box
+        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}
         role="status"
         aria-label="Loading"
       >
         <CircularProgress
-          className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary"
+          sx={{ height: { md: 32 }, width: { md: 32 }, animation: 'spin 1s linear infinite', color: 'primary.main' ,  height: '48px', width: '48px' }}
           aria-hidden="true"
         />
         <span className="sr-only">Loading...</span>
-      </div>
+      </Box>
     );
   }
 
@@ -167,103 +169,109 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
       // During the grace period, avoid flashing an error and show a loader instead
       if (!showSetupError) {
         return (
-          <div
-            className="flex items-center justify-center min-h-screen"
+          <Box
+            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}
             role="status"
             aria-label="Loading"
           >
             <CircularProgress
-              className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary"
+              sx={{ height: { md: 32 }, width: { md: 32 }, animation: 'spin 1s linear infinite', color: 'primary.main' ,  height: '48px', width: '48px' }}
               aria-hidden="true"
             />
             <span className="sr-only">Loading...</span>
-          </div>
+          </Box>
         );
       }
 
       // For users who can set up (school admins), offer to resume/continue setup
       return (
-        <div
-          className="flex items-center justify-center min-h-screen p-6 sm:p-5 md:p-4"
+        <Box
+          sx={{ p: { md: 2 } ,  display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', p: 3 }}
           role="alert"
         >
-          <Alert className="max-w-md">
-            <AlertDescription className="text-center space-y-5 sm:space-y-4">
-              <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">
+          <Alert sx={{ maxWidth: 'md' }}>
+            <AlertDescription sx={{ textAlign: 'center', display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
+              <Box component="h2" sx={{ fontSize: { md: '1.25rem' } ,  fontSize: '1.875rem', fontWeight: 700 }}>
                 Complete Your Setup
-              </h2>
-              <p className="text-base sm:text-sm text-muted-foreground">
+              </Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' ,  fontSize: '1rem' }}>
                 Your account setup is incomplete. You can continue where you
                 left off.
-              </p>
-              <div className="flex flex-col gap-3">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Button
                   onClick={() =>
                     (window.location.href = "/onboarding/school-admin")
                   }
-                  className="w-full"
+                  sx={{ width: '100%' }}
                 >
                   Continue Setup
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => (window.location.href = "/resume-signup")}
-                  className="w-full"
+                  sx={{ width: '100%' }}
                 >
                   Resume Signup
                 </Button>
-              </div>
+              </Box>
             </AlertDescription>
           </Alert>
-        </div>
+        </Box>
       );
     }
 
     // During the grace period, avoid flashing an error and show a loader instead
     if (!showSetupError) {
       return (
-        <div
-          className="flex items-center justify-center min-h-screen"
+        <Box
+          sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}
           role="status"
           aria-label="Loading"
         >
           <CircularProgress
-            className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary"
+            sx={{ height: { md: 32 }, width: { md: 32 }, animation: 'spin 1s linear infinite', color: 'primary.main' ,  height: '48px', width: '48px' }}
             aria-hidden="true"
           />
           <span className="sr-only">Loading...</span>
-        </div>
+        </Box>
       );
     }
 
     // Students, parents, and other staff should contact their admin
     return (
-      <div
-        className="flex items-center justify-center min-h-screen p-6 sm:p-5 md:p-4"
+      <Box
+        sx={{ p: { md: 2 } ,  display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', p: 3 }}
         role="alert"
       >
-        <Alert variant="destructive" className="max-w-md">
-          <AlertDescription className="text-center space-y-5 sm:space-y-4">
-            <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">
+        <Alert variant="destructive" sx={{ maxWidth: 'md' }}>
+          <AlertDescription sx={{ textAlign: 'center', display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
+            <Box component="h2" sx={{ fontSize: { md: '1.25rem' } ,  fontSize: '1.875rem', fontWeight: 700 }}>
               Account Setup Incomplete
-            </h2>
-            <p className="text-base sm:text-sm text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' ,  fontSize: '1rem' }}>
               Your account has not been properly set up by your institution's
               administrator. Please contact your school's IT department or
               administration to complete your account setup.
-            </p>
-            <p className="text-base sm:text-sm md:text-xs text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary' ,  fontSize: '1rem' }}>
               Staff members should be added by administrators with proper school
               and role assignments.
-            </p>
+            </Box>
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
   if (requiredRole && !hasRole(requiredRole)) {
     // Soft redirect with friendly message
+    const homeRoute = getHomeRoute();
+    return <Navigate to={homeRoute} replace />;
+  }
+
+  if (allowedRoles && allowedRoles.length > 0 && !hasAnyRole(allowedRoles)) {
+    // User doesn't have any of the allowed roles
     const homeRoute = getHomeRoute();
     return <Navigate to={homeRoute} replace />;
   }

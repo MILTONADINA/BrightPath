@@ -5,6 +5,7 @@ import RemoveIcon from "@mui/icons-material/Remove";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { Box } from "@mui/material";
 
 interface DiffItem {
   field: string;
@@ -29,16 +30,15 @@ interface PlanTemplateDiffViewerProps {
 export function PlanTemplateDiffViewer({ oldVersion, newVersion }: PlanTemplateDiffViewerProps) {
   const getDiffs = (): DiffItem[] => {
     const diffs: DiffItem[] = [];
-    
-    // Compare features
+
     const oldFeatures = oldVersion?.features || {};
     const newFeatures = newVersion?.features || {};
     const allFeatureKeys = new Set([...Object.keys(oldFeatures), ...Object.keys(newFeatures)]);
-    
+
     allFeatureKeys.forEach(key => {
       const oldVal = oldFeatures[key];
       const newVal = newFeatures[key];
-      
+
       if (oldVal === undefined && newVal !== undefined) {
         diffs.push({ field: `features.${key}`, oldValue: null, newValue: newVal, changeType: "added" });
       } else if (oldVal !== undefined && newVal === undefined) {
@@ -47,16 +47,15 @@ export function PlanTemplateDiffViewer({ oldVersion, newVersion }: PlanTemplateD
         diffs.push({ field: `features.${key}`, oldValue: oldVal, newValue: newVal, changeType: "changed" });
       }
     });
-    
-    // Compare parameters
+
     const oldParams = oldVersion?.parameters || {};
     const newParams = newVersion?.parameters || {};
     const allParamKeys = new Set([...Object.keys(oldParams), ...Object.keys(newParams)]);
-    
+
     allParamKeys.forEach(key => {
       const oldVal = oldParams[key];
       const newVal = newParams[key];
-      
+
       if (oldVal === undefined && newVal !== undefined) {
         diffs.push({ field: `parameters.${key}`, oldValue: null, newValue: newVal, changeType: "added" });
       } else if (oldVal !== undefined && newVal === undefined) {
@@ -65,17 +64,16 @@ export function PlanTemplateDiffViewer({ oldVersion, newVersion }: PlanTemplateD
         diffs.push({ field: `parameters.${key}`, oldValue: oldVal, newValue: newVal, changeType: "changed" });
       }
     });
-    
-    // Compare pricing
+
     if (JSON.stringify(oldVersion?.pricing) !== JSON.stringify(newVersion?.pricing)) {
-      diffs.push({ 
-        field: "pricing", 
-        oldValue: oldVersion?.pricing, 
-        newValue: newVersion?.pricing, 
-        changeType: "changed" 
+      diffs.push({
+        field: "pricing",
+        oldValue: oldVersion?.pricing,
+        newValue: newVersion?.pricing,
+        changeType: "changed"
       });
     }
-    
+
     return diffs;
   };
 
@@ -84,11 +82,11 @@ export function PlanTemplateDiffViewer({ oldVersion, newVersion }: PlanTemplateD
   const getChangeIcon = (changeType: string) => {
     switch (changeType) {
       case "added":
-        return <AddIcon className="h-4 w-4 text-success" />;
+        return <AddIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
       case "removed":
-        return <RemoveIcon className="h-4 w-4 text-destructive" />;
+        return <RemoveIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
       case "changed":
-        return <EditIcon className="h-4 w-4 text-warning" />;
+        return <EditIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
       default:
         return null;
     }
@@ -123,45 +121,45 @@ export function PlanTemplateDiffViewer({ oldVersion, newVersion }: PlanTemplateD
       <CardHeader>
         <CardTitle>Version Comparison</CardTitle>
         <CardDescription>
-          Comparing {oldVersion?.name} v{oldVersion?.version} → v{newVersion?.version}
+          Comparing {oldVersion?.name} v{oldVersion?.version} -> v{newVersion?.version}
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <ScrollArea className="h-[400px] pr-4">
-          <div className="space-y-4">
-            {diffs.map((diff) => (
-              <div key={diff.field} className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+        <ScrollArea sx={{ height: '400px', pr: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            {diffs.map((diff, index) => (
+              <Box key={diff.field} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {getChangeIcon(diff.changeType)}
-                    <span className="font-medium text-sm">{diff.field}</span>
-                  </div>
+                    <Box component="span" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>{diff.field}</Box>
+                  </Box>
                   {getChangeBadge(diff.changeType)}
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4 pl-6">
+                </Box>
+
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2, pl: 3 }}>
                   {diff.oldValue !== null && (
-                    <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground">Old Value</p>
-                      <pre className="text-xs bg-muted p-2 rounded">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Old Value</Box>
+                      <Box component="pre" sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', p: 1, borderRadius: 1 }}>
                         {JSON.stringify(diff.oldValue, null, 2)}
-                      </pre>
-                    </div>
+                      </Box>
+                    </Box>
                   )}
                   {diff.newValue !== null && (
-                    <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground">New Value</p>
-                      <pre className="text-xs bg-muted p-2 rounded">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>New Value</Box>
+                      <Box component="pre" sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', p: 1, borderRadius: 1 }}>
                         {JSON.stringify(diff.newValue, null, 2)}
-                      </pre>
-                    </div>
+                      </Box>
+                    </Box>
                   )}
-                </div>
-                
-                {index < diffs.length - 1 && <Separator className="mt-4" />}
-              </div>
+                </Box>
+
+                {index < diffs.length - 1 && <Separator sx={{ mt: 2 }} />}
+              </Box>
             ))}
-          </div>
+          </Box>
         </ScrollArea>
       </CardContent>
     </Card>

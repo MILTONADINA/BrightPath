@@ -5,7 +5,7 @@ import {
     PaymentStatusResponse,
 } from '../payment-gateway';
 import { airtelMoneyClient } from '../processors/airtel-money';
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from '@/lib/api/backendApi';
 
 export class AirtelMoneyGateway implements PaymentGateway {
     async initiatePayment(request: PaymentRequest): Promise<PaymentResponse> {
@@ -23,22 +23,19 @@ export class AirtelMoneyGateway implements PaymentGateway {
                 transactionId,
             });
 
-            const { data: payment, error } = await supabase
-                .from('payments')
-                .insert({
-                    student_id: request.metadata?.studentId,
-                    invoice_id: request.metadata?.invoiceId,
-                    amount: request.amount,
-                    payment_method: 'airtel_money',
-                    payment_reference: response.data.transaction.id,
-                    phone_number: request.phoneNumber,
-                    payment_date: new Date().toISOString(),
-                    status: 'pending',
-                })
-                .select()
-                .single();
-
-            if (error) throw error;
+            const { data: payment } = await backendApi.post<{
+                id: string;
+                [key: string]: unknown;
+            }>('/payments', {
+                student_id: request.metadata?.studentId,
+                invoice_id: request.metadata?.invoiceId,
+                amount: request.amount,
+                payment_method: 'airtel_money',
+                payment_reference: response.data.transaction.id,
+                phone_number: request.phoneNumber,
+                payment_date: new Date().toISOString(),
+                status: 'pending',
+            });
 
             return {
                 success: true,
@@ -59,11 +56,13 @@ export class AirtelMoneyGateway implements PaymentGateway {
     }
 
     async checkStatus(transactionId: string): Promise<PaymentStatusResponse> {
-        const { data: payment } = await supabase
-            .from('payments')
-            .select('*')
-            .eq('id', transactionId)
-            .single();
+        const { data: payment } = await backendApi.get<{
+            id: string;
+            status: string;
+            amount: number;
+            payment_reference: string | null;
+            [key: string]: unknown;
+        }>(`/payments/${transactionId}`);
 
         if (!payment) throw new Error('Payment not found');
 
@@ -72,7 +71,7 @@ export class AirtelMoneyGateway implements PaymentGateway {
             status: payment.status as PaymentStatusResponse['status'],
             amount: payment.amount,
             currency: 'UGX',
-            providerReference: payment.payment_reference,
+            providerReference: payment.payment_reference || undefined,
         };
     }
 }

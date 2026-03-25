@@ -26,6 +26,8 @@ import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 // Constants
 const MAX_CODE_LENGTH = 10;
@@ -132,7 +134,7 @@ export function DepartmentList() {
       closeDialog();
     },
     onError: (error: Error) => {
-      console.error("Error creating department:", error);
+      prodConsole.error("Error creating department:", error);
       const message = error.message.includes("duplicate") || error.message.includes("already exists")
         ? "A department with this code already exists"
         : "Failed to create department. Please try again.";
@@ -159,7 +161,7 @@ export function DepartmentList() {
       closeDialog();
     },
     onError: (error: Error) => {
-      console.error("Error updating department:", error);
+      prodConsole.error("Error updating department:", error);
       const message = error.message.includes("duplicate") || error.message.includes("already exists")
         ? "A department with this code already exists"
         : "Failed to update department. Please try again.";
@@ -180,7 +182,7 @@ export function DepartmentList() {
       setPendingDeleteId(null);
     },
     onError: (error: Error) => {
-      console.error("Error deleting department:", error);
+      prodConsole.error("Error deleting department:", error);
       const message = error.message.includes("programs") || error.message.includes("courses")
         ? "Cannot delete department with associated programs or courses. Remove them first."
         : "Failed to delete department. Please try again.";
@@ -253,8 +255,8 @@ export function DepartmentList() {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="py-8">
-          <div className="text-center text-muted-foreground">Loading departments...</div>
+        <CardContent sx={{ py: 4 }}>
+          <Box sx={{ textAlign: 'center', color: 'text.secondary' }}>Loading departments...</Box>
         </CardContent>
       </Card>
     );
@@ -264,9 +266,9 @@ export function DepartmentList() {
   if (isError) {
     return (
       <Card>
-        <CardContent className="py-8">
+        <CardContent sx={{ py: 4 }}>
           <Alert variant="destructive">
-            <ErrorOutlineIcon className="h-4 w-4" />
+            <ErrorOutlineIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Failed to load departments: {error instanceof Error ? error.message : "Unknown error"}
             </AlertDescription>
@@ -280,15 +282,15 @@ export function DepartmentList() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="flex items-center gap-2">
-          <AccountBalanceIcon className="h-5 w-5" />
+      <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <AccountBalanceIcon sx={{ height: 20, width: 20 }} />
           Academic Departments
         </CardTitle>
         <Dialog open={isDialogOpen} onOpenChange={(open) => { if (!open) closeDialog(); else setIsDialogOpen(true); }}>
           <DialogTrigger asChild>
             <Button onClick={openCreate}>
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add Department
             </Button>
           </DialogTrigger>
@@ -296,8 +298,8 @@ export function DepartmentList() {
             <DialogHeader>
               <DialogTitle>{editingDept ? "Edit Department" : "Add New Department"}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
+            <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="dept-name">Department Name</Label>
                 <Input 
                   id="dept-name" 
@@ -308,12 +310,12 @@ export function DepartmentList() {
                   aria-describedby={formErrors.name ? "name-error" : undefined}
                 />
                 {formErrors.name && (
-                  <p id="name-error" className="text-sm text-destructive" role="alert">
+                  <Box component="p" id="name-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
                     {formErrors.name}
-                  </p>
+                  </Box>
                 )}
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="dept-code">Code (e.g., CIV)</Label>
                 <Input 
                   id="dept-code" 
@@ -325,12 +327,12 @@ export function DepartmentList() {
                   aria-describedby={formErrors.code ? "code-error" : undefined}
                 />
                 {formErrors.code && (
-                  <p id="code-error" className="text-sm text-destructive" role="alert">
+                  <Box component="p" id="code-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
                     {formErrors.code}
-                  </p>
+                  </Box>
                 )}
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="dept-faculty">Faculty</Label>
                 <Select 
                   value={formData.faculty_id} 
@@ -350,19 +352,19 @@ export function DepartmentList() {
                   </SelectContent>
                 </Select>
                 {formErrors.faculty_id && (
-                  <p id="faculty-error" className="text-sm text-destructive" role="alert">
+                  <Box component="p" id="faculty-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
                     {formErrors.faculty_id}
-                  </p>
+                  </Box>
                 )}
-              </div>
+              </Box>
               <Button 
                 type="submit" 
-                className="w-full"
+                sx={{ width: '100%' }}
                 disabled={isMutating}
               >
                 {isMutating ? "Saving..." : (editingDept ? "Update Department" : "Create Department")}
               </Button>
-            </form>
+            </Box>
           </DialogContent>
         </Dialog>
       </CardHeader>
@@ -374,33 +376,33 @@ export function DepartmentList() {
               <TableHead>Name</TableHead>
               <TableHead>Faculty</TableHead>
               <TableHead>Chair</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {departments.length === 0 ? (
                <TableRow>
-                 <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
+                 <TableCell colSpan={5} sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
                    No departments found. Create one to get started.
                  </TableCell>
                </TableRow>
             ) : (
                 departments.map((dept: Department) => (
                   <TableRow key={dept.id}>
-                    <TableCell className="font-medium">{dept.code}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{dept.code}</TableCell>
                     <TableCell>{dept.name}</TableCell>
                     <TableCell>{dept.faculty?.name || "-"}</TableCell>
                     <TableCell>
                       {dept.chair ? `${dept.chair.first_name} ${dept.chair.last_name}` : "Unassigned"}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <Button 
                         variant="ghost" 
                         size="sm" 
                         onClick={() => openEdit(dept)}
                         aria-label={`Edit ${dept.name}`}
                       >
-                        <EditIcon className="h-4 w-4 text-muted-foreground" />
+                        <EditIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                       </Button>
                       <Button 
                         variant="ghost" 
@@ -408,7 +410,7 @@ export function DepartmentList() {
                         onClick={() => handleDeleteClick(dept.id)}
                         aria-label={`Delete ${dept.name}`}
                       >
-                        <DeleteIcon className="h-4 w-4 text-destructive" />
+                        <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                       </Button>
                     </TableCell>
                   </TableRow>

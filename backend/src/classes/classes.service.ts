@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -43,7 +43,7 @@ export class ClassesService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-    if (!user?.tenant_id) throw new Error('Tenant not found');
+    if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const { academicYearId, teacherId } = query || {};
     const where: Prisma.classesWhereInput = {
@@ -55,6 +55,7 @@ export class ClassesService {
 
     return this.prisma.classes.findMany({
       where,
+      take: 100,
       include: {
         grade_levels: true,
         academic_years: true,
@@ -63,9 +64,10 @@ export class ClassesService {
     });
   }
 
-  async getTimetable(classId: string) {
+  async getTimetable(classId: string, tenantId: string) {
     return this.prisma.timetable_entries.findMany({
-      where: { class_section_id: classId },
+      where: { class_section_id: classId, tenant_id: tenantId },
+      take: 100,
       include: {
         subjects: true,
       },
@@ -73,9 +75,9 @@ export class ClassesService {
     });
   }
 
-  findOne(id: string) {
-    return this.prisma.classes.findUnique({
-      where: { id },
+  findOne(id: string, tenantId: string) {
+    return this.prisma.classes.findFirst({
+      where: { id, tenant_id: tenantId },
       include: {
         grade_levels: true,
         academic_years: true,
@@ -85,14 +87,28 @@ export class ClassesService {
     });
   }
 
-  update(id: string, data: Prisma.classesUncheckedUpdateInput) {
+  async update(id: string, tenantId: string, data: Prisma.classesUncheckedUpdateInput) {
+    // Verify record belongs to tenant before updating
+    const existing = await this.prisma.classes.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Class not found');
+    }
     return this.prisma.classes.update({
       where: { id },
       data,
     });
   }
 
-  remove(id: string) {
+  async remove(id: string, tenantId: string) {
+    // Verify record belongs to tenant before soft-deleting
+    const existing = await this.prisma.classes.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Class not found');
+    }
     return this.prisma.classes.update({
       where: { id },
       data: { is_active: false },
@@ -104,10 +120,11 @@ export class ClassesService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-    if (!user?.tenant_id) throw new Error('Tenant not found');
+    if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.grade_levels.findMany({
       where: { tenant_id: user.tenant_id },
+      take: 100,
     });
   }
 
@@ -119,33 +136,48 @@ export class ClassesService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-    if (!user?.tenant_id) throw new Error('Tenant not found');
+    if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.grade_levels.create({
       data: { ...data, tenant_id: user.tenant_id },
     });
   }
 
-  updateGradeLevel(id: string, data: Prisma.grade_levelsUncheckedUpdateInput) {
+  async updateGradeLevel(id: string, tenantId: string, data: Prisma.grade_levelsUncheckedUpdateInput) {
+    // Verify record belongs to tenant before updating
+    const existing = await this.prisma.grade_levels.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Grade level not found');
+    }
     return this.prisma.grade_levels.update({
       where: { id },
       data,
     });
   }
 
-  removeGradeLevel(id: string) {
+  async removeGradeLevel(id: string, tenantId: string) {
+    // Verify record belongs to tenant before deleting
+    const existing = await this.prisma.grade_levels.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Grade level not found');
+    }
     return this.prisma.grade_levels.delete({
       where: { id },
     });
   }
 
-  async getStudentCount(classId: string) {
+  async getStudentCount(classId: string, tenantId: string) {
     try {
       // Use raw query as student_enrollments table exists in DB but missing in Prisma Schema relations
       const result = await this.prisma.$queryRaw<{ count: bigint }[]>`
-            SELECT COUNT(*)::int as count 
-            FROM "student_enrollments" 
-            WHERE "class_id" = ${classId}::uuid 
+            SELECT COUNT(*)::int as count
+            FROM "student_enrollments"
+            WHERE "class_id" = ${classId}::uuid
+            AND "tenant_id" = ${tenantId}::uuid
             AND "status" = 'active'
         `;
       // Handle BigInt serialization if needed, but casting to ::int in SQL solves return type

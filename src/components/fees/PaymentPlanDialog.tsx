@@ -22,7 +22,7 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface CreatePaymentPlanDialogProps {
   open: boolean;
@@ -53,7 +53,7 @@ export function CreatePaymentPlanDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Create Payment Plan</DialogTitle>
           <DialogDescription>
@@ -61,9 +61,9 @@ export function CreatePaymentPlanDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="student">Student</Label>
               <Select>
                 <SelectTrigger id="student">
@@ -74,16 +74,16 @@ export function CreatePaymentPlanDialog({
                   <SelectItem value="2">Sarah Wanjiku - 2024/002</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="total">Total Amount (KES)</Label>
               <Input id="total" type="number" placeholder="150000" />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Label>Installments</Label>
               <Button
                 type="button"
@@ -91,14 +91,14 @@ export function CreatePaymentPlanDialog({
                 size="sm"
                 onClick={addInstallment}
               >
-                <AddIcon className="h-4 w-4 mr-2" />
+                <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Add Installment
               </Button>
-            </div>
+            </Box>
 
             {installments.map((installment, index) => (
-              <div key={installment.id} className="flex items-end gap-2 p-4 border rounded-lg">
-                <div className="flex-1 space-y-2">
+              <Box key={installment.id} sx={{ display: 'flex', alignItems: 'flex-end', gap: 1, p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Installment {index + 1} Amount (KES)</Label>
                   <Input
                     type="number"
@@ -108,20 +108,16 @@ export function CreatePaymentPlanDialog({
                       updateInstallment(index, "amount", e.target.value)
                     }
                   />
-                </div>
+                </Box>
 
-                <div className="flex-1 space-y-2">
+                <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Due Date</Label>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button
                         variant="outline"
-                        className={cn(
-                          "w-full justify-start text-left font-normal",
-                          !installment.dueDate && "text-muted-foreground"
-                        )}
                       >
-                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        <CalendarIcon sx={{ mr: 1, height: 16, width: 16 }} />
                         {installment.dueDate ? (
                           format(installment.dueDate, "PPP")
                         ) : (
@@ -129,7 +125,7 @@ export function CreatePaymentPlanDialog({
                         )}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0">
+                    <PopoverContent sx={{ width: 'auto', p: 0 }}>
                       <Calendar
                         mode="single"
                         selected={installment.dueDate}
@@ -140,7 +136,7 @@ export function CreatePaymentPlanDialog({
                       />
                     </PopoverContent>
                   </Popover>
-                </div>
+                </Box>
 
                 {installments.length > 1 && (
                   <Button
@@ -149,29 +145,29 @@ export function CreatePaymentPlanDialog({
                     size="icon"
                     onClick={() => removeInstallment(index)}
                   >
-                    <DeleteIcon className="h-4 w-4" />
+                    <DeleteIcon sx={{ height: 16, width: 16 }} />
                   </Button>
                 )}
-              </div>
+              </Box>
             ))}
-          </div>
+          </Box>
 
-          <div className="rounded-lg bg-muted p-4">
-            <div className="flex justify-between text-sm">
+          <Box sx={{ borderRadius: 2, bgcolor: 'grey.100', p: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
               <span>Total Installments:</span>
-              <span className="font-medium">{installments.length}</span>
-            </div>
-            <div className="flex justify-between text-sm mt-2">
+              <Box component="span" sx={{ fontWeight: 500 }}>{installments.length}</Box>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', mt: 1 }}>
               <span>Total Amount:</span>
-              <span className="font-medium">
+              <Box component="span" sx={{ fontWeight: 500 }}>
                 KES{" "}
                 {installments
                   .reduce((sum, inst) => sum + (Number(inst.amount) || 0), 0)
                   .toLocaleString()}
-              </span>
-            </div>
-          </div>
-        </div>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Box from "@mui/material/Box";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -94,27 +95,27 @@ const ExamReports = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Exam Reports</h1>
-        <p className="text-muted-foreground">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Exam Reports</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Generate comprehensive exam analysis and export options
-        </p>
-      </div>
+        </Box>
+      </Box>
 
       {/* Report Configuration */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <BarChartIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <BarChartIcon sx={{ height: 20, width: 20 }} />
             Report Generator
           </CardTitle>
           <CardDescription>Select criteria to generate exam reports</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Term *</label>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Term *</Box>
               <Select value={selectedTerm} onValueChange={setSelectedTerm}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select term" />
@@ -127,10 +128,10 @@ const ExamReports = () => {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Class (Optional)</label>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Class (Optional)</Box>
               <Select value={selectedClass} onValueChange={setSelectedClass}>
                 <SelectTrigger>
                   <SelectValue placeholder="All classes" />
@@ -144,10 +145,10 @@ const ExamReports = () => {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Subject (Optional)</label>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Subject (Optional)</Box>
               <Select value={selectedSubject} onValueChange={setSelectedSubject}>
                 <SelectTrigger>
                   <SelectValue placeholder="All subjects" />
@@ -161,11 +162,11 @@ const ExamReports = () => {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <Button onClick={handleExportReport} disabled={!selectedTerm} className="w-full md:w-auto">
-            <DownloadIcon className="mr-2 h-4 w-4" />
+          <Button onClick={handleExportReport} disabled={!selectedTerm} className="md:w-auto" sx={{ width: '100%' }}>
+            <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Export PDF Report
           </Button>
         </CardContent>
@@ -175,83 +176,83 @@ const ExamReports = () => {
       {selectedTerm && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <DescriptionIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <DescriptionIcon sx={{ height: 20, width: 20 }} />
               Report Preview
             </CardTitle>
             <CardDescription>Summary statistics for selected criteria</CardDescription>
           </CardHeader>
           <CardContent>
             {statsLoading ? (
-              <div className="grid gap-4 md:grid-cols-4">
+              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
                 {[...Array(4)].map((_, i) => (
-                  <Skeleton key={i} className="h-24" />
+                  <Skeleton key={i} sx={{ height: 96 }} />
                 ))}
-              </div>
+              </Box>
             ) : !stats ? (
               <Alert>
-                <ErrorIcon className="h-4 w-4" />
+                <ErrorIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription>
                   No data available for the selected criteria. Please select a different term, class, or subject.
                 </AlertDescription>
               </Alert>
             ) : (
-              <div className="grid gap-4 md:grid-cols-4">
+              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
                 <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">
+                  <CardHeader sx={{ pb: 1 }}>
+                    <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>
                       Total Students
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{stats.totalStudents}</div>
+                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.totalStudents}</Box>
                   </CardContent>
                 </Card>
 
                 <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">
+                  <CardHeader sx={{ pb: 1 }}>
+                    <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>
                       Average Score
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{stats.averageScore}%</div>
+                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.averageScore}%</Box>
                   </CardContent>
                 </Card>
 
                 <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">
+                  <CardHeader sx={{ pb: 1 }}>
+                    <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>
                       Pass Rate
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{stats.passRate}%</div>
-                    <p className="text-xs text-muted-foreground">
+                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.passRate}%</Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       {stats.passed} passed, {stats.failed} failed
-                    </p>
+                    </Box>
                   </CardContent>
                 </Card>
 
                 <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">
+                  <CardHeader sx={{ pb: 1 }}>
+                    <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>
                       Score Range
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-sm">
-                      <div>High: <span className="font-bold">{stats.highestScore}%</span></div>
-                      <div>Low: <span className="font-bold">{stats.lowestScore}%</span></div>
-                    </div>
+                    <Box sx={{ fontSize: '0.875rem' }}>
+                      <Box>High: <Box component="span" sx={{ fontWeight: 700 }}>{stats.highestScore}%</Box></Box>
+                      <Box>Low: <Box component="span" sx={{ fontWeight: 700 }}>{stats.lowestScore}%</Box></Box>
+                    </Box>
                   </CardContent>
                 </Card>
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 };
 

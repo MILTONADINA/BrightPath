@@ -64,6 +64,7 @@ export class AssessmentsService {
         _count: { select: { grades: true } },
       },
       orderBy: { due_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -149,6 +150,7 @@ export class AssessmentsService {
         },
       },
       orderBy: { created_at: 'asc' },
+      take: 100,
     });
   }
 

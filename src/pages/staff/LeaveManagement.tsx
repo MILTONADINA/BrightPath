@@ -42,6 +42,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import Box from "@mui/material/Box";
 
 type LeaveType = 'annual' | 'sick' | 'maternity' | 'paternity' | 'unpaid' | 'compassionate' | 'study';
 
@@ -68,66 +69,66 @@ export function StaffLeaveManagementPage() {
     const { data: leaveBalance } = useStaffLeaveBalance(user?.staff_id || '', new Date().getFullYear());
 
     return (
-        <div className="space-y-6 p-6">
-            <div className="flex justify-between items-center">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                    <h1 className="text-3xl font-bold">Leave Management</h1>
-                    <p className="text-muted-foreground">Manage staff leave requests and approvals</p>
+                    <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Leave Management</Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>Manage staff leave requests and approvals</Box>
                 </div>
                 <Button onClick={() => setRequestDialogOpen(true)}>
-                    <AddIcon className="mr-2 h-4 w-4" />
+                    <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Request Leave
                 </Button>
-            </div>
+            </Box>
 
             {/* Leave Balance */}
             {leaveBalance && (
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
                     <Card>
-                        <CardHeader className="pb-3">
-                            <CardTitle className="text-sm font-medium">Annual Leave</CardTitle>
+                        <CardHeader sx={{ pb: 1.5 }}>
+                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Annual Leave</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{leaveBalance.annual?.remaining || 0}</div>
-                            <p className="text-xs text-muted-foreground">
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{leaveBalance.annual?.remaining || 0}</Box>
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                 {leaveBalance.annual?.taken || 0} taken of 21 days
-                            </p>
+                            </Box>
                         </CardContent>
                     </Card>
                     <Card>
-                        <CardHeader className="pb-3">
-                            <CardTitle className="text-sm font-medium">Sick Leave</CardTitle>
+                        <CardHeader sx={{ pb: 1.5 }}>
+                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sick Leave</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{leaveBalance.sick?.remaining || 0}</div>
-                            <p className="text-xs text-muted-foreground">
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{leaveBalance.sick?.remaining || 0}</Box>
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                 {leaveBalance.sick?.taken || 0} taken of 14 days
-                            </p>
+                            </Box>
                         </CardContent>
                     </Card>
                     <Card>
-                        <CardHeader className="pb-3">
-                            <CardTitle className="text-sm font-medium">Maternity Leave</CardTitle>
+                        <CardHeader sx={{ pb: 1.5 }}>
+                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Maternity Leave</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{leaveBalance.maternity?.remaining || 0}</div>
-                            <p className="text-xs text-muted-foreground">
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{leaveBalance.maternity?.remaining || 0}</Box>
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                 {leaveBalance.maternity?.taken || 0} taken of 90 days
-                            </p>
+                            </Box>
                         </CardContent>
                     </Card>
                     <Card>
-                        <CardHeader className="pb-3">
-                            <CardTitle className="text-sm font-medium">Paternity Leave</CardTitle>
+                        <CardHeader sx={{ pb: 1.5 }}>
+                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Paternity Leave</CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{leaveBalance.paternity?.remaining || 0}</div>
-                            <p className="text-xs text-muted-foreground">
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{leaveBalance.paternity?.remaining || 0}</Box>
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                 {leaveBalance.paternity?.taken || 0} taken of 14 days
-                            </p>
+                            </Box>
                         </CardContent>
                     </Card>
-                </div>
+                </Box>
             )}
 
             {/* Leave Requests Tabs */}
@@ -162,7 +163,7 @@ export function StaffLeaveManagementPage() {
             </Tabs>
 
             <CreateLeaveRequestDialog open={requestDialogOpen} onOpenChange={setRequestDialogOpen} />
-        </div>
+        </Box>
     );
 }
 
@@ -201,24 +202,23 @@ function LeaveRequestsList({
     return (
         <>
             <Card>
-                <CardContent className="pt-6">
-                    <div className="space-y-3">
+                <CardContent sx={{ pt: 3 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                         {requests.length === 0 ? (
-                            <div className="text-center py-8 text-muted-foreground">
+                            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                                 No leave requests found
-                            </div>
+                            </Box>
                         ) : (
                             requests.map((request) => (
-                                <div
-                                    key={request.id}
-                                    className="flex items-start justify-between p-4 rounded-lg border"
+                                <Box
+                                    key={request.id} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}
                                     onClick={() => onSelect?.(request)}
                                 >
-                                    <div className="flex-1">
-                                        <div className="flex items-center gap-2 mb-2">
-                                            <h4 className="font-semibold">
+                                    <Box sx={{ flex: 1 }}>
+                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                                            <Box component="h4" sx={{ fontWeight: 600 }}>
                                                 {request.staff?.users?.profiles?.full_name}
-                                            </h4>
+                                            </Box>
                                             <Badge variant={
                                                 request.status === 'approved' ? 'default' :
                                                     request.status === 'rejected' ? 'destructive' :
@@ -227,24 +227,24 @@ function LeaveRequestsList({
                                                 {request.status}
                                             </Badge>
                                             <Badge variant="outline">{request.leave_type}</Badge>
-                                        </div>
-                                        <div className="text-sm text-muted-foreground space-y-1">
-                                            <div className="flex items-center gap-2">
-                                                <CalendarTodayIcon className="h-4 w-4" />
+                                        </Box>
+                                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                                <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                                                 {format(new Date(request.start_date), 'MMM dd, yyyy')} -
                                                 {format(new Date(request.end_date), 'MMM dd, yyyy')}
-                                                <span className="ml-2">({request.days_count} days)</span>
-                                            </div>
+                                                <Box component="span" sx={{ ml: 1 }}>({request.days_count} days)</Box>
+                                            </Box>
                                             <div>{request.reason}</div>
                                             {request.rejection_reason && (
-                                                <div className="text-red-600">
+                                                <Box sx={{ color: 'red.600' }}>
                                                     Rejection reason: {request.rejection_reason}
-                                                </div>
+                                                </Box>
                                             )}
-                                        </div>
-                                    </div>
+                                        </Box>
+                                    </Box>
                                     {showActions && request.status === 'pending' && (
-                                        <div className="flex gap-2">
+                                        <Box sx={{ display: 'flex', gap: 1 }}>
                                             <Button
                                                 size="sm"
                                                 variant="default"
@@ -253,7 +253,7 @@ function LeaveRequestsList({
                                                     handleApprove(request.id);
                                                 }}
                                             >
-                                                <CheckIcon className="mr-2 h-4 w-4" />
+                                                <CheckIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                                 Approve
                                             </Button>
                                             <Button
@@ -265,15 +265,15 @@ function LeaveRequestsList({
                                                     setRejectDialogOpen(true);
                                                 }}
                                             >
-                                                <CloseIcon className="mr-2 h-4 w-4" />
+                                                <CloseIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                                 Reject
                                             </Button>
-                                        </div>
+                                        </Box>
                                     )}
-                                </div>
+                                </Box>
                             ))
                         )}
-                    </div>
+                    </Box>
                 </CardContent>
             </Card>
 
@@ -283,8 +283,8 @@ function LeaveRequestsList({
                         <DialogTitle>Reject Leave Request</DialogTitle>
                         <DialogDescription>Please provide a reason for rejection</DialogDescription>
                     </DialogHeader>
-                    <div className="space-y-4">
-                        <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>Rejection Reason *</Label>
                             <Textarea
                                 value={rejectReason}
@@ -292,8 +292,8 @@ function LeaveRequestsList({
                                 placeholder="Explain why this request is being rejected"
                                 rows={4}
                             />
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setRejectDialogOpen(false)}>Cancel</Button>
                         <Button variant="destructive" onClick={handleReject} disabled={!rejectReason}>
@@ -334,8 +334,8 @@ function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean; onOpe
                     <DialogTitle>Request Leave</DialogTitle>
                     <DialogDescription>Submit a new leave request for approval</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
-                    <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Leave Type *</Label>
                         <Select value={formData.leave_type} onValueChange={(v) => setFormData({ ...formData, leave_type: v as LeaveType })}>
                             <SelectTrigger>
@@ -351,26 +351,26 @@ function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean; onOpe
                                 <SelectItem value="study">Study Leave</SelectItem>
                             </SelectContent>
                         </Select>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>Start Date *</Label>
                             <Input
                                 type="date"
                                 value={formData.start_date}
                                 onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
                             />
-                        </div>
-                        <div className="space-y-2">
+                        </Box>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>End Date *</Label>
                             <Input
                                 type="date"
                                 value={formData.end_date}
                                 onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
                             />
-                        </div>
-                    </div>
-                    <div className="space-y-2">
+                        </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Reason *</Label>
                         <Textarea
                             value={formData.reason}
@@ -378,8 +378,8 @@ function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean; onOpe
                             placeholder="Please provide a detailed reason for your leave request"
                             rows={4}
                         />
-                    </div>
-                </div>
+                    </Box>
+                </Box>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                     <Button

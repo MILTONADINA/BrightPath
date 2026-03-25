@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { fetchTransportRoutes, createTransportRoute, type TransportRoute } from "@/lib/api/transport";
 import { fetchMyOrganizationId } from "@/lib/api/profile";
 import { useAuth } from "@/contexts/AuthContext";
+import Box from "@mui/material/Box";
 
 export default function TransportManagement() {
   const { toast } = useToast();
@@ -78,19 +79,19 @@ export default function TransportManagement() {
   });
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <DirectionsBusIcon className="h-8 w-8" />
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <DirectionsBusIcon sx={{ height: 32, width: 32 }} />
             Transport Management
-          </h1>
-          <p className="text-muted-foreground">Manage school transport routes and assignments</p>
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>Manage school transport routes and assignments</Box>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add Route
             </Button>
           </DialogTrigger>
@@ -98,7 +99,7 @@ export default function TransportManagement() {
             <DialogHeader>
               <DialogTitle>Add New Route</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div>
                 <Label>Route Name</Label>
                 <Input
@@ -143,13 +144,13 @@ export default function TransportManagement() {
                   onChange={(e) => setNewRoute({ ...newRoute, fee_amount: parseFloat(e.target.value) })}
                 />
               </div>
-              <Button onClick={() => addRouteMutation.mutate(newRoute)} className="w-full">
+              <Button onClick={() => addRouteMutation.mutate(newRoute)} sx={{ width: '100%' }}>
                 Add Route
               </Button>
-            </div>
+            </Box>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader>
@@ -170,20 +171,20 @@ export default function TransportManagement() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center">Loading...</TableCell>
+                  <TableCell colSpan={5} sx={{ textAlign: 'center' }}>Loading...</TableCell>
                 </TableRow>
               ) : routes?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center">No routes found</TableCell>
+                  <TableCell colSpan={5} sx={{ textAlign: 'center' }}>No routes found</TableCell>
                 </TableRow>
               ) : (
                 routes?.map((route: TransportRoute) => (
                   <TableRow key={route.id}>
-                    <TableCell className="font-medium">{route.route_name || 'N/A'}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{route.route_name || 'N/A'}</TableCell>
                     <TableCell>
                       {route.driver_name || 'N/A'}
                       <br />
-                      <span className="text-sm text-muted-foreground">{route.driver_phone || 'N/A'}</span>
+                      <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{route.driver_phone || 'N/A'}</Box>
                     </TableCell>
                     <TableCell>{route.vehicle_registration || 'N/A'}</TableCell>
                     <TableCell>{route.capacity ?? 'N/A'}</TableCell>
@@ -195,6 +196,6 @@ export default function TransportManagement() {
           </Table>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

@@ -15,6 +15,7 @@ import {
   CheckCircle as CheckCircleIcon,
 } from "@mui/icons-material";
 import { BookWithDetails } from "./types";
+import { Box } from "@mui/material";
 
 interface BookDetailDialogProps {
   open: boolean;
@@ -27,31 +28,31 @@ export function BookDetailDialog({ open, onOpenChange, book }: BookDetailDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
-          <DialogTitle className="text-xl">{book.title}</DialogTitle>
+          <DialogTitle sx={{ fontSize: '1.25rem' }}>{book.title}</DialogTitle>
           <DialogDescription>
             {book.author || book.authors?.join(", ") || "Unknown Author"}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-6 py-4 md:grid-cols-[200px_1fr]">
+        <Box className="md:grid-cols-[200px_1fr]" sx={{ display: 'grid', gap: 3, py: 2 }}>
           <div>
             {book.cover_url ? (
-              <div className="aspect-[3/4] w-full bg-muted rounded-lg overflow-hidden">
+              <Box className="aspect-[3/4]" sx={{ width: '100%', bgcolor: 'grey.100', borderRadius: 2, overflow: 'hidden' }}>
                 <img
                   src={book.cover_url}
                   alt={book.title}
-                  className="w-full h-full object-cover"
+                  sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
-              </div>
+              </Box>
             ) : (
-              <div className="aspect-[3/4] w-full bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg flex items-center justify-center">
-                <MenuBookIcon className="h-16 w-16 text-primary/40" />
-              </div>
+              <Box className="aspect-[3/4] bg-gradient-to-br from-primary/20 to-primary/5" sx={{ width: '100%', borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <MenuBookIcon className="text-primary/40" sx={{ height: 64, width: 64 }} />
+              </Box>
             )}
           </div>
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Badge variant={book.is_available ? "default" : "secondary"}>
                 {book.is_available
                   ? `${
@@ -61,62 +62,62 @@ export function BookDetailDialog({ open, onOpenChange, book }: BookDetailDialogP
                     } available`
                   : "All copies borrowed"}
               </Badge>
-            </div>
+            </Box>
 
             {book.description && (
               <div>
-                <h4 className="font-medium mb-1">Description</h4>
-                <p className="text-sm text-muted-foreground">
+                <Box component="h4" sx={{ fontWeight: 500, mb: 0.5 }}>Description</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {book.description}
-                </p>
+                </Box>
               </div>
             )}
 
-            <div className="grid gap-2 text-sm">
+            <Box sx={{ display: 'grid', gap: 1, fontSize: '0.875rem' }}>
               {book.publisher && (
-                <div className="flex items-center gap-2">
-                  <PersonIcon className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">Publisher:</span>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Publisher:</Box>
                   <span>{book.publisher}</span>
-                </div>
+                </Box>
               )}
               {book.publication_year && (
-                <div className="flex items-center gap-2">
-                  <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">Year:</span>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Year:</Box>
                   <span>{book.publication_year}</span>
-                </div>
+                </Box>
               )}
               {book.isbn && (
-                <div className="flex items-center gap-2">
-                  <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">ISBN:</span>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                  <Box component="span" sx={{ color: 'text.secondary' }}>ISBN:</Box>
                   <span>{book.isbn}</span>
-                </div>
+                </Box>
               )}
               {book.location && (
-                <div className="flex items-center gap-2">
-                  <PlaceIcon className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">Location:</span>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <PlaceIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Location:</Box>
                   <span>{book.location}</span>
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
 
             {book.category && (
-              <div className="flex flex-wrap gap-2 pt-2">
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, pt: 1 }}>
                 <Badge variant="outline">{book.category}</Badge>
-              </div>
+              </Box>
             )}
 
-            <div className="pt-4 border-t">
-              <p className="text-sm text-muted-foreground">
-                <CheckCircleIcon className="h-4 w-4 inline mr-1" />
+            <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                <CheckCircleIcon sx={{ height: 16, width: 16, display: 'inline', mr: 0.5 }} />
                 Visit the library to borrow this book
-              </p>
-            </div>
-          </div>
-        </div>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
       </DialogContent>
     </Dialog>
   );

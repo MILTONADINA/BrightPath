@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import CloseIcon from "@mui/icons-material/Close";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -137,33 +138,33 @@ export default function PlatformAuditLogs() {
   const hasActiveFilters = Object.values(filters).some((v) => v !== "");
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Audit Logs</h1>
-          <p className="text-muted-foreground">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Audit Logs</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Platform actions, impersonation trails, and system changes
-          </p>
-        </div>
-        <div className="flex gap-2">
+          </Box>
+        </Box>
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
             variant="outline"
             onClick={() => setShowFilters(!showFilters)}
           >
-            <FilterListIcon className="mr-2 h-4 w-4" />
+            <FilterListIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Filters
             {hasActiveFilters && (
-              <Badge variant="destructive" className="ml-2">
+              <Badge variant="destructive" sx={{ ml: 1 }}>
                 {Object.values(filters).filter((v) => v !== "").length}
               </Badge>
             )}
           </Button>
           <Button onClick={handleExport} disabled={!logs || logs.length === 0}>
-            <DownloadIcon className="mr-2 h-4 w-4" />
+            <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Export
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Filters */}
       {showFilters && (
@@ -175,23 +176,23 @@ export default function PlatformAuditLogs() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Search</Label>
-                <div className="relative">
-                  <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Box sx={{ position: 'relative' }}>
+                  <SearchIcon sx={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: "text.secondary" }} />
                   <Input
                     placeholder="Search actions, entities..."
                     value={filters.search}
                     onChange={(e) =>
                       setFilters({ ...filters, search: e.target.value })
                     }
-                    className="pl-8"
+                    sx={{ pl: '32px' }}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Action</Label>
                 <Select
                   value={filters.action}
@@ -211,9 +212,9 @@ export default function PlatformAuditLogs() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Entity Type</Label>
                 <Select
                   value={filters.entity_type}
@@ -233,9 +234,9 @@ export default function PlatformAuditLogs() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>User ID</Label>
                 <Input
                   placeholder="Filter by user ID"
@@ -244,9 +245,9 @@ export default function PlatformAuditLogs() {
                     setFilters({ ...filters, user_id: e.target.value })
                   }
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Tenant ID</Label>
                 <Input
                   placeholder="Filter by tenant ID"
@@ -255,9 +256,9 @@ export default function PlatformAuditLogs() {
                     setFilters({ ...filters, tenant_id: e.target.value })
                   }
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Date From</Label>
                 <Input
                   type="date"
@@ -266,9 +267,9 @@ export default function PlatformAuditLogs() {
                     setFilters({ ...filters, dateFrom: e.target.value })
                   }
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Date To</Label>
                 <Input
                   type="date"
@@ -277,15 +278,15 @@ export default function PlatformAuditLogs() {
                     setFilters({ ...filters, dateTo: e.target.value })
                   }
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
             {hasActiveFilters && (
-              <div className="mt-4">
+              <Box sx={{ mt: 2 }}>
                 <Button variant="outline" size="sm" onClick={clearFilters}>
-                  <CloseIcon className="mr-2 h-4 w-4" />
+                  <CloseIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Clear Filters
                 </Button>
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
@@ -294,8 +295,8 @@ export default function PlatformAuditLogs() {
       {/* Logs Table */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <DescriptionIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <DescriptionIcon sx={{ height: 20, width: 20 }} />
             Recent Activity ({logs?.length || 0})
           </CardTitle>
           <CardDescription>
@@ -304,11 +305,11 @@ export default function PlatformAuditLogs() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <CircularProgress className="h-8 w-8 animate-spin" />
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+              <CircularProgress className="animate-spin" sx={{ height: 32, width: 32 }} />
+            </Box>
           ) : (
-            <div className="overflow-x-auto">
+            <Box sx={{ overflowX: 'auto' }}>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -326,7 +327,7 @@ export default function PlatformAuditLogs() {
                     <TableRow>
                       <TableCell
                         colSpan={7}
-                        className="text-center py-12 text-muted-foreground"
+                        className="text-muted-foreground" sx={{ textAlign: 'center', py: 6 }}
                       >
                         No audit logs found
                       </TableCell>
@@ -335,7 +336,7 @@ export default function PlatformAuditLogs() {
                     logs?.map((log) => (
                       <TableRow
                         key={log.id}
-                        className="cursor-pointer"
+                        sx={{ cursor: 'pointer' }}
                         onClick={() => setSelectedLog(log)}
                       >
                         <TableCell className="font-mono text-sm">
@@ -349,16 +350,16 @@ export default function PlatformAuditLogs() {
                         </TableCell>
                         <TableCell>
                           {log.entity_type && (
-                            <div>
-                              <div className="font-medium">
+                            <Box>
+                              <Box sx={{ fontWeight: 500 }}>
                                 {log.entity_type}
-                              </div>
+                              </Box>
                               {log.entity_id && (
-                                <div className="text-xs text-muted-foreground font-mono">
+                                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', fontFamily: 'monospace' }}>
                                   {log.entity_id.slice(0, 8)}...
-                                </div>
+                                </Box>
                               )}
-                            </div>
+                            </Box>
                           )}
                         </TableCell>
                         <TableCell className="font-mono text-sm">
@@ -384,14 +385,14 @@ export default function PlatformAuditLogs() {
                   )}
                 </TableBody>
               </Table>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Detail Dialog */}
       <Dialog open={!!selectedLog} onOpenChange={() => setSelectedLog(null)}>
-        <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[80vh]" sx={{ overflowY: 'auto' }}>
           <DialogHeader>
             <DialogTitle>Audit Log Details</DialogTitle>
             <DialogDescription>
@@ -399,107 +400,107 @@ export default function PlatformAuditLogs() {
             </DialogDescription>
           </DialogHeader>
           {selectedLog && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                <Box>
                   <Label className="text-xs text-muted-foreground">
                     Timestamp
                   </Label>
-                  <p className="font-mono text-sm">
+                  <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                     {format(new Date(selectedLog.created_at), "PPpp")}
-                  </p>
-                </div>
-                <div>
+                  </Box>
+                </Box>
+                <Box>
                   <Label className="text-xs text-muted-foreground">
                     Action
                   </Label>
                   <Badge>{selectedLog.action}</Badge>
-                </div>
-                <div>
+                </Box>
+                <Box>
                   <Label className="text-xs text-muted-foreground">
                     Entity Type
                   </Label>
-                  <p>{selectedLog.entity_type || "N/A"}</p>
-                </div>
-                <div>
+                  <Box component="p">{selectedLog.entity_type || "N/A"}</Box>
+                </Box>
+                <Box>
                   <Label className="text-xs text-muted-foreground">
                     Entity ID
                   </Label>
-                  <p className="font-mono text-sm">
+                  <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                     {selectedLog.entity_id || "N/A"}
-                  </p>
-                </div>
-                <div>
+                  </Box>
+                </Box>
+                <Box>
                   <Label className="text-xs text-muted-foreground">
                     User ID
                   </Label>
-                  <p className="font-mono text-sm">
+                  <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                     {selectedLog.user_id || "System"}
-                  </p>
-                </div>
-                <div>
+                  </Box>
+                </Box>
+                <Box>
                   <Label className="text-xs text-muted-foreground">
                     Tenant ID
                   </Label>
-                  <p className="font-mono text-sm">
+                  <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                     {selectedLog.tenant_id || "N/A"}
-                  </p>
-                </div>
-                <div>
+                  </Box>
+                </Box>
+                <Box>
                   <Label className="text-xs text-muted-foreground">
                     IP Address
                   </Label>
-                  <p className="font-mono text-sm">
+                  <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                     {selectedLog.ip_address || "N/A"}
-                  </p>
-                </div>
-                <div>
+                  </Box>
+                </Box>
+                <Box>
                   <Label className="text-xs text-muted-foreground">
                     User Agent
                   </Label>
-                  <p className="text-sm">{selectedLog.user_agent || "N/A"}</p>
-                </div>
-              </div>
+                  <Box component="p" sx={{ fontSize: '0.875rem' }}>{selectedLog.user_agent || "N/A"}</Box>
+                </Box>
+              </Box>
 
               {selectedLog.old_values &&
                 Object.keys(selectedLog.old_values).length > 0 && (
-                  <div>
+                  <Box>
                     <Label className="text-xs text-muted-foreground">
                       Old Values
                     </Label>
-                    <pre className="mt-1 p-3 bg-muted rounded-md text-xs overflow-x-auto">
+                    <Box component="pre" sx={{ mt: 0.5, p: 1.5, bgcolor: 'action.hover', borderRadius: 1, fontSize: '0.75rem', overflowX: 'auto' }}>
                       {JSON.stringify(selectedLog.old_values, null, 2)}
-                    </pre>
-                  </div>
+                    </Box>
+                  </Box>
                 )}
 
               {selectedLog.new_values &&
                 Object.keys(selectedLog.new_values).length > 0 && (
-                  <div>
+                  <Box>
                     <Label className="text-xs text-muted-foreground">
                       New Values
                     </Label>
-                    <pre className="mt-1 p-3 bg-muted rounded-md text-xs overflow-x-auto">
+                    <Box component="pre" sx={{ mt: 0.5, p: 1.5, bgcolor: 'action.hover', borderRadius: 1, fontSize: '0.75rem', overflowX: 'auto' }}>
                       {JSON.stringify(selectedLog.new_values, null, 2)}
-                    </pre>
-                  </div>
+                    </Box>
+                  </Box>
                 )}
 
               {selectedLog.metadata &&
                 Object.keys(selectedLog.metadata).length > 0 && (
-                  <div>
+                  <Box>
                     <Label className="text-xs text-muted-foreground">
                       Metadata
                     </Label>
-                    <pre className="mt-1 p-3 bg-muted rounded-md text-xs overflow-x-auto">
+                    <Box component="pre" sx={{ mt: 0.5, p: 1.5, bgcolor: 'action.hover', borderRadius: 1, fontSize: '0.75rem', overflowX: 'auto' }}>
                       {JSON.stringify(selectedLog.metadata, null, 2)}
-                    </pre>
-                  </div>
+                    </Box>
+                  </Box>
                 )}
-            </div>
+            </Box>
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

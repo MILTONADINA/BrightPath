@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { usePaymentGatewaySettings } from "@/hooks/usePaymentGatewaySettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function PaymentGatewaySettingsPage() {
   const { t } = useTranslation('pages');
@@ -29,7 +30,7 @@ export default function PaymentGatewaySettingsPage() {
     testStripeConnection, error } = usePaymentGatewaySettings();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -44,14 +45,14 @@ export default function PaymentGatewaySettingsPage() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Payment Gateways" description="Configure payment integrations" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">M-Pesa</CardTitle>
-            <PhoneAndroidIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>M-Pesa</CardTitle>
+            <PhoneAndroidIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
             <Badge className={mpesaSettings.is_enabled ? "bg-green-100 text-green-800" : "bg-gray-100"}>
@@ -60,9 +61,9 @@ export default function PaymentGatewaySettingsPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Stripe</CardTitle>
-            <CreditCardIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Stripe</CardTitle>
+            <CreditCardIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
             <Badge className={stripeSettings.is_enabled ? "bg-green-100 text-green-800" : "bg-gray-100"}>
@@ -71,51 +72,51 @@ export default function PaymentGatewaySettingsPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">M-Pesa Mode</CardTitle>
-            <PaymentIcon className="h-4 w-4 text-yellow-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>M-Pesa Mode</CardTitle>
+            <PaymentIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-lg font-bold">{mpesaSettings.is_sandbox ? "Sandbox" : "Live"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{mpesaSettings.is_sandbox ? "Sandbox" : "Live"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Stripe Mode</CardTitle>
-            <PaymentIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Stripe Mode</CardTitle>
+            <PaymentIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-lg font-bold">{stripeSettings.is_test_mode ? "Test" : "Live"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{stripeSettings.is_test_mode ? "Test" : "Live"}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <PhoneAndroidIcon className="h-5 w-5 text-green-500" />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PhoneAndroidIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
               <CardTitle>M-Pesa Configuration</CardTitle>
-            </div>
+            </Box>
             <CardDescription>Safaricom M-Pesa integration</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex justify-between py-2 border-b">
-              <span className="text-muted-foreground">Shortcode</span>
-              <span className="font-mono">{mpesaSettings.shortcode || "-"}</span>
-            </div>
-            <div className="flex justify-between py-2 border-b">
-              <span className="text-muted-foreground">Consumer Key</span>
-              <span className="font-mono">{mpesaSettings.consumer_key ? "****" + mpesaSettings.consumer_key.slice(-4) : "-"}</span>
-            </div>
-            <div className="flex justify-between py-2 border-b">
-              <span className="text-muted-foreground">Configured</span>
-              {mpesaConfigured ? <CheckCircleIcon className="h-5 w-5 text-green-500" /> : <span className="text-red-500">No</span>}
-            </div>
-            <div className="flex justify-between py-2">
-              <span className="text-muted-foreground">Mode</span>
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>Shortcode</Box>
+              <Box component="span" sx={{ fontFamily: 'monospace' }}>{mpesaSettings.shortcode || "-"}</Box>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>Consumer Key</Box>
+              <Box component="span" sx={{ fontFamily: 'monospace' }}>{mpesaSettings.consumer_key ? "****" + mpesaSettings.consumer_key.slice(-4) : "-"}</Box>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>Configured</Box>
+              {mpesaConfigured ? <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} /> : <Box component="span" sx={{ color: 'error.main' }}>No</Box>}
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>Mode</Box>
               <Badge className={mpesaSettings.is_sandbox ? "bg-yellow-100 text-yellow-800" : "bg-green-100 text-green-800"}>
                 {mpesaSettings.is_sandbox ? "Sandbox" : "Production"}
               </Badge>
-            </div>
-            <Button onClick={() => testMpesaConnection()} disabled={!mpesaConfigured || isTesting === "mpesa"} className="w-full mt-4">
-              {isTesting === "mpesa" ? <CircularProgress className="h-4 w-4 mr-2" /> : null}
+            </Box>
+            <Button onClick={() => testMpesaConnection()} disabled={!mpesaConfigured || isTesting === "mpesa"} sx={{ width: '100%', mt: 2 }}>
+              {isTesting === "mpesa" ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
               Test Connection
             </Button>
           </CardContent>
@@ -123,38 +124,38 @@ export default function PaymentGatewaySettingsPage() {
 
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <CreditCardIcon className="h-5 w-5 text-purple-500" />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CreditCardIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
               <CardTitle>Stripe Configuration</CardTitle>
-            </div>
+            </Box>
             <CardDescription>Card payments via Stripe</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex justify-between py-2 border-b">
-              <span className="text-muted-foreground">Publishable Key</span>
-              <span className="font-mono">{stripeSettings.publishable_key ? stripeSettings.publishable_key.slice(0, 10) + "..." : "-"}</span>
-            </div>
-            <div className="flex justify-between py-2 border-b">
-              <span className="text-muted-foreground">Secret Key</span>
-              <span className="font-mono">{stripeSettings.secret_key ? "****" + stripeSettings.secret_key.slice(-4) : "-"}</span>
-            </div>
-            <div className="flex justify-between py-2 border-b">
-              <span className="text-muted-foreground">Configured</span>
-              {stripeConfigured ? <CheckCircleIcon className="h-5 w-5 text-green-500" /> : <span className="text-red-500">No</span>}
-            </div>
-            <div className="flex justify-between py-2">
-              <span className="text-muted-foreground">Mode</span>
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>Publishable Key</Box>
+              <Box component="span" sx={{ fontFamily: 'monospace' }}>{stripeSettings.publishable_key ? stripeSettings.publishable_key.slice(0, 10) + "..." : "-"}</Box>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>Secret Key</Box>
+              <Box component="span" sx={{ fontFamily: 'monospace' }}>{stripeSettings.secret_key ? "****" + stripeSettings.secret_key.slice(-4) : "-"}</Box>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>Configured</Box>
+              {stripeConfigured ? <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} /> : <Box component="span" sx={{ color: 'error.main' }}>No</Box>}
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>Mode</Box>
               <Badge className={stripeSettings.is_test_mode ? "bg-yellow-100 text-yellow-800" : "bg-green-100 text-green-800"}>
                 {stripeSettings.is_test_mode ? "Test" : "Live"}
               </Badge>
-            </div>
-            <Button onClick={() => testStripeConnection()} disabled={!stripeConfigured || isTesting === "stripe"} className="w-full mt-4">
-              {isTesting === "stripe" ? <CircularProgress className="h-4 w-4 mr-2" /> : null}
+            </Box>
+            <Button onClick={() => testStripeConnection()} disabled={!stripeConfigured || isTesting === "stripe"} sx={{ width: '100%', mt: 2 }}>
+              {isTesting === "stripe" ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
               Test Connection
             </Button>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

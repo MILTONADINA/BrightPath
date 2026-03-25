@@ -1,0 +1,90 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Auth state
+enum AuthStatus { unknown, authenticated, unauthenticated }
+
+class AuthState {
+  final AuthStatus status;
+  final User? user;
+  final String? tenantId;
+  final List<String> roles;
+
+  const AuthState({
+    this.status = AuthStatus.unknown,
+    this.user,
+    this.tenantId,
+    this.roles = const [],
+  });
+
+  AuthState copyWith({AuthStatus? status, User? user, String? tenantId, List<String>? roles}) =>
+      AuthState(
+        status: status ?? this.status,
+        user: user ?? this.user,
+        tenantId: tenantId ?? this.tenantId,
+        roles: roles ?? this.roles,
+      );
+}
+
+/// Auth notifier using Riverpod Notifier (v2 pattern)
+class AuthNotifier extends Notifier<AuthState> {
+  final _storage = const FlutterSecureStorage();
+
+  @override
+  AuthState build() {
+    _init();
+    return const AuthState();
+  }
+
+  Future<void> _init() async {
+    final session = Supabase.instance.client.auth.currentSession;
+    if (session != null) {
+      await _storeTokens(session);
+      state = state.copyWith(
+        status: AuthStatus.authenticated,
+        user: session.user,
+      );
+    } else {
+      state = state.copyWith(status: AuthStatus.unauthenticated);
+    }
+
+    Supabase.instance.client.auth.onAuthStateChange.listen((data) async {
+      final session = data.session;
+      if (session != null) {
+        await _storeTokens(session);
+        state = state.copyWith(status: AuthStatus.authenticated, user: session.user);
+      } else {
+        await _clearTokens();
+        state = state.copyWith(status: AuthStatus.unauthenticated, user: null, tenantId: null, roles: []);
+      }
+    });
+  }
+
+  Future<void> signIn({required String email, required String password}) async {
+    final response = await Supabase.instance.client.auth.signInWithPassword(
+      email: email,
+      password: password,
+    );
+    if (response.session != null) {
+      await _storeTokens(response.session!);
+    }
+  }
+
+  Future<void> signOut() async {
+    await Supabase.instance.client.auth.signOut();
+    await _clearTokens();
+  }
+
+  Future<void> _storeTokens(Session session) async {
+    await _storage.write(key: 'access_token', value: session.accessToken);
+    await _storage.write(key: 'refresh_token', value: session.refreshToken);
+  }
+
+  Future<void> _clearTokens() async {
+    await _storage.delete(key: 'access_token');
+    await _storage.delete(key: 'refresh_token');
+  }
+}
+
+final authProvider = NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);

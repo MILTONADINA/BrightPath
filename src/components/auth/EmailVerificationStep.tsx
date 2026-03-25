@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Box } from "@mui/material";
 
 interface EmailVerificationStepProps {
     email: string;
@@ -75,7 +76,7 @@ export function EmailVerificationStep({
                             firstName: email.split('@')[0], // Extract name from email as fallback
                         });
                     } catch (emailErr) {
-                        console.error('Email sending error:', emailErr);
+                        import("@/lib/production-logger").then(({ prodConsole }) => prodConsole.error('Email sending error:', emailErr)).catch(() => {});
                         // Continue - code is still valid
                     }
                 }
@@ -282,26 +283,26 @@ export function EmailVerificationStep({
     };
 
     return (
-        <Card className="max-w-md mx-auto">
-            <CardHeader className="text-center space-y-2">
-                <div className="flex justify-center mb-4">
-                    <div className="p-3 rounded-full bg-primary/10">
-                        <MailIcon className="h-8 w-8 text-primary" />
-                    </div>
-                </div>
-                <CardTitle className="text-2xl">Verify Your Email</CardTitle>
+        <Card sx={{ maxWidth: 'md', mx: 'auto' }}>
+            <CardHeader sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+                    <Box sx={{ p: 1.5, borderRadius: '50%', bgcolor: 'action.selected' }}>
+                        <MailIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
+                    </Box>
+                </Box>
+                <CardTitle sx={{ fontSize: '1.5rem' }}>Verify Your Email</CardTitle>
                 <CardDescription>
                     We've sent a 6-digit verification code to
                     <br />
-                    <span className="font-semibold text-foreground">{email}</span>
+                    <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>{email}</Box>
                 </CardDescription>
             </CardHeader>
 
-            <CardContent className="space-y-6">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 {/* Error Alert */}
                 {error && (
                     <Alert variant="destructive">
-                        <ErrorIcon className="h-4 w-4" />
+                        <ErrorIcon sx={{ height: 16, width: 16 }} />
                         <AlertDescription>{error}</AlertDescription>
                     </Alert>
                 )}
@@ -316,12 +317,12 @@ export function EmailVerificationStep({
                 )}
 
                 {/* Code Input */}
-                <div className="space-y-2">
-                    <Label htmlFor="code-0" className="text-center block">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <Label htmlFor="code-0" sx={{ textAlign: 'center', display: 'block' }}>
                         Enter Verification Code
                     </Label>
-                    <div
-                        className="flex justify-center gap-2"
+                    <Box
+                        sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}
                         onPaste={handlePaste}
                     >
                         {code.map((digit, index) => (
@@ -335,41 +336,41 @@ export function EmailVerificationStep({
                                 value={digit}
                                 onChange={(e) => handleCodeChange(index, e.target.value)}
                                 onKeyDown={(e) => handleKeyDown(index, e)}
-                                className="w-12 h-14 text-center text-lg font-semibold"
+                                sx={{ width: 48, height: 56, textAlign: 'center', fontSize: '1.125rem', fontWeight: 600 }}
                                 disabled={isVerifying}
                                 aria-label={`Digit ${index + 1}`}
                             />
                         ))}
-                    </div>
-                    <p className="text-xs text-center text-muted-foreground">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', textAlign: 'center', color: 'text.secondary' }}>
                         Code expires in 24 hours
-                    </p>
-                </div>
+                    </Box>
+                </Box>
 
                 {/* Verify Button */}
                 <Button
                     onClick={() => verifyCode(code.join(""))}
                     disabled={code.some((d) => !d) || isVerifying}
-                    className="w-full"
+                    sx={{ width: '100%' }}
                 >
-                    {isVerifying && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                    {isVerifying && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                     {isVerifying ? "Verifying..." : "Verify Email"}
                 </Button>
 
                 {/* Resend Section */}
-                <div className="text-center space-y-2">
-                    <p className="text-sm text-muted-foreground">
+                <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         Didn't receive the code?
-                    </p>
+                    </Box>
                     <Button
                         variant="link"
                         onClick={handleResend}
                         disabled={isResending || resendCooldown > 0}
-                        className="h-auto p-0"
+                        sx={{ height: 'auto', p: 0 }}
                     >
                         {isResending ? (
                             <>
-                                <CircularProgress className="mr-2 h-3 w-3 animate-spin" />
+                                <CircularProgress sx={{ mr: 1, height: 12, width: 12, animation: 'spin 1s linear infinite' }} />
                                 Resending...
                             </>
                         ) : resendCooldown > 0 ? (
@@ -378,14 +379,14 @@ export function EmailVerificationStep({
                             "Resend Code"
                         )}
                     </Button>
-                </div>
+                </Box>
 
                 {/* Back Button */}
                 {onBack && (
                     <Button
                         variant="outline"
                         onClick={onBack}
-                        className="w-full"
+                        sx={{ width: '100%' }}
                         disabled={isVerifying || isResending}
                     >
                         Back to Signup

@@ -1,8 +1,8 @@
 // Edge Function: Verify TOTP (Time-based One-Time Password)
 // Validates 2FA codes against user's stored secret
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { decode as base32Decode } from "https://deno.land/std@0.168.0/encoding/base32.ts";
+import { decode as base32Decode } from "https://deno.land/std@0.220.0/encoding/base32.ts";
 
 // Allowed origins for CORS - configure via environment or use defaults
 const ALLOWED_ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") || "").split(",").filter(Boolean);

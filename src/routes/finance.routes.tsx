@@ -1,0 +1,68 @@
+/**
+ * Finance and billing route definitions.
+ * Includes all /finance/* routes.
+ */
+
+import { RouteObject } from "react-router-dom";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
+import { rbacRoute } from "./route-helpers";
+
+// Finance lazy imports
+const FinanceDashboard = lazyWithRetry(() => import("@/pages/finance/FinanceDashboard"), "FinanceDashboard");
+const FeeProfiles = lazyWithRetry(() => import("@/pages/finance/FeeProfiles"), "FeeProfiles");
+const InvoicesPage = lazyWithRetry(() => import("@/pages/finance/FinanceInvoices"), "InvoicesPage");
+const PaymentsReceipts = lazyWithRetry(() => import("@/pages/finance/PaymentsReceipts"), "PaymentsReceipts");
+const Reconciliation = lazyWithRetry(() => import("@/pages/finance/Reconciliation"), "Reconciliation");
+const FinanceReports = lazyWithRetry(() => import("@/pages/finance/FinanceReports"), "FinanceReports");
+const Analytics = lazyWithRetry(() => import("@/pages/Analytics"), "Analytics");
+const PaymentAnalytics = lazyWithRetry(() => import("@/pages/finance/PaymentAnalytics"), "PaymentAnalytics");
+const FeeStructureManagement = lazyWithRetry(() => import("@/pages/finance/FeeStructureManagement"), "FeeStructureManagement");
+const StudentFinancialSummary = lazyWithRetry(() => import("@/pages/finance/StudentFinancialSummary"), "StudentFinancialSummary");
+const BillingDashboard = lazyWithRetry(() => import("@/pages/finance/BillingDashboard"), "BillingDashboard");
+const BankAccountsPage = lazyWithRetry(() => import("@/pages/finance/BankAccountsPage"), "BankAccountsPage");
+const FeeStructuresPage = lazyWithRetry(() => import("@/pages/finance/FeeStructuresPage"), "FeeStructuresPage");
+const SubscriptionBillingPage = lazyWithRetry(() => import("@/pages/finance/SubscriptionBillingPage"), "SubscriptionBillingPage");
+const AirtelMoneyPayments = lazyWithRetry(() => import("@/pages/finance/AirtelMoneyPayments"), "AirtelMoneyPayments");
+const MpesaPayments = lazyWithRetry(() => import("@/pages/finance/MpesaPayments"), "MpesaPayments");
+const PDFGenerator = lazyWithRetry(() => import("@/pages/finance/PDFGenerator"), "PDFGenerator");
+const HouseholdsManager = lazyWithRetry(() => import("@/pages/finance/HouseholdsManager"), "HouseholdsManager");
+const MTNMobileMoneyPayments = lazyWithRetry(() => import("@/pages/finance/MTNMobileMoneyPayments"), "MTNMobileMoneyPayments");
+const PaymentPlansManager = lazyWithRetry(() => import("@/pages/finance/PaymentPlansManager"), "PaymentPlansManager");
+const StripePaymentsManager = lazyWithRetry(() => import("@/pages/finance/StripePaymentsManager"), "StripePaymentsManager");
+const SubscriptionAnalyticsDashboard = lazyWithRetry(() => import("@/pages/finance/SubscriptionAnalyticsDashboard"), "SubscriptionAnalyticsDashboard");
+const BillingContactPage = lazyWithRetry(() => import("@/pages/finance/BillingContactPage"), "BillingContactPage");
+const AirtelPaymentsPage = lazyWithRetry(() => import("@/pages/finance/AirtelPaymentsPage"), "AirtelPaymentsPage");
+const PaymentGatewaySettingsPage = lazyWithRetry(() => import("@/pages/finance/PaymentGatewaySettingsPage"), "PaymentGatewaySettingsPage");
+const FeeReminders = lazyWithRetry(() => import("@/pages/finance/FeeRemindersPage"), "FeeReminders");
+const InvoiceDetail = lazyWithRetry(() => import("@/pages/InvoiceDetail"), "InvoiceDetail");
+
+export const financeRoutes: RouteObject[] = [
+  rbacRoute("/finance/dashboard", FinanceDashboard),
+  rbacRoute("/finance/fee-profiles", FeeProfiles),
+  rbacRoute("/finance/invoices", InvoicesPage),
+  rbacRoute("/finance/payments-receipts", PaymentsReceipts),
+  rbacRoute("/finance/payments", PaymentsReceipts),
+  rbacRoute("/finance/reconciliation", Reconciliation),
+  rbacRoute("/finance/reports", FinanceReports),
+  rbacRoute("/finance/analytics", Analytics),
+  rbacRoute("/finance/reminders", FeeReminders),
+  rbacRoute("/finance/payment-analytics", PaymentAnalytics),
+  rbacRoute("/finance/fee-structure", FeeStructureManagement),
+  rbacRoute("/finance/student-summary", StudentFinancialSummary),
+  rbacRoute("/finance/billing-dashboard", BillingDashboard),
+  rbacRoute("/finance/bank-accounts", BankAccountsPage),
+  rbacRoute("/finance/fee-structures", FeeStructuresPage),
+  rbacRoute("/finance/subscription-billing", SubscriptionBillingPage),
+  rbacRoute("/finance/airtel-money", AirtelMoneyPayments),
+  rbacRoute("/finance/mpesa", MpesaPayments),
+  rbacRoute("/finance/pdf-generator", PDFGenerator),
+  rbacRoute("/finance/households", HouseholdsManager),
+  rbacRoute("/finance/mtn-payments", MTNMobileMoneyPayments),
+  rbacRoute("/finance/payment-plans", PaymentPlansManager),
+  rbacRoute("/finance/stripe", StripePaymentsManager),
+  rbacRoute("/finance/subscription-analytics", SubscriptionAnalyticsDashboard),
+  rbacRoute("/finance/billing-contact", BillingContactPage),
+  rbacRoute("/finance/airtel", AirtelPaymentsPage),
+  rbacRoute("/finance/payment-gateway-settings", PaymentGatewaySettingsPage),
+  rbacRoute("/invoice/:id", InvoiceDetail),
+];

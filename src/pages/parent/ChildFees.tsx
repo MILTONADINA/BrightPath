@@ -20,6 +20,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { format } from "date-fns";
 import { formatCurrency } from "@/lib/utils";
+import Box from "@mui/material/Box";
 
 const ChildFees = () => {
   const { profile } = useAuth();
@@ -94,15 +95,15 @@ const ChildFees = () => {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "paid":
-        return <CheckCircleIcon className="h-4 w-4 text-green-600" />;
+        return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
       case "partial":
-        return <AccessTimeIcon className="h-4 w-4 text-yellow-600" />;
+        return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
       case "pending":
-        return <AccessTimeIcon className="h-4 w-4 text-orange-600" />;
+        return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
       case "overdue":
-        return <CancelIcon className="h-4 w-4 text-red-600" />;
+        return <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
       default:
-        return <DescriptionIcon className="h-4 w-4" />;
+        return <DescriptionIcon sx={{ height: 16, width: 16 }} />;
     }
   };
 
@@ -121,42 +122,42 @@ const ChildFees = () => {
 
   if (childrenLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-32 w-full" />
-      </div>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Skeleton sx={{ height: 32, width: 256 }} />
+        <Skeleton sx={{ height: 128, width: '100%' }} />
+      </Box>
     );
   }
 
   if (children.length === 0) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Fees & Payments</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Fees & Payments</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             View statements, pay fees, and access receipts
-          </p>
+          </Box>
         </div>
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             No children found. Please contact the school administrator to link your child's account.
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Fees & Payments</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Fees & Payments</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             View statements, pay fees, and access receipts
-          </p>
+          </Box>
         </div>
-      </div>
+      </Box>
 
       {/* Child Selector (if multiple children) */}
       {children.length > 1 && (
@@ -183,7 +184,7 @@ const ChildFees = () => {
 
       {!selectedChildId ? (
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             Please select a child to view their fees.
           </AlertDescription>
@@ -191,66 +192,66 @@ const ChildFees = () => {
       ) : (
         <>
           {/* Financial Summary Cards */}
-          <div className="grid gap-4 md:grid-cols-3">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Outstanding Balance</CardTitle>
-                <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Outstanding Balance</CardTitle>
+                <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{formatCurrency(totalOwed)}</div>
-                <p className="text-xs text-muted-foreground">
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalOwed)}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   Amount due
-                </p>
+                </Box>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
-                <CheckCircleIcon className="h-4 w-4 text-muted-foreground" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Paid</CardTitle>
+                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{formatCurrency(totalPaid)}</div>
-                <p className="text-xs text-muted-foreground">
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalPaid)}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   Payments received
-                </p>
+                </Box>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Invoiced</CardTitle>
-                <ReceiptIcon className="h-4 w-4 text-muted-foreground" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Invoiced</CardTitle>
+                <ReceiptIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{formatCurrency(totalInvoiced)}</div>
-                <p className="text-xs text-muted-foreground">
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalInvoiced)}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   {selectedChild?.name}
-                </p>
+                </Box>
               </CardContent>
             </Card>
-          </div>
+          </Box>
 
           {/* Invoices Table */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <DescriptionIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <DescriptionIcon sx={{ height: 20, width: 20 }} />
                 Fee Statements
               </CardTitle>
               <CardDescription>All invoices for {selectedChild?.name}</CardDescription>
             </CardHeader>
             <CardContent>
               {invoicesLoading ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                </div>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Skeleton sx={{ height: 48, width: '100%' }} />
+                  <Skeleton sx={{ height: 48, width: '100%' }} />
+                  <Skeleton sx={{ height: 48, width: '100%' }} />
+                </Box>
               ) : !invoices || invoices.length === 0 ? (
                 <Alert>
-                  <ErrorIcon className="h-4 w-4" />
+                  <ErrorIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>
                     No invoices found for this student.
                   </AlertDescription>
@@ -262,9 +263,9 @@ const ChildFees = () => {
                       <TableHead>Invoice #</TableHead>
                       <TableHead>Description</TableHead>
                       <TableHead>Due Date</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
-                      <TableHead className="text-right">Paid</TableHead>
-                      <TableHead className="text-right">Balance</TableHead>
+                      <TableHead sx={{ textAlign: 'right' }}>Amount</TableHead>
+                      <TableHead sx={{ textAlign: 'right' }}>Paid</TableHead>
+                      <TableHead sx={{ textAlign: 'right' }}>Balance</TableHead>
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -276,26 +277,26 @@ const ChildFees = () => {
 
                       return (
                         <TableRow key={invoice.id}>
-                          <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
+                          <TableCell sx={{ fontWeight: 500 }}>{invoice.invoice_number}</TableCell>
                           <TableCell>
-                            <div className="space-y-1">
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                               <div>{invoice.description || "School Fees"}</div>
                               {invoice.terms?.name && (
-                                <div className="text-xs text-muted-foreground">
+                                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                   {invoice.terms.name}
                                   {invoice.academic_years?.name && ` - ${invoice.academic_years.name}`}
-                                </div>
+                                </Box>
                               )}
-                            </div>
+                            </Box>
                           </TableCell>
                           <TableCell>
                             {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "—"}
                           </TableCell>
-                          <TableCell className="text-right">{formatCurrency(total)}</TableCell>
-                          <TableCell className="text-right">{formatCurrency(paid)}</TableCell>
-                          <TableCell className="text-right font-medium">{formatCurrency(balance)}</TableCell>
+                          <TableCell sx={{ textAlign: 'right' }}>{formatCurrency(total)}</TableCell>
+                          <TableCell sx={{ textAlign: 'right' }}>{formatCurrency(paid)}</TableCell>
+                          <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>{formatCurrency(balance)}</TableCell>
                           <TableCell>
-                            <Badge variant={getStatusBadgeVariant(invoice.status)} className="flex items-center gap-1 w-fit">
+                            <Badge variant={getStatusBadgeVariant(invoice.status)} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, width: 'fit-content' }}>
                               {getStatusIcon(invoice.status)}
                               {invoice.status}
                             </Badge>
@@ -312,21 +313,21 @@ const ChildFees = () => {
           {/* Payment History */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ReceiptIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <ReceiptIcon sx={{ height: 20, width: 20 }} />
                 Payment History
               </CardTitle>
               <CardDescription>Recent payments and receipts</CardDescription>
             </CardHeader>
             <CardContent>
               {paymentsLoading ? (
-                <div className="space-y-2">
-                  <Skeleton className="h-12 w-full" />
-                  <Skeleton className="h-12 w-full" />
-                </div>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Skeleton sx={{ height: 48, width: '100%' }} />
+                  <Skeleton sx={{ height: 48, width: '100%' }} />
+                </Box>
               ) : !payments || payments.length === 0 ? (
                 <Alert>
-                  <ErrorIcon className="h-4 w-4" />
+                  <ErrorIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>
                     No payment history found.
                   </AlertDescription>
@@ -339,7 +340,7 @@ const ChildFees = () => {
                       <TableHead>Invoice</TableHead>
                       <TableHead>Method</TableHead>
                       <TableHead>Reference</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead sx={{ textAlign: 'right' }}>Amount</TableHead>
                       <TableHead>Status</TableHead>
                       <TableHead></TableHead>
                     </TableRow>
@@ -353,18 +354,18 @@ const ChildFees = () => {
                             : format(new Date(payment.created_at), "MMM d, yyyy")}
                         </TableCell>
                         <TableCell>
-                          <div className="space-y-1">
-                            <div className="font-medium">{payment.invoices?.invoice_number || "—"}</div>
+                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                            <Box sx={{ fontWeight: 500 }}>{payment.invoices?.invoice_number || "—"}</Box>
                             {payment.invoices?.description && (
-                              <div className="text-xs text-muted-foreground">
+                              <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                 {payment.invoices.description}
-                              </div>
+                              </Box>
                             )}
-                          </div>
+                          </Box>
                         </TableCell>
-                        <TableCell className="capitalize">{payment.payment_method || "—"}</TableCell>
-                        <TableCell className="font-mono text-xs">{payment.payment_reference || "—"}</TableCell>
-                        <TableCell className="text-right font-medium">
+                        <TableCell sx={{ textTransform: 'capitalize' }}>{payment.payment_method || "—"}</TableCell>
+                        <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{payment.payment_reference || "—"}</TableCell>
+                        <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
                           {formatCurrency(Number(payment.amount || 0))}
                         </TableCell>
                         <TableCell>
@@ -374,7 +375,7 @@ const ChildFees = () => {
                         </TableCell>
                         <TableCell>
                           <Button variant="ghost" size="sm">
-                            <DownloadIcon className="h-4 w-4 mr-1" />
+                            <DownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                             Receipt
                           </Button>
                         </TableCell>
@@ -387,7 +388,7 @@ const ChildFees = () => {
           </Card>
         </>
       )}
-    </div>
+    </Box>
   );
 };
 

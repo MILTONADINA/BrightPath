@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useState, useEffect } from "react";
+import Box from "@mui/material/Box";
 import CloseIcon from "@mui/icons-material/Close";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -94,57 +95,58 @@ export function CookieConsent() {
   if (!isVisible) return null;
 
   return (
-    <div
-      className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4"
+    <Box
+      sx={{ position: 'fixed', inset: 0, display: 'flex', alignItems: { xs: 'flex-end', sm: 'center' }, justifyContent: 'center', p: 2, zIndex: 50 }}
+      className="bg-background/80 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="cookie-consent-title"
       aria-describedby="cookie-consent-description"
     >
-      <Card className="w-full max-w-2xl">
+      <Card sx={{ width: '100%', maxWidth: '2xl' }}>
         <CardHeader>
-          <div className="flex items-start justify-between">
-            <div>
+          <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+            <Box>
               <CardTitle id="cookie-consent-title">Cookie Preferences</CardTitle>
               <CardDescription id="cookie-consent-description">
                 We use cookies to enhance your experience and analyze site usage.
               </CardDescription>
-            </div>
+            </Box>
             <Button
               variant="ghost"
               size="icon"
-              className="shrink-0"
+              sx={{ flexShrink: 0 }}
               onClick={() => setIsVisible(false)}
               aria-label="Close cookie banner"
             >
-              <CloseIcon className="h-4 w-4" />
+              <CloseIcon sx={{ height: 16, width: 16 }} />
             </Button>
-          </div>
+          </Box>
         </CardHeader>
 
         {showDetails && (
-          <CardContent className="space-y-4">
-            <div className="space-y-4">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {/* Necessary Cookies */}
-              <div className="flex items-start space-x-3">
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                 <Checkbox
                   id="necessary"
                   checked={preferences.necessary}
                   disabled
                   aria-label="Necessary cookies (required)"
                 />
-                <div className="flex-1">
-                  <Label htmlFor="necessary" className="font-medium">
+                <Box sx={{ flex: 1 }}>
+                  <Label htmlFor="necessary" sx={{ fontWeight: 500 }}>
                     Necessary Cookies (Required)
                   </Label>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>
                     Essential for the website to function. Cannot be disabled.
-                  </p>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
 
               {/* Functional Cookies */}
-              <div className="flex items-start space-x-3">
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                 <Checkbox
                   id="functional"
                   checked={preferences.functional}
@@ -153,18 +155,18 @@ export function CookieConsent() {
                   }
                   aria-label="Functional cookies"
                 />
-                <div className="flex-1">
-                  <Label htmlFor="functional" className="font-medium">
+                <Box sx={{ flex: 1 }}>
+                  <Label htmlFor="functional" sx={{ fontWeight: 500 }}>
                     Functional Cookies
                   </Label>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>
                     Remember your preferences and settings (theme, language).
-                  </p>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
 
               {/* Analytics Cookies */}
-              <div className="flex items-start space-x-3">
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                 <Checkbox
                   id="analytics"
                   checked={preferences.analytics}
@@ -173,18 +175,18 @@ export function CookieConsent() {
                   }
                   aria-label="Analytics cookies"
                 />
-                <div className="flex-1">
-                  <Label htmlFor="analytics" className="font-medium">
+                <Box sx={{ flex: 1 }}>
+                  <Label htmlFor="analytics" sx={{ fontWeight: 500 }}>
                     Analytics Cookies
                   </Label>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>
                     Help us understand how you use our service (Sentry, Web Vitals).
-                  </p>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
 
               {/* Marketing Cookies */}
-              <div className="flex items-start space-x-3">
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                 <Checkbox
                   id="marketing"
                   checked={preferences.marketing}
@@ -193,48 +195,48 @@ export function CookieConsent() {
                   }
                   aria-label="Marketing cookies"
                 />
-                <div className="flex-1">
-                  <Label htmlFor="marketing" className="font-medium">
+                <Box sx={{ flex: 1 }}>
+                  <Label htmlFor="marketing" sx={{ fontWeight: 500 }}>
                     Marketing Cookies
                   </Label>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>
                     Used to deliver relevant advertisements and measure effectiveness.
-                  </p>
-                </div>
-              </div>
-            </div>
+                  </Box>
+                </Box>
+              </Box>
+            </Box>
 
-            <p className="text-xs text-muted-foreground">
-              You can change your preferences anytime in Settings → Privacy.
+            <Box component="p" sx={{  fontSize: '0.75rem' ,  color: 'text.secondary'  }}>
+              You can change your preferences anytime in Settings &rarr; Privacy.
               See our{" "}
-              <a href="/privacy" className="underline hover:text-foreground">
+              <Box component="a" href="/privacy" className="hover:text-foreground" sx={{ textDecoration: 'underline' }}>
                 Privacy Policy
-              </a>{" "}
+              </Box>{" "}
               for more information.
-            </p>
+            </Box>
           </CardContent>
         )}
 
-        <CardFooter className="flex flex-col sm:flex-row gap-2">
+        <CardFooter sx={{ display: 'flex', flexDirection: { sm: 'row' }, gap: 1 }}>
           {!showDetails ? (
             <>
               <Button
                 variant="outline"
                 onClick={() => setShowDetails(true)}
-                className="flex-1 sm:flex-none"
+                sx={{ flex: { sm: 'none' } }}
               >
                 Customize
               </Button>
               <Button
                 variant="outline"
                 onClick={handleRejectAll}
-                className="flex-1 sm:flex-none"
+                sx={{ flex: { sm: 'none' } }}
               >
                 Reject All
               </Button>
               <Button
                 onClick={handleAcceptAll}
-                className="flex-1 sm:flex-none"
+                sx={{ flex: { sm: 'none' } }}
               >
                 Accept All
               </Button>
@@ -244,13 +246,13 @@ export function CookieConsent() {
               <Button
                 variant="outline"
                 onClick={() => setShowDetails(false)}
-                className="flex-1 sm:flex-none"
+                sx={{ flex: { sm: 'none' } }}
               >
                 Back
               </Button>
               <Button
                 onClick={handleAcceptSelected}
-                className="flex-1 sm:flex-none"
+                sx={{ flex: { sm: 'none' } }}
               >
                 Save Preferences
               </Button>
@@ -258,7 +260,7 @@ export function CookieConsent() {
           )}
         </CardFooter>
       </Card>
-    </div>
+    </Box>
   );
 }
 
@@ -293,4 +295,3 @@ export function getCookiePreferences(): CookiePreferences | null {
   }
   return null;
 }
-

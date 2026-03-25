@@ -27,6 +27,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import Box from "@mui/material/Box";
 
 const GradeRelease = () => {
   const { profile } = useAuth();
@@ -116,9 +117,9 @@ const GradeRelease = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
@@ -132,8 +133,8 @@ const GradeRelease = () => {
   const gradeStatsMap = new Map(gradeStats?.map(s => [s.assessment_id, s.entered_count]) || []);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader
           title="Grade Release"
           description="Final release step for academic reports"
@@ -142,31 +143,31 @@ const GradeRelease = () => {
           onClick={handleRelease}
           disabled={selectedAssessments.size === 0 || publishMutation.isPending}
         >
-          <SendIcon className="mr-2 h-4 w-4" />
+          <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
           {publishMutation.isPending
             ? "Releasing..."
             : `Release ${selectedAssessments.size > 0 ? `(${selectedAssessments.size})` : "Grades"}`}
         </Button>
-      </div>
+      </Box>
 
       {/* Current Term Info */}
       {currentTerm && (
         <Card>
-          <CardContent className="py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <SchoolIcon className="h-5 w-5 text-primary" />
+          <CardContent sx={{ py: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <SchoolIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
                 <div>
-                  <p className="font-medium">{currentTerm.name}</p>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontWeight: 500 }}>{currentTerm.name}</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {format(new Date(currentTerm.start_date), "MMM d")} - {format(new Date(currentTerm.end_date), "MMM d, yyyy")}
-                  </p>
+                  </Box>
                 </div>
-              </div>
+              </Box>
               <Badge variant={publishedCount === totalCount ? "default" : "secondary"}>
                 {publishedCount}/{totalCount} Released
               </Badge>
-            </div>
+            </Box>
           </CardContent>
         </Card>
       )}
@@ -177,62 +178,62 @@ const GradeRelease = () => {
           <CardTitle>Release Readiness Checklist</CardTitle>
           <CardDescription>Prerequisites should be satisfied before release</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-sm">Current Term Set</span>
-            <Badge variant="outline" className="gap-1">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box component="span" sx={{ fontSize: '0.875rem' }}>Current Term Set</Box>
+            <Badge variant="outline" sx={{ gap: 0.5 }}>
               {currentTerm ? (
-                <><CheckCircleIcon className="h-3 w-3 text-green-600" /> Complete</>
+                <><CheckCircleIcon sx={{ height: 12, width: 12, color: 'success.main' }} /> Complete</>
               ) : (
-                <><ErrorIcon className="h-3 w-3 text-yellow-600" /> Not Set</>
+                <><ErrorIcon sx={{ height: 12, width: 12, color: 'warning.main' }} /> Not Set</>
               )}
             </Badge>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm">Assessments Created</span>
-            <Badge variant="outline" className="gap-1">
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box component="span" sx={{ fontSize: '0.875rem' }}>Assessments Created</Box>
+            <Badge variant="outline" sx={{ gap: 0.5 }}>
               {totalCount > 0 ? (
-                <><CheckCircleIcon className="h-3 w-3 text-green-600" /> {totalCount} assessments</>
+                <><CheckCircleIcon sx={{ height: 12, width: 12, color: 'success.main' }} /> {totalCount} assessments</>
               ) : (
-                <><ErrorIcon className="h-3 w-3 text-yellow-600" /> None</>
+                <><ErrorIcon sx={{ height: 12, width: 12, color: 'warning.main' }} /> None</>
               )}
             </Badge>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm">Grades Entered</span>
-            <Badge variant="outline" className="gap-1">
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box component="span" sx={{ fontSize: '0.875rem' }}>Grades Entered</Box>
+            <Badge variant="outline" sx={{ gap: 0.5 }}>
               {(gradeStats?.length || 0) > 0 ? (
-                <><CheckCircleIcon className="h-3 w-3 text-green-600" /> In Progress</>
+                <><CheckCircleIcon sx={{ height: 12, width: 12, color: 'success.main' }} /> In Progress</>
               ) : (
-                <><AccessTimeIcon className="h-3 w-3 text-yellow-600" /> Pending</>
+                <><AccessTimeIcon sx={{ height: 12, width: 12, color: 'warning.main' }} /> Pending</>
               )}
             </Badge>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm">Active Students</span>
-            <Badge variant="outline" className="gap-1">
-              <PeopleIcon className="h-3 w-3" /> {totalStudents || 0} students
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box component="span" sx={{ fontSize: '0.875rem' }}>Active Students</Box>
+            <Badge variant="outline" sx={{ gap: 0.5 }}>
+              <PeopleIcon sx={{ height: 12, width: 12 }} /> {totalStudents || 0} students
             </Badge>
-          </div>
+          </Box>
 
           {/* Progress Bar */}
-          <div className="pt-4 border-t">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium">Release Progress</span>
-              <span className="text-sm text-muted-foreground">{progressPercent.toFixed(0)}%</span>
-            </div>
-            <Progress value={progressPercent} className="h-2" />
-          </div>
+          <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+              <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Release Progress</Box>
+              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{progressPercent.toFixed(0)}%</Box>
+            </Box>
+            <Progress value={progressPercent} sx={{ height: 8 }} />
+          </Box>
         </CardContent>
       </Card>
 
       {/* Assessment List */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
-              <CardTitle className="flex items-center gap-2">
-                <DescriptionIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <DescriptionIcon sx={{ height: 20, width: 20 }} />
                 Term Assessments
               </CardTitle>
               <CardDescription>
@@ -244,18 +245,18 @@ const GradeRelease = () => {
                 Select All Unreleased ({unpublishedCount})
               </Button>
             )}
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           {!assessments || assessments.length === 0 ? (
             <Alert>
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 No assessments found for the current term. Create assessments first.
               </AlertDescription>
             </Alert>
           ) : (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {assessments.map((assessment) => {
                 const gradesEntered = gradeStatsMap.get(assessment.id) || 0;
                 const isSelected = selectedAssessments.has(assessment.id);
@@ -271,17 +272,17 @@ const GradeRelease = () => {
                       checked={isSelected}
                       onCheckedChange={() => !assessment.is_published && toggleAssessment(assessment.id)}
                     />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-medium">{assessment.name}</h3>
+                    <Box sx={{ flex: 1 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box component="h3" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
                         {assessment.is_published && (
-                          <Badge variant="default" className="bg-green-500">
-                            <CheckCircleIcon className="h-3 w-3 mr-1" />
+                          <Badge variant="default" sx={{ bgcolor: 'success.main' }}>
+                            <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                             Released
                           </Badge>
                         )}
-                      </div>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                         <Badge variant="outline">{assessment.type}</Badge>
                         <span>Max: {assessment.max_marks}</span>
                         <span>•</span>
@@ -292,16 +293,16 @@ const GradeRelease = () => {
                             <span>Due: {format(new Date(assessment.due_date), "MMM d")}</span>
                           </>
                         )}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   </div>
                 );
               })}
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 };
 

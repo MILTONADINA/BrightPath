@@ -8,6 +8,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import Box from "@mui/material/Box";
 
 export default function StudentDetails() {
   const { id } = useParams<{ id: string }>();
@@ -15,33 +16,33 @@ export default function StudentDetails() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center gap-4">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowBackIcon className="h-4 w-4" />
+            <ArrowBackIcon sx={{ height: 16, width: 16 }} />
           </Button>
           <div>
-            <h1 className="text-3xl font-bold">Student Details</h1>
-            <p className="text-muted-foreground">ID: {id}</p>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Student Details</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>ID: {id}</Box>
           </div>
-        </div>
+        </Box>
 
-        <Tabs defaultValue="overview" className="space-y-4">
+        <Tabs defaultValue="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TabsList>
             <TabsTrigger value="overview">
-              <PersonIcon className="mr-2 h-4 w-4" />
+              <PersonIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Overview
             </TabsTrigger>
             <TabsTrigger value="academics">
-              <SchoolIcon className="mr-2 h-4 w-4" />
+              <SchoolIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Academics
             </TabsTrigger>
             <TabsTrigger value="finance">
-              <CreditCardIcon className="mr-2 h-4 w-4" />
+              <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Finance
             </TabsTrigger>
             <TabsTrigger value="documents">
-              <DescriptionIcon className="mr-2 h-4 w-4" />
+              <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Documents
             </TabsTrigger>
           </TabsList>
@@ -53,9 +54,9 @@ export default function StudentDetails() {
                 <CardDescription>Student bio-data and contact details</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="text-sm text-muted-foreground">
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Student profile details will appear here.
-                </div>
+                </Box>
               </CardContent>
             </Card>
           </TabsContent>
@@ -82,7 +83,7 @@ export default function StudentDetails() {
             </Card>
           </TabsContent>
         </Tabs>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

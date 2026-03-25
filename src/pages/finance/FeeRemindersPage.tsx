@@ -59,6 +59,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import Box from "@mui/material/Box";
 
 export default function FeeRemindersPage() {
   const { data: rules, isLoading: rulesLoading } = useFeeReminderRules();
@@ -131,68 +132,68 @@ export default function FeeRemindersPage() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Fee Reminders</h1>
-        <p className="text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Fee Reminders</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Configure automated fee payment reminders for parents
-        </p>
+        </Box>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Active Rules</CardTitle>
-            <NotificationsIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Rules</CardTitle>
+            <NotificationsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.activeRules || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.activeRules || 0}</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
               Sent This Month
             </CardTitle>
-            <ChatIcon className="h-4 w-4 text-muted-foreground" />
+            <ChatIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {stats?.sentThisMonth || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Delivery Rate</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Delivery Rate</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {stats?.deliveryRate || 0}%
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
               Avg Collection
             </CardTitle>
-            <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
+            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               +{stats?.collectionImpact || 0}%
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="rules" className="space-y-4">
+      <Tabs defaultValue="rules" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
           <TabsTrigger value="rules">Reminder Rules</TabsTrigger>
           <TabsTrigger value="templates">Message Templates</TabsTrigger>
@@ -202,7 +203,7 @@ export default function FeeRemindersPage() {
         {/* Rules Tab */}
         <TabsContent value="rules">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
                 <CardTitle>Reminder Rules</CardTitle>
                 <CardDescription>
@@ -212,7 +213,7 @@ export default function FeeRemindersPage() {
               <Dialog open={isAddRuleOpen} onOpenChange={setIsAddRuleOpen}>
                 <DialogTrigger asChild>
                   <Button>
-                    <AddIcon className="h-4 w-4 mr-2" />
+                    <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Add Rule
                   </Button>
                 </DialogTrigger>
@@ -223,8 +224,8 @@ export default function FeeRemindersPage() {
                       Set up an automated fee reminder
                     </DialogDescription>
                   </DialogHeader>
-                  <div className="grid gap-4 py-4">
-                    <div className="grid gap-2">
+                  <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+                    <Box sx={{ display: 'grid', gap: 1 }}>
                       <Label>Rule Name</Label>
                       <Input
                         placeholder="e.g., 7-Day Reminder"
@@ -233,9 +234,9 @@ export default function FeeRemindersPage() {
                           setNewRule({ ...newRule, name: e.target.value })
                         }
                       />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="grid gap-2">
+                    </Box>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                      <Box sx={{ display: 'grid', gap: 1 }}>
                         <Label>Trigger</Label>
                         <Select
                           value={newRule.trigger_type}
@@ -261,8 +262,8 @@ export default function FeeRemindersPage() {
                             </SelectItem>
                           </SelectContent>
                         </Select>
-                      </div>
-                      <div className="grid gap-2">
+                      </Box>
+                      <Box sx={{ display: 'grid', gap: 1 }}>
                         <Label>Days</Label>
                         <Input
                           type="number"
@@ -275,10 +276,10 @@ export default function FeeRemindersPage() {
                           }
                           disabled={newRule.trigger_type === "on_due_date"}
                         />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="grid gap-2">
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                      <Box sx={{ display: 'grid', gap: 1 }}>
                         <Label>Channel</Label>
                         <Select
                           value={newRule.channel}
@@ -298,8 +299,8 @@ export default function FeeRemindersPage() {
                             <SelectItem value="whatsapp">WhatsApp</SelectItem>
                           </SelectContent>
                         </Select>
-                      </div>
-                      <div className="grid gap-2">
+                      </Box>
+                      <Box sx={{ display: 'grid', gap: 1 }}>
                         <Label>Min. Amount (KES)</Label>
                         <Input
                           type="number"
@@ -311,9 +312,9 @@ export default function FeeRemindersPage() {
                             })
                           }
                         />
-                      </div>
-                    </div>
-                    <div className="grid gap-2">
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'grid', gap: 1 }}>
                       <Label>Message Template</Label>
                       <Select
                         value={newRule.template_id}
@@ -332,8 +333,8 @@ export default function FeeRemindersPage() {
                           ))}
                         </SelectContent>
                       </Select>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                   <DialogFooter>
                     <Button
                       variant="outline"
@@ -353,9 +354,9 @@ export default function FeeRemindersPage() {
             </CardHeader>
             <CardContent>
               {rulesLoading ? (
-                <div className="text-center py-8 text-muted-foreground">
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                   Loading...
-                </div>
+                </Box>
               ) : (
                 <Table>
                   <TableHeader>
@@ -375,22 +376,22 @@ export default function FeeRemindersPage() {
                         channelIcons[rule.channel as keyof typeof channelIcons];
                       return (
                         <TableRow key={rule.id}>
-                          <TableCell className="font-medium">
+                          <TableCell sx={{ fontWeight: 500 }}>
                             {rule.name}
                           </TableCell>
                           <TableCell>
-                            <div className="flex items-center gap-1">
-                              <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                              <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                               {rule.trigger_type === "on_due_date"
                                 ? "On due date"
                                 : rule.trigger_type === "days_before_due"
                                 ? `${rule.trigger_days}d before`
                                 : `${rule.trigger_days}d after`}
-                            </div>
+                            </Box>
                           </TableCell>
                           <TableCell>
-                            <Badge variant="outline" className="capitalize">
-                              <ChannelIcon className="h-3 w-3 mr-1" />
+                            <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>
+                              <ChannelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                               {rule.channel}
                             </Badge>
                           </TableCell>
@@ -415,7 +416,7 @@ export default function FeeRemindersPage() {
                               onClick={() => handleDeleteRule(rule.id)}
                               disabled={deleteRule.isPending}
                             >
-                              <DeleteIcon className="h-4 w-4" />
+                              <DeleteIcon sx={{ height: 16, width: 16 }} />
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -425,7 +426,7 @@ export default function FeeRemindersPage() {
                       <TableRow>
                         <TableCell
                           colSpan={7}
-                          className="text-center py-8 text-muted-foreground"
+                          sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}
                         >
                           No reminder rules yet. Create one to get started.
                         </TableCell>
@@ -441,7 +442,7 @@ export default function FeeRemindersPage() {
         {/* Templates Tab */}
         <TabsContent value="templates">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
                 <CardTitle>Message Templates</CardTitle>
                 <CardDescription>
@@ -454,7 +455,7 @@ export default function FeeRemindersPage() {
               >
                 <DialogTrigger asChild>
                   <Button>
-                    <AddIcon className="h-4 w-4 mr-2" />
+                    <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Add Template
                   </Button>
                 </DialogTrigger>
@@ -466,8 +467,8 @@ export default function FeeRemindersPage() {
                       {"{due_date}"}
                     </DialogDescription>
                   </DialogHeader>
-                  <div className="grid gap-4 py-4">
-                    <div className="grid gap-2">
+                  <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+                    <Box sx={{ display: 'grid', gap: 1 }}>
                       <Label>Template Name</Label>
                       <Input
                         placeholder="e.g., Friendly Reminder"
@@ -479,8 +480,8 @@ export default function FeeRemindersPage() {
                           })
                         }
                       />
-                    </div>
-                    <div className="grid gap-2">
+                    </Box>
+                    <Box sx={{ display: 'grid', gap: 1 }}>
                       <Label>Channel</Label>
                       <Select
                         value={newTemplate.channel}
@@ -500,8 +501,8 @@ export default function FeeRemindersPage() {
                           <SelectItem value="whatsapp">WhatsApp</SelectItem>
                         </SelectContent>
                       </Select>
-                    </div>
-                    <div className="grid gap-2">
+                    </Box>
+                    <Box sx={{ display: 'grid', gap: 1 }}>
                       <Label>Message Content</Label>
                       <Textarea
                         placeholder="Dear Parent, {student_name}'s fee of KES {amount} is due on {due_date}..."
@@ -514,8 +515,8 @@ export default function FeeRemindersPage() {
                           })
                         }
                       />
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                   <DialogFooter>
                     <Button
                       variant="outline"
@@ -534,32 +535,32 @@ export default function FeeRemindersPage() {
               </Dialog>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
                 {templates?.map((template) => {
                   const ChannelIcon =
                     channelIcons[template.channel as keyof typeof channelIcons];
                   return (
                     <Card key={template.id}>
-                      <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between">
-                          <CardTitle className="text-base">
+                      <CardHeader sx={{ pb: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <CardTitle sx={{ fontSize: '1rem' }}>
                             {template.name}
                           </CardTitle>
                           <Badge variant="outline">
-                            <ChannelIcon className="h-3 w-3 mr-1" />
+                            <ChannelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                             {template.channel}
                           </Badge>
-                        </div>
+                        </Box>
                       </CardHeader>
                       <CardContent>
-                        <p className="text-sm text-muted-foreground line-clamp-3">
+                        <Box component="p" className="line-clamp-3" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {template.body}
-                        </p>
+                        </Box>
                       </CardContent>
                     </Card>
                   );
                 })}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -589,7 +590,7 @@ export default function FeeRemindersPage() {
                         {format(new Date(log.sent_at), "MMM d, h:mm a")}
                       </TableCell>
                       <TableCell>{log.recipient_contact}</TableCell>
-                      <TableCell className="capitalize">
+                      <TableCell sx={{ textTransform: 'capitalize' }}>
                         {log.channel}
                       </TableCell>
                       <TableCell>
@@ -614,6 +615,6 @@ export default function FeeRemindersPage() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

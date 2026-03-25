@@ -30,6 +30,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { useCreateActivity, useUpdateActivity, Activity, CreateActivityInput } from '@/hooks/useActivities';
 import { useStaff } from '@/hooks/queries/useStaff';
+import { Box } from "@mui/material";
 
 const activitySchema = z.object({
     activity_name: z.string().min(2, 'Activity name must be at least 2 characters'),
@@ -134,7 +135,7 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+            <DialogContent sx={{ maxWidth: { sm: 'lg' }, maxHeight: '90vh', overflowY: 'auto' }}>
                 <DialogHeader>
                     <DialogTitle>
                         {isEditMode ? 'Edit Activity' : 'Create Activity'}
@@ -146,10 +147,10 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                    <div className="grid gap-4">
+                <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'grid', gap: 2 }}>
                         {/* Activity Name */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="activity_name">Activity Name *</Label>
                             <Input
                                 id="activity_name"
@@ -157,12 +158,12 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
                                 {...register('activity_name')}
                             />
                             {errors.activity_name && (
-                                <p className="text-sm text-destructive">{errors.activity_name.message}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.activity_name.message}</Box>
                             )}
-                        </div>
+                        </Box>
 
                         {/* Activity Type */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="activity_type">Activity Type *</Label>
                             <Select
                                 value={activityType}
@@ -180,12 +181,12 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
                                 </SelectContent>
                             </Select>
                             {errors.activity_type && (
-                                <p className="text-sm text-destructive">{errors.activity_type.message}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.activity_type.message}</Box>
                             )}
-                        </div>
+                        </Box>
 
                         {/* Description */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="description">Description</Label>
                             <Textarea
                                 id="description"
@@ -193,10 +194,10 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
                                 rows={3}
                                 {...register('description')}
                             />
-                        </div>
+                        </Box>
 
                         {/* Coordinator */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="coordinator_id">Coordinator</Label>
                             <Select
                                 value={watch('coordinator_id') || ''}
@@ -214,30 +215,30 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
                                     ))}
                                 </SelectContent>
                             </Select>
-                        </div>
+                        </Box>
 
                         {/* Meeting Schedule & Location */}
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="meeting_schedule">Meeting Schedule</Label>
                                 <Input
                                     id="meeting_schedule"
                                     placeholder="e.g., Tuesdays 3-4pm"
                                     {...register('meeting_schedule')}
                                 />
-                            </div>
-                            <div className="space-y-2">
+                            </Box>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="location">Location</Label>
                                 <Input
                                     id="location"
                                     placeholder="e.g., Room 101, Sports Field"
                                     {...register('location')}
                                 />
-                            </div>
-                        </div>
+                            </Box>
+                        </Box>
 
                         {/* Max Participants */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="max_participants">Maximum Participants</Label>
                             <Input
                                 id="max_participants"
@@ -246,23 +247,23 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
                                 placeholder="Leave empty for unlimited"
                                 {...register('max_participants')}
                             />
-                        </div>
+                        </Box>
 
                         {/* Active Status */}
-                        <div className="flex items-center justify-between">
-                            <div className="space-y-0.5">
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                                 <Label htmlFor="is_active">Active</Label>
-                                <p className="text-sm text-muted-foreground">
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                     Inactive activities won't accept new enrollments
-                                </p>
-                            </div>
+                                </Box>
+                            </Box>
                             <Switch
                                 id="is_active"
                                 checked={isActive}
                                 onCheckedChange={(checked) => setValue('is_active', checked)}
                             />
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
 
                     <DialogFooter>
                         <Button
@@ -274,11 +275,11 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
                             Cancel
                         </Button>
                         <Button type="submit" disabled={isSubmitting}>
-                            {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                            {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                             {isEditMode ? 'Update Activity' : 'Create Activity'}
                         </Button>
                     </DialogFooter>
-                </form>
+                </Box>
             </DialogContent>
         </Dialog>
     );

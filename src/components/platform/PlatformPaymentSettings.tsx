@@ -15,6 +15,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import { usePlatformPaymentSettings, useUpdatePlatformPaymentSettings, type PlatformPaymentSettings } from '@/hooks/usePlatform';
+import { Box } from "@mui/material";
 
 export function PlatformPaymentSettings() {
   const { data: settings, isLoading, refetch } = usePlatformPaymentSettings();
@@ -81,42 +82,42 @@ export function PlatformPaymentSettings() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <CircularProgress className="h-6 w-6 animate-spin" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 4 }}>
+        <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite' }} />
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h2 className="text-2xl font-bold">Platform Payment Settings</h2>
-        <p className="text-muted-foreground mt-1">
+        <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Platform Payment Settings</Box>
+        <Box component="p" sx={{ color: 'text.secondary', mt: 0.5 }}>
           Configure payment methods for subscription payments (schools pay platform)
-        </p>
+        </Box>
       </div>
 
       <Alert>
-        <ErrorIcon className="h-4 w-4" />
+        <ErrorIcon sx={{ height: 16, width: 16 }} />
         <AlertDescription>
           <strong>Important:</strong> These settings control how schools pay YOU for subscriptions.
           This is separate from how students pay schools for fees (configured per-tenant in Integrations).
         </AlertDescription>
       </Alert>
 
-      <Tabs defaultValue="stripe" className="w-full">
-        <TabsList className="grid w-full grid-cols-2">
+      <Tabs defaultValue="stripe" sx={{ width: '100%' }}>
+        <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
           <TabsTrigger value="stripe">
-            <CreditCardIcon className="h-4 w-4 mr-2" />
+            <CreditCardIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Card Payments (Stripe)
           </TabsTrigger>
           <TabsTrigger value="bank">
-            <BusinessIcon className="h-4 w-4 mr-2" />
+            <BusinessIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Bank Transfer
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="stripe" className="space-y-4">
+        <TabsContent value="stripe" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Stripe Configuration</CardTitle>
@@ -124,8 +125,8 @@ export function PlatformPaymentSettings() {
                 Configure your Stripe account to receive subscription payments from schools
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="stripe-secret-key">Secret Key</Label>
                 <Input
                   id="stripe-secret-key"
@@ -134,12 +135,12 @@ export function PlatformPaymentSettings() {
                   value={formData.stripe_secret_key || ''}
                   onChange={(e) => setFormData({ ...formData, stripe_secret_key: e.target.value })}
                 />
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get from: https://dashboard.stripe.com/apikeys
-                </p>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="stripe-publishable-key">Publishable Key</Label>
                 <Input
                   id="stripe-publishable-key"
@@ -147,9 +148,9 @@ export function PlatformPaymentSettings() {
                   value={formData.stripe_publishable_key || ''}
                   onChange={(e) => setFormData({ ...formData, stripe_publishable_key: e.target.value })}
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="stripe-webhook-secret">Webhook Secret (Optional)</Label>
                 <Input
                   id="stripe-webhook-secret"
@@ -158,53 +159,53 @@ export function PlatformPaymentSettings() {
                   value={formData.stripe_webhook_secret || ''}
                   onChange={(e) => setFormData({ ...formData, stripe_webhook_secret: e.target.value })}
                 />
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Configure webhooks: https://dashboard.stripe.com/webhooks
-                </p>
-              </div>
+                </Box>
+              </Box>
 
               <Separator />
 
-              <div className="flex items-center justify-between rounded-lg border p-3">
-                <div className="space-y-0.5">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, border: 1, borderColor: 'divider', p: 1.5 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label htmlFor="stripe-test-mode">Test Mode</Label>
-                  <p className="text-sm text-muted-foreground">Use Stripe test environment</p>
-                </div>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Use Stripe test environment</Box>
+                </Box>
                 <Switch
                   id="stripe-test-mode"
                   checked={formData.stripe_is_test_mode || false}
                   onCheckedChange={(checked) => setFormData({ ...formData, stripe_is_test_mode: checked })}
                 />
-              </div>
+              </Box>
 
-              <div className="flex items-center justify-between rounded-lg border p-3">
-                <div className="space-y-0.5">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, border: 1, borderColor: 'divider', p: 1.5 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label htmlFor="stripe-enabled">Enable Stripe Payments</Label>
-                  <p className="text-sm text-muted-foreground">Allow card payments for subscriptions</p>
-                </div>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Allow card payments for subscriptions</Box>
+                </Box>
                 <Switch
                   id="stripe-enabled"
                   checked={formData.stripe_enabled || false}
                   onCheckedChange={(checked) => setFormData({ ...formData, stripe_enabled: checked })}
                 />
-              </div>
+              </Box>
 
               {stripeTestResult && (
                 <Alert variant={stripeTestResult.success ? 'default' : 'destructive'}>
                   {stripeTestResult.success ? (
-                    <CheckCircleIcon className="h-4 w-4" />
+                    <CheckCircleIcon sx={{ height: 16, width: 16 }} />
                   ) : (
-                    <ErrorIcon className="h-4 w-4" />
+                    <ErrorIcon sx={{ height: 16, width: 16 }} />
                   )}
                   <AlertDescription>{stripeTestResult.message}</AlertDescription>
                 </Alert>
               )}
 
-              <div className="flex gap-2">
+              <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button variant="outline" onClick={handleTestStripe} disabled={testingStripe || isSaving}>
                   {testingStripe ? (
                     <>
-                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                       Testing...
                     </>
                   ) : (
@@ -214,22 +215,22 @@ export function PlatformPaymentSettings() {
                 <Button onClick={handleSave} disabled={isSaving || testingStripe}>
                   {isSaving ? (
                     <>
-                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                       Saving...
                     </>
                   ) : (
                     <>
-                      <SaveIcon className="mr-2 h-4 w-4" />
+                      <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       Save Settings
                     </>
                   )}
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="bank" className="space-y-4">
+        <TabsContent value="bank" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Bank Account Details</CardTitle>
@@ -237,8 +238,8 @@ export function PlatformPaymentSettings() {
                 Your bank account where subscription payments will be deposited
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="bank-name">Bank Name</Label>
                 <Input
                   id="bank-name"
@@ -246,9 +247,9 @@ export function PlatformPaymentSettings() {
                   value={formData.bank_name || ''}
                   onChange={(e) => setFormData({ ...formData, bank_name: e.target.value })}
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="bank-account-name">Account Name</Label>
                 <Input
                   id="bank-account-name"
@@ -256,9 +257,9 @@ export function PlatformPaymentSettings() {
                   value={formData.bank_account_name || ''}
                   onChange={(e) => setFormData({ ...formData, bank_account_name: e.target.value })}
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="bank-account-number">Account Number</Label>
                 <Input
                   id="bank-account-number"
@@ -266,10 +267,10 @@ export function PlatformPaymentSettings() {
                   value={formData.bank_account_number || ''}
                   onChange={(e) => setFormData({ ...formData, bank_account_number: e.target.value })}
                 />
-              </div>
+              </Box>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="bank-swift">SWIFT Code</Label>
                   <Input
                     id="bank-swift"
@@ -277,9 +278,9 @@ export function PlatformPaymentSettings() {
                     value={formData.bank_swift_code || ''}
                     onChange={(e) => setFormData({ ...formData, bank_swift_code: e.target.value })}
                   />
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="bank-branch">Branch Name</Label>
                   <Input
                     id="bank-branch"
@@ -287,32 +288,32 @@ export function PlatformPaymentSettings() {
                     value={formData.bank_branch_name || ''}
                     onChange={(e) => setFormData({ ...formData, bank_branch_name: e.target.value })}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
 
               <Separator />
 
-              <div className="flex items-center justify-between rounded-lg border p-3">
-                <div className="space-y-0.5">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, border: 1, borderColor: 'divider', p: 1.5 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label htmlFor="bank-enabled">Enable Bank Transfer</Label>
-                  <p className="text-sm text-muted-foreground">Allow bank transfers for subscriptions</p>
-                </div>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Allow bank transfers for subscriptions</Box>
+                </Box>
                 <Switch
                   id="bank-enabled"
                   checked={formData.bank_enabled || false}
                   onCheckedChange={(checked) => setFormData({ ...formData, bank_enabled: checked })}
                 />
-              </div>
+              </Box>
 
-              <Button onClick={handleSave} disabled={isSaving} className="w-full">
+              <Button onClick={handleSave} disabled={isSaving} sx={{ width: '100%' }}>
                 {isSaving ? (
                   <>
-                    <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                    <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                     Saving...
                   </>
                 ) : (
                   <>
-                    <SaveIcon className="mr-2 h-4 w-4" />
+                    <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Save Bank Details
                   </>
                 )}
@@ -321,6 +322,6 @@ export function PlatformPaymentSettings() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

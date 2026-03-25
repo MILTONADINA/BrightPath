@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -66,83 +67,83 @@ export function AnalyticsOverview() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Analytics Dashboard</h2>
-          <p className="text-muted-foreground">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box>
+          <Box component="h2" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.025em' }}>Analytics Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Comprehensive insights into school performance
-          </p>
-        </div>
+          </Box>
+        </Box>
         <Button onClick={() => setExportDialogOpen(true)}>
-          <DownloadIcon className="mr-2 h-4 w-4" />
+          <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Export Report
         </Button>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="overview" className="space-y-6">
+      <Tabs defaultValue="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <TabsList>
           <TabsTrigger value="overview">
-            <BarChartIcon className="mr-2 h-4 w-4" />
+            <BarChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Overview
           </TabsTrigger>
           <TabsTrigger value="academic">
-            <MenuBookIcon className="mr-2 h-4 w-4" />
+            <MenuBookIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Academic
           </TabsTrigger>
           <TabsTrigger value="attendance">
-            <PeopleIcon className="mr-2 h-4 w-4" />
+            <PeopleIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Attendance
           </TabsTrigger>
           <TabsTrigger value="financial">
-            <AttachMoneyIcon className="mr-2 h-4 w-4" />
+            <AttachMoneyIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Financial
           </TabsTrigger>
           <TabsTrigger value="students">
-            <PeopleIcon className="mr-2 h-4 w-4" />
+            <PeopleIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Students
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-6">
+        <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {isLoading ? (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' } }}>
               {[...Array(4)].map((_, i) => (
                 <Card key={i}>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <div className="h-4 w-24 bg-muted animate-pulse rounded" />
-                    <div className="h-4 w-4 bg-muted animate-pulse rounded" />
+                  <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                    <Box sx={{  height: 16, width: 96, bgcolor: 'action.hover', borderRadius: 1 ,  animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'  }} />
+                    <Box sx={{  height: 16, width: 16, bgcolor: 'action.hover', borderRadius: 1 ,  animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'  }} />
                   </CardHeader>
                   <CardContent>
-                    <div className="h-8 w-16 bg-muted animate-pulse rounded mb-2" />
-                    <div className="h-3 w-32 bg-muted animate-pulse rounded" />
+                    <Box sx={{  height: 32, width: 64, bgcolor: 'action.hover', borderRadius: 1, mb: 1 ,  animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'  }} />
+                    <Box sx={{  height: 12, width: 128, bgcolor: 'action.hover', borderRadius: 1 ,  animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'  }} />
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </Box>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' } }}>
               {analyticsData?.overview.map((metric, index) => {
                 const icons = [Users, BarChart3, BookOpen, DollarSign];
                 const Icon = icons[index] || Users;
                 return (
                   <Card key={metric.metric}>
-                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                      <CardTitle className="text-sm font-medium">{metric.metric}</CardTitle>
-                      <Icon className="h-4 w-4 text-muted-foreground" />
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                      <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{metric.metric}</CardTitle>
+                      <Icon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     </CardHeader>
                     <CardContent>
-                      <div className="text-2xl font-bold">{metric.value}</div>
-                      <p className="text-xs text-muted-foreground">
+                      <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{metric.value}</Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         {metric.change !== "+0%" && metric.change !== "+0.00"
                           ? `${metric.change} from last period`
                           : "No change data available"}
-                      </p>
+                      </Box>
                     </CardContent>
                   </Card>
                 );
               })}
-            </div>
+            </Box>
           )}
         </TabsContent>
 
@@ -174,6 +175,6 @@ export function AnalyticsOverview() {
           students: [],
         }}
       />
-    </div>
+    </Box>
   );
 }

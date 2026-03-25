@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTransportVehicles, useTransportRoutes, useCreateRoute } from "@/hooks/useTransport";
+import Box from "@mui/material/Box";
 
 interface TransportRoute { 
   id: string; 
@@ -68,9 +69,9 @@ export default function TransportRouteManagement() {
 
   if (routesLoading || vehiclesLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
   
@@ -82,52 +83,52 @@ export default function TransportRouteManagement() {
   const typedVehicles = (vehicles || []) as TransportVehicle[];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader title="Transport Management" description="Manage routes and vehicles" />
         <Button onClick={() => setShowCreateDialog(true)}>
-          <AddIcon className="h-4 w-4 mr-2" />Add Route
+          <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />Add Route
         </Button>
-      </div>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Vehicles</CardTitle>
-            <DirectionsBusIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Vehicles</CardTitle>
+            <DirectionsBusIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedVehicles.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedVehicles.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Vehicles</CardTitle>
-            <DirectionsBusIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Vehicles</CardTitle>
+            <DirectionsBusIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {typedVehicles.filter(v => v.status === "active").length}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Routes</CardTitle>
-            <RouteIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Routes</CardTitle>
+            <RouteIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedRoutes.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedRoutes.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Routes</CardTitle>
-            <RouteIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Routes</CardTitle>
+            <RouteIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
               {typedRoutes.filter(r => r.is_active).length}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader>
@@ -143,17 +144,17 @@ export default function TransportRouteManagement() {
                   <TableHead>Description</TableHead>
                   <TableHead>Distance</TableHead>
                   <TableHead>Duration</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {typedRoutes.map((r) => (
                   <TableRow key={r.id}>
-                    <TableCell className="font-medium">{r.name || r.route_name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{r.name || r.route_name}</TableCell>
                     <TableCell>{r.description || "-"}</TableCell>
                     <TableCell>{r.distance_km ? `${r.distance_km} km` : "-"}</TableCell>
                     <TableCell>{r.estimated_duration ? `${r.estimated_duration} min` : "-"}</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Badge variant={r.is_active ? "default" : "secondary"}>
                         {r.is_active ? "Active" : "Inactive"}
                       </Badge>
@@ -186,15 +187,15 @@ export default function TransportRouteManagement() {
                 <TableRow>
                   <TableHead>Registration</TableHead>
                   <TableHead>Capacity</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {typedVehicles.map((v) => (
                   <TableRow key={v.id}>
-                    <TableCell className="font-medium">{v.registration_number}</TableCell>
-                    <TableCell><PersonIcon className="h-4 w-4 inline mr-1" />{v.capacity}</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ fontWeight: 500 }}>{v.registration_number}</TableCell>
+                    <TableCell><PersonIcon sx={{ height: 16, width: 16, display: 'inline', mr: 0.5 }} />{v.capacity}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Badge variant={v.status === "active" ? "default" : "secondary"}>
                         {v.status}
                       </Badge>
@@ -216,30 +217,30 @@ export default function TransportRouteManagement() {
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent>
           <DialogHeader><DialogTitle>Add Route</DialogTitle></DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Route Name</Label>
               <Input 
                 value={newRoute.name} 
                 onChange={(e) => setNewRoute({ ...newRoute, name: e.target.value })} 
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Description</Label>
               <Input 
                 value={newRoute.description} 
                 onChange={(e) => setNewRoute({ ...newRoute, description: e.target.value })} 
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Distance (km)</Label>
               <Input 
                 type="number" 
                 value={newRoute.distance_km} 
                 onChange={(e) => setNewRoute({ ...newRoute, distance_km: parseFloat(e.target.value) || 0 })} 
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>Cancel</Button>
             <Button onClick={handleCreate} disabled={!newRoute.name || createRoute.isPending}>
@@ -248,6 +249,6 @@ export default function TransportRouteManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

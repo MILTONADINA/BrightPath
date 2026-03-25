@@ -49,6 +49,7 @@ import { useAPIKeys } from "@/hooks/useAPIKeys";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const availablePermissions = [
   { id: "students:read", label: "Read Students" },
@@ -120,9 +121,9 @@ export default function APIKeysManagement() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -138,51 +139,51 @@ export default function APIKeysManagement() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="API Keys"
         description="Manage API credentials for programmatic access"
       />
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Keys</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Keys</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{apiKeys?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{apiKeys?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Active</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Active</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {apiKeys?.filter((k) => k.is_active).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-red-600">Revoked</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'error.main' }}>Revoked</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>
               {apiKeys?.filter((k) => !k.is_active).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Actions */}
-      <div className="flex justify-end">
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button onClick={() => setIsCreateDialogOpen(true)} aria-label="Create API Key">
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create API Key
         </Button>
-      </div>
+      </Box>
 
       {/* API Keys Table */}
       <Card>
@@ -198,20 +199,20 @@ export default function APIKeysManagement() {
                   <TableHead>Name</TableHead>
                   <TableHead>Key Prefix</TableHead>
                   <TableHead>Permissions</TableHead>
-                  <TableHead className="text-center">Rate Limit</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Rate Limit</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
                   <TableHead>Last Used</TableHead>
                   <TableHead>Created</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {apiKeys.map((key) => (
                   <TableRow key={key.id}>
-                    <TableCell className="font-medium">{key.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{key.name}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        <code className="px-2 py-1 bg-muted rounded text-sm">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <code sx={{ px: 1, py: 0.5, bgcolor: 'grey.100', borderRadius: 1, fontSize: '0.875rem' }}>
                           {key.key_prefix}...
                         </code>
                         <Tooltip title="Copy Key Prefix">
@@ -220,27 +221,27 @@ export default function APIKeysManagement() {
                             onClick={() => copyToClipboard(key.key_prefix)}
                             aria-label="Copy key prefix"
                           >
-                            <ContentCopyIcon fontSize="small" className="h-3 w-3" />
+                            <ContentCopyIcon fontSize="small" sx={{ height: 12, width: 12 }} />
                           </IconButton>
                         </Tooltip>
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-1 max-w-[150px]">
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, maxWidth: '150px' }}>
                         {key.permissions.slice(0, 2).map((perm) => (
-                          <Badge key={perm} variant="outline" className="text-xs">
+                          <Badge key={perm} variant="outline" sx={{ fontSize: '0.75rem' }}>
                             {perm.split(":")[0]}
                           </Badge>
                         ))}
                         {key.permissions.length > 2 && (
-                          <Badge variant="secondary" className="text-xs">
+                          <Badge variant="secondary" sx={{ fontSize: '0.75rem' }}>
                             +{key.permissions.length - 2}
                           </Badge>
                         )}
-                      </div>
+                      </Box>
                     </TableCell>
-                    <TableCell className="text-center">{key.rate_limit}/min</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>{key.rate_limit}/min</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Badge variant={key.is_active ? "default" : "destructive"}>
                         {key.is_active ? "Active" : "Revoked"}
                       </Badge>
@@ -253,7 +254,7 @@ export default function APIKeysManagement() {
                     <TableCell>
                       {format(new Date(key.created_at), "MMM d, yyyy")}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       {key.is_active && (
                         <Tooltip title="Revoke Key">
                           <IconButton
@@ -285,15 +286,15 @@ export default function APIKeysManagement() {
 
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
           <DialogHeader>
             <DialogTitle>Create API Key</DialogTitle>
             <DialogDescription>
               Generate a new API key for programmatic access
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Key Name *</Label>
               <Input
                 id="name"
@@ -301,8 +302,8 @@ export default function APIKeysManagement() {
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="rateLimit">Rate Limit (requests/minute)</Label>
               <Input
                 id="rateLimit"
@@ -314,28 +315,29 @@ export default function APIKeysManagement() {
                   setFormData({ ...formData, rate_limit: parseInt(e.target.value) || 1000 })
                 }
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Permissions *</Label>
-              <div className="grid grid-cols-2 gap-2 mt-2">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, mt: 1 }}>
                 {availablePermissions.map((perm) => (
-                  <div key={perm.id} className="flex items-center space-x-2">
+                  <Box key={perm.id} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Checkbox
                       id={perm.id}
                       checked={formData.permissions.includes(perm.id)}
                       onCheckedChange={() => togglePermission(perm.id)}
                     />
-                    <label
+                    <Box
+                      component="label"
                       htmlFor={perm.id}
-                      className="text-sm font-medium leading-none"
+                      sx={{ lineHeight: 1, fontSize: '0.875rem', fontWeight: 500 }}
                     >
                       {perm.label}
-                    </label>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} aria-label="Cancel creation">
               Cancel
@@ -358,7 +360,7 @@ export default function APIKeysManagement() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
               onClick={handleRevoke}
             >
               Revoke
@@ -366,6 +368,6 @@ export default function APIKeysManagement() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }

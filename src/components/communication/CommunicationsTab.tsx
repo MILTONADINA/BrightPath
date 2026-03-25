@@ -22,6 +22,7 @@ import { deleteCommunication } from "@/lib/api/notifications";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Box } from "@mui/material";
 
 export function CommunicationsTab() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -71,29 +72,29 @@ export function CommunicationsTab() {
   return (
     <>
       <Card>
-        <CardHeader className="p-6 sm:p-5 md:p-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-3">
-            <CardTitle className="text-2xl sm:text-xl md:text-lg">Communications</CardTitle>
-            <Button onClick={() => setIsCreateDialogOpen(true)} className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
-              <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+            <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Communications</CardTitle>
+            <Button onClick={() => setIsCreateDialogOpen(true)} sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}>
+              <AddIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
               New Communication
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           {isLoading ? (
             <div>Loading communications...</div>
           ) : !communications || communications.length === 0 ? (
-            <div className="text-center py-12 border-2 border-dashed rounded-lg">
-              <ChatIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground mb-4">
+            <Box sx={{ textAlign: 'center', py: 6, borderRadius: 2, border: '2px dashed', borderColor: 'divider' }}>
+              <ChatIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
+              <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                 No communications found. Create your first communication to get started.
-              </p>
+              </Box>
               <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <AddIcon className="mr-2 h-4 w-4" />
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Create Communication
               </Button>
-            </div>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -104,60 +105,60 @@ export function CommunicationsTab() {
                   <TableHead>Status</TableHead>
                   <TableHead>Sent</TableHead>
                   <TableHead>Created</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {communications.map((communication) => (
                   <TableRow key={communication.id}>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box component="span" sx={{ fontSize: '1.125rem' }}>
                           {getCommunicationIcon(communication.type)}
-                        </span>
-                        <span className={`text-sm font-medium ${getCommunicationColor(communication.type)}`}>
+                        </Box>
+                        <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }} className={getCommunicationColor(communication.type)}>
                           {communication.type.toUpperCase()}
-                        </span>
-                      </div>
+                        </Box>
+                      </Box>
                     </TableCell>
-                    <TableCell className="font-medium">
+                    <TableCell sx={{ fontWeight: 500 }}>
                       {communication.subject || "No subject"}
                     </TableCell>
                     <TableCell>
-                      <div className="space-y-1">
-                        <div className="text-sm">
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                        <Box sx={{ fontSize: '0.875rem' }}>
                           {communication._count?.recipients || 0} total
-                        </div>
-                        <div className="text-xs text-muted-foreground">
+                        </Box>
+                        <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {communication._count?.sent || 0} sent, {communication._count?.failed || 0} failed
-                        </div>
-                      </div>
+                        </Box>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       {getStatusBadge(communication.status)}
                     </TableCell>
                     <TableCell>
                       {communication.sent_at ? (
-                        <div className="text-sm">
+                        <Box sx={{ fontSize: '0.875rem' }}>
                           {formatDistanceToNow(new Date(communication.sent_at), { addSuffix: true })}
-                        </div>
+                        </Box>
                       ) : (
-                        <span className="text-muted-foreground">Not sent</span>
+                        <Box component="span" sx={{ color: 'text.secondary' }}>Not sent</Box>
                       )}
                     </TableCell>
                     <TableCell>
-                      <div className="text-sm">
+                      <Box sx={{ fontSize: '0.875rem' }}>
                         {formatDistanceToNow(new Date(communication.created_at), { addSuffix: true })}
-                      </div>
+                      </Box>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => setViewingCommunication(communication)}
                         >
-                          <VisibilityIcon className="h-4 w-4" />
+                          <VisibilityIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                         {communication.status === "draft" && (
                           <Button
@@ -166,7 +167,7 @@ export function CommunicationsTab() {
                             onClick={() => handleSend(communication.id)}
                             disabled={sendMutation.isPending}
                           >
-                            <SendIcon className="h-4 w-4" />
+                            <SendIcon sx={{ height: 16, width: 16 }} />
                           </Button>
                         )}
                         <Button
@@ -175,9 +176,9 @@ export function CommunicationsTab() {
                           onClick={() => handleDeleteClick(communication.id)}
                           aria-label={`Delete communication ${communication.id}`}
                         >
-                          <DeleteIcon className="h-4 w-4" />
+                          <DeleteIcon sx={{ height: 16, width: 16 }} />
                         </Button>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}

@@ -1,0 +1,145 @@
+import 'dart:ui';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:window_manager/window_manager.dart';
+import 'core/theme/brightpath_theme.dart';
+import 'core/router/app_router.dart';
+import 'core/update/update_dialog.dart';
+import 'core/notifications/push_notification_service.dart';
+import 'core/performance/performance_monitor.dart';
+import 'core/api/api_client.dart';
+import 'core/offline/sync_queue.dart';
+import 'core/offline/sync_service.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Lock orientation to portrait on mobile — saves layout recalculation cost
+  // on low-end devices. Desktop remains unrestricted.
+  if (defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS) {
+    await SystemChrome.setPreferredOrientations([
+      DeviceOrientation.portraitUp,
+      DeviceOrientation.portraitDown,
+    ]);
+  }
+
+  // ── Critical path — must complete before first frame ──────────────────────
+
+  // Initialize Supabase (auth only — business data goes through NestJS backend)
+  await Supabase.initialize(
+    url: const String.fromEnvironment('SUPABASE_URL',
+        defaultValue: 'https://goyccjlekcczyyjipcqx.supabase.co'),
+    anonKey: const String.fromEnvironment('SUPABASE_ANON_KEY',
+        defaultValue: ''),
+  );
+
+  // Desktop window configuration (Windows / macOS / Linux)
+  if (defaultTargetPlatform == TargetPlatform.windows ||
+      defaultTargetPlatform == TargetPlatform.macOS ||
+      defaultTargetPlatform == TargetPlatform.linux) {
+    await windowManager.ensureInitialized();
+
+    const windowOptions = WindowOptions(
+      size: Size(1280, 800),
+      minimumSize: Size(960, 600),
+      center: true,
+      title: 'BrightPath',
+      titleBarStyle: TitleBarStyle.normal,
+    );
+
+    await windowManager.waitUntilReadyToShow(windowOptions, () async {
+      await windowManager.show();
+      await windowManager.focus();
+    });
+  }
+
+  // ── Global error handlers ─────────────────────────────────────────────────
+  // Catch Flutter framework errors (widget build, layout, rendering) and
+  // unhandled async errors from the platform dispatcher.
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+    if (kReleaseMode) {
+      // In production, log to crash reporting service
+      debugPrint('Flutter error: ${details.exception}');
+    }
+  };
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    debugPrint('Unhandled error: $error\n$stack');
+    return true;
+  };
+
+  // ── Non-critical init deferred to after first frame ───────────────────────
+  // Defer push notifications, background sync, and performance tracking so
+  // that the first frame (login / dashboard) paints without waiting for
+  // Firebase and WorkManager initialisation — critical on low-end Android.
+  WidgetsBinding.instance.addPostFrameCallback((_) => _deferredInit());
+
+  runApp(const ProviderScope(child: BrightPathApp()));
+}
+
+/// Initialise services that are NOT required for the first rendered frame.
+///
+/// Called via [addPostFrameCallback], so the UI is already visible when this
+/// runs. Failures here are logged and swallowed — they must never crash the app.
+Future<void> _deferredInit() async {
+  // Sync queue — load persisted operations from secure storage and start the
+  // 30-second periodic flush. Must run before any offline write can be replayed.
+  try {
+    final queue = SyncQueueManager();
+    await queue.init();
+    // Wire up to SyncService and start periodic sync.
+    // The Riverpod syncQueueProvider vends its own instance for UI state reads;
+    // this instance drives the actual startup flush independent of the widget tree.
+    final syncService = SyncService(
+      api: ApiClient(),
+      queue: queue,
+    );
+    syncService.startPeriodicSync();
+  } catch (e) {
+    debugPrint('[Startup] Sync queue init failed (non-fatal): $e');
+  }
+
+  // Push notifications — Firebase adds ~100 ms to startup on Galaxy A03.
+  try {
+    await PushNotificationService.initialize();
+    await PushNotificationService.registerToken(ApiClient());
+  } catch (e) {
+    debugPrint('[Startup] Push notification init failed (non-fatal): $e');
+  }
+
+  // Performance frame tracking — debug/profile only, no-op in release.
+  if (!kReleaseMode) {
+    PerformanceMonitor.instance.attachFrameTracking();
+  }
+}
+
+class BrightPathApp extends ConsumerWidget {
+  const BrightPathApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
+
+    // Wrap the app with the performance HUD in debug/profile mode.
+    // In release mode PerformanceHud is a transparent passthrough.
+    return MaterialApp.router(
+      title: 'BrightPath',
+      theme: BrightPathTheme.light,
+      darkTheme: BrightPathTheme.dark,
+      themeMode: ThemeMode.system,
+      routerConfig: router,
+      debugShowCheckedModeBanner: false,
+      // Layer order (innermost → outermost):
+      //   UpdateGate → blocks navigation until update check passes.
+      //   PerformanceHud → debug-only overlay; transparent passthrough in release.
+      builder: (context, child) {
+        final gated = UpdateGate(child: child ?? const SizedBox.shrink());
+        return PerformanceHud(child: gated);
+      },
+    );
+  }
+}

@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card } from '@/components/ui/card';
 import AddIcon from "@mui/icons-material/Add";
 import { Button } from '@/components/ui/button';
@@ -17,34 +18,34 @@ export function TertiaryHostelTab() {
     const { data: messBills } = useMessBills();
 
     return (
-        <div className="grid gap-6">
+        <Box sx={{ display: 'grid', gap: 3 }}>
             {/* Stats Cards */}
-            <div className="grid gap-4 md:grid-cols-3">
-                <Card className="p-6">
-                    <h3 className="text-sm font-medium text-muted-foreground">Total Hostels</h3>
-                    <p className="text-2xl font-bold mt-2">{hostels?.length || 0}</p>
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
+                <Card sx={{ p: 3 }}>
+                    <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Hostels</Box>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mt: 1 }}>{hostels?.length || 0}</Box>
                 </Card>
-                <Card className="p-6">
-                    <h3 className="text-sm font-medium text-muted-foreground">Total Rooms</h3>
-                    <p className="text-2xl font-bold mt-2">-</p>
+                <Card sx={{ p: 3 }}>
+                    <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Rooms</Box>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mt: 1 }}>-</Box>
                 </Card>
-                <Card className="p-6">
-                    <h3 className="text-sm font-medium text-muted-foreground">Unpaid Mess Bills</h3>
-                    <p className="text-2xl font-bold mt-2">
+                <Card sx={{ p: 3 }}>
+                    <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Unpaid Mess Bills</Box>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mt: 1 }}>
                         {messBills?.filter(b => b.payment_status !== 'paid').length || 0}
-                    </p>
+                    </Box>
                 </Card>
-            </div>
+            </Box>
 
             {/* Hostels List */}
-            <Card className="p-6">
-                <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-lg font-semibold">University Hostels</h2>
+            <Card sx={{ p: 3 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                    <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>University Hostels</Box>
                     <Button>
-                        <AddIcon className="h-4 w-4 mr-2" />
+                        <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Add Hostel
                     </Button>
-                </div>
+                </Box>
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -58,7 +59,7 @@ export function TertiaryHostelTab() {
                     <TableBody>
                         {hostels?.map((hostel) => (
                             <TableRow key={hostel.id}>
-                                <TableCell className="font-medium">{hostel.hostel_name}</TableCell>
+                                <TableCell sx={{ fontWeight: 500 }}>{hostel.hostel_name}</TableCell>
                                 <TableCell>{hostel.hostel_type || '-'}</TableCell>
                                 <TableCell>{hostel.total_capacity || '-'}</TableCell>
                                 <TableCell>
@@ -76,11 +77,11 @@ export function TertiaryHostelTab() {
             </Card>
 
             {/* Recent Mess Bills */}
-            <Card className="p-6">
-                <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-lg font-semibold">Recent Mess Bills</h2>
+            <Card sx={{ p: 3 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                    <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Recent Mess Bills</Box>
                     <Button variant="outline">Generate Bills</Button>
-                </div>
+                </Box>
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -106,6 +107,6 @@ export function TertiaryHostelTab() {
                     </TableBody>
                 </Table>
             </Card>
-        </div>
+        </Box>
     );
 }

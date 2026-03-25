@@ -1,4 +1,6 @@
 import { ReactNode } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { SvgIconComponent } from "@mui/icons-material";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DashboardSkeletonLoader } from "./SkeletonLoader";
@@ -20,23 +22,28 @@ interface StatCardProps {
 export function StatCard({ title, value, description, icon: Icon, trend, className = "" }: StatCardProps) {
   return (
     <Card className={className}>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        {Icon && <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />}
+      <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{title}</CardTitle>
+        {Icon && <Icon sx={{ height: '1rem', width: '1rem', color: 'text.secondary' }} aria-hidden="true" />}
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
+        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{value}</Box>
         {description && (
-          <p className="text-xs text-muted-foreground mt-1">{description}</p>
+          <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>{description}</Typography>
         )}
         {trend && (
-          <div className={`text-xs flex items-center gap-1 mt-2 ${
-            trend.direction === 'up' ? 'text-success' : 'text-destructive'
-          }`}>
+          <Box sx={{
+            fontSize: '0.75rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 0.5,
+            mt: 1,
+            color: trend.direction === 'up' ? 'success.main' : 'error.main',
+          }}>
             <span>{trend.direction === 'up' ? '↑' : '↓'}</span>
             <span>{Math.abs(trend.value)}%</span>
-            {trend.label && <span className="text-muted-foreground">· {trend.label}</span>}
-          </div>
+            {trend.label && <Box component="span" sx={{ color: 'text.secondary' }}>· {trend.label}</Box>}
+          </Box>
         )}
       </CardContent>
     </Card>
@@ -52,18 +59,18 @@ interface DashboardSection {
 
 export function DashboardSection({ title, description, children, action }: DashboardSection) {
   return (
-    <div className="space-y-4">
+    <Box sx={{ '& > * + *': { mt: 2 } }}>
       {(title || description || action) && (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div>
-            {title && <h2 className="text-lg font-semibold">{title}</h2>}
-            {description && <p className="text-sm text-muted-foreground">{description}</p>}
-          </div>
-          {action && <div>{action}</div>}
-        </div>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' } }}>
+          <Box>
+            {title && <Typography variant="h6" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>{title}</Typography>}
+            {description && <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{description}</Typography>}
+          </Box>
+          {action && <Box>{action}</Box>}
+        </Box>
       )}
       {children}
-    </div>
+    </Box>
   );
 }
 
@@ -97,27 +104,27 @@ export function BaseDashboard({
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ '& > * + *': { mt: 3 } }}>
       {/* Page Header */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+      <Box>
+        <Typography variant="h4" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.025em' }}>{title}</Typography>
         {description && (
-          <p className="text-muted-foreground mt-2">{description}</p>
+          <Typography sx={{ color: 'text.secondary', mt: 1 }}>{description}</Typography>
         )}
-      </div>
+      </Box>
 
       {/* Stats Grid */}
       {stats && stats.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' }, gap: 2 }}>
           {stats.map((stat) => (
             <StatCard key={stat.title} {...stat} />
           ))}
-        </div>
+        </Box>
       )}
 
       {/* Dashboard Sections */}
       {sections && sections.length > 0 && (
-        <div className="space-y-6">
+        <Box sx={{ '& > * + *': { mt: 3 } }}>
           {sections.map((section, index) => (
             <DashboardSection
               key={section.title || index}
@@ -128,12 +135,12 @@ export function BaseDashboard({
               {section.children}
             </DashboardSection>
           ))}
-        </div>
+        </Box>
       )}
 
       {/* Custom Content */}
       {children}
-    </div>
+    </Box>
   );
 }
 
@@ -192,4 +199,3 @@ export function HODDashboardLayout({ children }: { children: ReactNode }) {
     </BaseDashboard>
   );
 }
-

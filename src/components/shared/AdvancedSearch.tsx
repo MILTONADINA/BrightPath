@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CloseIcon from "@mui/icons-material/Close";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import SearchIcon from "@mui/icons-material/Search";
@@ -64,32 +65,32 @@ export function AdvancedSearch({
           Search across all records with powerful filtering options
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Box sx={{ position: 'relative', flex: 1 }}>
+            <SearchIcon sx={{ position: 'absolute', left: '0.75rem', top: '0.75rem', height: '1rem', width: '1rem', color: 'text.secondary' }} />
             <Input
               placeholder={placeholder}
-              className="pl-10"
+              sx={{ pl: 5 }}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleSearch()}
             />
-          </div>
+          </Box>
           <Button onClick={handleSearch}>
-            <SearchIcon className="h-4 w-4 mr-2" />
+            <SearchIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
             Search
           </Button>
-        </div>
+        </Box>
 
         <Collapsible open={isFiltersOpen} onOpenChange={setIsFiltersOpen}>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <CollapsibleTrigger asChild>
               <Button variant="outline" size="sm">
-                <FilterListIcon className="h-4 w-4 mr-2" />
+                <FilterListIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
                 Filters
                 {activeFiltersCount > 0 && (
-                  <Badge variant="secondary" className="ml-2">
+                  <Badge variant="secondary" sx={{ ml: 1 }}>
                     {activeFiltersCount}
                   </Badge>
                 )}
@@ -101,16 +102,16 @@ export function AdvancedSearch({
                 size="sm"
                 onClick={handleClearFilters}
               >
-                <CloseIcon className="h-4 w-4 mr-2" />
+                <CloseIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
                 Clear All
               </Button>
             )}
-          </div>
+          </Box>
 
-          <CollapsibleContent className="space-y-4 mt-4">
-            <div className="grid grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Category</label>
+          <CollapsibleContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ '& > * + *': { mt: 1 } }}>
+                <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Category</Box>
                 <Select
                   value={filters.category}
                   onValueChange={(value) =>
@@ -128,10 +129,10 @@ export function AdvancedSearch({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Status</label>
+              <Box sx={{ '& > * + *': { mt: 1 } }}>
+                <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</Box>
                 <Select
                   value={filters.status}
                   onValueChange={(value) =>
@@ -148,10 +149,10 @@ export function AdvancedSearch({
                     <SelectItem value="pending">Pending</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Date Range</label>
+              <Box sx={{ '& > * + *': { mt: 1 } }}>
+                <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date Range</Box>
                 <Select
                   value={filters.dateRange}
                   onValueChange={(value) =>
@@ -169,18 +170,19 @@ export function AdvancedSearch({
                     <SelectItem value="year">This Year</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="flex flex-wrap gap-2">
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {Object.entries(filters).map(
                 ([key, value]) =>
                   value !== "All" &&
                   value !== "all" && (
                     <Badge key={key} variant="secondary">
                       {key}: {String(value)}
-                      <button
-                        className="ml-2 hover:text-destructive"
+                      <Box
+                        component="button"
+                        sx={{ ml: 1, '&:hover': { color: 'error.main' } }}
                         onClick={() =>
                           setFilters({
                             ...filters,
@@ -188,12 +190,12 @@ export function AdvancedSearch({
                           })
                         }
                       >
-                        <CloseIcon className="h-3 w-3" />
-                      </button>
+                        <CloseIcon sx={{ height: '0.75rem', width: '0.75rem' }} />
+                      </Box>
                     </Badge>
                   )
               )}
-            </div>
+            </Box>
           </CollapsibleContent>
         </Collapsible>
       </CardContent>

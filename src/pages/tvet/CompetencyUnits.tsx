@@ -55,6 +55,7 @@ import {
 import { useCompetencyUnits, useCreateCompetencyUnit } from "@/hooks/useTvet";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const levels = [
   { value: "1", label: "Level 1" },
@@ -119,9 +120,9 @@ export default function CompetencyUnits() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -137,28 +138,28 @@ export default function CompetencyUnits() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Competency Units"
         description="Manage TVET curriculum competency units"
       />
 
       {/* Actions Bar */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-sm">
-          <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+        <Box sx={{ position: 'relative', flex: 1, maxWidth: '24rem' }}>
+          <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
           <Input
             placeholder="Search units..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            sx={{ pl: 4.5 }}
           />
-        </div>
+        </Box>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Add Unit
         </Button>
-      </div>
+      </Box>
 
       {/* Units Table */}
       <Card>
@@ -173,44 +174,44 @@ export default function CompetencyUnits() {
                   <TableHead>Code</TableHead>
                   <TableHead>Title</TableHead>
                   <TableHead>Level</TableHead>
-                  <TableHead className="text-center">Theory (hrs)</TableHead>
-                  <TableHead className="text-center">Practical (hrs)</TableHead>
-                  <TableHead className="text-center">Total</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Theory (hrs)</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Practical (hrs)</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Total</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredUnits.map((unit) => (
                   <TableRow key={unit.id}>
-                    <TableCell className="font-mono">{unit.code}</TableCell>
-                    <TableCell className="font-medium">{unit.title}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace' }}>{unit.code}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{unit.title}</TableCell>
                     <TableCell>
                       <Badge variant="outline">Level {unit.level || "N/A"}</Badge>
                     </TableCell>
-                    <TableCell className="text-center">{unit.theory_hours || 0}</TableCell>
-                    <TableCell className="text-center">{unit.practical_hours || 0}</TableCell>
-                    <TableCell className="text-center font-medium">
+                    <TableCell sx={{ textAlign: 'center' }}>{unit.theory_hours || 0}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{unit.practical_hours || 0}</TableCell>
+                    <TableCell sx={{ textAlign: 'center', fontWeight: 500 }}>
                       {(unit.theory_hours || 0) + (unit.practical_hours || 0)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <Tooltip title={`Edit ${unit.code}`}>
                         <IconButton
                           size="small"
-                          className="h-8 w-8"
+                          sx={{ height: 32, width: 32 }}
                           aria-label={`Edit ${unit.code}`}
                           onClick={() => {}}
                         >
-                          <EditIcon className="h-4 w-4" />
+                          <EditIcon sx={{ height: 16, width: 16 }} />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title={`Delete ${unit.code}`}>
                         <IconButton
                           size="small"
-                          className="h-8 w-8 text-destructive"
+                          sx={{ height: 32, width: 32, color: 'error.main' }}
                           onClick={() => setDeleteUnitId(unit.id)}
                           aria-label={`Delete ${unit.code}`}
                         >
-                          <DeleteIcon className="h-4 w-4" />
+                          <DeleteIcon sx={{ height: 16, width: 16 }} />
                         </IconButton>
                       </Tooltip>
                     </TableCell>
@@ -232,16 +233,16 @@ export default function CompetencyUnits() {
 
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
           <DialogHeader>
             <DialogTitle>Create Competency Unit</DialogTitle>
             <DialogDescription>
               Add a new competency unit to the curriculum
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="code">Unit Code *</Label>
                 <Input
                   id="code"
@@ -249,8 +250,8 @@ export default function CompetencyUnits() {
                   value={formData.code}
                   onChange={(e) => setFormData({ ...formData, code: e.target.value })}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="level">Level</Label>
                 <Select
                   value={formData.level}
@@ -267,9 +268,9 @@ export default function CompetencyUnits() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
-            <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="title">Unit Title *</Label>
               <Input
                 id="title"
@@ -277,8 +278,8 @@ export default function CompetencyUnits() {
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -286,9 +287,9 @@ export default function CompetencyUnits() {
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="theory">Theory Hours</Label>
                 <Input
                   id="theory"
@@ -299,8 +300,8 @@ export default function CompetencyUnits() {
                     setFormData({ ...formData, theory_hours: parseInt(e.target.value) || 0 })
                   }
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="practical">Practical Hours</Label>
                 <Input
                   id="practical"
@@ -311,9 +312,9 @@ export default function CompetencyUnits() {
                     setFormData({ ...formData, practical_hours: parseInt(e.target.value) || 0 })
                   }
                 />
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
@@ -338,7 +339,7 @@ export default function CompetencyUnits() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="text-destructive-foreground hover:bg-destructive/90" sx={{ bgcolor: 'error.main' }}
               onClick={() => {
                 toast.success("Unit deleted");
                 setDeleteUnitId(null);
@@ -349,6 +350,6 @@ export default function CompetencyUnits() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }

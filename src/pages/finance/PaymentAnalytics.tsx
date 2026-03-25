@@ -23,6 +23,7 @@ import {
 import { usePaymentAnalytics } from "@/hooks/usePaymentAnalytics";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function PaymentAnalytics() {
   const { t } = useTranslation('pages');
@@ -31,9 +32,9 @@ export default function PaymentAnalytics() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -49,66 +50,66 @@ export default function PaymentAnalytics() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Payment Analytics"
         description="Track payment metrics and revenue trends"
       />
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <PaymentIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Revenue</CardTitle>
+            <PaymentIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {formatCurrency(metrics?.total_revenue || 0)}
-            </div>
-            <p className="text-xs text-muted-foreground">Last 30 days</p>
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Last 30 days</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Transactions</CardTitle>
-            <TrendingUpIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Transactions</CardTitle>
+            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {metrics?.total_transactions?.toLocaleString() || 0}
-            </div>
-            <p className="text-xs text-muted-foreground">Total processed</p>
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Total processed</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Success Rate</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Success Rate</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {metrics?.success_rate?.toFixed(1) || 0}%
-            </div>
-            <p className="text-xs text-muted-foreground">Successful payments</p>
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Successful payments</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Failed</CardTitle>
-            <ErrorIcon className="h-4 w-4 text-red-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Failed</CardTitle>
+            <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>
               {metrics?.failed_transactions || 0}
-            </div>
-            <p className="text-xs text-muted-foreground">Failed transactions</p>
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Failed transactions</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Gateway Breakdown */}
       <Card>
@@ -122,25 +123,25 @@ export default function PaymentAnalytics() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Gateway</TableHead>
-                  <TableHead className="text-right">Revenue</TableHead>
-                  <TableHead className="text-center">Transactions</TableHead>
-                  <TableHead className="text-center">Success Rate</TableHead>
-                  <TableHead className="text-right">Avg. Value</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Revenue</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Transactions</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Success Rate</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Avg. Value</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {metrics.by_gateway.map((gateway, index) => (
                   <TableRow key={gateway.gateway_name + index}>
-                    <TableCell className="font-medium capitalize">
+                    <TableCell sx={{ fontWeight: 500, textTransform: 'capitalize' }}>
                       {gateway.gateway_name}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       {formatCurrency(gateway.revenue)}
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       {gateway.transaction_count}
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <span
                         className={
                           gateway.success_rate >= 90
@@ -153,7 +154,7 @@ export default function PaymentAnalytics() {
                         {gateway.success_rate.toFixed(1)}%
                       </span>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       {formatCurrency(gateway.avg_transaction_value)}
                     </TableCell>
                   </TableRow>
@@ -161,13 +162,13 @@ export default function PaymentAnalytics() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <PaymentIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <PaymentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No payment data available</p>
-              <p className="text-sm mt-2">
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>
                 Payment transactions will appear here once processed
-              </p>
-            </div>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -184,18 +185,18 @@ export default function PaymentAnalytics() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
-                  <TableHead className="text-right">Revenue</TableHead>
-                  <TableHead className="text-center">Transactions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Revenue</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Transactions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {metrics.trend.slice(-10).map((day) => (
                   <TableRow key={day.date}>
                     <TableCell>{day.date}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       {formatCurrency(day.revenue)}
                     </TableCell>
-                    <TableCell className="text-center">{day.transactions}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{day.transactions}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -203,6 +204,6 @@ export default function PaymentAnalytics() {
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

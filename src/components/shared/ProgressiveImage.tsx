@@ -1,4 +1,6 @@
 import { useState, useEffect, ImgHTMLAttributes } from 'react';
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { cn } from '@/lib/utils';
 
 interface ProgressiveImageProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {
@@ -42,38 +44,36 @@ export function ProgressiveImage({
 
     if (error) {
         return (
-            <div
-                className={cn(
-                    'flex items-center justify-center bg-muted text-muted-foreground',
-                    className
-                )}
+            <Box
+                sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'action.hover', color: 'text.secondary' }}
+                className={className}
             >
-                <div className="text-center p-4">
-                    <p className="text-sm">Failed to load image</p>
-                </div>
-            </div>
+                <Box sx={{ textAlign: 'center', p: 2 }}>
+                    <Typography sx={{ fontSize: '0.875rem' }}>Failed to load image</Typography>
+                </Box>
+            </Box>
         );
     }
 
     return (
-        <div className="relative">
+        <Box sx={{ position: 'relative' }}>
             <img
                 {...props}
                 src={imgSrc}
                 alt={alt}
-                className={cn(
-                    'transition-all duration-300',
-                    loading && 'blur-sm scale-105',
-                    !loading && 'blur-0 scale-100',
-                    className
-                )}
+                className={className}
+                style={{
+                    transition: 'all 300ms',
+                    filter: loading ? 'blur(4px)' : 'none',
+                    transform: loading ? 'scale(1.05)' : 'scale(1)',
+                }}
                 loading="lazy"
             />
             {loading && (
-                <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" />
-                </div>
+                <Box sx={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Box sx={{  animation: 'spin 1s linear infinite' ,  height: '2rem', width: '2rem', border: 4, borderColor: 'primary.main', borderTopColor: 'transparent', borderRadius: '50%'  }} />
+                </Box>
             )}
-        </div>
+        </Box>
     );
 }

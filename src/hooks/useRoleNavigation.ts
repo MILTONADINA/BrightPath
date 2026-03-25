@@ -131,7 +131,7 @@ export function useRoleNavigation() {
             email: profile?.email,
           });
         })
-        .catch(() => console.warn("[useRoleNavigation] Logger import failed"));
+        .catch(() => {});
     }
 
     // Helper to add item if route not already added
@@ -805,7 +805,7 @@ export function useRoleNavigation() {
             }
           );
         })
-        .catch(() => console.warn("[useRoleNavigation] Logger import failed"));
+        .catch(() => {});
     }
 
     return items;

@@ -3,6 +3,7 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PeopleIcon from "@mui/icons-material/People";
 import { fetchUpgradeRequests, reviewUpgradeRequest } from "@/lib/api/owner";
+import { Box } from "@mui/material";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -63,13 +64,13 @@ export function RequestsTab() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box>
             <CardTitle>Upgrade Requests</CardTitle>
             <CardDescription>Review and approve customer plan change requests</CardDescription>
-          </div>
-          <PeopleIcon className="h-5 w-5 text-muted-foreground" />
-        </div>
+          </Box>
+          <PeopleIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+        </Box>
       </CardHeader>
 
       <CardContent>
@@ -88,39 +89,39 @@ export function RequestsTab() {
             <TableBody>
               {requests.map((request: RequestData) => (
                 <TableRow key={request.id}>
-                  <TableCell className="font-medium">
+                  <TableCell sx={{ fontWeight: 500 }}>
                     {request.tenant?.name || "Unknown"}
                   </TableCell>
                   <TableCell>{request.requested_template?.name || "Custom"}</TableCell>
-                  <TableCell className="max-w-xs truncate">
-                    {request.reason || "—"}
+                  <TableCell sx={{ maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {request.reason || "--"}
                   </TableCell>
                   <TableCell>{getStatusBadge(request.status)}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
+                  <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {new Date(request.created_at).toLocaleDateString()}
                   </TableCell>
                   <TableCell>
                     {request.status === "pending" && (
-                      <div className="flex items-center gap-1">
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="text-green-600"
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          sx={{ color: 'success.main' }}
                           onClick={() => handleRequestMutation.mutate({ requestId: request.id, action: 'approve' })}
                           disabled={handleRequestMutation.isPending}
                         >
-                          <CheckCircleIcon className="h-4 w-4" />
+                          <CheckCircleIcon sx={{ height: 16, width: 16 }} />
                         </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          className="text-red-600"
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          sx={{ color: 'error.main' }}
                           onClick={() => handleRequestMutation.mutate({ requestId: request.id, action: 'reject' })}
                           disabled={handleRequestMutation.isPending}
                         >
-                          <CancelIcon className="h-4 w-4" />
+                          <CancelIcon sx={{ height: 16, width: 16 }} />
                         </Button>
-                      </div>
+                      </Box>
                     )}
                   </TableCell>
                 </TableRow>
@@ -128,11 +129,11 @@ export function RequestsTab() {
             </TableBody>
           </Table>
         ) : (
-          <div className="text-center py-12 text-muted-foreground">
-            <PeopleIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p className="text-lg mb-2">No pending requests</p>
-            <p className="text-sm">Upgrade requests will appear here</p>
-          </div>
+          <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+            <PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+            <Box component="p" sx={{ fontSize: '1.125rem', mb: 1 }}>No pending requests</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem' }}>Upgrade requests will appear here</Box>
+          </Box>
         )}
       </CardContent>
     </Card>

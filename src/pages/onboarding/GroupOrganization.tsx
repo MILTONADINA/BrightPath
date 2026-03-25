@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/useToast";
+import Box from "@mui/material/Box";
 
 const CURRENCIES = [
   { code: "KES", name: "Kenyan Shilling" },
@@ -90,26 +91,26 @@ export default function GroupOrganization() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-8">
-      <div className="max-w-3xl mx-auto">
-        <Button variant="ghost" onClick={() => navigate("/onboarding/welcome")} className="mb-6">
-          <ArrowBackIcon className="h-4 w-4 mr-2" />
+    <Box sx={{ p: { md: 4 } ,  minHeight: '100vh', bgcolor: 'background.default', p: 2 }}>
+      <Box sx={{ maxWidth: '48rem', mx: 'auto' }}>
+        <Button variant="ghost" onClick={() => navigate("/onboarding/welcome")} sx={{ mb: 3 }}>
+          <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Back
         </Button>
 
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-3 mb-2">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <BusinessIcon className="h-6 w-6 text-primary" />
-              </div>
-              <CardTitle className="text-2xl">Create your organization</CardTitle>
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
+              <Box sx={{ p: 1, borderRadius: '8px', bgcolor: 'primary.light', opacity: 0.1 }}>
+                <BusinessIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
+              </Box>
+              <CardTitle sx={{ fontSize: '1.5rem' }}>Create your organization</CardTitle>
+            </Box>
             <CardDescription>Enter your organization's details</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-2">
+            <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="name">Organization name *</Label>
                 <Input
                   id="name"
@@ -118,10 +119,10 @@ export default function GroupOrganization() {
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required
                 />
-              </div>
+              </Box>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="billing_email">Billing email *</Label>
                   <Input
                     id="billing_email"
@@ -131,9 +132,9 @@ export default function GroupOrganization() {
                     onChange={(e) => setFormData({ ...formData, billing_email: e.target.value })}
                     required
                   />
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="billing_phone">Billing Phone</Label>
                   <Input
                     id="billing_phone"
@@ -142,11 +143,11 @@ export default function GroupOrganization() {
                     value={formData.billing_phone}
                     onChange={(e) => setFormData({ ...formData, billing_phone: e.target.value })}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="currency">Currency *</Label>
                   <Select
                     value={formData.currency}
@@ -163,9 +164,9 @@ export default function GroupOrganization() {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="region">Region</Label>
                   <Input
                     id="region"
@@ -173,26 +174,26 @@ export default function GroupOrganization() {
                     value={formData.region}
                     onChange={(e) => setFormData({ ...formData, region: e.target.value })}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="flex gap-3 pt-4">
+              <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => navigate("/onboarding/welcome")}
-                  className="flex-1"
+                  sx={{ flex: 1 }}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isLoading} className="flex-1">
+                <Button type="submit" disabled={isLoading} sx={{ flex: 1 }}>
                   {isLoading ? "Creating..." : "Continue to Add Schools"}
                 </Button>
-              </div>
-            </form>
+              </Box>
+            </Box>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

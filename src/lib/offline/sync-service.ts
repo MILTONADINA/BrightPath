@@ -11,6 +11,7 @@
 import { getDB, OfflineCache, MetadataStore } from './indexedDB';
 import { supabase } from '@/integrations/supabase/client'; // Only for auth
 import { backendApi } from '@/lib/api/backendApi';
+import { prodConsole } from "@/lib/production-logger";
 
 export interface SyncAction {
     id: string;
@@ -86,7 +87,7 @@ export class DataSyncService {
                 }
             }
         } catch (error) {
-            console.error('Error preloading offline data:', error);
+            prodConsole.error('Error preloading offline data:', error);
         }
     }
 
@@ -141,7 +142,7 @@ export class DataSyncService {
                     // Remove from queue on success
                     await db.delete('syncQueue', action.id);
                 } catch (error) {
-                    console.error(`Sync failed for ${action.operation} on ${action.table}:`, error);
+                    prodConsole.error(`Sync failed for ${action.operation} on ${action.table}:`, error);
 
                     // Increment retry count
                     const updatedAction = {

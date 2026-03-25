@@ -20,6 +20,7 @@ import { useAuditLogs } from "@/hooks/useAuditLogs";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface AuditLog { id: string; user_id: string; action: string; entity_type: string; entity_id?: string; ip_address?: string; created_at: string; }
 
@@ -31,7 +32,7 @@ export default function AuditLogViewer() {
   const { logs, isLoading, error } = useAuditLogs({ action: actionFilter, entity_type: entityFilter });
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
   if (error) {
@@ -48,60 +49,60 @@ export default function AuditLogViewer() {
   const actions = Array.from(new Set(typedLogs.map(l => l.action)));
   const entities = Array.from(new Set(typedLogs.map(l => l.entity_type)));
 
-  const actionIcons: Record<string, JSX.Element> = { create: <AddIcon className="h-4 w-4 text-green-500" />, update: <EditIcon className="h-4 w-4 text-blue-500" />, delete: <DeleteIcon className="h-4 w-4 text-red-500" />, login: <PersonIcon className="h-4 w-4 text-purple-500" /> };
+  const actionIcons: Record<string, JSX.Element> = { create: <AddIcon sx={{ height: 16, width: 16, color: 'success.main' }} />, update: <EditIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />, delete: <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />, login: <PersonIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} /> };
   const actionColors: Record<string, string> = { create: "bg-green-100 text-green-800", update: "bg-blue-100 text-blue-800", delete: "bg-red-100 text-red-800", login: "bg-purple-100 text-purple-800", logout: "bg-gray-100 text-gray-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Audit Logs" description="View system activity logs" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Events</CardTitle>
-            <HistoryIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Events</CardTitle>
+            <HistoryIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedLogs.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedLogs.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Creates</CardTitle>
-            <AddIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Creates</CardTitle>
+            <AddIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{typedLogs.filter(l => l.action === "create").length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedLogs.filter(l => l.action === "create").length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Updates</CardTitle>
-            <EditIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Updates</CardTitle>
+            <EditIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-blue-600">{typedLogs.filter(l => l.action === "update").length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{typedLogs.filter(l => l.action === "update").length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Deletes</CardTitle>
-            <DeleteIcon className="h-4 w-4 text-red-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Deletes</CardTitle>
+            <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-red-600">{typedLogs.filter(l => l.action === "delete").length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedLogs.filter(l => l.action === "delete").length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <div className="flex gap-4 flex-wrap">
-        <div className="space-y-1">
+      <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           <Label>Action</Label>
           <Select value={actionFilter || "all"} onValueChange={(v) => setActionFilter(v === "all" ? undefined : v)}>
-            <SelectTrigger className="w-[150px]"><SelectValue placeholder="All actions" /></SelectTrigger>
+            <SelectTrigger sx={{ width: '150px' }}><SelectValue placeholder="All actions" /></SelectTrigger>
             <SelectContent><SelectItem value="all">All Actions</SelectItem>{actions.map(a => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
           </Select>
-        </div>
-        <div className="space-y-1">
+        </Box>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           <Label>Entity Type</Label>
           <Select value={entityFilter || "all"} onValueChange={(v) => setEntityFilter(v === "all" ? undefined : v)}>
-            <SelectTrigger className="w-[180px]"><SelectValue placeholder="All entities" /></SelectTrigger>
+            <SelectTrigger sx={{ width: '180px' }}><SelectValue placeholder="All entities" /></SelectTrigger>
             <SelectContent><SelectItem value="all">All Entities</SelectItem>{entities.map(e => <SelectItem key={e} value={e}>{e}</SelectItem>)}</SelectContent>
           </Select>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Activity Log</CardTitle><CardDescription>{typedLogs.length} events (max 100)</CardDescription></CardHeader>
@@ -112,18 +113,18 @@ export default function AuditLogViewer() {
               <TableBody>
                 {typedLogs.map((log) => (
                   <TableRow key={log.id}>
-                    <TableCell className="text-sm">{format(new Date(log.created_at), "MMM d, yyyy HH:mm:ss")}</TableCell>
-                    <TableCell><div className="flex items-center gap-2">{actionIcons[log.action] || <HistoryIcon className="h-4 w-4" />}<Badge className={actionColors[log.action] || ""}>{log.action}</Badge></div></TableCell>
-                    <TableCell><span className="font-mono text-sm">{log.entity_type}</span>{log.entity_id && <span className="text-xs text-muted-foreground ml-1">({log.entity_id.slice(0, 8)}...)</span>}</TableCell>
-                    <TableCell className="font-mono text-sm">{log.user_id?.slice(0, 8)}...</TableCell>
-                    <TableCell className="font-mono text-sm">{log.ip_address || "-"}</TableCell>
+                    <TableCell sx={{ fontSize: '0.875rem' }}>{format(new Date(log.created_at), "MMM d, yyyy HH:mm:ss")}</TableCell>
+                    <TableCell><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{actionIcons[log.action] || <HistoryIcon sx={{ height: 16, width: 16 }} />}<Badge className={actionColors[log.action] || ""}>{log.action}</Badge></Box></TableCell>
+                    <TableCell><Box component="span" sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{log.entity_type}</Box>{log.entity_id && <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary', ml: 0.5 }}>({log.entity_id.slice(0, 8)}...)</Box>}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{log.user_id?.slice(0, 8)}...</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{log.ip_address || "-"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><HistoryIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No audit logs</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><HistoryIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No audit logs</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

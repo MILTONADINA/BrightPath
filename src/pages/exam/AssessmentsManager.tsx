@@ -11,6 +11,7 @@
  */
 
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -154,40 +155,40 @@ const AssessmentsManager = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader
           title="Assessments Manager"
           description="Create and manage assessments across all classes"
         />
         <Button onClick={() => setCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Assessment
         </Button>
-      </div>
+      </Box>
 
       {/* Filters */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-wrap gap-4">
-            <div className="flex-1 min-w-[200px]">
-              <div className="relative">
-                <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+            <Box sx={{ flex: 1, minWidth: 200 }}>
+              <Box sx={{ position: 'relative' }}>
+                <SearchIcon className="top-1/2 -translate-y-1/2 text-muted-foreground" sx={{ position: 'absolute', left: 12, height: 16, width: 16 }} />
                 <Input
                   placeholder="Search assessments..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
+                  sx={{ pl: 5 }}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
             <Select value={filterTermId} onValueChange={setFilterTermId}>
               <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Filter by term" />
@@ -214,27 +215,27 @@ const AssessmentsManager = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Bulk Actions */}
       {selectedIds.length > 0 && (
         <Card>
-          <CardContent className="py-3">
-            <div className="flex items-center justify-between">
-              <p className="text-sm">
+          <CardContent sx={{ py: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box component="p" sx={{ fontSize: '0.875rem' }}>
                 {selectedIds.length} assessment(s) selected
-              </p>
+              </Box>
               <Button
                 size="sm"
                 onClick={() => publishMutation.mutate(selectedIds)}
                 disabled={publishMutation.isPending}
               >
-                <CheckCircleIcon className="mr-2 h-4 w-4" />
+                <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Publish Selected
               </Button>
-            </div>
+            </Box>
           </CardContent>
         </Card>
       )}
@@ -242,8 +243,8 @@ const AssessmentsManager = () => {
       {/* Assessments Table */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <DescriptionIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <DescriptionIcon sx={{ height: 20, width: 20 }} />
             Assessments ({filteredAssessments.length})
           </CardTitle>
           <CardDescription>
@@ -262,7 +263,7 @@ const AssessmentsManager = () => {
                 <TableHead>Weight</TableHead>
                 <TableHead>Due Date</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -276,7 +277,7 @@ const AssessmentsManager = () => {
                       />
                     )}
                   </TableCell>
-                  <TableCell className="font-medium">{assessment.name}</TableCell>
+                  <TableCell sx={{ fontWeight: 500 }}>{assessment.name}</TableCell>
                   <TableCell>
                     <Badge variant="outline">
                       {assessment.type.charAt(0).toUpperCase() + assessment.type.slice(1)}
@@ -295,14 +296,14 @@ const AssessmentsManager = () => {
                       {assessment.is_published ? "Published" : "Draft"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
+                  <TableCell sx={{ textAlign: 'right' }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                       <Button
                         size="icon"
                         variant="ghost"
                         onClick={() => openEditDialog(assessment)}
                       >
-                        <EditIcon className="h-4 w-4" />
+                        <EditIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                       <Button
                         size="icon"
@@ -310,15 +311,15 @@ const AssessmentsManager = () => {
                         onClick={() => deleteMutation.mutate(assessment.id)}
                         disabled={deleteMutation.isPending}
                       >
-                        <DeleteIcon className="h-4 w-4 text-destructive" />
+                        <DeleteIcon className="text-destructive" sx={{ height: 16, width: 16 }} />
                       </Button>
-                    </div>
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))}
               {filteredAssessments.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={9} className="text-muted-foreground" sx={{ textAlign: 'center', py: 4 }}>
                     No assessments found
                   </TableCell>
                 </TableRow>
@@ -337,8 +338,8 @@ const AssessmentsManager = () => {
               Add a new assessment for the school
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Assessment Name</Label>
               <Input
                 id="name"
@@ -346,9 +347,9 @@ const AssessmentsManager = () => {
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 placeholder="e.g., Mid-Term Exam 2024"
               />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="type">Type</Label>
                 <Select
                   value={formData.type}
@@ -365,8 +366,8 @@ const AssessmentsManager = () => {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="term">Term</Label>
                 <Select
                   value={formData.term_id}
@@ -383,10 +384,10 @@ const AssessmentsManager = () => {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="max_marks">Max Marks</Label>
                 <Input
                   id="max_marks"
@@ -394,8 +395,8 @@ const AssessmentsManager = () => {
                   value={formData.max_marks}
                   onChange={(e) => setFormData({ ...formData, max_marks: parseInt(e.target.value) || 0 })}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="weight">Weight (%)</Label>
                 <Input
                   id="weight"
@@ -403,9 +404,9 @@ const AssessmentsManager = () => {
                   value={formData.weight}
                   onChange={(e) => setFormData({ ...formData, weight: parseInt(e.target.value) || 0 })}
                 />
-              </div>
-            </div>
-            <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="due_date">Due Date</Label>
               <Input
                 id="due_date"
@@ -413,8 +414,8 @@ const AssessmentsManager = () => {
                 value={formData.due_date}
                 onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCreateDialogOpen(false)}>
               Cancel
@@ -438,17 +439,17 @@ const AssessmentsManager = () => {
               Update assessment details
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="edit-name">Assessment Name</Label>
               <Input
                 id="edit-name"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="edit-type">Type</Label>
                 <Select
                   value={formData.type}
@@ -465,8 +466,8 @@ const AssessmentsManager = () => {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="edit-term">Term</Label>
                 <Select
                   value={formData.term_id}
@@ -483,10 +484,10 @@ const AssessmentsManager = () => {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="edit-max_marks">Max Marks</Label>
                 <Input
                   id="edit-max_marks"
@@ -494,8 +495,8 @@ const AssessmentsManager = () => {
                   value={formData.max_marks}
                   onChange={(e) => setFormData({ ...formData, max_marks: parseInt(e.target.value) || 0 })}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="edit-weight">Weight (%)</Label>
                 <Input
                   id="edit-weight"
@@ -503,9 +504,9 @@ const AssessmentsManager = () => {
                   value={formData.weight}
                   onChange={(e) => setFormData({ ...formData, weight: parseInt(e.target.value) || 0 })}
                 />
-              </div>
-            </div>
-            <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="edit-due_date">Due Date</Label>
               <Input
                 id="edit-due_date"
@@ -513,8 +514,8 @@ const AssessmentsManager = () => {
                 value={formData.due_date}
                 onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
               Cancel
@@ -528,7 +529,7 @@ const AssessmentsManager = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

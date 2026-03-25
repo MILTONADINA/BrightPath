@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import {
   Dialog,
   DialogContent,
@@ -38,7 +39,7 @@ export function StudentDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '4xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Student Details</DialogTitle>
           <DialogDescription>
@@ -46,32 +47,32 @@ export function StudentDetailDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Header Card */}
           <Card>
-            <CardContent className="pt-6">
-              <div className="flex items-start gap-4">
-                <Avatar className="h-20 w-20">
+            <CardContent sx={{ pt: 3 }}>
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
+                <Avatar sx={{ height: 80, width: 80 }}>
                   <AvatarImage src={student.profile?.avatar_url || undefined} />
-                  <AvatarFallback className="text-2xl">{initials}</AvatarFallback>
+                  <AvatarFallback sx={{ fontSize: '1.5rem' }}>{initials}</AvatarFallback>
                 </Avatar>
-                <div className="flex-1">
-                  <h2 className="text-2xl font-bold">
+                <Box sx={{ flex: 1 }}>
+                  <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                     {student.profile?.full_name}
-                  </h2>
-                  <p className="text-muted-foreground">
+                  </Box>
+                  <Box component="p" sx={{ color: 'text.secondary' }}>
                     {student.admission_number}
-                  </p>
-                  <Badge className="mt-2" variant={student.status === "active" ? "default" : "secondary"}>
+                  </Box>
+                  <Badge sx={{ mt: 1 }} variant={student.status === "active" ? "default" : "secondary"}>
                     {student.status}
                   </Badge>
-                </div>
-              </div>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
 
-          <Tabs defaultValue="personal" className="space-y-4">
-            <TabsList className="grid w-full grid-cols-4">
+          <Tabs defaultValue="personal" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(4, 1fr)' }}>
               <TabsTrigger value="personal">Personal</TabsTrigger>
               <TabsTrigger value="academic">Academic</TabsTrigger>
               <TabsTrigger value="guardian">Guardian</TabsTrigger>
@@ -83,44 +84,44 @@ export function StudentDetailDialog({
                 <CardHeader>
                   <CardTitle>Personal Information</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex items-center gap-2">
-                      <MailIcon className="h-4 w-4 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Email</p>
-                        <p className="font-medium">{student.profile?.email}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <PhoneIcon className="h-4 w-4 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Phone</p>
-                        <p className="font-medium">{student.profile?.phone || "N/A"}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Date of Birth</p>
-                        <p className="font-medium">{student.profile?.date_of_birth || "N/A"}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <PersonIcon className="h-4 w-4 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Gender</p>
-                        <p className="font-medium">{student.profile?.gender || "N/A"}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 col-span-2">
-                      <PlaceIcon className="h-4 w-4 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Address</p>
-                        <p className="font-medium">{student.profile?.address || "N/A"}</p>
-                      </div>
-                    </div>
-                  </div>
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <MailIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Email</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.profile?.email}</Box>
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <PhoneIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Phone</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.profile?.phone || "N/A"}</Box>
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Date of Birth</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.profile?.date_of_birth || "N/A"}</Box>
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Gender</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.profile?.gender || "N/A"}</Box>
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, gridColumn: 'span 2 / span 2' }}>
+                      <PlaceIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Address</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.profile?.address || "N/A"}</Box>
+                      </Box>
+                    </Box>
+                  </Box>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -130,19 +131,19 @@ export function StudentDetailDialog({
                 <CardHeader>
                   <CardTitle>Academic Information</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Current Class</p>
-                    <p className="font-medium text-lg">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Current Class</Box>
+                    <Box component="p" sx={{ fontWeight: 500, fontSize: '1.125rem' }}>
                       {student.enrollments?.[0]?.class_sections?.name || "Not Enrolled"}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Admission Date</p>
-                    <p className="font-medium">
+                    </Box>
+                  </Box>
+                  <Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Admission Date</Box>
+                    <Box component="p" sx={{ fontWeight: 500 }}>
                       {student.admission_date || "N/A"}
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -152,37 +153,37 @@ export function StudentDetailDialog({
                 <CardHeader>
                   <CardTitle>Guardian Information</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex items-center gap-2">
-                      <PeopleIcon className="h-4 w-4 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Name</p>
-                        <p className="font-medium">{student.guardian_name || "N/A"}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <PhoneIcon className="h-4 w-4 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Phone</p>
-                        <p className="font-medium">{student.guardian_phone || "N/A"}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <MailIcon className="h-4 w-4 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Email</p>
-                        <p className="font-medium">{student.guardian_email || "N/A"}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <PersonIcon className="h-4 w-4 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm text-muted-foreground">Relationship</p>
-                        <p className="font-medium">{student.guardian_relationship || "N/A"}</p>
-                      </div>
-                    </div>
-                  </div>
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Name</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.guardian_name || "N/A"}</Box>
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <PhoneIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Phone</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.guardian_phone || "N/A"}</Box>
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <MailIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Email</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.guardian_email || "N/A"}</Box>
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Relationship</Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{student.guardian_relationship || "N/A"}</Box>
+                      </Box>
+                    </Box>
+                  </Box>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -193,14 +194,14 @@ export function StudentDetailDialog({
                   <CardTitle>Medical Information</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm">
+                  <Box component="p" sx={{ fontSize: '0.875rem' }}>
                     {student.medical_info || "No medical information on file"}
-                  </p>
+                  </Box>
                 </CardContent>
               </Card>
             </TabsContent>
           </Tabs>
-        </div>
+        </Box>
       </DialogContent>
     </Dialog>
   );

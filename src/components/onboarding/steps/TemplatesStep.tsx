@@ -13,6 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { OnboardingStepProps } from "@/types/onboarding";
+import { Box } from "@mui/material";
 
 const DEFAULT_TEMPLATES = {
   feeReminder: {
@@ -241,16 +242,16 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
   };
 
   return (
-    <Card className="max-w-4xl mx-auto">
+    <Card sx={{ maxWidth: '4xl', mx: 'auto' }}>
       <CardHeader>
         <CardTitle>Communication Templates</CardTitle>
         <CardDescription>
           Customize SMS, WhatsApp, and Email templates for automated communications
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Alert>
-          <InfoIcon className="h-4 w-4" />
+          <InfoIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             Use variables like <Badge variant="outline">{"{{student_name}}"}</Badge>,{" "}
             <Badge variant="outline">{"{{guardian_name}}"}</Badge>,{" "}
@@ -259,20 +260,20 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
           </AlertDescription>
         </Alert>
 
-        <Tabs defaultValue="feeReminder" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+        <Tabs defaultValue="feeReminder" sx={{ width: '100%' }}>
+          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(3, 1fr)' }}>
             <TabsTrigger value="feeReminder">Fee Reminders</TabsTrigger>
             <TabsTrigger value="gradePublished">Grade Updates</TabsTrigger>
             <TabsTrigger value="absenceAlert">Absence Alerts</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="feeReminder" className="space-y-4">
+          <TabsContent value="feeReminder" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">SMS Template</CardTitle>
+                <CardTitle sx={{ fontSize: '1rem' }}>SMS Template</CardTitle>
                 <CardDescription>Max 160 characters</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Textarea
                   value={templates.feeReminder.sms}
                   onChange={(e) =>
@@ -284,10 +285,10 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                   rows={3}
                   maxLength={160}
                 />
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {templates.feeReminder.sms.length}/160 characters
-                  </span>
+                  </Box>
                   <Button
                     variant="outline"
                     size="sm"
@@ -295,22 +296,22 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     disabled={testingSms}
                   >
                     {testingSms ? (
-                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                     ) : (
-                      <SendIcon className="mr-2 h-4 w-4" />
+                      <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     )}
                     Test SMS
                   </Button>
-                </div>
+                </Box>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Email Template</CardTitle>
+                <CardTitle sx={{ fontSize: '1rem' }}>Email Template</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Subject</Label>
                   <Textarea
                     value={templates.feeReminder.email.subject}
@@ -325,8 +326,8 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     }
                     rows={1}
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Body</Label>
                   <Textarea
                     value={templates.feeReminder.email.body}
@@ -341,8 +342,8 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     }
                     rows={8}
                   />
-                </div>
-                <div className="flex justify-end">
+                </Box>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                   <Button
                     variant="outline"
                     size="sm"
@@ -350,23 +351,23 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     disabled={testingEmail}
                   >
                     {testingEmail ? (
-                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                     ) : (
-                      <SendIcon className="mr-2 h-4 w-4" />
+                      <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     )}
                     Test Email
                   </Button>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           </TabsContent>
 
-          <TabsContent value="gradePublished" className="space-y-4">
+          <TabsContent value="gradePublished" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">SMS Template</CardTitle>
+                <CardTitle sx={{ fontSize: '1rem' }}>SMS Template</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Textarea
                   value={templates.gradePublished.sms}
                   onChange={(e) =>
@@ -378,10 +379,10 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                   rows={3}
                   maxLength={160}
                 />
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {templates.gradePublished.sms.length}/160 characters
-                  </span>
+                  </Box>
                   <Button
                     variant="outline"
                     size="sm"
@@ -389,22 +390,22 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     disabled={testingSms}
                   >
                     {testingSms ? (
-                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                     ) : (
-                      <SendIcon className="mr-2 h-4 w-4" />
+                      <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     )}
                     Test SMS
                   </Button>
-                </div>
+                </Box>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Email Template</CardTitle>
+                <CardTitle sx={{ fontSize: '1rem' }}>Email Template</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Subject</Label>
                   <Textarea
                     value={templates.gradePublished.email.subject}
@@ -419,8 +420,8 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     }
                     rows={1}
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Body</Label>
                   <Textarea
                     value={templates.gradePublished.email.body}
@@ -435,8 +436,8 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     }
                     rows={8}
                   />
-                </div>
-                <div className="flex justify-end">
+                </Box>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                   <Button
                     variant="outline"
                     size="sm"
@@ -444,23 +445,23 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     disabled={testingEmail}
                   >
                     {testingEmail ? (
-                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                     ) : (
-                      <SendIcon className="mr-2 h-4 w-4" />
+                      <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     )}
                     Test Email
                   </Button>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           </TabsContent>
 
-          <TabsContent value="absenceAlert" className="space-y-4">
+          <TabsContent value="absenceAlert" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">SMS Template</CardTitle>
+                <CardTitle sx={{ fontSize: '1rem' }}>SMS Template</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Textarea
                   value={templates.absenceAlert.sms}
                   onChange={(e) =>
@@ -472,10 +473,10 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                   rows={3}
                   maxLength={160}
                 />
-                <div className="flex justify-between items-center">
-                  <span className="text-sm text-muted-foreground">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {templates.absenceAlert.sms.length}/160 characters
-                  </span>
+                  </Box>
                   <Button
                     variant="outline"
                     size="sm"
@@ -483,22 +484,22 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     disabled={testingSms}
                   >
                     {testingSms ? (
-                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                     ) : (
-                      <SendIcon className="mr-2 h-4 w-4" />
+                      <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     )}
                     Test SMS
                   </Button>
-                </div>
+                </Box>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-base">Email Template</CardTitle>
+                <CardTitle sx={{ fontSize: '1rem' }}>Email Template</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Subject</Label>
                   <Textarea
                     value={templates.absenceAlert.email.subject}
@@ -513,8 +514,8 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     }
                     rows={1}
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Body</Label>
                   <Textarea
                     value={templates.absenceAlert.email.body}
@@ -529,8 +530,8 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     }
                     rows={8}
                   />
-                </div>
-                <div className="flex justify-end">
+                </Box>
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                   <Button
                     variant="outline"
                     size="sm"
@@ -538,29 +539,29 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     disabled={testingEmail}
                   >
                     {testingEmail ? (
-                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                     ) : (
-                      <SendIcon className="mr-2 h-4 w-4" />
+                      <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     )}
                     Test Email
                   </Button>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
 
-        <div className="flex gap-2 justify-end pt-4">
+        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', pt: 2 }}>
           {onSkip && (
             <Button variant="outline" onClick={() => onSkip("Will customize later")}>
               Skip for Now
             </Button>
           )}
           <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+            {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
             Save & Continue
           </Button>
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

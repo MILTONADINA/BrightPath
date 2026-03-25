@@ -3,7 +3,8 @@
  * Logs security-related events for audit trails and compliance
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"; // auth only
+import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 
 export type SecurityEventType =
@@ -46,24 +47,12 @@ export interface SecurityEvent {
  */
 export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
   try {
-    // Get current user context if not provided
+    // Get current user context if not provided (auth call - allowed)
     const { data: { user } } = await supabase.auth.getUser();
     const userId = event.user_id || user?.id;
 
-    // Get tenant ID from profile if not provided
-    let tenantId = event.tenant_id;
-    if (userId && !tenantId) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", userId)
-        .maybeSingle();
-
-      tenantId = profile?.tenant_id;
-    }
-
     // Get client IP and user agent (best effort - may not always be available)
-    const metadata = {
+    const metadata: Record<string, unknown> = {
       ...event.metadata,
       timestamp: new Date().toISOString(),
     };
@@ -73,23 +62,22 @@ export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
       metadata.screen_resolution = `${window.screen.width}x${window.screen.height}`;
     }
 
-    // Log to database (if security_audit_log table exists)
+    // Log to database via backend API
     try {
-      await supabase
-        .from("security_audit_log")
-        .insert({
-          event_type: event.event_type,
-          user_id: userId,
-          tenant_id: tenantId,
-          ip_address: event.ip_address,
-          user_agent: event.user_agent || navigator.userAgent,
-          metadata,
-          severity: event.severity,
-          description: event.description,
-        });
+      // TODO: Create backend endpoint POST /security/security-audit-log
+      await backendApi.post("/security/security-audit-log", {
+        event_type: event.event_type,
+        user_id: userId,
+        tenant_id: event.tenant_id,
+        ip_address: event.ip_address,
+        user_agent: event.user_agent || (typeof navigator !== 'undefined' ? navigator.userAgent : null),
+        metadata,
+        severity: event.severity,
+        description: event.description,
+      });
     } catch (dbError) {
-      // Table might not exist yet - log to console
-      prodConsole.warn("Security audit log table not available:", dbError);
+      // Endpoint might not exist yet - log to console
+      prodConsole.warn("Security audit log endpoint not available:", dbError);
     }
 
     // Log to console in development

@@ -1,245 +1,230 @@
 # Contributing to BrightPath
 
-Thank you for your interest in contributing to BrightPath! This document provides guidelines and instructions for contributing.
+Thank you for your interest in contributing to BrightPath! This document provides guidelines for contributing to our multi-surface education platform.
+
+> **Read [CLAUDE.md](CLAUDE.md) first** — it contains the non-negotiable operating rules for all contributions.
 
 ## Code of Conduct
 
 We are committed to providing a welcoming and inclusive environment. Please be respectful of all contributors.
 
+---
+
+## Understanding the Platform
+
+BrightPath has **four delivery surfaces**. Before contributing, understand which surface your work targets:
+
+| Surface | Tech | Location | UI Framework |
+|---------|------|----------|-------------|
+| Marketing Website | Next.js (SSR/SSG) | `apps/marketing/` | MUI v7 |
+| Web Admin Portal | React 18 + Vite | `apps/portal/` | MUI v7 |
+| Native Product Apps | Flutter (Dart) | `apps/flutter/` | Material 3 / Cupertino |
+| Backend API | NestJS | `backend/` | N/A |
+
+**Key rule:** Web surfaces use MUI. Native apps use Flutter widgets. Never mix them.
+
+---
+
 ## How to Contribute
 
 ### Reporting Bugs
 
-1. Check if the bug has already been reported in [Issues](https://github.com/yourusername/brightpath/issues)
-2. If not, create a new issue with:
+1. Check if the bug has already been reported in [Issues](https://github.com/MILTONADINA/BrightPath/issues)
+2. Create a new issue with:
    - Clear, descriptive title
+   - **Which surface** the bug affects (portal, native app, marketing, backend)
    - Steps to reproduce
    - Expected vs actual behavior
    - Screenshots if applicable
-   - Environment details (OS, browser, version)
+   - Environment details (OS, browser/device, version)
 
 ### Suggesting Features
 
-1. Check existing [feature requests](https://github.com/yourusername/brightpath/issues?q=label%3Aenhancement)
+1. Check existing [feature requests](https://github.com/MILTONADINA/BrightPath/issues?q=label%3Aenhancement)
 2. Create a new issue with `enhancement` label
-3. Describe the feature and its use case
+3. Specify **which surface** should own the feature
 4. Explain why it would be valuable to African schools
 
 ### Pull Requests
 
-1. **Fork the repository**
-
-   ```bash
-   git clone https://github.com/yourusername/brightpath.git
-   cd brightpath
-   git remote add upstream https://github.com/original/brightpath.git
-   ```
-
-2. **Create a branch**
-
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-
-3. **Make your changes**
-
-   - Follow the code style guide below
-   - Add tests for new features
-   - Update documentation as needed
-
-4. **Test your changes**
-
-   ```bash
-   npm test
-   npm run test:e2e
-   npm run lint
-   ```
-
-5. **Commit your changes**
-
-   ```bash
-   git add .
-   git commit -m "feat: add amazing feature"
-   ```
-
-   Follow [Conventional Commits](https://www.conventionalcommits.org/):
-
-   - `feat:` - New feature
-   - `fix:` - Bug fix
-   - `docs:` - Documentation changes
-   - `style:` - Code style changes (formatting)
-   - `refactor:` - Code refactoring
-   - `test:` - Adding tests
-   - `chore:` - Maintenance tasks
-
+1. **Fork and clone**
+2. **Create a branch** (`feature/your-feature-name`)
+3. **Make changes** following the surface-specific guidelines below
+4. **Test** (see testing section)
+5. **Commit** using [Conventional Commits](https://www.conventionalcommits.org/)
 6. **Push and create PR**
-   ```bash
-   git push origin feature/your-feature-name
-   ```
-   Then create a Pull Request on GitHub.
 
-## Code Style Guide
+Commit prefixes: `feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `test:`, `chore:`
 
-### TypeScript
+---
 
-- Use TypeScript for all new code
-- Enable strict mode
-- Provide proper type annotations
-- Avoid `any` types
+## Surface-Specific Guidelines
+
+### Web Portal Contributions (`apps/portal/`)
+
+- Use **MUI v7** components exclusively — no Tailwind, shadcn, or Radix
+- Use `sx` prop or `styled()` for styling
+- Route data through the backend API client (`@brightpath/shared/api`)
+- Use `lazyWithRetry()` for route-level code splitting
+- Add RBAC guards (`ProtectedRoute` + `RBACRoute`) to new routes
 
 ```typescript
-// Good
-interface Student {
-  id: string;
-  name: string;
-  age: number;
-}
+// Good — MUI component with sx prop
+<Card sx={{ p: 2, borderRadius: 2 }}>
+  <Typography variant="h6">{title}</Typography>
+</Card>
 
-function getStudent(id: string): Promise<Student | null> {
-  // ...
-}
+// Bad — Tailwind or hardcoded styles
+<div className="p-4 rounded-lg" style={{ color: '#333' }}>
+```
 
-// Bad
-function getStudent(id: any): any {
-  // ...
+### Native App Contributions (`apps/flutter/`)
+
+- Use **Flutter Material 3** or Cupertino widgets
+- Use **Riverpod** for state management
+- Use **Drift** (SQLite) for offline storage — NOT SharedPreferences for structured data
+- Import types and API client from `packages/dart-sdk/`
+- All daily-use screens must work offline
+- Test on low-end Android (target: Samsung Galaxy A03, 2GB RAM)
+
+```dart
+// Good — Riverpod provider with offline support
+final attendanceProvider = FutureProvider.family<List<Attendance>, String>(
+  (ref, classId) async {
+    final repo = ref.watch(attendanceRepositoryProvider);
+    return repo.getForClass(classId); // Returns cached data if offline
+  },
+);
+
+// Bad — Direct HTTP call with no offline handling
+final data = await http.get('https://api.brightpath.school/attendance');
+```
+
+### Marketing Site Contributions (`apps/marketing/`)
+
+- Use **Next.js App Router** with SSR or SSG
+- Use **MUI v7** with `@mui/material-nextjs`
+- Every page must have proper SEO (meta tags, Open Graph, structured data)
+- Keep JS bundle minimal (< 200KB per page)
+- No authentication logic — redirect to portal for login
+
+### Backend Contributions (`backend/`)
+
+- Add **DTO validation** (class-validator) to every new endpoint
+- Add **`@ApiProperty()` Swagger decorators** to all DTOs — this generates the OpenAPI spec that Flutter and web clients depend on
+- Add **`@UseGuards(SupabaseGuard, RolesGuard)`** to all non-public endpoints
+- Scope all queries by **`tenant_id`**
+- All database changes go through **`supabase/migrations/`** only
+- Never expose Supabase credentials to clients
+
+```typescript
+// Good — DTO with Swagger decorator and validation
+export class CreateStudentDto {
+  @ApiProperty({ description: 'Student full name' })
+  @IsString()
+  @IsNotEmpty()
+  fullName: string;
+
+  @ApiProperty({ description: 'Tenant ID', format: 'uuid' })
+  @IsUUID()
+  tenantId: string;
 }
 ```
 
-### React Components
+---
 
-- Use functional components with hooks
-- Prefer named exports
-- Keep components focused and small
-- Use proper prop types
+## Code Style
 
-```typescript
-// Good
-interface StudentCardProps {
-  student: Student;
-  onSelect: (id: string) => void;
-}
+### TypeScript (Web + Backend)
 
-export function StudentCard({ student, onSelect }: StudentCardProps) {
-  return (
-    <Card onClick={() => onSelect(student.id)}>
-      <h3>{student.name}</h3>
-    </Card>
-  );
-}
-```
+- Strict mode enabled
+- Proper type annotations — avoid `any`
+- Components: PascalCase files (`StudentCard.tsx`)
+- Hooks: `use` prefix, camelCase (`useStudent.ts`)
+- Services: camelCase, `.service.ts` suffix
+- DTOs: PascalCase, `.dto.ts` suffix
+
+### Dart (Flutter)
+
+- Follow [Effective Dart](https://dart.dev/effective-dart) style guide
+- Use `analysis_options.yaml` with strict lint rules
+- Screens: snake_case files (`mark_attendance_screen.dart`)
+- Providers: snake_case with `_provider` suffix (`attendance_provider.dart`)
+- Models: snake_case (`attendance_models.dart`)
 
 ### File Organization
 
-- One component per file
-- Group related files in folders
+- One component/widget per file
+- Group by feature, not by type
 - Use index files for clean imports
-- Follow naming conventions:
-  - Components: PascalCase (`StudentCard.tsx`)
-  - Hooks: camelCase with `use` prefix (`useStudent.ts`)
-  - Utilities: camelCase (`formatDate.ts`)
-  - Constants: UPPER_SNAKE_CASE (`MAX_STUDENTS`)
 
-### Testing
+---
 
-- Write tests for all new features
-- Aim for 80%+ coverage
-- Use descriptive test names
-- Follow AAA pattern (Arrange, Act, Assert)
+## Testing
 
-```typescript
-describe("StudentCard", () => {
-  it("should call onSelect when clicked", () => {
-    const onSelect = vi.fn();
-    const student = { id: "123", name: "John" };
+### Before Submitting a PR
 
-    render(<StudentCard student={student} onSelect={onSelect} />);
-    fireEvent.click(screen.getByText("John"));
+```bash
+# Web portal
+npm test && npm run lint && npm run typecheck
 
-    expect(onSelect).toHaveBeenCalledWith("123");
-  });
-});
+# Backend
+cd backend && npm test
+
+# Flutter
+cd apps/flutter && flutter test && flutter analyze
 ```
 
-### Database Migrations
+### PR Checklist
 
-- One migration per logical change
-- Use descriptive names with timestamp prefix
-- Include rollback logic when possible
-- Add comments for complex migrations
-- Never modify existing migrations
-
-```sql
--- 20250119000001_add_student_email.sql
--- Add email field to students table
-
-ALTER TABLE students
-ADD COLUMN email TEXT;
-
-CREATE INDEX idx_students_email ON students(email);
-
-COMMENT ON COLUMN students.email IS 'Student email address for communication';
-```
-
-## Development Workflow
-
-### Setting Up Development Environment
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Set up pre-commit hooks
-
-   ```bash
-   npx husky install
-   ```
-
-3. Copy environment variables
-
-   ```bash
-   cp .env.example .env.local
-   ```
-
-4. Run development server
-   ```bash
-   npm run dev
-   ```
-
-### Before Submitting PR
-
-- [ ] Code follows style guidelines
+- [ ] Code follows surface-specific style guidelines
 - [ ] Tests added and passing
 - [ ] Documentation updated
-- [ ] No console.log statements
-- [ ] No commented-out code
-- [ ] Lint passes (`npm run lint`)
-- [ ] Build succeeds (`npm run build`)
+- [ ] No `console.log` / `print()` statements
+- [ ] No hardcoded secrets
+- [ ] Lint passes
+- [ ] Build succeeds
+- [ ] Backend changes include Swagger decorators
+- [ ] Backend changes include DTO validation
+- [ ] New routes specify surface ownership (portal vs native)
+
+---
+
+## Database Migrations
+
+- One migration per logical change
+- Use timestamp prefix: `YYYYMMDDHHMMSS_description.sql`
+- Enable RLS on all new tables with tenant data
+- Add `tenant_id` column to all transactional tables
+- Include `ON CONFLICT` clauses for idempotency
+- Never modify existing migrations
+
+---
 
 ## African Context Guidelines
 
 When contributing, keep in mind:
 
-1. **Low Bandwidth** - Optimize for 2G/3G networks
-2. **Mobile First** - Most users are on mobile devices
-3. **Offline Support** - Critical features should work offline
-4. **Local Languages** - Support African languages
-5. **Payment Methods** - Mobile money > cards
-6. **SMS Communication** - Preferred over email
+1. **Low Bandwidth** — Optimize for 2G/3G networks (especially for native app)
+2. **Low-End Devices** — Target Samsung Galaxy A03 (2GB RAM, Android 10) as baseline
+3. **Offline-First** — Native app features must work without internet
+4. **Mobile Money** — M-Pesa, Airtel Money, MTN MoMo are primary payment methods
+5. **Local Languages** — Support English, French, Swahili, Arabic, Hausa, Yoruba, Amharic
+6. **SMS** — Often preferred over email in African contexts
+7. **54 Countries** — Design for multi-currency, multi-timezone realities
+
+---
 
 ## Getting Help
 
-- Join our [Discord](https://discord.gg/brightpath)
-- Check [Documentation](https://docs.brightpath.education)
-- Ask in [Discussions](https://github.com/yourusername/brightpath/discussions)
+- Check [CLAUDE.md](CLAUDE.md) for operating rules
+- Check [docs/architecture/](docs/architecture/) for architecture documents
+- Ask in [Discussions](https://github.com/MILTONADINA/BrightPath/discussions)
+
+---
 
 ## Recognition
 
-Contributors will be:
+Contributors will be listed in release notes and given credit in the application.
 
-- Listed in [CONTRIBUTORS.md](./CONTRIBUTORS.md)
-- Mentioned in release notes
-- Given credit in the application
-
-Thank you for helping make education technology accessible in Africa! 🌍
+Thank you for helping make education technology accessible in Africa!

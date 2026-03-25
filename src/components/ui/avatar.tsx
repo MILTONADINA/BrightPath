@@ -1,56 +1,14 @@
-/**
- * Avatar Component
- * Migrated from Chakra UI to MUI
- */
-
-import MuiAvatar from "@mui/material/Avatar";
-import Badge from "@mui/material/Badge";
+import MuiAvatar, { AvatarProps as MuiAvatarProps } from "@mui/material/Avatar";
 import * as React from "react";
 
-interface AvatarProps extends React.HTMLAttributes<HTMLSpanElement> {
-  children?: React.ReactNode;
-  className?: string;
-}
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
-interface AvatarImageProps {
-  src?: string;
-  alt?: string;
-}
-
-interface AvatarFallbackProps extends React.HTMLAttributes<HTMLSpanElement> {
-  children?: React.ReactNode;
-  className?: string;
-  delayMs?: number;
-}
-
-// Extract props from children
-function extractAvatarProps(children: React.ReactNode): { src?: string; fallback?: React.ReactNode; alt?: string } {
-  let src: string | undefined;
-  let alt: string | undefined;
-  let fallback: React.ReactNode;
-
-  React.Children.forEach(children, (child) => {
-    if (React.isValidElement(child)) {
-      if (child.type === AvatarImage) {
-        src = (child.props as AvatarImageProps).src;
-        alt = (child.props as AvatarImageProps).alt;
-      }
-      if (child.type === AvatarFallback) {
-        fallback = (child.props as AvatarFallbackProps).children;
-      }
-    }
-  });
-
-  return { src, fallback, alt };
-}
-
-// Helper to generate background color from a string
-function stringToColor(string: string): string {
+function stringToColor(str: string): string {
   let hash = 0;
-  for (let i = 0; i < string.length; i++) {
-    hash = string.charCodeAt(i) + ((hash << 5) - hash);
+  for (let i = 0; i < str.length; i++) {
+    hash = str.charCodeAt(i) + ((hash << 5) - hash);
   }
-  let color = '#';
+  let color = "#";
   for (let i = 0; i < 3; i++) {
     const value = (hash >> (i * 8)) & 0xff;
     color += `00${value.toString(16)}`.slice(-2);
@@ -58,35 +16,95 @@ function stringToColor(string: string): string {
   return color;
 }
 
-export function Avatar({ children, className, ...props }: AvatarProps) {
-  const { src, fallback, alt } = extractAvatarProps(children);
+// ── Context ───────────────────────────────────────────────────────────────────
+// Allows Avatar → AvatarImage/AvatarFallback to share state
 
-  // Get initials or fallback text
-  const fallbackText = typeof fallback === 'string' ? fallback : undefined;
-  const sx = fallbackText ? { bgcolor: stringToColor(fallbackText) } : undefined;
-
-  return (
-    <MuiAvatar
-      src={src}
-      alt={alt}
-      className={className}
-      sx={sx}
-      {...props}
-    >
-      {fallback}
-    </MuiAvatar>
-  );
+interface AvatarContextType {
+  src?: string;
+  alt?: string;
+  imgError: boolean;
+  onImgError: () => void;
 }
 
-export function AvatarImage({ src, alt }: AvatarImageProps) {
-  // This component doesn't render directly - props are extracted by Avatar parent
-  return null;
+const AvatarContext = React.createContext<AvatarContextType>({
+  imgError: false,
+  onImgError: () => {},
+});
+
+// ── Avatar (root) ─────────────────────────────────────────────────────────────
+
+export interface AvatarProps extends Omit<MuiAvatarProps, "src" | "alt" | "ref"> {
+  children?: React.ReactNode;
+  className?: string;
 }
 
-export function AvatarFallback({ children, className, delayMs, ...props }: AvatarFallbackProps) {
-  // This component doesn't render directly - props are extracted by Avatar parent
-  return null;
+export const Avatar = React.forwardRef<HTMLDivElement, AvatarProps>(
+  ({ children, className, sx, ...props }, ref) => {
+    const [imgError, setImgError] = React.useState(false);
+
+    // Extract src/alt from AvatarImage child and fallback content from AvatarFallback
+    let src: string | undefined;
+    let alt: string | undefined;
+    let fallbackContent: React.ReactNode;
+
+    React.Children.forEach(children, (child) => {
+      if (!React.isValidElement(child)) return;
+      if (child.type === AvatarImage) {
+        const p = child.props as AvatarImageProps;
+        src = p.src;
+        alt = p.alt;
+      }
+      if (child.type === AvatarFallback) {
+        fallbackContent = (child.props as AvatarFallbackProps).children;
+      }
+    });
+
+    const fallbackText =
+      typeof fallbackContent === "string" ? fallbackContent : undefined;
+    const bgColor = fallbackText ? stringToColor(fallbackText) : undefined;
+
+    return (
+      <AvatarContext.Provider
+        value={{ src, alt, imgError, onImgError: () => setImgError(true) }}
+      >
+        <MuiAvatar
+          ref={ref}
+          src={imgError ? undefined : src}
+          alt={alt}
+          className={className}
+          sx={bgColor ? { bgcolor: bgColor, ...sx } : sx}
+          {...props}
+        >
+          {(imgError || !src) && fallbackContent}
+        </MuiAvatar>
+      </AvatarContext.Provider>
+    );
+  }
+);
+
+Avatar.displayName = "Avatar";
+
+// ── AvatarImage ───────────────────────────────────────────────────────────────
+// Declarative — the Avatar parent reads its props; does not render DOM itself.
+
+export interface AvatarImageProps {
+  src?: string;
+  alt?: string;
+  className?: string;
+  onLoadingStatusChange?: (status: "loading" | "loaded" | "error") => void;
 }
 
-// Export AvatarBadge for compatibility
-export { Badge as AvatarBadge };
+export const AvatarImage: React.FC<AvatarImageProps> = () => null;
+AvatarImage.displayName = "AvatarImage";
+
+// ── AvatarFallback ────────────────────────────────────────────────────────────
+// Declarative — Avatar parent reads its children as fallback content.
+
+export interface AvatarFallbackProps {
+  children?: React.ReactNode;
+  className?: string;
+  delayMs?: number;
+}
+
+export const AvatarFallback: React.FC<AvatarFallbackProps> = () => null;
+AvatarFallback.displayName = "AvatarFallback";

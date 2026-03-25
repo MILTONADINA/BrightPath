@@ -1,0 +1,94 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsString,
+  IsUUID,
+  IsOptional,
+  IsEnum,
+  IsArray,
+  IsInt,
+  IsObject,
+  Min,
+  MaxLength,
+  ValidateNested,
+  IsNotEmpty,
+} from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+
+// Query DTO for listing notifications
+export class NotificationsQueryDto {
+  @ApiPropertyOptional({ description: 'Max notifications to return', default: 25 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Transform(({ value }) => parseInt(value, 10))
+  limit?: number;
+
+  @ApiPropertyOptional({ description: 'Filter to unread only', example: 'true' })
+  @IsOptional()
+  @IsString()
+  unreadOnly?: string;
+}
+
+// Single notification in a bulk batch
+export class BulkNotificationItemDto {
+  @ApiProperty({ description: 'Tenant ID', format: 'uuid' })
+  @IsUUID()
+  tenant_id: string;
+
+  @ApiProperty({ description: 'Recipient user ID', format: 'uuid' })
+  @IsUUID()
+  user_id: string;
+
+  @ApiProperty({ description: 'Notification title', example: 'New grade posted' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  title: string;
+
+  @ApiProperty({ description: 'Notification message body' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1000)
+  message: string;
+
+  @ApiPropertyOptional({ description: 'Notification type', enum: ['info', 'warning', 'error', 'success'], default: 'info' })
+  @IsOptional()
+  @IsEnum(['info', 'warning', 'error', 'success'])
+  type?: 'info' | 'warning' | 'error' | 'success';
+
+  @ApiPropertyOptional({ description: 'Additional metadata (e.g., link, entity_id)' })
+  @IsOptional()
+  @IsObject()
+  metadata?: Record<string, unknown>;
+}
+
+// Wrapper for bulk notifications
+export class CreateBulkNotificationsDto {
+  @ApiProperty({ description: 'Array of notifications to send', type: [BulkNotificationItemDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => BulkNotificationItemDto)
+  notifications: BulkNotificationItemDto[];
+}
+
+// DTO for grade release fan-out notification
+export class NotifyGradeReleaseDto {
+  @ApiProperty({ description: 'Assessment ID', format: 'uuid' })
+  @IsUUID()
+  assessmentId: string;
+
+  @ApiProperty({ description: 'Assessment name', example: 'Mid-Term Exam' })
+  @IsString()
+  @IsNotEmpty()
+  assessmentName: string;
+
+  @ApiProperty({ description: 'Course/subject name', example: 'Mathematics' })
+  @IsString()
+  @IsNotEmpty()
+  courseName: string;
+
+  @ApiProperty({ description: 'Class name', example: 'Form 3A' })
+  @IsString()
+  @IsNotEmpty()
+  className: string;
+}

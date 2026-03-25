@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { useValidatedForm, FieldError } from "@/hooks/useValidatedForm";
 import { studentSchema, StudentFormData, BLOOD_GROUPS, GENOTYPES, GUARDIAN_RELATIONSHIPS } from "@/lib/validations/student";
 import { Button } from "@/components/ui/button";
@@ -32,12 +33,12 @@ export function StudentFormValidated({
   });
 
   return (
-    <form onSubmit={form.handleSubmit} className="space-y-6">
+    <Box component="form" onSubmit={form.handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* === Personal Information === */}
-      <div>
-        <h3 className="font-semibold text-lg mb-4">Personal Information</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="space-y-2">
+      <Box>
+        <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem', mb: 2 }}>Personal Information</Box>
+        <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { sm: 'repeat(3, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="first_name">First Name *</Label>
             <Input
               id="first_name"
@@ -47,9 +48,9 @@ export function StudentFormValidated({
               placeholder="John"
             />
             <FieldError error={form.getFieldError("first_name")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="middle_name">Middle Name</Label>
             <Input
               id="middle_name"
@@ -59,9 +60,9 @@ export function StudentFormValidated({
               placeholder="Optional"
             />
             <FieldError error={form.getFieldError("middle_name")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="last_name">Last Name *</Label>
             <Input
               id="last_name"
@@ -71,11 +72,11 @@ export function StudentFormValidated({
               placeholder="Doe"
             />
             <FieldError error={form.getFieldError("last_name")} />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'grid', gap: 2, mt: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="preferred_name">Preferred Name</Label>
             <Input
               id="preferred_name"
@@ -85,9 +86,9 @@ export function StudentFormValidated({
               placeholder="Nickname"
             />
             <FieldError error={form.getFieldError("preferred_name")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="gender">Gender *</Label>
             <Select
               value={form.values.gender || ""}
@@ -105,11 +106,11 @@ export function StudentFormValidated({
               </SelectContent>
             </Select>
             <FieldError error={form.getFieldError("gender")} />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'grid', gap: 2, mt: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="date_of_birth">Date of Birth *</Label>
             <Input
               id="date_of_birth"
@@ -125,9 +126,9 @@ export function StudentFormValidated({
               aria-invalid={form.hasError("date_of_birth")}
             />
             <FieldError error={form.getFieldError("date_of_birth")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="nationality">Nationality (Country Code)</Label>
             <Input
               id="nationality"
@@ -138,11 +139,11 @@ export function StudentFormValidated({
               maxLength={2}
             />
             <FieldError error={form.getFieldError("nationality")} />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'grid', gap: 2, mt: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="national_id">National ID</Label>
             <Input
               id="national_id"
@@ -152,9 +153,9 @@ export function StudentFormValidated({
               placeholder="ID Number"
             />
             <FieldError error={form.getFieldError("national_id")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="phone">Phone</Label>
             <Input
               id="phone"
@@ -165,10 +166,10 @@ export function StudentFormValidated({
               placeholder="+254712345678"
             />
             <FieldError error={form.getFieldError("phone")} />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="space-y-2 mt-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 2 }}>
           <Label htmlFor="special_needs">Special Needs / Accommodations</Label>
           <Textarea
             id="special_needs"
@@ -179,16 +180,16 @@ export function StudentFormValidated({
             rows={2}
           />
           <FieldError error={form.getFieldError("special_needs")} />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       <Separator />
 
       {/* === Admission Details === */}
-      <div>
-        <h3 className="font-semibold text-lg mb-4">Admission Details</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-2">
+      <Box>
+        <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem', mb: 2 }}>Admission Details</Box>
+        <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="admission_number">Admission Number *</Label>
             <Input
               id="admission_number"
@@ -200,9 +201,9 @@ export function StudentFormValidated({
               placeholder="ADM-2024-001"
             />
             <FieldError error={form.getFieldError("admission_number")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="admission_date">Admission Date *</Label>
             <Input
               id="admission_date"
@@ -218,17 +219,17 @@ export function StudentFormValidated({
               aria-invalid={form.hasError("admission_date")}
             />
             <FieldError error={form.getFieldError("admission_date")} />
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
 
       <Separator />
 
       {/* === Guardian Information === */}
-      <div>
-        <h3 className="font-semibold text-lg mb-4">Guardian Information</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-          <div className="space-y-2">
+      <Box>
+        <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem', mb: 2 }}>Guardian Information</Box>
+        <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { sm: 'repeat(4, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="guardian_title">Title</Label>
             <Select
               value={form.values.guardian_title || ""}
@@ -245,9 +246,9 @@ export function StudentFormValidated({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="space-y-2 sm:col-span-1">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 ,  gridColumn: { sm: 'span 1' } }}>
             <Label htmlFor="guardian_first_name">First Name *</Label>
             <Input
               id="guardian_first_name"
@@ -257,9 +258,9 @@ export function StudentFormValidated({
               placeholder="Jane"
             />
             <FieldError error={form.getFieldError("guardian_first_name")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2 sm:col-span-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 ,  gridColumn: { sm: 'span 2' } }}>
             <Label htmlFor="guardian_last_name">Last Name *</Label>
             <Input
               id="guardian_last_name"
@@ -269,11 +270,11 @@ export function StudentFormValidated({
               placeholder="Doe"
             />
             <FieldError error={form.getFieldError("guardian_last_name")} />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'grid', gap: 2, mt: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="guardian_phone">Primary Phone *</Label>
             <Input
               id="guardian_phone"
@@ -284,9 +285,9 @@ export function StudentFormValidated({
               placeholder="+254712345678"
             />
             <FieldError error={form.getFieldError("guardian_phone")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="guardian_phone_secondary">Secondary Phone</Label>
             <Input
               id="guardian_phone_secondary"
@@ -297,11 +298,11 @@ export function StudentFormValidated({
               placeholder="Optional"
             />
             <FieldError error={form.getFieldError("guardian_phone_secondary")} />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'grid', gap: 2, mt: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="guardian_email">Email</Label>
             <Input
               id="guardian_email"
@@ -312,9 +313,9 @@ export function StudentFormValidated({
               placeholder="guardian@email.com"
             />
             <FieldError error={form.getFieldError("guardian_email")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="guardian_relationship">Relationship *</Label>
             <Select
               value={form.values.guardian_relationship || ""}
@@ -332,11 +333,11 @@ export function StudentFormValidated({
               </SelectContent>
             </Select>
             <FieldError error={form.getFieldError("guardian_relationship")} />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'grid', gap: 2, mt: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="guardian_occupation">Occupation</Label>
             <Input
               id="guardian_occupation"
@@ -346,9 +347,9 @@ export function StudentFormValidated({
               placeholder="Teacher, Doctor, etc."
             />
             <FieldError error={form.getFieldError("guardian_occupation")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="guardian_employer">Employer</Label>
             <Input
               id="guardian_employer"
@@ -358,10 +359,10 @@ export function StudentFormValidated({
               placeholder="Company Name"
             />
             <FieldError error={form.getFieldError("guardian_employer")} />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="space-y-2 mt-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 2 }}>
           <Label htmlFor="guardian_address">Address</Label>
           <Textarea
             id="guardian_address"
@@ -372,16 +373,16 @@ export function StudentFormValidated({
             rows={2}
           />
           <FieldError error={form.getFieldError("guardian_address")} />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       <Separator />
 
       {/* === Medical Information === */}
-      <div>
-        <h3 className="font-semibold text-lg mb-4">Medical Information</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="space-y-2">
+      <Box>
+        <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem', mb: 2 }}>Medical Information</Box>
+        <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { sm: 'repeat(3, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="blood_group">Blood Group</Label>
             <Select
               value={form.values.blood_group || ""}
@@ -399,9 +400,9 @@ export function StudentFormValidated({
               </SelectContent>
             </Select>
             <FieldError error={form.getFieldError("blood_group")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="genotype">Genotype</Label>
             <Select
               value={form.values.genotype || ""}
@@ -419,9 +420,9 @@ export function StudentFormValidated({
               </SelectContent>
             </Select>
             <FieldError error={form.getFieldError("genotype")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="emergency_medical_contact">Emergency Medical Contact</Label>
             <Input
               id="emergency_medical_contact"
@@ -431,11 +432,11 @@ export function StudentFormValidated({
               placeholder="Contact name & phone"
             />
             <FieldError error={form.getFieldError("emergency_medical_contact")} />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'grid', gap: 2, mt: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="known_allergies">Known Allergies</Label>
             <Textarea
               id="known_allergies"
@@ -446,9 +447,9 @@ export function StudentFormValidated({
               rows={2}
             />
             <FieldError error={form.getFieldError("known_allergies")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="current_medications">Current Medications</Label>
             <Textarea
               id="current_medications"
@@ -459,11 +460,11 @@ export function StudentFormValidated({
               rows={2}
             />
             <FieldError error={form.getFieldError("current_medications")} />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'grid', gap: 2, mt: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="medical_conditions">Medical Conditions</Label>
             <Textarea
               id="medical_conditions"
@@ -474,9 +475,9 @@ export function StudentFormValidated({
               rows={2}
             />
             <FieldError error={form.getFieldError("medical_conditions")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="disabilities">Disabilities</Label>
             <Textarea
               id="disabilities"
@@ -487,11 +488,11 @@ export function StudentFormValidated({
               rows={2}
             />
             <FieldError error={form.getFieldError("disabilities")} />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'grid', gap: 2, mt: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="insurance_provider">Insurance Provider</Label>
             <Input
               id="insurance_provider"
@@ -501,9 +502,9 @@ export function StudentFormValidated({
               placeholder="Insurance Company"
             />
             <FieldError error={form.getFieldError("insurance_provider")} />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="insurance_policy_number">Policy Number</Label>
             <Input
               id="insurance_policy_number"
@@ -513,10 +514,10 @@ export function StudentFormValidated({
               placeholder="Policy ID"
             />
             <FieldError error={form.getFieldError("insurance_policy_number")} />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="space-y-2 mt-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 2 }}>
           <Label htmlFor="special_dietary_requirements">Special Dietary Requirements</Label>
           <Textarea
             id="special_dietary_requirements"
@@ -527,14 +528,14 @@ export function StudentFormValidated({
             rows={2}
           />
           <FieldError error={form.getFieldError("special_dietary_requirements")} />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="flex gap-2 justify-end pt-4">
+      <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', pt: 2 }}>
         <Button type="submit" disabled={form.isSubmitting}>
           {form.isSubmitting ? "Saving..." : submitLabel}
         </Button>
-      </div>
-    </form>
+      </Box>
+    </Box>
   );
 }

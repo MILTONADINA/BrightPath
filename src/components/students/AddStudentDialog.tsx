@@ -1,9 +1,9 @@
+import Box from "@mui/material/Box";
 import { useForm } from "react-hook-form";
 import WarningIcon from "@mui/icons-material/Warning";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import {
   Dialog,
   DialogContent,
@@ -189,7 +189,7 @@ export function AddStudentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Add New Student</DialogTitle>
           <DialogDescription>
@@ -198,11 +198,11 @@ export function AddStudentDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <div className="space-y-4">
-              <h3 className="font-medium">Student Information</h3>
+          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="h3" sx={{ fontWeight: 500 }}>Student Information</Box>
 
-              <div className="grid grid-cols-2 gap-4">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 <FormField
                   control={form.control}
                   name="full_name"
@@ -236,9 +236,9 @@ export function AddStudentDialog({
                     </FormItem>
                   )}
                 />
-              </div>
+              </Box>
 
-              <div className="grid grid-cols-2 gap-4">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 <FormField
                   control={form.control}
                   name="email"
@@ -276,9 +276,9 @@ export function AddStudentDialog({
                     </FormItem>
                   )}
                 />
-              </div>
+              </Box>
 
-              <div className="grid grid-cols-3 gap-4">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
                 <FormField
                   control={form.control}
                   name="date_of_birth"
@@ -332,13 +332,13 @@ export function AddStudentDialog({
                     </FormItem>
                   )}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-4">
-              <h3 className="font-medium">Guardian Information</h3>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="h3" sx={{ fontWeight: 500 }}>Guardian Information</Box>
 
-              <div className="grid grid-cols-2 gap-4">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 <FormField
                   control={form.control}
                   name="guardian_name"
@@ -391,9 +391,9 @@ export function AddStudentDialog({
                     </FormItem>
                   )}
                 />
-              </div>
+              </Box>
 
-              <div className="grid grid-cols-2 gap-4">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 <FormField
                   control={form.control}
                   name="guardian_email"
@@ -431,8 +431,8 @@ export function AddStudentDialog({
                     </FormItem>
                   )}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
             <FormField
               control={form.control}
@@ -451,10 +451,10 @@ export function AddStudentDialog({
               )}
             />
 
-            <div className="space-y-4">
-              <h3 className="font-medium">Class Enrollment (Optional)</h3>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="h3" sx={{ fontWeight: 500 }}>Class Enrollment (Optional)</Box>
 
-              <div className="grid grid-cols-2 gap-4">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 <FormField
                   control={form.control}
                   name="academic_year_id"
@@ -516,10 +516,10 @@ export function AddStudentDialog({
                     </FormItem>
                   )}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="flex justify-end gap-4">
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
               <Button
                 type="button"
                 variant="outline"
@@ -537,8 +537,8 @@ export function AddStudentDialog({
                     ? "Adding..."
                     : "Add Student"}
               </Button>
-            </div>
-          </form>
+            </Box>
+          </Box>
         </Form>
       </DialogContent>
     </Dialog>

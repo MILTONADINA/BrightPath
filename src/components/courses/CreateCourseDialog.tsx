@@ -28,6 +28,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { Box } from "@mui/material";
 
 const formSchema = z.object({
   code: z.string().min(2, "Course code is required"),
@@ -101,7 +102,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
           <DialogTitle>Create New Course</DialogTitle>
           <DialogDescription>
@@ -110,8 +111,8 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <FormField
                 control={form.control}
                 name="code"
@@ -144,7 +145,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
                   </FormItem>
                 )}
               />
-            </div>
+            </Box>
 
             <FormField
               control={form.control}
@@ -210,7 +211,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
               )}
             />
 
-            <div className="flex justify-end gap-2 pt-4">
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, pt: 2 }}>
               <Button
                 type="button"
                 variant="outline"
@@ -221,8 +222,8 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
               <Button type="submit" disabled={createCourseMutation.isPending}>
                 {createCourseMutation.isPending ? "Creating..." : "Create Course"}
               </Button>
-            </div>
-          </form>
+            </Box>
+          </Box>
         </Form>
       </DialogContent>
     </Dialog>

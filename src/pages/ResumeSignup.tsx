@@ -15,6 +15,7 @@ import { Progress } from "@/components/ui/progress";
 import { fetchSignupIntentByToken, fetchSignupIntentByEmail, sendResumeSignupEmail } from "@/lib/api/settings";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
+import Box from "@mui/material/Box";
 
 interface SignupIntent {
   id: string;
@@ -243,115 +244,115 @@ export default function ResumeSignup() {
     const currentStep = getCurrentStep();
 
     return (
-      <div className="flex min-h-screen items-center justify-center p-6 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-        <Card className="w-full max-w-2xl shadow-lg">
-          <CardHeader className="text-center space-y-3">
-            <div className="flex justify-center mb-4">
-              <SchoolIcon className="h-14 w-14 text-primary" />
-            </div>
-            <CardTitle className="text-2xl font-bold">Resume Your Signup</CardTitle>
-            <CardDescription className="text-base">
+      <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 3 }}>
+        <Card sx={{ width: '100%', maxWidth: '2xl', boxShadow: 3 }}>
+          <CardHeader sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+              <SchoolIcon sx={{ height: 56, width: 56, color: 'primary.main' }} />
+            </Box>
+            <CardTitle sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Resume Your Signup</CardTitle>
+            <CardDescription sx={{ fontSize: '1rem' }}>
               Welcome back, {signupIntent.full_name}
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {/* Progress Indicator */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-medium">Progress</span>
-                <span className="text-muted-foreground">{currentStep} of {SIGNUP_STEPS.length} steps completed</span>
-              </div>
-              <Progress value={progress} className="h-2" />
-            </div>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                <Box component="span" sx={{ fontWeight: 500 }}>Progress</Box>
+                <Box component="span" sx={{ color: 'text.secondary' }}>{currentStep} of {SIGNUP_STEPS.length} steps completed</Box>
+              </Box>
+              <Progress value={progress} sx={{ height: 8 }} />
+            </Box>
 
             {/* Signup Details */}
-            <div className="border rounded-lg p-4 space-y-2 bg-muted/50">
-              <div className="flex items-center gap-2">
-                <MailIcon className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Email:</span>
-                <span className="text-sm">{signupIntent.email}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <CheckCircleIcon className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Plan Type:</span>
-                <span className="text-sm capitalize">{signupIntent.choice}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Expires:</span>
-                <span className="text-sm">
+            <Box sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'action.hover' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <MailIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Email:</Box>
+                <Box component="span" sx={{ fontSize: '0.875rem' }}>{signupIntent.email}</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Plan Type:</Box>
+                <Box component="span" sx={{ fontSize: '0.875rem', textTransform: 'capitalize' }}>{signupIntent.choice}</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Expires:</Box>
+                <Box component="span" sx={{ fontSize: '0.875rem' }}>
                   {new Date(signupIntent.expires_at).toLocaleDateString()}
-                </span>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
             {/* Completed Steps */}
             {onboardingState && onboardingState.completed_steps.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-sm font-medium">Completed Steps:</p>
-                <ul className="space-y-1">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completed Steps:</Box>
+                <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                   {SIGNUP_STEPS.slice(0, currentStep).map((step, idx) => (
-                    <li key={step.id} className="flex items-center gap-2 text-sm">
-                      <CheckCircleIcon className="h-4 w-4 text-success" />
+                    <Box component="li" key={step.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
+                      <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                       {step.name}
-                    </li>
+                    </Box>
                   ))}
-                </ul>
-              </div>
+                </Box>
+              </Box>
             )}
 
             {/* Next Steps */}
-            <div className="space-y-2">
-              <p className="text-sm font-medium">Next Steps:</p>
-              <ul className="space-y-1">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Next Steps:</Box>
+              <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                 {SIGNUP_STEPS.slice(currentStep).map((step, idx) => (
-                  <li key={step.id} className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <div className="h-4 w-4 rounded-full border-2 border-muted-foreground flex items-center justify-center">
-                      <span className="text-xs">{currentStep + idx + 1}</span>
-                    </div>
+                  <Box component="li" key={step.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                    <Box sx={{ height: '16px', width: '16px', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', border: 2, borderColor: 'text.secondary' }}>
+                      <Box component="span" sx={{ fontSize: '0.75rem' }}>{currentStep + idx + 1}</Box>
+                    </Box>
                     {step.name} - {step.description}
-                  </li>
+                  </Box>
                 ))}
-              </ul>
-            </div>
+              </Box>
+            </Box>
 
             {/* Actions */}
-            <div className="flex gap-3">
-              <Button onClick={handleContinue} className="flex-1">
+            <Box sx={{ display: 'flex', gap: 1.5 }}>
+              <Button onClick={handleContinue} sx={{ flex: 1 }}>
                 Continue Signup
               </Button>
               <Button variant="outline" onClick={() => navigate("/school-admin/signup")}>
                 Start Over
               </Button>
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-      <Card className="w-full max-w-md shadow-lg">
-        <CardHeader className="space-y-3 text-center">
-          <div className="flex justify-center mb-4">
-            <SchoolIcon className="h-14 w-14 text-primary" />
-          </div>
-          <CardTitle className="text-2xl font-bold">Resume Your Signup</CardTitle>
-          <CardDescription className="text-base">
+    <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 3 }}>
+      <Card sx={{ width: '100%', maxWidth: 'md', boxShadow: 3 }}>
+        <CardHeader sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+            <SchoolIcon sx={{ height: 56, width: 56, color: 'primary.main' }} />
+          </Box>
+          <CardTitle sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Resume Your Signup</CardTitle>
+          <CardDescription sx={{ fontSize: '1rem' }}>
             Enter your resume token or email to continue where you left off
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           {error && (
             <Alert variant="destructive">
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
 
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="token">Resume Token (from email)</Label>
               <Input
                 id="token"
@@ -359,23 +360,23 @@ export default function ResumeSignup() {
                 placeholder="Enter your resume token"
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
-                className="touch-manipulation min-h-[48px]"
+                sx={{ minHeight: '48px' }}
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Find this in your signup confirmation email
-              </p>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-sm uppercase">
-                <span className="bg-card px-3 text-muted-foreground">Or</span>
-              </div>
-            </div>
+            <Box sx={{ position: 'relative' }}>
+              <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center' }}>
+                <Box component="span" sx={{ width: '100%', borderTop: 1, borderColor: 'divider' }} />
+              </Box>
+              <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', fontSize: '0.875rem', textTransform: 'uppercase' }}>
+                <Box component="span" sx={{ px: 1.5, color: 'text.secondary', bgcolor: 'background.paper' }}>Or</Box>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="email">Email Address</Label>
               <Input
                 id="email"
@@ -383,21 +384,21 @@ export default function ResumeSignup() {
                 placeholder="your.email@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="touch-manipulation min-h-[48px]"
+                sx={{ minHeight: '48px' }}
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 We'll look up your signup and send you a resume link
-              </p>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
 
-          <div className="space-y-3">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Button
               onClick={handleResume}
-              className="w-full touch-manipulation min-h-[52px]"
+              sx={{ width: '100%', minHeight: '52px' }}
               disabled={isLoading || (!token.trim() && !email.trim())}
             >
-              {isLoading && <CircularProgress className="mr-2 h-5 w-5 animate-spin" />}
+              {isLoading && <CircularProgress sx={{ mr: 1, height: 20, width: 20, animation: 'spin 1s linear infinite' }} />}
               Resume Signup
             </Button>
 
@@ -405,10 +406,10 @@ export default function ResumeSignup() {
               <Button
                 variant="outline"
                 onClick={handleRequestResumeEmail}
-                className="w-full touch-manipulation min-h-[52px]"
+                sx={{ width: '100%', minHeight: '52px' }}
                 disabled={isResuming}
               >
-                {isResuming && <CircularProgress className="mr-2 h-5 w-5 animate-spin" />}
+                {isResuming && <CircularProgress sx={{ mr: 1, height: 20, width: 20, animation: 'spin 1s linear infinite' }} />}
                 Send Resume Email
               </Button>
             )}
@@ -416,25 +417,25 @@ export default function ResumeSignup() {
             <Button
               variant="ghost"
               onClick={() => navigate("/school-admin/signup")}
-              className="w-full touch-manipulation min-h-[44px]"
+              sx={{ width: '100%', minHeight: '44px' }}
             >
               Start New Signup
             </Button>
-          </div>
+          </Box>
 
-          <div className="text-center text-sm text-muted-foreground space-y-1">
+          <Box sx={{ textAlign: 'center', fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
             <p>Didn't receive a signup email?</p>
             <Button
               variant="link"
               onClick={handleRequestResumeEmail}
-              className="h-auto p-0 text-sm"
+              sx={{ height: 'auto', p: 0, fontSize: '0.875rem' }}
               disabled={!email.trim() || isResuming}
             >
               Request a new resume link
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

@@ -65,6 +65,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { format } from 'date-fns';
+import Box from "@mui/material/Box";
 
 const INCIDENT_CATEGORIES = [
     'Bullying',
@@ -249,13 +250,13 @@ export default function DisciplinaryManagement() {
     };
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <PageHeader
                 title="Disciplinary Management"
                 description="Manage student behavior incidents, hearings, and sanctions"
                 action={
                     <Button onClick={handleOpenCreateDialog}>
-                        <AddIcon className="h-4 w-4 mr-2" />
+                        <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Report Incident
                     </Button>
                 }
@@ -265,66 +266,66 @@ export default function DisciplinaryManagement() {
             {statsLoading ? (
                 <LoadingSpinner />
             ) : (
-                <div className="grid gap-4 md:grid-cols-4">
+                <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
                     <Card>
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-sm font-medium text-muted-foreground">
+                        <CardHeader sx={{ pb: 1 }}>
+                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                                 Total Incidents
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="flex items-center gap-2">
-                                <WarningIcon className="h-5 w-5 text-orange-500" />
-                                <span className="text-2xl font-bold">{stats?.totalIncidents || 0}</span>
-                            </div>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
+                                <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalIncidents || 0}</Box>
+                            </Box>
                         </CardContent>
                     </Card>
                     <Card>
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-sm font-medium text-muted-foreground">
+                        <CardHeader sx={{ pb: 1 }}>
+                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                                 Pending Review
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="flex items-center gap-2">
-                                <DescriptionIcon className="h-5 w-5 text-blue-500" />
-                                <span className="text-2xl font-bold">
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <DescriptionIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+                                <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                                     {incidents?.filter((i) => i.status === 'reported').length || 0}
-                                </span>
-                            </div>
+                                </Box>
+                            </Box>
                         </CardContent>
                     </Card>
                     <Card>
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-sm font-medium text-muted-foreground">
+                        <CardHeader sx={{ pb: 1 }}>
+                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                                 Active Sanctions
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="flex items-center gap-2">
-                                <GavelIcon className="h-5 w-5 text-red-500" />
-                                <span className="text-2xl font-bold">{stats?.activeSanctions || 0}</span>
-                            </div>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <GavelIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
+                                <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.activeSanctions || 0}</Box>
+                            </Box>
                         </CardContent>
                     </Card>
                     <Card>
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-sm font-medium text-muted-foreground">
+                        <CardHeader sx={{ pb: 1 }}>
+                            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                                 Upcoming Hearings
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="flex items-center gap-2">
-                                <PeopleIcon className="h-5 w-5 text-purple-500" />
-                                <span className="text-2xl font-bold">{stats?.pendingHearings || 0}</span>
-                            </div>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <PeopleIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
+                                <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.pendingHearings || 0}</Box>
+                            </Box>
                         </CardContent>
                     </Card>
-                </div>
+                </Box>
             )}
 
             {/* Main Content Tabs */}
-            <Tabs defaultValue="incidents" className="space-y-4">
+            <Tabs defaultValue="incidents" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <TabsList>
                     <TabsTrigger value="incidents">Incidents</TabsTrigger>
                     <TabsTrigger value="hearings">Hearings ({hearings?.length || 0})</TabsTrigger>
@@ -335,25 +336,25 @@ export default function DisciplinaryManagement() {
                 <TabsContent value="incidents">
                     <Card>
                         <CardHeader>
-                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                            <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' } ,  display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 2 }}>
                                 <div>
                                     <CardTitle>Behavior Incidents</CardTitle>
                                     <CardDescription>
                                         Track and manage student behavior incidents
                                     </CardDescription>
                                 </div>
-                                <div className="flex flex-col sm:flex-row gap-2">
-                                    <div className="relative">
-                                        <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                                <Box sx={{ flexDirection: { sm: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                    <Box sx={{ position: 'relative' }}>
+                                        <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
                                         <Input
                                             placeholder="Search incidents..."
                                             value={searchQuery}
                                             onChange={(e) => setSearchQuery(e.target.value)}
-                                            className="pl-9 w-full sm:w-64"
+                                            sx={{ pl: 4.5, width: { sm: 256 } }}
                                         />
-                                    </div>
+                                    </Box>
                                     <Select value={severityFilter || "all"} onValueChange={(value) => setSeverityFilter(value === "all" ? "" : value)}>
-                                        <SelectTrigger className="w-[140px]">
+                                        <SelectTrigger sx={{ width: '140px' }}>
                                             <SelectValue placeholder="Severity" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -366,7 +367,7 @@ export default function DisciplinaryManagement() {
                                         </SelectContent>
                                     </Select>
                                     <Select value={statusFilter || "all"} onValueChange={(value) => setStatusFilter(value === "all" ? "" : value)}>
-                                        <SelectTrigger className="w-[140px]">
+                                        <SelectTrigger sx={{ width: '140px' }}>
                                             <SelectValue placeholder="Status" />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -378,28 +379,28 @@ export default function DisciplinaryManagement() {
                                             ))}
                                         </SelectContent>
                                     </Select>
-                                </div>
-                            </div>
+                                </Box>
+                            </Box>
                         </CardHeader>
                         <CardContent>
                             {incidentsLoading ? (
                                 <LoadingSpinner />
                             ) : filteredIncidents.length === 0 ? (
-                                <div className="text-center py-12 text-muted-foreground">
-                                    <WarningIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                                    <h3 className="text-lg font-semibold mb-2">No incidents found</h3>
-                                    <p className="mb-4">
+                                <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+                                    <WarningIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                                    <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>No incidents found</Box>
+                                    <Box component="p" sx={{ mb: 2 }}>
                                         {searchQuery || severityFilter || statusFilter
                                             ? 'Try adjusting your filters'
                                             : 'No behavior incidents have been reported yet'}
-                                    </p>
+                                    </Box>
                                     {!searchQuery && !severityFilter && !statusFilter && (
                                         <Button variant="outline" onClick={handleOpenCreateDialog}>
-                                            <AddIcon className="h-4 w-4 mr-2" />
+                                            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                             Report First Incident
                                         </Button>
                                     )}
-                                </div>
+                                </Box>
                             ) : (
                                 <Table>
                                     <TableHeader>
@@ -409,7 +410,7 @@ export default function DisciplinaryManagement() {
                                             <TableHead>Category</TableHead>
                                             <TableHead>Severity</TableHead>
                                             <TableHead>Status</TableHead>
-                                            <TableHead className="text-right">Actions</TableHead>
+                                            <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
@@ -418,7 +419,7 @@ export default function DisciplinaryManagement() {
                                                 <TableCell>
                                                     {format(new Date(incident.incident_date), 'MMM dd, yyyy')}
                                                 </TableCell>
-                                                <TableCell className="font-medium">
+                                                <TableCell sx={{ fontWeight: 500 }}>
                                                     {incident.students
                                                         ? `${incident.students.first_name} ${incident.students.last_name}`
                                                         : '-'}
@@ -428,11 +429,11 @@ export default function DisciplinaryManagement() {
                                                 </TableCell>
                                                 <TableCell>{getSeverityBadge(incident.severity)}</TableCell>
                                                 <TableCell>{getStatusBadge(incident.status)}</TableCell>
-                                                <TableCell className="text-right">
+                                                <TableCell sx={{ textAlign: 'right' }}>
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>
                                                             <Button variant="ghost" size="icon">
-                                                                <MoreVertIcon className="h-4 w-4" />
+                                                                <MoreVertIcon sx={{ height: 16, width: 16 }} />
                                                             </Button>
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end">
@@ -441,11 +442,11 @@ export default function DisciplinaryManagement() {
                                                             <DropdownMenuItem
                                                                 onClick={() => setViewingIncidentId(incident.id)}
                                                             >
-                                                                <VisibilityIcon className="h-4 w-4 mr-2" />
+                                                                <VisibilityIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                                                 View Details
                                                             </DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => handleEditIncident(incident)}>
-                                                                <EditIcon className="h-4 w-4 mr-2" />
+                                                                <EditIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                                                 Edit Incident
                                                             </DropdownMenuItem>
                                                         </DropdownMenuContent>
@@ -469,10 +470,10 @@ export default function DisciplinaryManagement() {
                         </CardHeader>
                         <CardContent>
                             {hearings?.length === 0 ? (
-                                <div className="text-center py-8 text-muted-foreground">
-                                    <GavelIcon className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                                    <GavelIcon sx={{ height: 40, width: 40, mx: 'auto', mb: 1, opacity: 0.5 }} />
                                     <p>No upcoming hearings scheduled</p>
-                                </div>
+                                </Box>
                             ) : (
                                 <Table>
                                     <TableHeader>
@@ -512,10 +513,10 @@ export default function DisciplinaryManagement() {
                         </CardHeader>
                         <CardContent>
                             {sanctions?.length === 0 ? (
-                                <div className="text-center py-8 text-muted-foreground">
-                                    <DescriptionIcon className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                                    <DescriptionIcon sx={{ height: 40, width: 40, mx: 'auto', mb: 1, opacity: 0.5 }} />
                                     <p>No active sanctions</p>
-                                </div>
+                                </Box>
                             ) : (
                                 <Table>
                                     <TableHeader>
@@ -557,7 +558,7 @@ export default function DisciplinaryManagement() {
 
             {/* Report Incident Dialog */}
             <Dialog open={incidentDialogOpen} onOpenChange={setIncidentDialogOpen}>
-                <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+                <DialogContent sx={{ maxWidth: { sm: 'lg' }, maxHeight: '90vh', overflowY: 'auto' }}>
                     <DialogHeader>
                         <DialogTitle>
                             {editingIncidentId ? 'Edit Incident' : 'Report Behavior Incident'}
@@ -569,9 +570,9 @@ export default function DisciplinaryManagement() {
                         </DialogDescription>
                     </DialogHeader>
 
-                    <form onSubmit={handleSubmit} className="space-y-4">
+                    <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                         {/* Student Selection */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="student_id">Student *</Label>
                             <Select
                                 value={formData.student_id}
@@ -589,11 +590,11 @@ export default function DisciplinaryManagement() {
                                     ))}
                                 </SelectContent>
                             </Select>
-                        </div>
+                        </Box>
 
                         {/* Date and Category */}
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="incident_date">Date *</Label>
                                 <Input
                                     id="incident_date"
@@ -602,8 +603,8 @@ export default function DisciplinaryManagement() {
                                     onChange={(e) => setFormData({ ...formData, incident_date: e.target.value })}
                                     required
                                 />
-                            </div>
-                            <div className="space-y-2">
+                            </Box>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="category">Category *</Label>
                                 <Select
                                     value={formData.category}
@@ -621,11 +622,11 @@ export default function DisciplinaryManagement() {
                                         ))}
                                     </SelectContent>
                                 </Select>
-                            </div>
-                        </div>
+                            </Box>
+                        </Box>
 
                         {/* Severity */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="severity">Severity *</Label>
                             <Select
                                 value={formData.severity}
@@ -643,10 +644,10 @@ export default function DisciplinaryManagement() {
                                     ))}
                                 </SelectContent>
                             </Select>
-                        </div>
+                        </Box>
 
                         {/* Description */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="description">Description *</Label>
                             <Textarea
                                 id="description"
@@ -656,11 +657,11 @@ export default function DisciplinaryManagement() {
                                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                                 required
                             />
-                        </div>
+                        </Box>
 
                         {/* Location & Witnesses */}
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="location">Location</Label>
                                 <Input
                                     id="location"
@@ -668,8 +669,8 @@ export default function DisciplinaryManagement() {
                                     value={formData.location}
                                     onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                                 />
-                            </div>
-                            <div className="space-y-2">
+                            </Box>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="witnesses">Witnesses</Label>
                                 <Input
                                     id="witnesses"
@@ -677,8 +678,8 @@ export default function DisciplinaryManagement() {
                                     value={formData.witnesses}
                                     onChange={(e) => setFormData({ ...formData, witnesses: e.target.value })}
                                 />
-                            </div>
-                        </div>
+                            </Box>
+                        </Box>
 
                         <DialogFooter>
                             <Button
@@ -689,14 +690,14 @@ export default function DisciplinaryManagement() {
                                 Cancel
                             </Button>
                             <Button type="submit" disabled={isSubmitting}>
-                                {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                                {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                                 {editingIncidentId ? 'Update' : 'Report Incident'}
                             </Button>
                         </DialogFooter>
-                    </form>
+                    </Box>
                 </DialogContent>
             </Dialog>
-        </div>
+        </Box>
     );
 }
 

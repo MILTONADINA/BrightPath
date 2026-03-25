@@ -3,6 +3,7 @@ import { Description as DescriptionIcon } from "@mui/icons-material";
 import { LibraryFilters } from "./LibraryFilters";
 import { DigitalResourceCard } from "./DigitalResourceCard";
 import { BookWithDetails } from "./types";
+import { Box } from "@mui/material";
 
 interface DigitalResourcesTabProps {
   resources: BookWithDetails[];
@@ -22,7 +23,7 @@ export function DigitalResourcesTab({
   onOpenResource,
 }: DigitalResourcesTabProps) {
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Search and Filters */}
       <LibraryFilters
         searchQuery={searchQuery}
@@ -35,7 +36,7 @@ export function DigitalResourcesTab({
 
       {/* Digital Resources Grid */}
       {resources.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
           {resources.map((resource) => (
             <DigitalResourceCard
               key={resource.id}
@@ -43,20 +44,20 @@ export function DigitalResourcesTab({
               onOpen={onOpenResource}
             />
           ))}
-        </div>
+        </Box>
       ) : (
         <Card>
-          <CardContent className="py-12 text-center">
-            <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p className="text-muted-foreground">
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               No digital resources available
-            </p>
-            <p className="text-sm text-muted-foreground mt-2">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
               Digital books, PDFs, and videos will appear here
-            </p>
+            </Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

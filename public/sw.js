@@ -1,7 +1,7 @@
 // Service Worker for SchoolHub PWA
 // Production-ready with offline-first caching strategies
 
-const CACHE_VERSION = 'v1.0.0';
+const CACHE_VERSION = 'v1.2.0';
 const STATIC_CACHE = `schoolhub-static-${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `schoolhub-dynamic-${CACHE_VERSION}`;
 const API_CACHE = `schoolhub-api-${CACHE_VERSION}`;
@@ -85,6 +85,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Skip cross-origin requests entirely — the SW should only cache same-origin
+  // resources. Cross-origin Supabase API calls (rest/v1, functions/v1) fail when
+  // intercepted by the SW because CORS preflight doesn't work through service
+  // workers. Letting these through caused infinite retry loops (503 offline
+  // fallbacks → React-Query retry → more 503s → console spam).
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
   // API requests - Network first, fall back to cache
   if (isApiRequest(url)) {
     event.respondWith(networkFirst(request, API_CACHE));
@@ -94,6 +103,31 @@ self.addEventListener('fetch', (event) => {
   // Static assets - Cache first, fall back to network
   if (isStaticAsset(url)) {
     event.respondWith(cacheFirst(request, STATIC_CACHE));
+    return;
+  }
+
+  // SPA navigation requests — always serve the app shell (index.html)
+  // This is critical for client-side routing. Without this, direct visits to
+  // routes like /admin/school-settings return a 503 JSON "offline" response
+  // instead of the React app, causing AuthProvider/context crashes.
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          // Cache the response for offline use
+          if (response.ok) {
+            const cache_clone = response.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put(request, cache_clone));
+          }
+          return response;
+        })
+        .catch(async () => {
+          // Network failed — serve cached index.html (the SPA shell)
+          const cached = await caches.match('/index.html') || await caches.match('/');
+          if (cached) return cached;
+          return getOfflineFallback();
+        })
+    );
     return;
   }
 

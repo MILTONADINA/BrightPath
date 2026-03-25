@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
+import Box from "@mui/material/Box";
 
 const TeacherAttendance = () => {
   const navigate = useNavigate();
@@ -78,14 +79,14 @@ const TeacherAttendance = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Attendance"
         description="Mark and review attendance for your classes"
@@ -97,22 +98,22 @@ const TeacherAttendance = () => {
           <CardTitle>Select Date and Class</CardTitle>
           <CardDescription>Choose the date and class to mark attendance</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Date</label>
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</label>
               <Input
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="min-h-[44px]"
+                sx={{ minHeight: '44px' }}
               />
-            </div>
+            </Box>
             {uniqueClasses.length > 0 && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Class</label>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Class</label>
                 <Select value={selectedClassId || ""} onValueChange={setSelectedClassId}>
-                  <SelectTrigger className="min-h-[44px]">
+                  <SelectTrigger sx={{ minHeight: '44px' }}>
                     <SelectValue placeholder="Select a class" />
                   </SelectTrigger>
                   <SelectContent>
@@ -123,15 +124,15 @@ const TeacherAttendance = () => {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
           {selectedClassId && (
             <Button
-              className="w-full"
+              sx={{ width: '100%' }}
               onClick={() => navigate(`/attendance/mark/${selectedClassId}?date=${selectedDate}`)}
             >
-              <CheckCircleIcon className="mr-2 h-4 w-4" />
+              <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Mark Attendance for Selected Class
             </Button>
           )}
@@ -141,8 +142,8 @@ const TeacherAttendance = () => {
       {/* Today's Classes */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CalendarTodayIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
             Classes for {format(selectedDateObj, "EEEE, MMMM d, yyyy")}
           </CardTitle>
           <CardDescription>
@@ -153,7 +154,7 @@ const TeacherAttendance = () => {
         </CardHeader>
         <CardContent>
           {daySlots.length > 0 ? (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {uniqueClasses.map((classItem: { id: string; name?: string;[key: string]: unknown }) => {
                 type AttendanceSession = { class_id?: string;[key: string]: unknown };
                 const session = (attendanceSessions as AttendanceSession[] | undefined)?.find(
@@ -168,24 +169,24 @@ const TeacherAttendance = () => {
                       }`}
                     onClick={() => navigate(`/attendance/mark/${classItem.id}?date=${selectedDate}`)}
                   >
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            <h3 className="font-semibold">{classItem.name}</h3>
+                    <CardContent sx={{ p: 2 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Box sx={{ flex: 1 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                            <Box component="h3" sx={{ fontWeight: 600 }}>{classItem.name}</Box>
                             {isMarked && (
                               <Badge variant="default" className="bg-success">
-                                <CheckCircleIcon className="h-3 w-3 mr-1" />
+                                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                                 Marked
                               </Badge>
                             )}
-                          </div>
-                          <p className="text-sm text-muted-foreground">{classItem.course}</p>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            <AccessTimeIcon className="h-3 w-3 inline mr-1" />
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{classItem.course}</Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+                            <AccessTimeIcon sx={{ height: 12, width: 12, display: 'inline', mr: 0.5 }} />
                             {classItem.time}
-                          </p>
-                        </div>
+                          </Box>
+                        </Box>
                         <Button
                           variant={isMarked ? "outline" : "default"}
                           size="sm"
@@ -195,20 +196,20 @@ const TeacherAttendance = () => {
                           }}
                         >
                           {isMarked ? "View/Edit" : "Mark Attendance"}
-                          <ArrowForwardIcon className="ml-2 h-4 w-4" />
+                          <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
                         </Button>
-                      </div>
+                      </Box>
                     </CardContent>
                   </Card>
                 );
               })}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <CalendarMonthIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <CalendarMonthIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
               <p>No classes scheduled for {format(selectedDateObj, "MMMM d, yyyy")}</p>
-              <p className="text-sm mt-2">Select a different date or contact your administrator</p>
-            </div>
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>Select a different date or contact your administrator</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -220,30 +221,30 @@ const TeacherAttendance = () => {
             <CardTitle>Today's Summary</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="flex items-center gap-3">
-                <div className="p-3 bg-success/10 rounded-lg">
-                  <HowToRegIcon className="h-5 w-5 text-success" />
-                </div>
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Box sx={{ p: 1.5, borderRadius: '8px' }}>
+                  <HowToRegIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
+                </Box>
                 <div>
-                  <p className="text-sm text-muted-foreground">Sessions Marked</p>
-                  <p className="text-2xl font-bold">{attendanceSessions.length}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Sessions Marked</Box>
+                  <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{attendanceSessions.length}</Box>
                 </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="p-3 bg-primary/10 rounded-lg">
-                  <CalendarTodayIcon className="h-5 w-5 text-primary" />
-                </div>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Box sx={{ p: 1.5, borderRadius: '8px' }}>
+                  <CalendarTodayIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+                </Box>
                 <div>
-                  <p className="text-sm text-muted-foreground">Total Classes</p>
-                  <p className="text-2xl font-bold">{uniqueClasses.length}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Classes</Box>
+                  <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{uniqueClasses.length}</Box>
                 </div>
-              </div>
-            </div>
+              </Box>
+            </Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 };
 

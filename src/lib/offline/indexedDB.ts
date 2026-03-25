@@ -1,7 +1,23 @@
 /**
- * IndexedDB Setup for Offline Storage
- * 
- * Stores data locally for offline access and sync queue
+ * IndexedDB Setup for Offline Storage — CANONICAL IMPLEMENTATION
+ *
+ * This is the authoritative IndexedDB module for the offline-first architecture.
+ * Uses the 'idb' library for a typed, promise-based IndexedDB API.
+ * Database name: 'brightpath-offline'
+ *
+ * Related modules in this directory:
+ *   - sync-service.ts   — DataSyncService (preload, queueAction, processSyncQueue)
+ *   - syncQueue.ts      — Lower-level queue helpers (queueOperation, processSyncQueue)
+ *   - background-sync.ts — Service Worker background sync registration
+ *   - queue-manager.ts  — HTTP-request-level queue (OfflineQueueManager)
+ *   - cache-strategy.ts — Service Worker cache strategy config
+ *
+ * NOTE: There are additional standalone files in src/lib/ for legacy consumers:
+ *   - src/lib/offlineStorage.ts  → used by useOfflineQuery hook (portal PWA layer)
+ *   - src/lib/offline-storage.ts → used by api-offline.ts (Axios caching layer)
+ *   - src/lib/offlineQueue.ts    → used by useOfflineSync hook and conflict UI
+ *   - src/lib/offlineMode.ts     → connectivity state + useIsOnline() React hook
+ * Those files are intentionally kept until their consumers are migrated.
  */
 
 import { openDB, DBSchema, IDBPDatabase } from 'idb';

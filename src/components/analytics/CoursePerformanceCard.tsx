@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
@@ -14,24 +15,24 @@ export function CoursePerformanceCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl sm:text-xl md:text-lg">Course Performance</CardTitle>
+        <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Course Performance</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-6 sm:space-y-5 md:space-y-4">
+      <CardContent sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
         {courses.map((course) => (
-          <div key={course.name} className="space-y-2.5 sm:space-y-2">
-            <div className="flex justify-between items-center text-base sm:text-sm">
-              <span className="font-medium text-lg sm:text-base">{course.name}</span>
-              <div className="flex items-center gap-3 sm:gap-2">
+          <Box key={course.name} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: { xs: '1rem', sm: '0.875rem' } }}>
+              <Box component="span" sx={{ fontWeight: 500, fontSize: { xs: '1.125rem', sm: '1rem' } }}>{course.name}</Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
                 {course.trend === "up" ? (
-                  <TrendingUpIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-green-500 shrink-0" />
+                  <TrendingUpIcon sx={{ height: { xs: 24, sm: 20, md: 16 }, width: { xs: 24, sm: 20, md: 16 }, color: 'success.main', flexShrink: 0 }} />
                 ) : (
-                  <TrendingDownIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-red-500 shrink-0" />
+                  <TrendingDownIcon sx={{ height: { xs: 24, sm: 20, md: 16 }, width: { xs: 24, sm: 20, md: 16 }, color: 'error.main', flexShrink: 0 }} />
                 )}
-                <span className="font-bold text-lg sm:text-base">{course.average}%</span>
-              </div>
-            </div>
-            <Progress value={course.average} className="h-3 sm:h-2.5 md:h-2" />
-          </div>
+                <Box component="span" sx={{ fontWeight: 700, fontSize: { xs: '1.125rem', sm: '1rem' } }}>{course.average}%</Box>
+              </Box>
+            </Box>
+            <Progress value={course.average} sx={{ height: { md: 8 } }} />
+          </Box>
         ))}
       </CardContent>
     </Card>

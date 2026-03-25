@@ -23,6 +23,7 @@ import {
 } from "@/hooks/useCommunicationPermissions";
 import { formatDistanceToNow } from "date-fns";
 import { useState } from "react";
+import { Box } from "@mui/material";
 
 export function MessageApprovalCard() {
   const { data: approvals, isLoading } = useMessageApprovals();
@@ -61,7 +62,7 @@ export function MessageApprovalCard() {
           <CardTitle>Pending Approvals</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">Loading approvals...</p>
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Loading approvals...</Box>
         </CardContent>
       </Card>
     );
@@ -74,47 +75,47 @@ export function MessageApprovalCard() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <CardTitle>Pending Approvals</CardTitle>
           <Badge variant="secondary">
-            <AccessTimeIcon className="h-3 w-3 mr-1" />
+            <AccessTimeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
             {pendingApprovals.length} pending
           </Badge>
-        </div>
+        </Box>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {pendingApprovals.map((approval) => (
-          <div key={approval.id} className="border rounded-lg p-4 space-y-3">
-            <div className="flex items-start justify-between">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <PersonIcon className="h-4 w-4 text-muted-foreground" />
-                  <p className="font-medium">
+          <Box key={approval.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                  <Box component="p" sx={{ fontWeight: 500 }}>
                     {approval.requested_by_profile?.full_name || "Unknown"}
-                  </p>
-                </div>
-                <p className="text-sm text-muted-foreground">
+                  </Box>
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {formatDistanceToNow(new Date(approval.created_at), {
                     addSuffix: true,
                   })}
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Badge variant="outline">
                 {approval.recipient_count} recipients
               </Badge>
-            </div>
+            </Box>
 
-            <div className="bg-muted/50 p-3 rounded-md">
-              <p className="text-sm line-clamp-3">{approval.message_preview}</p>
-            </div>
+            <Box sx={{ p: 1.5, borderRadius: 1, bgcolor: 'action.selected' }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical' }}>{approval.message_preview}</Box>
+            </Box>
 
-            <div className="flex gap-2">
+            <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
                 size="sm"
                 onClick={() => handleApprove(approval.id)}
                 disabled={approveMutation.isPending}
               >
-                <CheckCircleIcon className="h-4 w-4 mr-1" />
+                <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                 Approve
               </Button>
 
@@ -126,7 +127,7 @@ export function MessageApprovalCard() {
                     onClick={() => setSelectedApproval(approval)}
                     disabled={approveMutation.isPending}
                   >
-                    <CancelIcon className="h-4 w-4 mr-1" />
+                    <CancelIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                     Reject
                   </Button>
                 </DialogTrigger>
@@ -137,7 +138,7 @@ export function MessageApprovalCard() {
                       Please provide a reason for rejecting this message
                     </DialogDescription>
                   </DialogHeader>
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Rejection Reason</Label>
                     <Textarea
                       value={rejectionReason}
@@ -145,7 +146,7 @@ export function MessageApprovalCard() {
                       placeholder="Enter reason for rejection..."
                       rows={4}
                     />
-                  </div>
+                  </Box>
                   <DialogFooter>
                     <Button
                       variant="outline"
@@ -163,8 +164,8 @@ export function MessageApprovalCard() {
                   </DialogFooter>
                 </DialogContent>
               </Dialog>
-            </div>
-          </div>
+            </Box>
+          </Box>
         ))}
       </CardContent>
     </Card>

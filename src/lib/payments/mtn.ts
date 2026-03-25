@@ -6,6 +6,7 @@
 
 import axios from 'axios';
 import { v4 as uuidv4 } from 'uuid';
+import { prodConsole } from "@/lib/production-logger";
 
 // Configuration
 const MTN_SUBSCRIPTION_KEY = import.meta.env.VITE_MTN_SUBSCRIPTION_KEY || '';
@@ -64,7 +65,7 @@ async function getMTNAccessToken(): Promise<string> {
 
         return response.data.access_token;
     } catch (error) {
-        console.error('[MTN] Failed to get access token:', error);
+        prodConsole.error('[MTN] Failed to get access token:', error);
         throw new Error('Failed to authenticate with MTN MoMo');
     }
 }
@@ -106,7 +107,7 @@ export async function requestMTNPayment(request: MTNPaymentRequest): Promise<str
         return referenceId;
     } catch (error: unknown) {
         const axiosError = error as { response?: { data?: unknown } };
-        console.error('[MTN] Payment request failed:', axiosError.response?.data || error);
+        prodConsole.error('[MTN] Payment request failed:', axiosError.response?.data || error);
         throw error;
     }
 }
@@ -131,7 +132,7 @@ export async function checkMTNPaymentStatus(referenceId: string): Promise<MTNPay
 
         return response.data;
     } catch (error) {
-        console.error('[MTN] Status check failed:', error);
+        prodConsole.error('[MTN] Status check failed:', error);
         throw error;
     }
 }
@@ -156,7 +157,7 @@ export async function getMTNAccountBalance(): Promise<MTNAccountBalance> {
 
         return response.data;
     } catch (error) {
-        console.error('[MTN] Balance check failed:', error);
+        prodConsole.error('[MTN] Balance check failed:', error);
         throw error;
     }
 }
@@ -238,7 +239,7 @@ export async function inititateMTNDisbursement(request: {
         return referenceId;
     } catch (error: unknown) {
         const axiosError = error as { response?: { data?: unknown } };
-        console.error('[MTN] Disbursement failed:', axiosError.response?.data || error);
+        prodConsole.error('[MTN] Disbursement failed:', axiosError.response?.data || error);
         throw error;
     }
 }

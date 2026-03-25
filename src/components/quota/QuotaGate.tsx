@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { QuotaBlockDialog } from "./QuotaBlockDialog";
+import { Box } from "@mui/material";
 
 interface QuotaGateProps {
   currentUsage: number;
@@ -91,35 +92,35 @@ export function QuotaGate({
     <>
       <Card className="border-dashed">
         <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-full bg-destructive/10">
-              <WarningIcon className="h-5 w-5 text-destructive" />
-            </div>
-            <div className="flex-1">
-              <CardTitle className="text-lg">Limit Reached</CardTitle>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Box className="bg-destructive/10" sx={{ p: 1, borderRadius: '50%' }}>
+              <WarningIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
+            </Box>
+            <Box sx={{ flex: 1 }}>
+              <CardTitle sx={{ fontSize: '1.125rem' }}>Limit Reached</CardTitle>
               <CardDescription>
                 You've reached your {featureName} limit
               </CardDescription>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
             You've reached your plan's {featureName} limit ({currentUsage}/
             {limit}
             {unit}). To add more, please upgrade to a higher plan or contact us
             for a custom quote.
-          </p>
+          </Box>
 
           {resetDate && (
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Your quota will reset on{" "}
               {new Date(resetDate).toLocaleDateString()}. Alternatively, you can
               archive inactive items to free up slots.
-            </p>
+            </Box>
           )}
 
-          <div className="flex gap-2">
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Button
               onClick={() => {
                 try {
@@ -129,17 +130,11 @@ export function QuotaGate({
                     .then(({ prodConsole }) => {
                       prodConsole.error("[QuotaGate] Navigation error:", error);
                     })
-                    .catch(() =>
-                      console.error(
-                        "[QuotaGate] Logger import failed, error:",
-                        error
-                      )
-                    );
+                    .catch(() => {});
                 }
-              }}
-              className="flex-1"
+              ,  flex: 1 }}
             >
-              <TrendingUpIcon className="h-4 w-4 mr-2" />
+              <TrendingUpIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Upgrade Plan
             </Button>
             <Button
@@ -152,18 +147,13 @@ export function QuotaGate({
                     .then(({ prodConsole }) => {
                       prodConsole.error("[QuotaGate] Navigation error:", error);
                     })
-                    .catch(() =>
-                      console.error(
-                        "[QuotaGate] Logger import failed, error:",
-                        error
-                      )
-                    );
+                    .catch(() => {});
                 }
               }}
             >
               Contact Sales
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 

@@ -24,6 +24,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useGenerateExamSeating, useExamSeating } from '@/hooks/queries/useAdvancedFeatures';
 import { toast } from 'sonner';
+import { Box } from "@mui/material";
 
 interface Room {
     id: string;
@@ -53,50 +54,50 @@ export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { exa
     const remainingSeats = totalCapacity - studentIds.length;
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Card>
                 <CardHeader>
-                    <CardTitle className="flex items-center justify-between">
-                        <span className="flex items-center gap-2">
-                            <GridViewIcon className="h-5 w-5" />
+                    <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <GridViewIcon sx={{ height: 20, width: 20 }} />
                             Exam Seating Arrangement
-                        </span>
-                        <div className="flex gap-2">
+                        </Box>
+                        <Box sx={{ display: 'flex', gap: 1 }}>
                             <Button variant="outline" size="sm" onClick={() => setDialogOpen(true)}>
-                                <ShuffleIcon className="mr-2 h-4 w-4" />
+                                <ShuffleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                 Configure Rooms
                             </Button>
                             <Button size="sm" onClick={handleGenerate} disabled={remainingSeats < 0}>
                                 Generate Seating
                             </Button>
-                        </div>
+                        </Box>
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="grid grid-cols-3 gap-4 mb-6">
-                        <div className="text-center p-4 rounded-lg bg-blue-50">
-                            <div className="text-2xl font-bold text-blue-600">{studentIds.length}</div>
-                            <div className="text-sm text-muted-foreground">Total Candidates</div>
-                        </div>
-                        <div className="text-center p-4 rounded-lg bg-green-50">
-                            <div className="text-2xl font-bold text-green-600">{totalCapacity}</div>
-                            <div className="text-sm text-muted-foreground">Total Capacity</div>
-                        </div>
-                        <div className={`text-center p-4 rounded-lg ${remainingSeats < 0 ? 'bg-red-50' : 'bg-gray-50'}`}>
-                            <div className={`text-2xl font-bold ${remainingSeats < 0 ? 'text-red-600' : 'text-gray-600'}`}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2, mb: 3 }}>
+                        <Box sx={{ textAlign: 'center', p: 2, borderRadius: 2, bgcolor: 'primary.light' }}>
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'primary.main' }}>{studentIds.length}</Box>
+                            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Candidates</Box>
+                        </Box>
+                        <Box sx={{ textAlign: 'center', p: 2, borderRadius: 2, bgcolor: 'success.light' }}>
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{totalCapacity}</Box>
+                            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Capacity</Box>
+                        </Box>
+                        <Box sx={{ textAlign: 'center', p: 2, borderRadius: 2, bgcolor: remainingSeats < 0 ? 'error.light' : 'grey.100' }}>
+                            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: remainingSeats < 0 ? 'error.dark' : 'text.secondary' }}>
                                 {remainingSeats}
-                            </div>
-                            <div className="text-sm text-muted-foreground">Remaining Seats</div>
-                        </div>
-                    </div>
+                            </Box>
+                            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Remaining Seats</Box>
+                        </Box>
+                    </Box>
 
                     {remainingSeats < 0 && (
-                        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
-                            <p className="text-red-800 font-medium">⚠️ Insufficient capacity!</p>
-                            <p className="text-sm text-red-600">
+                        <Box sx={{ bgcolor: 'error.light', border: 1, borderColor: 'error.light', borderRadius: 2, p: 2, mb: 2 }}>
+                            <Box component="p" sx={{ color: 'error.main', fontWeight: 500 }}>⚠️ Insufficient capacity!</Box>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                                 You need {Math.abs(remainingSeats)} more seats. Please add more rooms or increase room capacity.
-                            </p>
-                        </div>
+                            </Box>
+                        </Box>
                     )}
 
                     {seating && seating.length > 0 ? (
@@ -114,11 +115,11 @@ export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { exa
                             ))}
                         </Tabs>
                     ) : (
-                        <div className="text-center py-12 text-muted-foreground">
-                            <GridViewIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+                        <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+                            <GridViewIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
                             <p>No seating arrangement generated yet</p>
-                            <p className="text-sm">Click "Generate Seating" to create arrangements</p>
-                        </div>
+                            <Box component="p" sx={{ fontSize: '0.875rem' }}>Click "Generate Seating" to create arrangements</Box>
+                        </Box>
                     )}
                 </CardContent>
             </Card>
@@ -129,7 +130,7 @@ export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { exa
                 rooms={rooms}
                 setRooms={setRooms}
             />
-        </div>
+        </Box>
     );
 }
 
@@ -151,54 +152,53 @@ function SeatingGrid({ seating }: { seating: SeatingEntry[] }) {
     const maxCol = Math.max(...seating.map(s => s.column_number || 0));
 
     return (
-        <div className="space-y-4">
-            <div className="flex justify-between items-center">
-                <h3 className="font-semibold">Seating Map</h3>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box component="h3" sx={{ fontWeight: 600 }}>Seating Map</Box>
                 <Button size="sm" variant="outline">
-                    <DownloadIcon className="mr-2 h-4 w-4" />
+                    <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Export PDF
                 </Button>
-            </div>
+            </Box>
 
-            <div className="overflow-x-auto">
-                <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${maxCol}, minmax(80px, 1fr))` }}>
+            <Box sx={{ overflowX: 'auto' }}>
+                <Box sx={{ display: 'grid', gap: 1 }} style={{ gridTemplateColumns: `repeat(${maxCol}, minmax(80px, 1fr))` }}>
                     {Array.from({ length: maxRow * maxCol }, (_, i) => {
                         const row = Math.floor(i / maxCol) + 1;
                         const col = (i % maxCol) + 1;
                         const seat = seating.find(s => s.row_number === row && s.column_number === col);
 
                         return (
-                            <div
+                            <Box
                                 key={`${row}-${col}`}
-                                className={`p-2 rounded border text-center text-xs ${seat ? 'bg-blue-50 border-blue-200' : 'bg-gray-50 border-gray-200'
-                                    }`}
+                                sx={{ p: 1, borderRadius: 1, border: 1, textAlign: 'center', fontSize: '0.75rem', bgcolor: seat ? 'primary.light' : 'grey.100', borderColor: seat ? 'primary.light' : 'grey.300' }}
                             >
                                 {seat ? (
                                     <>
-                                        <div className="font-mono font-bold">{seat.seat_number}</div>
-                                        <div className="truncate" title={seat.students?.first_name + ' ' + seat.students?.last_name}>
+                                        <Box sx={{ fontFamily: 'monospace', fontWeight: 700 }}>{seat.seat_number}</Box>
+                                        <Box sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={seat.students?.first_name + ' ' + seat.students?.last_name}>
                                             {seat.students?.admission_number}
-                                        </div>
+                                        </Box>
                                     </>
                                 ) : (
-                                    <div className="text-gray-400">Empty</div>
+                                    <Box sx={{ color: 'text.disabled' }}>Empty</Box>
                                 )}
-                            </div>
+                            </Box>
                         );
                     })}
-                </div>
-            </div>
+                </Box>
+            </Box>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 mt-6">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, gap: 1, mt: 3 }}>
                 {seating.map((seat) => (
-                    <div key={seat.id} className="p-2 rounded border text-sm">
-                        <div className="font-bold">{seat.seat_number}</div>
+                    <Box key={seat.id} sx={{ p: 1, borderRadius: 1, border: 1, borderColor: 'divider', fontSize: '0.875rem' }}>
+                        <Box sx={{ fontWeight: 700 }}>{seat.seat_number}</Box>
                         <div>{seat.students?.first_name} {seat.students?.last_name}</div>
-                        <div className="text-xs text-muted-foreground">{seat.students?.admission_number}</div>
-                    </div>
+                        <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{seat.students?.admission_number}</Box>
+                    </Box>
                 ))}
-            </div>
-        </div>
+            </Box>
+        </Box>
     );
 }
 
@@ -228,40 +228,40 @@ function RoomConfigDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-2xl">
+            <DialogContent sx={{ maxWidth: '2xl' }}>
                 <DialogHeader>
                     <DialogTitle>Configure Examination Rooms</DialogTitle>
                     <DialogDescription>Set up rooms and their seating capacity</DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-4">
-                    <div className="space-y-2">
-                        <h4 className="font-medium">Current Rooms</h4>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Box component="h4" sx={{ fontWeight: 500 }}>Current Rooms</Box>
                         {rooms.map((room, index) => (
-                            <div key={room.id || index} className="flex items-center justify-between p-3 rounded border">
+                            <Box key={room.id || index} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderRadius: 1, border: 1, borderColor: 'divider' }}>
                                 <div>
-                                    <div className="font-medium">{room.name}</div>
-                                    <div className="text-sm text-muted-foreground">
+                                    <Box sx={{ fontWeight: 500 }}>{room.name}</Box>
+                                    <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                         Capacity: {room.capacity} ({room.rows} rows × {room.columns} columns)
-                                    </div>
+                                    </Box>
                                 </div>
                                 <Button variant="ghost" size="sm" onClick={() => removeRoom(index)}>Remove</Button>
-                            </div>
+                            </Box>
                         ))}
-                    </div>
+                    </Box>
 
-                    <div className="border-t pt-4">
-                        <h4 className="font-medium mb-4">Add New Room</h4>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
+                    <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}>
+                        <Box component="h4" sx={{ fontWeight: 500, mb: 2 }}>Add New Room</Box>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label>Room Name</Label>
                                 <Input
                                     value={newRoom.name}
                                     onChange={(e) => setNewRoom({ ...newRoom, name: e.target.value })}
                                     placeholder="e.g., Hall A"
                                 />
-                            </div>
-                            <div className="space-y-2">
+                            </Box>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label>Capacity</Label>
                                 <Input
                                     type="number"
@@ -273,8 +273,8 @@ function RoomConfigDialog({
                                         columns: Math.ceil(Math.sqrt(parseInt(e.target.value))),
                                     })}
                                 />
-                            </div>
-                            <div className="space-y-2">
+                            </Box>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label>Rows</Label>
                                 <Input
                                     type="number"
@@ -285,8 +285,8 @@ function RoomConfigDialog({
                                         capacity: parseInt(e.target.value) * newRoom.columns,
                                     })}
                                 />
-                            </div>
-                            <div className="space-y-2">
+                            </Box>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label>Columns</Label>
                                 <Input
                                     type="number"
@@ -297,13 +297,13 @@ function RoomConfigDialog({
                                         capacity: newRoom.rows * parseInt(e.target.value),
                                     })}
                                 />
-                            </div>
-                        </div>
-                        <Button className="mt-4" onClick={addRoom} disabled={!newRoom.name}>
+                            </Box>
+                        </Box>
+                        <Button sx={{ mt: 2 }} onClick={addRoom} disabled={!newRoom.name}>
                             Add Room
                         </Button>
-                    </div>
-                </div>
+                    </Box>
+                </Box>
 
                 <DialogFooter>
                     <Button onClick={() => onOpenChange(false)}>Done</Button>

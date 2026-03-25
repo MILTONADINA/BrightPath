@@ -20,7 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface TourStep {
   id: string;
@@ -106,52 +106,42 @@ export function GuidedTour({
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent
-        className={cn(
-          "sm:max-w-[500px]",
-          currentStepData.position === "center" && "max-w-2xl"
-        )}
-      >
+      <DialogContent>
         <DialogHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <DialogTitle>{currentStepData.title}</DialogTitle>
-            <Badge variant="outline" className="text-xs">
+            <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
               Step {currentStep + 1} of {steps.length}
             </Badge>
-          </div>
+          </Box>
           <DialogDescription>{currentStepData.description}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
-          <Progress value={progress} className="h-2" />
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+          <Progress value={progress} sx={{ height: 8 }} />
 
           {steps.map((step, index) => (
             <div
               key={step.id}
-              className={cn(
-                "flex items-center gap-2 text-sm",
-                index < currentStep && "text-muted-foreground",
-                index === currentStep && "font-medium"
-              )}
             >
               {completedSteps.has(index) || index < currentStep ? (
-                <CheckCircleIcon className="h-4 w-4 text-success" />
+                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               ) : (
-                <div className="h-4 w-4 rounded-full border-2 border-muted-foreground" />
+                <Box className="border-2 border-muted-foreground" sx={{ height: 16, width: 16, borderRadius: '50%' }} />
               )}
               <span>{step.title}</span>
             </div>
           ))}
-        </div>
+        </Box>
 
-        <DialogFooter className="flex items-center justify-between">
+        <DialogFooter sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Button variant="ghost" onClick={handleSkip}>
             Skip Tour
           </Button>
-          <div className="flex gap-2">
+          <Box sx={{ display: 'flex', gap: 1 }}>
             {currentStep > 0 && (
               <Button variant="outline" onClick={handlePrevious}>
-                <ArrowBackIcon className="h-4 w-4 mr-2" />
+                <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Previous
               </Button>
             )}
@@ -159,13 +149,13 @@ export function GuidedTour({
               {currentStep < steps.length - 1 ? (
                 <>
                   Next
-                  <ArrowForwardIcon className="h-4 w-4 ml-2" />
+                  <ArrowForwardIcon sx={{ height: 16, width: 16, ml: 1 }} />
                 </>
               ) : (
                 "Complete"
               )}
             </Button>
-          </div>
+          </Box>
         </DialogFooter>
       </DialogContent>
     </Dialog>

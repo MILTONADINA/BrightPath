@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/switch";
 import { useWebhooks, useWebhookDeliveries } from "@/hooks/useWebhooks";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Webhook { id: string; name: string; url: string; events: string[]; is_active: boolean; created_at: string; }
 interface Delivery { id: string; event_type: string; status: string; response_code?: number; attempts: number; created_at: string; }
@@ -30,7 +31,7 @@ export default function WebhooksManager() {
   const { deliveries } = useWebhookDeliveries(selectedWebhook);
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
   const typedWebhooks = (webhooks || []) as Webhook[];
@@ -40,53 +41,53 @@ export default function WebhooksManager() {
   const statusColors: Record<string, string> = { success: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", failed: "bg-red-100 text-red-800", retrying: "bg-orange-100 text-orange-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Webhooks" description="Configure and manage webhook endpoints" />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Webhooks</CardTitle>
-            <WebhookIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Webhooks</CardTitle>
+            <WebhookIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedWebhooks.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedWebhooks.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{active.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{active.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Recent Deliveries</CardTitle>
-            <HistoryIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Recent Deliveries</CardTitle>
+            <HistoryIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{typedDeliveries.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedDeliveries.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Webhook Endpoints</CardTitle><CardDescription>{typedWebhooks.length} configured</CardDescription></CardHeader>
         <CardContent>
           {typedWebhooks.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>URL</TableHead><TableHead>Events</TableHead><TableHead className="text-center">Active</TableHead><TableHead>Created</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>URL</TableHead><TableHead>Events</TableHead><TableHead sx={{ textAlign: 'center' }}>Active</TableHead><TableHead>Created</TableHead><TableHead sx={{ textAlign: 'right' }}>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedWebhooks.map((wh) => (
                   <TableRow key={wh.id}>
-                    <TableCell className="font-medium">{wh.name}</TableCell>
-                    <TableCell className="font-mono text-sm max-w-xs truncate">{wh.url}</TableCell>
-                    <TableCell><div className="flex flex-wrap gap-1">{wh.events?.slice(0, 2).map(e => <Badge key={e} variant="outline" className="text-xs">{e}</Badge>)}{wh.events?.length > 2 && <Badge variant="outline" className="text-xs">+{wh.events.length - 2}</Badge>}</div></TableCell>
-                    <TableCell className="text-center"><Switch checked={wh.is_active} onCheckedChange={(checked) => updateWebhook({ id: wh.id, is_active: checked })} /></TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{wh.name}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem', maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{wh.url}</TableCell>
+                    <TableCell><Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>{wh.events?.slice(0, 2).map(e => <Badge key={e} variant="outline" sx={{ fontSize: '0.75rem' }}>{e}</Badge>)}{wh.events?.length > 2 && <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>+{wh.events.length - 2}</Badge>}</Box></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Switch checked={wh.is_active} onCheckedChange={(checked) => updateWebhook({ id: wh.id, is_active: checked })} /></TableCell>
                     <TableCell>{format(new Date(wh.created_at), "MMM d, yyyy")}</TableCell>
-                    <TableCell className="text-right"><Button size="sm" variant="outline" onClick={() => setSelectedWebhook(wh.id)}>View Logs</Button></TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}><Button size="sm" variant="outline" onClick={() => setSelectedWebhook(wh.id)}>View Logs</Button></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><WebhookIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No webhooks configured</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><WebhookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No webhooks configured</p></Box>)}
         </CardContent>
       </Card>
 
@@ -95,14 +96,14 @@ export default function WebhooksManager() {
           <CardHeader><CardTitle>Delivery History</CardTitle><CardDescription>Last 50 deliveries</CardDescription></CardHeader>
           <CardContent>
             <Table>
-              <TableHeader><TableRow><TableHead>Event</TableHead><TableHead className="text-center">Status</TableHead><TableHead className="text-center">Response</TableHead><TableHead className="text-center">Attempts</TableHead><TableHead>Time</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Event</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'center' }}>Response</TableHead><TableHead sx={{ textAlign: 'center' }}>Attempts</TableHead><TableHead>Time</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedDeliveries.slice(0, 20).map((del) => (
                   <TableRow key={del.id}>
                     <TableCell><Badge variant="outline">{del.event_type}</Badge></TableCell>
-                    <TableCell className="text-center"><Badge className={statusColors[del.status] || ""}>{del.status}</Badge></TableCell>
-                    <TableCell className="text-center">{del.response_code ? <Badge variant="outline">{del.response_code}</Badge> : "-"}</TableCell>
-                    <TableCell className="text-center">{del.attempts}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[del.status] || ""}>{del.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{del.response_code ? <Badge variant="outline">{del.response_code}</Badge> : "-"}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{del.attempts}</TableCell>
                     <TableCell>{format(new Date(del.created_at), "MMM d, HH:mm")}</TableCell>
                   </TableRow>
                 ))}
@@ -111,6 +112,6 @@ export default function WebhooksManager() {
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

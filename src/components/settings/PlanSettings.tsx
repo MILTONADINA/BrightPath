@@ -18,6 +18,7 @@ import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { useState } from "react";
 import { UpgradeRequestDialog } from "./UpgradeRequestDialog";
+import { Box } from "@mui/material";
 
 export function PlanSettings() {
   const { profile } = useAuth();
@@ -76,73 +77,69 @@ export function PlanSettings() {
     return Math.min((used / limit) * 100, 100);
   };
 
-  const getUsageColor = (percentage: number) => {
-    if (percentage >= 90) return "text-destructive";
-    if (percentage >= 75) return "text-warning";
-    return "text-success";
-  };
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>
       {/* Current Plan Card */}
       <Card>
-        <CardHeader className="p-4 md:p-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="h-8 w-8 md:h-10 md:w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                <InventoryIcon className="h-4 w-4 md:h-5 md:w-5 text-primary" />
-              </div>
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              {/* TODO: bg-primary/10 alpha color - approximated */}
+              <Box sx={{ height: { md: 40 }, width: { md: 40 }, borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.light', opacity: 0.8 }}>
+                <InventoryIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'primary.main' }} />
+              </Box>
               <div>
-                <CardTitle className="text-lg md:text-xl">{planInstance?.template?.name || "Free Plan"}</CardTitle>
-                <CardDescription className="text-xs md:text-sm">Your current subscription plan</CardDescription>
+                <CardTitle sx={{ fontSize: { md: '1.25rem' } }}>{planInstance?.template?.name || "Free Plan"}</CardTitle>
+                <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Your current subscription plan</CardDescription>
               </div>
-            </div>
-            <Button onClick={() => setIsUpgradeDialogOpen(true)} className="w-full sm:w-auto h-10 md:h-9">
-              <TrendingUpIcon className="mr-2 h-3 w-3 md:h-4 md:w-4" />
-              <span className="text-sm">Request Upgrade</span>
+            </Box>
+            <Button onClick={() => setIsUpgradeDialogOpen(true)} sx={{ width: { sm: 'auto' }, height: { md: 36 } }}>
+              <TrendingUpIcon sx={{ mr: 1, height: { md: 16 }, width: { md: 16 } }} />
+              <Box component="span" sx={{ fontSize: '0.875rem' }}>Request Upgrade</Box>
             </Button>
-          </div>
+          </Box>
         </CardHeader>
 
-        <CardContent className="space-y-4 md:space-y-6 p-4 md:p-6">
+        <CardContent sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 }, p: { md: 3 } }}>
           {/* Plan Info */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="space-y-1">
-              <div className="text-sm text-muted-foreground">Status</div>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Status</Box>
               <Badge variant={planInstance?.status === "active" ? "default" : "secondary"}>
                 {planInstance?.status || "active"}
               </Badge>
-            </div>
-            <div className="space-y-1">
-              <div className="text-sm text-muted-foreground">Billing Cycle</div>
-              <div className="font-medium capitalize">{planInstance?.cadence || "monthly"}</div>
-            </div>
-            <div className="space-y-1">
-              <div className="text-sm text-muted-foreground">Renewal Date</div>
-              <div className="font-medium flex items-center gap-1">
-                <CalendarTodayIcon className="h-4 w-4" />
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Billing Cycle</Box>
+              <Box sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{planInstance?.cadence || "monthly"}</Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Renewal Date</Box>
+              <Box sx={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                 {planInstance?.end_date
                   ? new Date(planInstance.end_date).toLocaleDateString()
                   : "No end date"}
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
 
           <Separator />
 
           {/* Pricing */}
-          <div className="space-y-2">
-            <div className="text-sm text-muted-foreground">Current Price</div>
-            <div className="text-3xl font-bold">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Current Price</Box>
+            <Box sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
               KES {Number(planInstance?.monthly_price || 0).toLocaleString()}
-              <span className="text-base font-normal text-muted-foreground">/month</span>
-            </div>
+              <Box component="span" sx={{ fontSize: '1rem', fontWeight: 400, color: 'text.secondary' }}>/month</Box>
+            </Box>
             {planInstance?.cadence === "annual" && planInstance?.annual_price && (
-              <div className="text-sm text-green-600">
+              <Box sx={{ fontSize: '0.875rem', color: 'success.main' }}>
                 or KES {Number(planInstance.annual_price).toLocaleString()}/year (save 15%)
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -153,83 +150,83 @@ export function PlanSettings() {
           <CardDescription>Monitor your resource consumption</CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-6">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Seats */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm">
-              <div className="flex items-center gap-2">
-                <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                 <span>Student Seats</span>
-              </div>
-               <span className={getUsageColor(getUsagePercentage(Number(usage?.seats_used) || 0, Number(p.max_seats || 0)))}>
+              </Box>
+               <Box component="span" sx={{ color: getUsagePercentage(Number(usage?.seats_used) || 0, Number(p.max_seats || 0)) >= 90 ? 'error.main' : getUsagePercentage(Number(usage?.seats_used) || 0, Number(p.max_seats || 0)) >= 75 ? 'warning.main' : 'success.main' }}>
                 <span>{String(Number(typedUsage?.seats_used) || 0)} / {String(Number(p.max_seats || 0))}</span>
-              </span>
-            </div>
+              </Box>
+            </Box>
             <Progress value={getUsagePercentage(Number(usage?.seats_used) || 0, Number(p.max_seats || 0))} />
-          </div>
+          </Box>
 
           {/* SMS */}
           {paramNumber('sms_quota') > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <ChatIcon className="h-4 w-4 text-muted-foreground" />
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <ChatIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                   <span>SMS Messages</span>
-                </div>
-                <span className={getUsageColor(getUsagePercentage(Number(usage?.sms_sent) || 0, Number(p.sms_quota || 0)))}>
+                </Box>
+                <Box component="span" sx={{ color: getUsagePercentage(Number(usage?.sms_sent) || 0, Number(p.sms_quota || 0)) >= 90 ? 'error.main' : getUsagePercentage(Number(usage?.sms_sent) || 0, Number(p.sms_quota || 0)) >= 75 ? 'warning.main' : 'success.main' }}>
                   <span>{String(Number(typedUsage?.sms_sent) || 0)} / {String(Number(p.sms_quota || 0))}</span>
-                </span>
-              </div>
+                </Box>
+              </Box>
               <Progress value={getUsagePercentage(Number(usage?.sms_sent) || 0, Number(p.sms_quota || 0))} />
-            </div>
+            </Box>
           )}
 
           {/* WhatsApp */}
           {paramNumber('whatsapp_quota') > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <ChatIcon className="h-4 w-4 text-muted-foreground" />
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <ChatIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                   <span>WhatsApp Messages</span>
-                </div>
-                <span className={getUsageColor(getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(p.whatsapp_quota || 0)))}>
+                </Box>
+                <Box component="span" sx={{ color: getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(p.whatsapp_quota || 0)) >= 90 ? 'error.main' : getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(p.whatsapp_quota || 0)) >= 75 ? 'warning.main' : 'success.main' }}>
                   <span>{String(Number(typedUsage?.whatsapp_sent) || 0)} / {String(Number(p.whatsapp_quota || 0))}</span>
-                </span>
-              </div>
+                </Box>
+              </Box>
               <Progress value={getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(p.whatsapp_quota || 0))} />
-            </div>
+            </Box>
           )}
 
           {/* Storage */}
           {paramNumber('storage_gb') > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <StorageIcon className="h-4 w-4 text-muted-foreground" />
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <StorageIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                   <span>Storage</span>
-                </div>
-                <span className={getUsageColor(getUsagePercentage((Number(typedUsage?.storage_used_mb) || 0) / 1024, Number(p.storage_gb || 0)))}>
+                </Box>
+                <Box component="span" sx={{ color: getUsagePercentage((Number(typedUsage?.storage_used_mb) || 0) / 1024, Number(p.storage_gb || 0)) >= 90 ? 'error.main' : getUsagePercentage((Number(typedUsage?.storage_used_mb) || 0) / 1024, Number(p.storage_gb || 0)) >= 75 ? 'warning.main' : 'success.main' }}>
                   {((Number(typedUsage?.storage_used_mb) || 0) / 1024).toFixed(2)} GB / {Number(p.storage_gb || 0)} GB
-                </span>
-              </div>
+                </Box>
+              </Box>
               <Progress value={getUsagePercentage((Number(typedUsage?.storage_used_mb) || 0) / 1024, Number(p.storage_gb || 0))} />
-            </div>
+            </Box>
           )}
 
           {/* API Calls */}
           {paramNumber('api_calls') > 0 && (
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <BoltIcon className="h-4 w-4 text-muted-foreground" />
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <BoltIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                   <span>API Calls</span>
-                </div>
-                <span className={getUsageColor(getUsagePercentage(Number(usage?.api_calls) || 0, Number(p.api_calls || 0)))}>
+                </Box>
+                <Box component="span" sx={{ color: getUsagePercentage(Number(usage?.api_calls) || 0, Number(p.api_calls || 0)) >= 90 ? 'error.main' : getUsagePercentage(Number(usage?.api_calls) || 0, Number(p.api_calls || 0)) >= 75 ? 'warning.main' : 'success.main' }}>
                   {Number(typedUsage?.api_calls) || 0} / {(Number(p.api_calls || 0) || 0).toLocaleString()}
-                </span>
-              </div>
+                </Box>
+              </Box>
               <Progress value={getUsagePercentage(Number(usage?.api_calls) || 0, Number(p.api_calls || 0))} />
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -242,23 +239,23 @@ export function PlanSettings() {
         </CardHeader>
 
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-2">
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
             {Object.entries(features).map(([key, enabled]) => {
               const enabledBool = Boolean(enabled);
               return (
-                <div key={key} className="flex items-center gap-2">
+                <Box key={key} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   {enabledBool ? (
-                    <CheckIcon className="h-4 w-4 text-green-600" />
+                    <CheckIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                   ) : (
-                    <CloseIcon className="h-4 w-4 text-muted-foreground" />
+                    <CloseIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                   )}
-                  <span className={enabledBool ? "text-foreground" : "text-muted-foreground"}>
+                  <Box component="span" sx={{ color: enabledBool ? 'text.primary' : 'text.secondary' }}>
                     {key.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}
-                  </span>
-                </div>
+                  </Box>
+                </Box>
               );
             })}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -268,6 +265,6 @@ export function PlanSettings() {
         onOpenChange={setIsUpgradeDialogOpen}
         currentPlan={planInstance}
       />
-    </div>
+    </Box>
   );
 }

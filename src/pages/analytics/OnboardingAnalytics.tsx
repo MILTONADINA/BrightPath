@@ -26,6 +26,7 @@ import {
   useEngagementMetrics,
 } from "@/hooks/useOnboardingAnalytics";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function OnboardingAnalytics() {
   const { t } = useTranslation('pages');
@@ -35,99 +36,99 @@ export default function OnboardingAnalytics() {
 
   if (funnelLoading || engagementLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Onboarding Analytics"
         description="Track user onboarding progress and engagement metrics"
       />
 
       {/* Active User Metrics */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Started Onboarding</CardTitle>
-            <PersonAddIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Started Onboarding</CardTitle>
+            <PersonAddIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{funnelData?.total_started || 0}</div>
-            <p className="text-xs text-muted-foreground">Total users started</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{funnelData?.total_started || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Total users started</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Completion Rate</CardTitle>
-            <TrendingUpIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completion Rate</CardTitle>
+            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {funnelData?.overall_completion_rate?.toFixed(1) || 0}%
-            </div>
-            <p className="text-xs text-muted-foreground">Overall success rate</p>
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Overall success rate</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Avg. Completion Time</CardTitle>
-            <TimelineIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg. Completion Time</CardTitle>
+            <TimelineIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {funnelData?.avg_completion_time
                 ? `${Math.round(funnelData.avg_completion_time / 60)}m`
                 : "-"}
-            </div>
-            <p className="text-xs text-muted-foreground">Average duration</p>
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Average duration</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Users</CardTitle>
-            <GroupsIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Users</CardTitle>
+            <GroupsIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mau.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">Monthly active users</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{mau.toLocaleString()}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Monthly active users</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* DAU/WAU/MAU Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">DAU (Daily Active)</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>DAU (Daily Active)</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{dau.toLocaleString()}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{dau.toLocaleString()}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">WAU (Weekly Active)</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>WAU (Weekly Active)</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{wau.toLocaleString()}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{wau.toLocaleString()}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">MAU (Monthly Active)</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>MAU (Monthly Active)</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mau.toLocaleString()}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{mau.toLocaleString()}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Onboarding Funnel */}
       <Card>
@@ -141,45 +142,45 @@ export default function OnboardingAnalytics() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Step</TableHead>
-                  <TableHead className="text-center">Completed</TableHead>
-                  <TableHead className="text-center">Abandoned</TableHead>
-                  <TableHead className="text-center">Conversion</TableHead>
-                  <TableHead className="w-[200px]">Progress</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Completed</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Abandoned</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Conversion</TableHead>
+                  <TableHead sx={{ width: '200px' }}>Progress</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {funnelData.step_completion.map((step) => (
                   <TableRow key={step.step_name}>
-                    <TableCell className="font-medium">
-                      <span className="text-muted-foreground mr-2">
+                    <TableCell sx={{ fontWeight: 500 }}>
+                      <Box component="span" sx={{ color: 'text.secondary', mr: 1 }}>
                         {step.step_order}.
-                      </span>
+                      </Box>
                       {step.step_name}
                     </TableCell>
-                    <TableCell className="text-center text-green-600">
+                    <TableCell sx={{ textAlign: 'center', color: 'success.main' }}>
                       {step.completed}
                     </TableCell>
-                    <TableCell className="text-center text-red-600">
+                    <TableCell sx={{ textAlign: 'center', color: 'error.main' }}>
                       {step.abandoned}
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       {step.conversion_rate.toFixed(1)}%
                     </TableCell>
                     <TableCell>
-                      <Progress value={step.conversion_rate} className="h-2" />
+                      <Progress value={step.conversion_rate} sx={{ height: 8 }} />
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <PersonAddIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <PersonAddIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No onboarding data available</p>
-              <p className="text-sm mt-2">
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>
                 Funnel data will appear as users complete onboarding
-              </p>
-            </div>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -196,18 +197,18 @@ export default function OnboardingAnalytics() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
-                  <TableHead className="text-center">Active Users</TableHead>
-                  <TableHead className="text-center">Engaged Users</TableHead>
-                  <TableHead className="text-center">Events</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Active Users</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Engaged Users</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Events</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {engagementData.slice(-10).map((day) => (
                   <TableRow key={day.date}>
                     <TableCell>{day.date}</TableCell>
-                    <TableCell className="text-center">{day.active_users}</TableCell>
-                    <TableCell className="text-center">{day.engaged_users}</TableCell>
-                    <TableCell className="text-center">{day.total_events}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{day.active_users}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{day.engaged_users}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{day.total_events}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -215,6 +216,6 @@ export default function OnboardingAnalytics() {
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

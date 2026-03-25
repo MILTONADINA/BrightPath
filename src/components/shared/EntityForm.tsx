@@ -4,6 +4,7 @@ import { UseFormReturn, FieldValues } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Box } from "@mui/material";
 
 interface EntityFormProps<TFormValues extends FieldValues> {
   form: UseFormReturn<TFormValues>;
@@ -37,11 +38,11 @@ export function EntityForm<TFormValues extends FieldValues = FieldValues>({
   if (isLoading) {
     return (
       <Card className={className}>
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-center py-8">
-            <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-            <span className="sr-only">Loading form...</span>
-          </div>
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
+            <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+            <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', p: 0, m: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', borderWidth: 0 }}>Loading form...</Box>
+          </Box>
         </CardContent>
       </Card>
     );
@@ -56,19 +57,19 @@ export function EntityForm<TFormValues extends FieldValues = FieldValues>({
             {description && <CardDescription>{description}</CardDescription>}
           </CardHeader>
 
-          <CardContent className="space-y-4">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {children}
           </CardContent>
 
-          <CardFooter className="flex flex-col sm:flex-row justify-between gap-3">
-            <div className="flex gap-2 w-full sm:w-auto">
+          <CardFooter sx={{ display: 'flex', flexDirection: { sm: 'row' }, justifyContent: 'space-between', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', gap: 1, width: { sm: 'auto' } }}>
               {onCancel && (
                 <Button
                   type="button"
                   variant="outline"
                   onClick={onCancel}
                   disabled={isSubmitting}
-                  className="flex-1 sm:flex-none"
+                  sx={{ flex: { sm: 'none' } }}
                 >
                   {cancelLabel}
                 </Button>
@@ -76,16 +77,16 @@ export function EntityForm<TFormValues extends FieldValues = FieldValues>({
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="flex-1 sm:flex-none"
+                sx={{ flex: { sm: 'none' } }}
               >
-                {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                 {submitLabel}
               </Button>
-            </div>
+            </Box>
             {footerActions && (
-              <div className="flex gap-2 w-full sm:w-auto sm:ml-auto">
+              <Box sx={{ display: 'flex', gap: 1, width: { sm: 'auto' }, ml: { sm: 'auto' } }}>
                 {footerActions}
-              </div>
+              </Box>
             )}
           </CardFooter>
         </form>
@@ -112,10 +113,10 @@ export function InlineEntityForm<TFormValues extends FieldValues = FieldValues>(
 }: InlineFormProps<TFormValues>) {
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className={`space-y-4 ${className}`}>
+      <Box component="form" onSubmit={form.handleSubmit(onSubmit)} className={className} sx={{ '& > * + *': { mt: 2 } }}>
         {children}
 
-        <div className="flex gap-2 justify-end">
+        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
           {onCancel && (
             <Button
               type="button"
@@ -127,11 +128,11 @@ export function InlineEntityForm<TFormValues extends FieldValues = FieldValues>(
             </Button>
           )}
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+            {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
             {submitLabel}
           </Button>
-        </div>
-      </form>
+        </Box>
+      </Box>
     </Form>
   );
 }
@@ -171,18 +172,18 @@ export function MultiStepEntityForm<TFormValues extends FieldValues = FieldValue
       <Form {...form}>
         <form onSubmit={isLastStep ? form.handleSubmit(onSubmit) : (e) => { e.preventDefault(); onNext(); }}>
           <CardHeader>
-            <div className="flex items-center justify-between mb-2">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
               <CardTitle>{title}</CardTitle>
-              <span className="text-sm text-muted-foreground">
+              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Step {currentStep + 1} of {totalSteps}
-              </span>
-            </div>
+              </Box>
+            </Box>
             {description && <CardDescription>{description}</CardDescription>}
 
             {/* Progress bar */}
-            <div className="w-full bg-muted rounded-full h-2 mt-4">
-              <div
-                className="bg-primary h-2 rounded-full transition-all duration-300"
+            <Box sx={{ width: '100%', bgcolor: 'grey.100', borderRadius: '50%', height: 8, mt: 2 }}>
+              <Box
+                sx={{ bgcolor: 'primary.main', height: 8, borderRadius: '50%', transition: 'all 300ms' }}
                 style={{ width: `${((currentStep + 1) / totalSteps) * 100}%` }}
                 role="progressbar"
                 aria-valuenow={(currentStep + 1) / totalSteps * 100}
@@ -190,14 +191,14 @@ export function MultiStepEntityForm<TFormValues extends FieldValues = FieldValue
                 aria-valuemax={100}
                 aria-label={`Step ${currentStep + 1} of ${totalSteps}`}
               />
-            </div>
+            </Box>
           </CardHeader>
 
-          <CardContent className="space-y-4">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {children}
           </CardContent>
 
-          <CardFooter className="flex justify-between">
+          <CardFooter sx={{ display: 'flex', justifyContent: 'space-between' }}>
             <Button
               type="button"
               variant="outline"
@@ -207,7 +208,7 @@ export function MultiStepEntityForm<TFormValues extends FieldValues = FieldValue
               Back
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               {isLastStep ? "Submit" : "Next"}
             </Button>
           </CardFooter>

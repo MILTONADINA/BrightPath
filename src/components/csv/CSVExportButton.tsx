@@ -49,12 +49,12 @@ export function CSVExportButton({
     >
       {exporting ? (
         <>
-          <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+          <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
           Exporting...
         </>
       ) : (
         <>
-          <DownloadIcon className="mr-2 h-4 w-4" />
+          <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Export to Excel
         </>
       )}

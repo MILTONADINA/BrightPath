@@ -1,8 +1,7 @@
 import { forwardRef } from "react";
+import Box from "@mui/material/Box";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
-
 interface TextFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label: string;
   error?: string;
@@ -13,39 +12,36 @@ interface TextFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
   ({ label, error, hint, required, className, ...props }, ref) => {
     return (
-      <div className="space-y-2.5 sm:space-y-2">
-        <Label htmlFor={props.id} className="text-base sm:text-sm font-medium">
+      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+        <Label htmlFor={props.id} sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>
           {label}
-          {required && <span className="text-destructive ml-1">*</span>}
+          {required && <Box component="span" sx={{ color: 'error.main', ml: 0.5 }}>*</Box>}
         </Label>
         <Input
           ref={ref}
-          className={cn(
-            "h-12 sm:h-10 text-base sm:text-sm touch-manipulation",
-            error && "border-destructive focus-visible:ring-destructive",
-            className
-          )}
+          className={className}
           aria-invalid={!!error}
           aria-describedby={error ? `${props.id}-error` : hint ? `${props.id}-hint` : undefined}
           {...props}
         />
         {hint && !error && (
-          <p id={`${props.id}-hint`} className="text-sm sm:text-xs text-muted-foreground">
+          <Box component="p" id={`${props.id}-hint`} sx={{ fontSize: '0.875rem', '@media (max-width:639px)': { fontSize: '0.75rem' } ,  color: 'text.secondary' }}>
             {hint}
-          </p>
+          </Box>
         )}
         {error && (
-          <p
+          <Box
+            component="p"
             id={`${props.id}-error`}
-            className="text-sm sm:text-xs text-destructive font-medium"
+            sx={{ fontSize: '0.875rem', fontWeight: 500, '@media (max-width:639px)': { fontSize: '0.75rem' } ,  color: 'error.main' }}
             role="alert"
             aria-live="polite"
             aria-atomic="true"
           >
             {error}
-          </p>
+          </Box>
         )}
-      </div>
+      </Box>
     );
   }
 );

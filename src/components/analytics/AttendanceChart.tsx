@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import Box from "@mui/material/Box";
 import { fetchAttendanceChartData } from "@/lib/api/analytics";
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
 
@@ -15,9 +16,9 @@ export default function AttendanceChart() {
 
   if (!attendanceData || attendanceData.length === 0) {
     return (
-      <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '300px', color: 'text.secondary' }}>
         No attendance data available
-      </div>
+      </Box>
     );
   }
 

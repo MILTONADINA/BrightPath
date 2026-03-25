@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useUploadCourseMaterial } from "@/hooks/useCourseMaterials";
 import { useClassSections, useCourses, useTerms } from "@/hooks/useAcademicData";
 import { toast } from "sonner";
+import { Box } from "@mui/material";
 
 interface UploadMaterialDialogProps {
   open: boolean;
@@ -113,7 +114,7 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent sx={{ maxWidth: { sm: '600px' } }}>
         <DialogHeader>
           <DialogTitle>Upload Course Material</DialogTitle>
           <DialogDescription>
@@ -121,32 +122,32 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* File Upload */}
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="file">File *</Label>
-            <div className="flex items-center gap-3">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <Input
                 id="file"
                 type="file"
                 onChange={handleFileChange}
                 accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.jpg,.jpeg,.png,.gif"
-                className="cursor-pointer"
+                sx={{ cursor: 'pointer' }}
               />
               {file && (
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                   <span>{getFileIcon(file.name)}</span>
                   <span>{(file.size / 1024 / 1024).toFixed(2)} MB</span>
-                </div>
+                </Box>
               )}
-            </div>
-            <p className="text-xs text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Max 20MB. Supported: PDF, Word, PowerPoint, Excel, Images, Text
-            </p>
-          </div>
+            </Box>
+          </Box>
 
           {/* Title */}
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="title">Title *</Label>
             <Input
               id="title"
@@ -155,10 +156,10 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
               placeholder="e.g., Chapter 3 - Cell Biology Notes"
               required
             />
-          </div>
+          </Box>
 
           {/* Description */}
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="description">Description</Label>
             <Textarea
               id="description"
@@ -167,11 +168,11 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
               placeholder="Brief description of the material..."
               rows={3}
             />
-          </div>
+          </Box>
 
-          <div className="grid grid-cols-2 gap-4">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
             {/* Category */}
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Category *</Label>
               <Select
                 value={formData.category}
@@ -188,10 +189,10 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
                   <SelectItem value="other">📎 Other</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
             {/* Class */}
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Class *</Label>
               <Select
                 value={formData.class_id}
@@ -208,12 +209,12 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="grid grid-cols-2 gap-4">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
             {/* Course */}
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Subject (Optional)</Label>
               <Select
                 value={formData.course_id}
@@ -231,10 +232,10 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
             {/* Term */}
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Term (Optional)</Label>
               <Select
                 value={formData.term_id}
@@ -252,20 +253,20 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {/* Publish Immediately */}
-          <div className="flex items-center space-x-2">
+          <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
             <Checkbox
               id="publish"
               checked={formData.is_published}
               onCheckedChange={(checked) => setFormData(prev => ({ ...prev, is_published: !!checked }))}
             />
-            <Label htmlFor="publish" className="cursor-pointer">
+            <Label htmlFor="publish" sx={{ cursor: 'pointer' }}>
               Publish immediately (make visible to students)
             </Label>
-          </div>
+          </Box>
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -274,18 +275,18 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
             <Button type="submit" disabled={uploadMutation.isPending}>
               {uploadMutation.isPending ? (
                 <>
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   Uploading...
                 </>
               ) : (
                 <>
-                  <UploadIcon className="mr-2 h-4 w-4" />
+                  <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Upload
                 </>
               )}
             </Button>
           </DialogFooter>
-        </form>
+        </Box>
       </DialogContent>
     </Dialog>
   );

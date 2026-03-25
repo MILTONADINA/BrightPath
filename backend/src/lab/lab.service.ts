@@ -155,6 +155,7 @@ export class LabService {
     return this.prisma.lab_chemicals.findMany({
       where,
       orderBy: { name: 'asc' },
+      take: 100,
     });
   }
 

@@ -7,7 +7,12 @@ export class OwnerService {
 
   // ========== ORGANIZATION ==========
 
-  async findOrganization(organizationId: string) {
+  async findOrganization(organizationId: string, tenantId?: string) {
+    if (tenantId) {
+      return this.prisma.organizations.findFirst({
+        where: { id: organizationId, tenant_id: tenantId },
+      });
+    }
     return this.prisma.organizations.findUnique({
       where: { id: organizationId },
     });
@@ -17,6 +22,7 @@ export class OwnerService {
     return this.prisma.organizations.findMany({
       where: { tenant_id: tenantId },
       orderBy: { name: 'asc' },
+      take: 100,
     });
   }
 
@@ -24,6 +30,7 @@ export class OwnerService {
     return this.prisma.schools.findMany({
       where: { organization_id: organizationId },
       orderBy: { name: 'asc' },
+      take: 100,
     });
   }
 
@@ -56,6 +63,7 @@ export class OwnerService {
         name: search ? { contains: search, mode: 'insensitive' } : undefined,
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -98,6 +106,7 @@ export class OwnerService {
         date: { gte: startDate, lte: endDate },
       },
       select: { status: true },
+      take: 100,
     });
 
     const totalRecords = attendanceRecords.length;
@@ -114,6 +123,7 @@ export class OwnerService {
         created_at: { gte: startDate, lte: endDate },
       },
       select: { total_amount: true, amount_paid: true },
+      take: 100,
     });
 
     const totalRevenue = invoices.reduce(
@@ -150,6 +160,7 @@ export class OwnerService {
       },
       include: { schools: true },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -211,14 +222,33 @@ export class OwnerService {
       type?: string;
       is_active?: boolean;
     },
+    tenantId?: string,
   ) {
+    // Verify tenant ownership before updating
+    if (tenantId) {
+      const school = await this.prisma.schools.findFirst({
+        where: { id: schoolId, tenant_id: tenantId },
+      });
+      if (!school) {
+        throw new NotFoundException('School not found');
+      }
+    }
     return this.prisma.schools.update({
       where: { id: schoolId },
       data,
     });
   }
 
-  async deleteSchool(schoolId: string) {
+  async deleteSchool(schoolId: string, tenantId?: string) {
+    // Verify tenant ownership before deleting
+    if (tenantId) {
+      const school = await this.prisma.schools.findFirst({
+        where: { id: schoolId, tenant_id: tenantId },
+      });
+      if (!school) {
+        throw new NotFoundException('School not found');
+      }
+    }
     return this.prisma.schools.delete({ where: { id: schoolId } });
   }
 
@@ -232,6 +262,7 @@ export class OwnerService {
         deleted_at: null,
       },
       include: { profiles: { select: { full_name: true, email: true } } },
+      take: 100,
     });
   }
 
@@ -261,6 +292,7 @@ export class OwnerService {
     const schools = await this.prisma.schools.findMany({
       where: { tenant_id: tenantId },
       select: { id: true, name: true, organization_id: true },
+      take: 100,
     });
 
     const results: {
@@ -277,9 +309,17 @@ export class OwnerService {
 
     for (const school of schools) {
       const [studentCount, staffCount] = await Promise.all([
-        this.prisma.students.count({ where: { tenant_id: tenantId } }),
+        this.prisma.students.count({
+          where: {
+            tenant_id: tenantId,
+            organization_id: school.organization_id ?? undefined,
+          },
+        }),
         this.prisma.staff.count({
-          where: { organization_id: school.organization_id ?? undefined },
+          where: {
+            tenant_id: tenantId,
+            organization_id: school.organization_id ?? undefined,
+          },
         }),
       ]);
       results.push({

@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import Box from "@mui/material/Box";
 
 const deviceIcons: Record<string, React.ElementType> = {
   desktop: Monitor,
@@ -82,24 +83,24 @@ export default function SessionManagementPage() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Session Management</h1>
-        <p className="text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Session Management</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Manage your active sessions and security settings
-        </p>
+        </Box>
       </div>
 
-      <Tabs defaultValue="sessions" className="space-y-4">
+      <Tabs defaultValue="sessions" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
           <TabsTrigger value="sessions">Active Sessions</TabsTrigger>
           <TabsTrigger value="settings">Security Settings</TabsTrigger>
         </TabsList>
 
         {/* Active Sessions Tab */}
-        <TabsContent value="sessions" className="space-y-4">
+        <TabsContent value="sessions" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
                 <CardTitle>Your Devices</CardTitle>
                 <CardDescription>
@@ -110,7 +111,7 @@ export default function SessionManagementPage() {
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="destructive" size="sm">
-                    <LogoutIcon className="h-4 w-4 mr-2" />
+                    <LogoutIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Logout All Devices
                   </Button>
                 </AlertDialogTrigger>
@@ -135,11 +136,11 @@ export default function SessionManagementPage() {
             </CardHeader>
             <CardContent>
               {sessionsLoading ? (
-                <div className="text-center py-8 text-muted-foreground">
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                   Loading sessions...
-                </div>
+                </Box>
               ) : (
-                <div className="space-y-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {sessions?.map((session) => {
                     const DeviceIcon =
                       deviceIcons[session.device_type || "unknown"];
@@ -152,29 +153,29 @@ export default function SessionManagementPage() {
                             : ""
                         }`}
                       >
-                        <div className="flex items-center gap-4">
-                          <div className="p-2 bg-muted rounded-lg">
-                            <DeviceIcon className="h-6 w-6" />
-                          </div>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                          <Box sx={{ p: 1, bgcolor: 'action.hover', borderRadius: '8px' }}>
+                            <DeviceIcon sx={{ height: 24, width: 24 }} />
+                          </Box>
                           <div>
-                            <div className="font-medium flex items-center gap-2">
+                            <Box sx={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>
                               {session.browser} on {session.os}
                               {session.is_current && (
-                                <Badge variant="default" className="text-xs">
+                                <Badge variant="default" sx={{ fontSize: '0.75rem' }}>
                                   Current
                                 </Badge>
                               )}
-                            </div>
-                            <div className="text-sm text-muted-foreground">
+                            </Box>
+                            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                               {session.ip_address && `${session.ip_address} • `}
                               Last active{" "}
                               {formatDistanceToNow(
                                 new Date(session.last_activity_at),
                                 { addSuffix: true }
                               )}
-                            </div>
+                            </Box>
                           </div>
-                        </div>
+                        </Box>
                         {!session.is_current && (
                           <Button
                             variant="ghost"
@@ -182,44 +183,44 @@ export default function SessionManagementPage() {
                             onClick={() => handleRevokeSession(session.id)}
                             disabled={revokeSession.isPending}
                           >
-                            <DeleteIcon className="h-4 w-4" />
+                            <DeleteIcon sx={{ height: 16, width: 16 }} />
                           </Button>
                         )}
                       </div>
                     );
                   })}
                   {sessions?.length === 0 && (
-                    <div className="text-center py-8 text-muted-foreground">
+                    <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                       No active sessions found
-                    </div>
+                    </Box>
                   )}
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
         </TabsContent>
 
         {/* Security Settings Tab */}
-        <TabsContent value="settings" className="space-y-4">
+        <TabsContent value="settings" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <AccessTimeIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AccessTimeIcon sx={{ height: 20, width: 20 }} />
                 Session Timeouts
               </CardTitle>
               <CardDescription>
                 Configure automatic logout settings for security
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="space-y-4">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <div>
-                  <div className="flex items-center justify-between mb-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                     <Label>Idle Timeout</Label>
-                    <span className="text-sm text-muted-foreground">
+                    <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {mergedSettings.idle_timeout_minutes} minutes
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                   <Slider
                     value={[mergedSettings.idle_timeout_minutes || 30]}
                     onValueChange={([v]) =>
@@ -232,18 +233,18 @@ export default function SessionManagementPage() {
                     max={120}
                     step={5}
                   />
-                  <p className="text-sm text-muted-foreground mt-1">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                     Automatically log out after this period of inactivity
-                  </p>
+                  </Box>
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                     <Label>Max Session Length</Label>
-                    <span className="text-sm text-muted-foreground">
+                    <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {mergedSettings.absolute_timeout_hours} hours
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                   <Slider
                     value={[mergedSettings.absolute_timeout_hours || 24]}
                     onValueChange={([v]) =>
@@ -256,18 +257,18 @@ export default function SessionManagementPage() {
                     max={168}
                     step={1}
                   />
-                  <p className="text-sm text-muted-foreground mt-1">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                     Maximum time before requiring re-authentication
-                  </p>
+                  </Box>
                 </div>
 
                 <div>
-                  <div className="flex items-center justify-between mb-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                     <Label>Remember Me Duration</Label>
-                    <span className="text-sm text-muted-foreground">
+                    <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {mergedSettings.remember_me_days} days
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                   <Slider
                     value={[mergedSettings.remember_me_days || 30]}
                     onValueChange={([v]) =>
@@ -278,28 +279,28 @@ export default function SessionManagementPage() {
                     step={1}
                   />
                 </div>
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <SecurityIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <SecurityIcon sx={{ height: 20, width: 20 }} />
                 Advanced Security
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>
                   <Label>Maximum Concurrent Sessions</Label>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Limit how many devices can be signed in at once
-                  </p>
+                  </Box>
                 </div>
                 <Input
                   type="number"
-                  className="w-20"
+                  sx={{ width: 80 }}
                   value={mergedSettings.max_concurrent_sessions || 5}
                   onChange={(e) =>
                     setLocalSettings((s) => ({
@@ -310,12 +311,12 @@ export default function SessionManagementPage() {
                   min={1}
                   max={10}
                 />
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
           {Object.keys(localSettings).length > 0 && (
-            <div className="flex justify-end gap-2">
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
               <Button variant="outline" onClick={() => setLocalSettings({})}>
                 Cancel
               </Button>
@@ -325,10 +326,10 @@ export default function SessionManagementPage() {
               >
                 Save Changes
               </Button>
-            </div>
+            </Box>
           )}
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { usePaymentGatewaySettings } from "@/hooks/usePaymentGatewaySettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function PaymentGatewaySettings() {
   const { t } = useTranslation('pages');
@@ -49,9 +50,9 @@ export default function PaymentGatewaySettings() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -67,75 +68,75 @@ export default function PaymentGatewaySettings() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Payment Gateway Settings"
         description="Configure payment integrations for fee collection"
       />
 
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card className={mpesaSettings.is_enabled ? "border-green-200" : ""}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">M-Pesa</CardTitle>
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+        <Card sx={mpesaSettings.is_enabled ? { borderColor: 'success.light' } : {}}>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>M-Pesa</CardTitle>
             {mpesaConfigured ? (
-              <CheckCircleIcon className="h-4 w-4 text-green-500" />
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             ) : (
-              <WarningIcon className="h-4 w-4 text-yellow-500" />
+              <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             )}
           </CardHeader>
           <CardContent>
             <Badge variant={mpesaSettings.is_enabled ? "default" : "secondary"}>
               {mpesaSettings.is_enabled ? "Enabled" : "Disabled"}
             </Badge>
-            <p className="text-xs text-muted-foreground mt-2">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
               {mpesaConfigured ? "Configuration complete" : "Not configured"}
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
-        <Card className={stripeSettings.is_enabled ? "border-green-200" : ""}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Stripe</CardTitle>
+        <Card sx={stripeSettings.is_enabled ? { borderColor: 'success.light' } : {}}>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Stripe</CardTitle>
             {stripeConfigured ? (
-              <CheckCircleIcon className="h-4 w-4 text-green-500" />
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             ) : (
-              <WarningIcon className="h-4 w-4 text-yellow-500" />
+              <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             )}
           </CardHeader>
           <CardContent>
             <Badge variant={stripeSettings.is_enabled ? "default" : "secondary"}>
               {stripeSettings.is_enabled ? "Enabled" : "Disabled"}
             </Badge>
-            <p className="text-xs text-muted-foreground mt-2">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
               {stripeConfigured ? "Configuration complete" : "Not configured"}
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Configuration Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
           <TabsTrigger value="mpesa">M-Pesa</TabsTrigger>
           <TabsTrigger value="stripe">Stripe</TabsTrigger>
         </TabsList>
 
         {/* M-Pesa Settings */}
-        <TabsContent value="mpesa" className="mt-4">
+        <TabsContent value="mpesa" sx={{ mt: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>M-Pesa Configuration</CardTitle>
               <CardDescription>Configure your M-Pesa Daraja API credentials</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label htmlFor="mpesa-enabled">Enable M-Pesa Payments</Label>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Accept payments via M-Pesa
-                  </p>
-                </div>
+                  </Box>
+                </Box>
                 <Switch
                   id="mpesa-enabled"
                   checked={mpesaSettings.is_enabled}
@@ -143,10 +144,10 @@ export default function PaymentGatewaySettings() {
                     setMpesaSettings({ ...mpesaSettings, is_enabled: checked })
                   }
                 />
-              </div>
+              </Box>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="shortcode">Business Shortcode</Label>
                   <Input
                     id="shortcode"
@@ -156,8 +157,8 @@ export default function PaymentGatewaySettings() {
                       setMpesaSettings({ ...mpesaSettings, shortcode: e.target.value })
                     }
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="passkey">Lipa Na M-Pesa Passkey</Label>
                   <Input
                     id="passkey"
@@ -167,11 +168,11 @@ export default function PaymentGatewaySettings() {
                       setMpesaSettings({ ...mpesaSettings, passkey: e.target.value })
                     }
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="consumer-key">Consumer Key</Label>
                   <Input
                     id="consumer-key"
@@ -181,8 +182,8 @@ export default function PaymentGatewaySettings() {
                       setMpesaSettings({ ...mpesaSettings, consumer_key: e.target.value })
                     }
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="consumer-secret">Consumer Secret</Label>
                   <Input
                     id="consumer-secret"
@@ -192,10 +193,10 @@ export default function PaymentGatewaySettings() {
                       setMpesaSettings({ ...mpesaSettings, consumer_secret: e.target.value })
                     }
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="flex items-center space-x-2">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Switch
                   id="mpesa-sandbox"
                   checked={mpesaSettings.is_sandbox}
@@ -204,9 +205,9 @@ export default function PaymentGatewaySettings() {
                   }
                 />
                 <Label htmlFor="mpesa-sandbox">Sandbox Mode (Testing)</Label>
-              </div>
+              </Box>
 
-              <div className="flex gap-4">
+              <Box sx={{ display: 'flex', gap: 2 }}>
                 <Button onClick={handleSaveMpesa} disabled={isSaving}>
                   {isSaving ? "Saving..." : "Save M-Pesa Settings"}
                 </Button>
@@ -217,26 +218,26 @@ export default function PaymentGatewaySettings() {
                 >
                   {isTesting === "mpesa" ? "Testing..." : "Test Connection"}
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
 
         {/* Stripe Settings */}
-        <TabsContent value="stripe" className="mt-4">
+        <TabsContent value="stripe" sx={{ mt: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Stripe Configuration</CardTitle>
               <CardDescription>Configure your Stripe API credentials</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label htmlFor="stripe-enabled">Enable Stripe Payments</Label>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Accept card payments via Stripe
-                  </p>
-                </div>
+                  </Box>
+                </Box>
                 <Switch
                   id="stripe-enabled"
                   checked={stripeSettings.is_enabled}
@@ -244,9 +245,9 @@ export default function PaymentGatewaySettings() {
                     setStripeSettings({ ...stripeSettings, is_enabled: checked })
                   }
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="publishable-key">Publishable Key</Label>
                 <Input
                   id="publishable-key"
@@ -256,9 +257,9 @@ export default function PaymentGatewaySettings() {
                     setStripeSettings({ ...stripeSettings, publishable_key: e.target.value })
                   }
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="secret-key">Secret Key</Label>
                 <Input
                   id="secret-key"
@@ -269,9 +270,9 @@ export default function PaymentGatewaySettings() {
                     setStripeSettings({ ...stripeSettings, secret_key: e.target.value })
                   }
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="webhook-secret">Webhook Secret</Label>
                 <Input
                   id="webhook-secret"
@@ -282,9 +283,9 @@ export default function PaymentGatewaySettings() {
                     setStripeSettings({ ...stripeSettings, webhook_secret: e.target.value })
                   }
                 />
-              </div>
+              </Box>
 
-              <div className="flex items-center space-x-2">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Switch
                   id="stripe-test"
                   checked={stripeSettings.is_test_mode}
@@ -293,9 +294,9 @@ export default function PaymentGatewaySettings() {
                   }
                 />
                 <Label htmlFor="stripe-test">Test Mode</Label>
-              </div>
+              </Box>
 
-              <div className="flex gap-4">
+              <Box sx={{ display: 'flex', gap: 2 }}>
                 <Button onClick={handleSaveStripe} disabled={isSaving}>
                   {isSaving ? "Saving..." : "Save Stripe Settings"}
                 </Button>
@@ -306,11 +307,11 @@ export default function PaymentGatewaySettings() {
                 >
                   {isTesting === "stripe" ? "Testing..." : "Test Connection"}
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

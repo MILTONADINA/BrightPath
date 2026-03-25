@@ -1,20 +1,13 @@
-import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+import { serve } from 'https://deno.land/std@0.220.0/http/server.ts'
+import { corsHeaders, handleCors } from '../_shared/cors.ts'
+import { createSupabaseClient } from '../_shared/supabase-client.ts'
 
 serve(async (req) => {
-    if (req.method === 'OPTIONS') {
-        return new Response('ok', { headers: corsHeaders })
-    }
+    const corsResponse = handleCors(req)
+    if (corsResponse) return corsResponse
 
     try {
-        const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-        const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-        const supabase = createClient(supabaseUrl, supabaseKey)
+        const supabase = createSupabaseClient(true)
 
         const checks = {
             database: await checkDatabase(supabase),
@@ -33,7 +26,7 @@ serve(async (req) => {
                 checks,
             }),
             {
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                headers: { ...corsHeaders(req.headers.get('origin')), 'Content-Type': 'application/json' },
                 status: healthy ? 200 : 503,
             }
         )
@@ -44,7 +37,7 @@ serve(async (req) => {
                 error: error.message,
             }),
             {
-                headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+                headers: { ...corsHeaders(req.headers.get('origin')), 'Content-Type': 'application/json' },
                 status: 500,
             }
         )

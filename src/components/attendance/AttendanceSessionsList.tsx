@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import Box from "@mui/material/Box";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import {
@@ -27,24 +28,24 @@ export function AttendanceSessionsList() {
 
   if (isLoading) {
     return (
-      <div className="space-y-3">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         {[...Array(5)].map((_, i) => (
-          <Skeleton key={i} className="h-16 w-full" />
+          <Skeleton key={i} sx={{ height: 64, width: '100%' }} />
         ))}
-      </div>
+      </Box>
     );
   }
 
   if (!sessions || sessions.length === 0) {
     return (
-      <div className="text-center py-12 border rounded-lg">
-        <p className="text-muted-foreground">No attendance sessions found</p>
-      </div>
+      <Box sx={{ textAlign: 'center', py: 6, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+        <Box component="p" sx={{ color: 'text.secondary' }}>No attendance sessions found</Box>
+      </Box>
     );
   }
 
   return (
-    <div className="border rounded-lg">
+    <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}>
       <Table>
         <TableHeader>
           <TableRow>
@@ -54,7 +55,7 @@ export function AttendanceSessionsList() {
             <TableHead>Type</TableHead>
             <TableHead>Taken By</TableHead>
             <TableHead>Records</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+            <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -67,24 +68,24 @@ export function AttendanceSessionsList() {
 
             return (
               <TableRow key={session.id}>
-                <TableCell className="font-medium">
+                <TableCell sx={{ fontWeight: 500 }}>
                   {format(new Date(session.date), "MMM dd, yyyy")}
                 </TableCell>
                 <TableCell>{session.class_sections?.name || "—"}</TableCell>
                 <TableCell>{session.courses?.name || "General"}</TableCell>
                 <TableCell>
-                  <Badge variant="outline" className="capitalize">
+                  <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>
                     {session.session_type || "Regular"}
                   </Badge>
                 </TableCell>
                 <TableCell>{session.profiles?.full_name || "—"}</TableCell>
                 <TableCell>
-                  <span className="text-sm">
+                  <Box component="span" sx={{ fontSize: '0.875rem' }}>
                     {present}/{total} present
-                  </span>
+                  </Box>
                 </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-2">
+                <TableCell sx={{ textAlign: 'right' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                     <Button
                       size="sm"
                       variant="ghost"
@@ -92,22 +93,22 @@ export function AttendanceSessionsList() {
                         navigate(`/attendance/session/${session.id}`)
                       }
                     >
-                      <VisibilityIcon className="h-4 w-4" />
+                      <VisibilityIcon sx={{ height: 16, width: 16 }} />
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
                       onClick={() => navigate(`/attendance/mark/${session.id}`)}
                     >
-                      <EditIcon className="h-4 w-4" />
+                      <EditIcon sx={{ height: 16, width: 16 }} />
                     </Button>
-                  </div>
+                  </Box>
                 </TableCell>
               </TableRow>
             );
           })}
         </TableBody>
       </Table>
-    </div>
+    </Box>
   );
 }

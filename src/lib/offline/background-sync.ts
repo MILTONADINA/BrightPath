@@ -8,14 +8,16 @@
 /**
  * Register background sync for a specific tag
  */
+import { prodConsole } from "@/lib/production-logger";
+
 export async function registerBackgroundSync(tag: string): Promise<boolean> {
     if (!('serviceWorker' in navigator)) {
-        console.warn('Service Worker not supported');
+        prodConsole.warn('Service Worker not supported');
         return false;
     }
 
     if (!('sync' in ServiceWorkerRegistration.prototype)) {
-        console.warn('Background Sync not supported');
+        prodConsole.warn('Background Sync not supported');
         return false;
     }
 
@@ -25,7 +27,7 @@ export async function registerBackgroundSync(tag: string): Promise<boolean> {
         // Background sync registered successfully
         return true;
     } catch (error) {
-        console.error('Background sync registration failed:', error);
+        prodConsole.error('Background sync registration failed:', error);
         return false;
     }
 }
@@ -109,7 +111,7 @@ export async function getRegisteredSyncTags(): Promise<string[]> {
         const registration = await navigator.serviceWorker.ready;
         return await registration.sync.getTags();
     } catch (error) {
-        console.error('Error getting sync tags:', error);
+        prodConsole.error('Error getting sync tags:', error);
         return [];
     }
 }

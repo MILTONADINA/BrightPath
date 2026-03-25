@@ -50,6 +50,7 @@ export class ActivitiesService {
         },
       },
       orderBy: { activity_name: 'asc' },
+      take: 100,
     });
   }
 
@@ -152,8 +153,13 @@ export class ActivitiesService {
 
   async updateParticipation(
     id: string,
+    tenantId: string,
     data: Prisma.activity_participationUncheckedUpdateInput,
   ) {
+    const participation = await this.prisma.activity_participation.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!participation) throw new NotFoundException('Participation record not found');
     return this.prisma.activity_participation.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
@@ -183,6 +189,7 @@ export class ActivitiesService {
         extra_curricular_activities: true,
       },
       orderBy: { joined_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -216,20 +223,30 @@ export class ActivitiesService {
       where,
       include: { extra_curricular_activities: true },
       orderBy: { session_date: 'asc' },
+      take: 100,
     });
   }
 
   async updateSession(
     id: string,
+    tenantId: string,
     data: Prisma.activity_sessionsUncheckedUpdateInput,
   ) {
+    const session = await this.prisma.activity_sessions.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!session) throw new NotFoundException('Session not found');
     return this.prisma.activity_sessions.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
     });
   }
 
-  async cancelSession(id: string, reason: string) {
+  async cancelSession(id: string, tenantId: string, reason: string) {
+    const session = await this.prisma.activity_sessions.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!session) throw new NotFoundException('Session not found');
     // Use outcome field to store cancellation info (schema doesn't have status/cancellation_reason)
     return this.prisma.activity_sessions.update({
       where: { id },
@@ -239,11 +256,12 @@ export class ActivitiesService {
 
   async recordSessionAttendance(
     sessionId: string,
+    tenantId: string,
     attendees: { studentId: string; present: boolean }[],
   ) {
-    // Get the session
-    const session = await this.prisma.activity_sessions.findUnique({
-      where: { id: sessionId },
+    // Get the session with tenant check
+    const session = await this.prisma.activity_sessions.findFirst({
+      where: { id: sessionId, tenant_id: tenantId },
     });
 
     if (!session) throw new NotFoundException('Session not found');
@@ -272,6 +290,7 @@ export class ActivitiesService {
         },
       },
       orderBy: { name: 'asc' },
+      take: 100,
     });
   }
 
@@ -279,7 +298,11 @@ export class ActivitiesService {
     return this.prisma.houses.create({ data });
   }
 
-  async updateHouse(id: string, data: Prisma.housesUncheckedUpdateInput) {
+  async updateHouse(id: string, tenantId: string, data: Prisma.housesUncheckedUpdateInput) {
+    const house = await this.prisma.houses.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!house) throw new NotFoundException('House not found');
     return this.prisma.houses.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
@@ -454,6 +477,7 @@ export class ActivitiesService {
         students: { select: { id: true, first_name: true, last_name: true } },
       },
       orderBy: { sport: 'asc' },
+      take: 100,
     });
   }
 
@@ -518,9 +542,13 @@ export class ActivitiesService {
 
   async updateSportsEvent(
     id: string,
-    _tenantId: string,
+    tenantId: string,
     data: { result?: string; score?: string },
   ) {
+    const event = await this.prisma.sports_events.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!event) throw new NotFoundException('Sports event not found');
     return this.prisma.sports_events.update({
       where: { id },
       data: {

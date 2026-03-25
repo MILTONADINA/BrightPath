@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { supabase } from "@/lib/api/supabase";
 import { useSendReportCardEmail } from "@/hooks/useNotifications";
 import {
   Dialog,
@@ -53,6 +54,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import Box from "@mui/material/Box";
 
 interface GradeWithDetails {
   id: string;
@@ -244,15 +246,21 @@ export default function ParentGrades() {
 
       if (error) throw error;
 
+      // Sanitize server-supplied HTML before writing to a new window (XSS prevention)
+      const sanitized = (data as string).replace(
+        /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi,
+        ""
+      );
+
       // Open HTML in new window for printing
       const printWindow = window.open("", "_blank");
       if (printWindow) {
-        printWindow.document.write(data);
+        printWindow.document.write(sanitized);
         printWindow.document.close();
         toast.success("Report card generated successfully");
       } else {
         // Fallback: download as HTML file
-        const blob = new Blob([data], { type: "text/html" });
+        const blob = new Blob([sanitized], { type: "text/html" });
         const url = URL.createObjectURL(blob);
         const { downloadFile } = await import("@/lib/utils/download");
         downloadFile(url, `report-card-${selectedChildId}.html`);
@@ -294,9 +302,9 @@ export default function ParentGrades() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
@@ -304,14 +312,14 @@ export default function ParentGrades() {
   const selectedTerm = terms?.find((t) => t.id === selectedTermId);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="View Grades"
         description="Track your child's academic performance"
       />
 
       {/* Child and Term Selectors */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {children && children.length > 1 && (
           <Card>
             <CardHeader>
@@ -322,7 +330,7 @@ export default function ParentGrades() {
                 value={selectedChildId || ""}
                 onValueChange={setSelectedChildId}
               >
-                <SelectTrigger className="min-h-[44px]">
+                <SelectTrigger sx={{ minHeight: '44px' }}>
                   <SelectValue placeholder="Select a child" />
                 </SelectTrigger>
                 <SelectContent>
@@ -346,7 +354,7 @@ export default function ParentGrades() {
               value={selectedTermId || ""}
               onValueChange={setSelectedTermId}
             >
-              <SelectTrigger className="min-h-[44px]">
+              <SelectTrigger sx={{ minHeight: '44px' }}>
                 <SelectValue placeholder="Select a term" />
               </SelectTrigger>
               <SelectContent>
@@ -359,72 +367,72 @@ export default function ParentGrades() {
             </Select>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {selectedChildId && selectedTermId && (
         <>
           {/* Overall Performance Summary */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center justify-between">
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span>Overall Performance</span>
-                <div className="flex gap-2">
+                <Box sx={{ display: 'flex', gap: 1 }}>
                   <Button onClick={handleGenerateReportCard} variant="outline">
-                    <DownloadIcon className="mr-2 h-4 w-4" />
+                    <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Generate Report Card
                   </Button>
                   <Button
                     onClick={() => setEmailDialogOpen(true)}
                     variant="outline"
                   >
-                    <MailIcon className="mr-2 h-4 w-4" />
+                    <MailIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Email
                   </Button>
-                </div>
+                </Box>
               </CardTitle>
               <CardDescription>
                 {selectedChild?.profiles?.full_name} - {selectedTerm?.name}
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <div className="text-center p-4 bg-muted rounded-lg">
-                  <p className="text-sm text-muted-foreground mb-2">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                     Overall Average
-                  </p>
-                  <p className="text-4xl font-bold">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '2.25rem', fontWeight: 700 }}>
                     {overallAverage.toFixed(1)}%
-                  </p>
-                </div>
-                <div className="text-center p-4 bg-muted rounded-lg">
-                  <p className="text-sm text-muted-foreground mb-2">
+                  </Box>
+                </Box>
+                <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                     Overall Grade
-                  </p>
-                  <p className="text-4xl font-bold">{overallGrade}</p>
-                </div>
-                <div className="text-center p-4 bg-muted rounded-lg">
-                  <p className="text-sm text-muted-foreground mb-2">Subjects</p>
-                  <p className="text-4xl font-bold">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '2.25rem', fontWeight: 700 }}>{overallGrade}</Box>
+                </Box>
+                <Box sx={{ textAlign: 'center', p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>Subjects</Box>
+                  <Box component="p" sx={{ fontSize: '2.25rem', fontWeight: 700 }}>
                     {subjectPerformance.length}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-4">
-                <Progress value={overallAverage} className="h-3" />
-              </div>
+                  </Box>
+                </Box>
+              </Box>
+              <Box sx={{ mt: 2 }}>
+                <Progress value={overallAverage} sx={{ height: 12 }} />
+              </Box>
             </CardContent>
           </Card>
 
           {/* Subject Performance */}
           {subjectPerformance.length > 0 ? (
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {subjectPerformance.map((subject) => (
                 <Card key={subject.subjectCode}>
                   <CardHeader>
-                    <div className="flex items-center justify-between">
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div>
-                        <CardTitle className="flex items-center gap-2">
-                          <MenuBookIcon className="h-5 w-5" />
+                        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <MenuBookIcon sx={{ height: 20, width: 20 }} />
                           {subject.subjectName} ({subject.subjectCode})
                         </CardTitle>
                         <CardDescription>
@@ -439,10 +447,10 @@ export default function ParentGrades() {
                       >
                         {subject.grade}
                       </Badge>
-                    </div>
+                    </Box>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-3">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                       {subject.assessments.map((grade) => {
                         const percentage = grade.assessments?.max_marks
                           ? (Number(grade.marks_obtained) /
@@ -452,76 +460,74 @@ export default function ParentGrades() {
                         const isPass = percentage >= 50;
 
                         return (
-                          <div
-                            key={grade.id}
-                            className="flex items-center justify-between p-3 border rounded-lg"
-                          >
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-1">
-                                <p className="font-medium">
+                          <Box
+                            key={grade.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                            <Box sx={{ flex: 1 }}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                                <Box component="p" sx={{ fontWeight: 500 }}>
                                   {grade.assessments?.name}
-                                </p>
-                                <Badge variant="outline" className="text-xs">
+                                </Box>
+                                <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                                   {grade.assessments?.type}
                                 </Badge>
                                 {grade.assessments?.is_published && (
-                                  <Badge variant="default" className="text-xs">
-                                    <CheckCircleIcon className="h-3 w-3 mr-1" />
+                                  <Badge variant="default" sx={{ fontSize: '0.75rem' }}>
+                                    <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                                     Published
                                   </Badge>
                                 )}
-                              </div>
-                              <p className="text-sm text-muted-foreground">
+                              </Box>
+                              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                 {grade.assessments?.due_date &&
                                   format(
                                     new Date(grade.assessments.due_date),
                                     "MMM d, yyyy"
                                   )}
-                              </p>
+                              </Box>
                               {grade.remarks && (
-                                <p className="text-sm text-muted-foreground mt-1">
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                                   Remarks: {grade.remarks}
-                                </p>
+                                </Box>
                               )}
-                            </div>
-                            <div className="text-right">
-                              <p className="text-lg font-bold">
+                            </Box>
+                            <Box sx={{ textAlign: 'right' }}>
+                              <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>
                                 {grade.marks_obtained} /{" "}
                                 {grade.assessments?.max_marks || 100}
-                              </p>
-                              <p className="text-sm text-muted-foreground">
+                              </Box>
+                              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                 {percentage.toFixed(1)}% • {grade.grade}
-                              </p>
+                              </Box>
                               <Badge
                                 variant={isPass ? "default" : "destructive"}
-                                className="mt-1"
+                                sx={{ mt: 0.5 }}
                               >
                                 {isPass ? "Pass" : "Fail"}
                               </Badge>
-                            </div>
-                          </div>
+                            </Box>
+                          </Box>
                         );
                       })}
-                    </div>
-                    <div className="mt-4 pt-4 border-t">
-                      <Progress value={subject.average} className="h-2" />
-                    </div>
+                    </Box>
+                    <Box sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+                      <Progress value={subject.average} sx={{ height: 8 }} />
+                    </Box>
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </Box>
           ) : (
             <Card>
-              <CardContent className="py-12 text-center">
-                <ErrorIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p className="text-muted-foreground mb-2">
+              <CardContent sx={{ py: 6, textAlign: 'center' }}>
+                <ErrorIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                <Box component="p" sx={{ color: 'text.secondary', mb: 1 }}>
                   No grades available
-                </p>
-                <p className="text-sm text-muted-foreground">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {selectedTerm?.is_current
                     ? "Grades for this term have not been released yet."
                     : "No grades were released for this term."}
-                </p>
+                </Box>
               </CardContent>
             </Card>
           )}
@@ -530,8 +536,8 @@ export default function ParentGrades() {
           {performanceTrends && performanceTrends.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <TrendingUpIcon className="h-5 w-5" />
+                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <TrendingUpIcon sx={{ height: 20, width: 20 }} />
                   Academic Performance Trends
                 </CardTitle>
                 <CardDescription>
@@ -559,17 +565,17 @@ export default function ParentGrades() {
           {grades && grades.length > 0 && (
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <AccessTimeIcon className="h-5 w-5" />
+                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <AccessTimeIcon sx={{ height: 20, width: 20 }} />
                   Grade Release Status
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>
                       Released Grades:
-                    </span>
+                    </Box>
                     <Badge variant="default">
                       {
                         grades.filter(
@@ -578,12 +584,12 @@ export default function ParentGrades() {
                       }{" "}
                       / {grades.length}
                     </Badge>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Only released grades are visible. Grades still in draft or
                     verification are hidden.
-                  </p>
-                </div>
+                  </Box>
+                </Box>
               </CardContent>
             </Card>
           )}
@@ -599,7 +605,7 @@ export default function ParentGrades() {
               Send the report card to an email address
             </DialogDescription>
           </DialogHeader>
-          <div className="py-4">
+          <Box sx={{ py: 2 }}>
             <Label htmlFor="email-address">Email Address</Label>
             <Input
               id="email-address"
@@ -607,13 +613,13 @@ export default function ParentGrades() {
               placeholder="parent@example.com"
               value={emailAddress}
               onChange={(e) => setEmailAddress(e.target.value)}
-              className="mt-2"
+              sx={{ mt: 1 }}
             />
-            <p className="text-xs text-muted-foreground mt-2">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
               The report card will be sent as a PDF attachment.
-            </p>
-          </div>
-          <div className="flex justify-end gap-2">
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
             <Button variant="outline" onClick={() => setEmailDialogOpen(false)}>
               Cancel
             </Button>
@@ -623,9 +629,9 @@ export default function ParentGrades() {
             >
               {sendReportCardEmail.isPending ? "Sending..." : "Send Email"}
             </Button>
-          </div>
+          </Box>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

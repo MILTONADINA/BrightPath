@@ -31,6 +31,8 @@ import { useLogbookEntries } from "@/hooks/useTvet";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
+import { backendApi } from "@/lib/api/backendApi";
+import Box from "@mui/material/Box";
 
 interface LogbookEntry {
   id: string;
@@ -63,17 +65,7 @@ export default function AttachmentLogbooks() {
   // Create logbook entry mutation
   const createMutation = useMutation({
     mutationFn: async (entry: Omit<LogbookEntry, "id" | "supervisor_approved" | "supervisor_approved_at">) => {
-      const { data, error } = await supabase
-        .from("attachment_logbooks")
-        .insert({
-          ...entry,
-          ...entry,
-          // supervisor_approved: false, // Defaulted in DB or not in insert type
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
+      const { data } = await backendApi.post("/tvet/logbook-entries", entry);
       return data;
     },
     onSuccess: () => {
@@ -111,106 +103,106 @@ export default function AttachmentLogbooks() {
     });
   };
 
-  const totalHours = entries?.reduce((sum, entry) => sum + (entry.hours_worked || 0), 0) || 0;
-  const approvedCount = entries?.filter((e) => e.supervisor_approved).length || 0;
+  const totalHours = entries?.reduce((sum: number, entry: LogbookEntry) => sum + (entry.hours_worked || 0), 0) || 0;
+  const approvedCount = entries?.filter((e: LogbookEntry) => e.supervisor_approved).length || 0;
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
         <Tooltip title="Go back to attachments">
           <IconButton onClick={() => navigate("/tvet/attachments")} aria-label="Go back to attachments">
-            <ArrowBackIcon className="h-5 w-5" />
+            <ArrowBackIcon sx={{ height: 20, width: 20 }} />
           </IconButton>
         </Tooltip>
         <PageHeader
-          title="Attachment Logbook"
-          description="Weekly activity log and hours tracking"
+          title={t("tvet.logbooks.title", "Attachment Logbook")}
+          description={t("tvet.logbooks.description", "Weekly activity log and hours tracking")}
         />
-      </div>
+      </Box>
 
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Entries</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Entries</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{entries?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{entries?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Hours</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Hours</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalHours}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalHours}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Approved</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Approved</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {approvedCount} / {entries?.length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Add Entry Button */}
-      <div className="flex justify-end">
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Add Entry
         </Button>
-      </div>
+      </Box>
 
       {/* Logbook Entries */}
-      <div className="space-y-4">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {entries && entries.length > 0 ? (
-          entries.map((entry) => (
+          entries.map((entry: LogbookEntry) => (
             <Card key={entry.id}>
-              <CardHeader className="pb-2">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base">
+              <CardHeader sx={{ pb: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <CardTitle sx={{ fontSize: '1rem' }}>
                     {format(new Date(entry.entry_date), "EEEE, MMMM d, yyyy")}
                   </CardTitle>
-                  <div className="flex items-center gap-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Badge variant="outline">{entry.hours_worked || 0} hrs</Badge>
                     {entry.supervisor_approved ? (
-                      <Badge className="bg-green-100 text-green-800">
-                        <CheckCircleIcon className="h-3 w-3 mr-1" />
+                      <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>
+                        <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                         Approved
                       </Badge>
                     ) : (
-                      <Badge className="bg-yellow-100 text-yellow-800">
-                        <PendingIcon className="h-3 w-3 mr-1" />
+                      <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>
+                        <PendingIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                         Pending
                       </Badge>
                     )}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               </CardHeader>
-              <CardContent className="space-y-3">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <div>
-                  <h4 className="text-sm font-medium text-muted-foreground mb-1">Activities</h4>
-                  <p className="text-sm">{entry.activities_description}</p>
+                  <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Activities</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem' }}>{entry.activities_description}</Box>
                 </div>
                 {entry.skills_learned && (
                   <div>
-                    <h4 className="text-sm font-medium text-muted-foreground mb-1">
+                    <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>
                       Skills/Learnings
-                    </h4>
-                    <p className="text-sm">{entry.skills_learned}</p>
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem' }}>{entry.skills_learned}</Box>
                   </div>
                 )}
               </CardContent>
@@ -218,11 +210,11 @@ export default function AttachmentLogbooks() {
           ))
         ) : (
           <Card>
-            <CardContent className="py-12 text-center text-muted-foreground">
+            <CardContent sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>
               <p>No logbook entries yet</p>
               <Button
                 variant="outline"
-                className="mt-4"
+                sx={{ mt: 2 }}
                 onClick={() => setIsCreateDialogOpen(true)}
               >
                 Create first entry
@@ -230,18 +222,18 @@ export default function AttachmentLogbooks() {
             </CardContent>
           </Card>
         )}
-      </div>
+      </Box>
 
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
           <DialogHeader>
             <DialogTitle>New Logbook Entry</DialogTitle>
             <DialogDescription>Record daily activities and learnings</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="date">Date *</Label>
                 <Input
                   id="date"
@@ -249,8 +241,8 @@ export default function AttachmentLogbooks() {
                   value={formData.entry_date}
                   onChange={(e) => setFormData({ ...formData, entry_date: e.target.value })}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="hours">Hours Worked</Label>
                 <Input
                   id="hours"
@@ -262,9 +254,9 @@ export default function AttachmentLogbooks() {
                     setFormData({ ...formData, hours_worked: parseInt(e.target.value) || 0 })
                   }
                 />
-              </div>
-            </div>
-            <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="activities">Activities Performed *</Label>
               <Textarea
                 id="activities"
@@ -273,8 +265,8 @@ export default function AttachmentLogbooks() {
                 value={formData.activities_description}
                 onChange={(e) => setFormData({ ...formData, activities_description: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="learnings">Skills/Learnings</Label>
               <Textarea
                 id="learnings"
@@ -283,8 +275,8 @@ export default function AttachmentLogbooks() {
                 value={formData.learnings}
                 onChange={(e) => setFormData({ ...formData, learnings: e.target.value })}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
@@ -295,6 +287,6 @@ export default function AttachmentLogbooks() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

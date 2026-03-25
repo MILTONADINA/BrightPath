@@ -12,6 +12,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/useToast';
 import { backendApi } from '@/lib/backend-api';
+import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 interface StripeIntegrationProps {
   onComplete?: () => void;
@@ -79,7 +81,7 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
         });
       }
     } catch (error: unknown) {
-      console.error(error);
+      prodConsole.error(error);
       const err = error as { response?: { data?: { message?: string } }; message?: string };
       const errorMsg = err.response?.data?.message || err.message || 'Failed to test connection';
       setTestResult({
@@ -126,7 +128,7 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
         onComplete?.();
       }
     } catch (error: unknown) {
-      console.error(error);
+      prodConsole.error(error);
       const err = error as { response?: { data?: { message?: string } }; message?: string };
       const errorMsg = err.response?.data?.message || err.message || 'Failed to save Stripe settings';
       toast({
@@ -142,24 +144,24 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <CreditCardIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <CreditCardIcon sx={{ height: 20, width: 20 }} />
           Stripe Card Payments
         </CardTitle>
         <CardDescription>
           Configure Stripe to accept credit and debit card payments
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Alert>
-          <InfoIcon className="h-4 w-4" />
+          <InfoIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             Get your API keys from the{' '}
             <a
               href="https://dashboard.stripe.com/apikeys"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-medium underline"
+              sx={{ fontWeight: 500, textDecoration: 'underline' }}
             >
               Stripe Dashboard
             </a>
@@ -167,7 +169,7 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
           </AlertDescription>
         </Alert>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="stripe-secret-key">Secret Key</Label>
           <Input
             id="stripe-secret-key"
@@ -176,9 +178,9 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
             value={formData.secretKey}
             onChange={(e) => setFormData({ ...formData, secretKey: e.target.value })}
           />
-        </div>
+        </Box>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="stripe-publishable-key">Publishable Key</Label>
           <Input
             id="stripe-publishable-key"
@@ -187,9 +189,9 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
             value={formData.publishableKey}
             onChange={(e) => setFormData({ ...formData, publishableKey: e.target.value })}
           />
-        </div>
+        </Box>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="stripe-webhook-secret">Webhook Secret (Optional)</Label>
           <Input
             id="stripe-webhook-secret"
@@ -198,39 +200,39 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
             value={formData.webhookSecret}
             onChange={(e) => setFormData({ ...formData, webhookSecret: e.target.value })}
           />
-          <p className="text-sm text-muted-foreground">
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
             Required for webhook verification. Configure webhooks in Stripe Dashboard.
-          </p>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="flex items-center justify-between rounded-lg border p-3">
-          <div className="space-y-0.5">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, border: 1, borderColor: 'divider', p: 1.5 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
             <Label htmlFor="stripe-test-mode">Test Mode</Label>
-            <p className="text-sm text-muted-foreground">Use Stripe test environment</p>
-          </div>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Use Stripe test environment</Box>
+          </Box>
           <Switch
             id="stripe-test-mode"
             checked={formData.isTestMode}
             onCheckedChange={(checked) => setFormData({ ...formData, isTestMode: checked })}
           />
-        </div>
+        </Box>
 
         {testResult && (
           <Alert variant={testResult.success ? 'default' : 'destructive'}>
             {testResult.success ? (
-              <CheckCircleIcon className="h-4 w-4" />
+              <CheckCircleIcon sx={{ height: 16, width: 16 }} />
             ) : (
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
             )}
             <AlertDescription>{testResult.message}</AlertDescription>
           </Alert>
         )}
 
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline" onClick={handleTest} disabled={isTesting || isSubmitting}>
             {isTesting ? (
               <>
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                 Testing...
               </>
             ) : (
@@ -240,18 +242,18 @@ export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
           <Button onClick={handleSave} disabled={isSubmitting || isTesting}>
             {isSubmitting ? (
               <>
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                 Saving...
               </>
             ) : (
               'Save & Continue'
             )}
           </Button>
-        </div>
+        </Box>
 
-        <p className="text-xs text-muted-foreground">
+        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
           Test cards: 4242 4242 4242 4242 (success), 4000 0000 0000 0002 (decline)
-        </p>
+        </Box>
       </CardContent>
     </Card>
   );

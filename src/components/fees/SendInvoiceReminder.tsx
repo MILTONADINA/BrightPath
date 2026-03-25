@@ -23,6 +23,7 @@ import { backendApi } from "@/lib/backend-api";
 import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQueryClient } from "@tanstack/react-query";
+import { Box } from "@mui/material";
 
 interface SendInvoiceReminderProps {
   invoiceId: string;
@@ -156,7 +157,7 @@ export function SendInvoiceReminder({
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>
-        <MailIcon className="h-4 w-4 mr-2" />
+        <MailIcon sx={{ height: 16, width: 16, mr: 1 }} />
         Send Reminder
       </Button>
 
@@ -169,34 +170,34 @@ export function SendInvoiceReminder({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="py-4">
+          <Box sx={{ py: 2 }}>
             <Label>Send reminder via:</Label>
             <RadioGroup
               value={channel}
               onValueChange={(v) => setChannel(v as "sms" | "whatsapp" | "email")}
-              className="mt-2 space-y-2"
+              sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 1 }}
             >
-              <div className="flex items-center space-x-2">
+              <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                 <RadioGroupItem value="sms" id="sms" />
                 <Label htmlFor="sms">SMS</Label>
-              </div>
-              <div className="flex items-center space-x-2">
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                 <RadioGroupItem value="whatsapp" id="whatsapp" />
                 <Label htmlFor="whatsapp">WhatsApp</Label>
-              </div>
-              <div className="flex items-center space-x-2">
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                 <RadioGroupItem value="email" id="email" />
                 <Label htmlFor="email">Email</Label>
-              </div>
+              </Box>
             </RadioGroup>
-          </div>
+          </Box>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
             <Button onClick={handleSend} disabled={isSending}>
-              {isSending && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isSending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Send Reminder
             </Button>
           </DialogFooter>

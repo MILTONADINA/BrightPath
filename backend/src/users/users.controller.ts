@@ -7,20 +7,31 @@ import {
   Param,
   Delete,
   UseGuards,
+  ParseUUIDPipe,
+  BadRequestException,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiParam,
+} from '@nestjs/swagger';
 import { UsersService } from './users.service';
-import { Prisma } from '@prisma/client';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { CreateUserDto, UpdateUserDto } from './dto/create-user.dto';
 
 interface AuthenticatedUser {
   sub: string;
   tenant_id?: string;
 }
 
+@ApiTags('Users')
+@ApiBearerAuth('supabase-jwt')
 @Controller('users')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UsersController {
@@ -33,6 +44,22 @@ export class UsersController {
    * Any authenticated user can access their own profile
    */
   @Get('me/profile')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+    UserRole.NURSE,
+    UserRole.COUNSELOR,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
+  @ApiOperation({ summary: 'Get current user profile' })
+  @ApiResponse({ status: 200, description: 'User profile returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getMyProfile(@CurrentUser() user: AuthenticatedUser) {
     return this.usersService.getProfile(user.sub);
   }
@@ -42,6 +69,23 @@ export class UsersController {
    * Any authenticated user can update their own profile
    */
   @Patch('me/profile')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+    UserRole.NURSE,
+    UserRole.COUNSELOR,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
+  @ApiOperation({ summary: 'Update current user profile' })
+  @ApiResponse({ status: 200, description: 'Profile updated' })
+  @ApiResponse({ status: 400, description: 'Validation error' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async updateMyProfile(
     @CurrentUser() user: AuthenticatedUser,
     @Body() data: UpdateProfileDto,
@@ -53,9 +97,25 @@ export class UsersController {
    * Update current user's consents
    */
   @Patch('me/consents')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+    UserRole.NURSE,
+    UserRole.COUNSELOR,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
+  @ApiOperation({ summary: 'Update current user consent preferences' })
+  @ApiResponse({ status: 200, description: 'Consents updated' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async updateMyConsents(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() data: { consents: Prisma.InputJsonValue },
+    @Body() data: { consents: any },
   ) {
     return this.usersService.updateProfileConsents(user.sub, data.consents);
   }
@@ -64,22 +124,88 @@ export class UsersController {
    * Mark onboarding complete for current user
    */
   @Post('me/onboarding-complete')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+    UserRole.NURSE,
+    UserRole.COUNSELOR,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
+  @ApiOperation({ summary: 'Mark onboarding as complete for the current user' })
+  @ApiResponse({ status: 201, description: 'Onboarding marked complete' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async markOnboardingComplete(@CurrentUser() user: AuthenticatedUser) {
     return this.usersService.markOnboardingComplete(user.sub);
+  }
+
+  /**
+   * Check if the current user must change their password.
+   * Returns false by default — can be extended when password policy is implemented.
+   */
+  @Get('me/password-status')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+    UserRole.NURSE,
+    UserRole.COUNSELOR,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
+  @ApiOperation({ summary: 'Check if user must change their password' })
+  @ApiResponse({ status: 200, description: 'Password status returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  getPasswordStatus(@CurrentUser() _user: AuthenticatedUser) {
+    return { must_change_password: false };
+  }
+
+  /**
+   * Acknowledge that the current user has changed their password.
+   * Clears any must_change_password flag (no-op until password policy is implemented).
+   */
+  @Post('me/password-changed')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+    UserRole.NURSE,
+    UserRole.COUNSELOR,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
+  @ApiOperation({ summary: 'Acknowledge password change' })
+  @ApiResponse({ status: 201, description: 'Password change acknowledged' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  markPasswordChanged(@CurrentUser() _user: AuthenticatedUser) {
+    return { success: true };
   }
 
   /**
    * Get all user profiles with roles for the current tenant
    */
   @Get('profiles-with-roles')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'List all user profiles with roles for the tenant' })
+  @ApiResponse({ status: 200, description: 'Profiles with roles returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   async getProfilesWithRoles(@CurrentUser() user: AuthenticatedUser) {
     if (!user.tenant_id) {
-      // Fallback: fetch from profile if not in token?
-      // For now, assume token/guard has it. If not, return empty or error.
-      // But wait, if CurrentUser is just decoding JWT, it might strictly rely on metadata.
-      // Let's assume it works for now.
-      // If issues arise, I'll fix the guard.
-      throw new Error('Tenant ID not found in user context');
+      throw new BadRequestException('Tenant ID not found in user context');
     }
     return this.usersService.getProfilesWithRoles(user.tenant_id);
   }
@@ -91,6 +217,22 @@ export class UsersController {
    * Get user's accessibility preferences
    */
   @Get('accessibility')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+    UserRole.NURSE,
+    UserRole.COUNSELOR,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
+  @ApiOperation({ summary: 'Get accessibility preferences' })
+  @ApiResponse({ status: 200, description: 'Accessibility preferences returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   getAccessibilityPreferences(@CurrentUser() _user: AuthenticatedUser) {
     // Return default accessibility preferences if not set
     return {
@@ -105,6 +247,22 @@ export class UsersController {
    * Update user's accessibility preferences
    */
   @Post('accessibility')
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+    UserRole.NURSE,
+    UserRole.COUNSELOR,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
+  @ApiOperation({ summary: 'Update accessibility preferences' })
+  @ApiResponse({ status: 201, description: 'Accessibility preferences updated' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   updateAccessibilityPreferences(
     @CurrentUser() user: AuthenticatedUser,
     @Body()
@@ -128,28 +286,63 @@ export class UsersController {
 
   @Post()
   @Roles(UserRole.ADMIN)
-  create(@Body() data: Prisma.profilesCreateInput) {
-    return this.usersService.create(data);
+  @ApiOperation({ summary: 'Create a new user profile' })
+  @ApiResponse({ status: 201, description: 'User created' })
+  @ApiResponse({ status: 400, description: 'Validation error' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
+  create(@CurrentUser() user: AuthenticatedUser, @Body() data: CreateUserDto) {
+    const tenantId = user.tenant_id ?? '';
+    return this.usersService.create(tenantId, data as any);
   }
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  findAll() {
-    return this.usersService.findAll();
+  @ApiOperation({ summary: 'List all users' })
+  @ApiResponse({ status: 200, description: 'List of users returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
+  findAll(@CurrentUser() user: AuthenticatedUser) {
+    const tenantId = user.tenant_id ?? '';
+    return this.usersService.findAll(tenantId);
   }
 
   // NOTE: Dynamic :id routes must come AFTER static routes like 'accessibility'
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.usersService.findOne(id);
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'Get a user by ID' })
+  @ApiParam({ name: 'id', description: 'User UUID' })
+  @ApiResponse({ status: 200, description: 'User returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
+  findOne(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    const tenantId = user.tenant_id ?? '';
+    return this.usersService.findOne(tenantId, id);
   }
 
   /**
    * Get user's locale preference
    */
   @Get(':id/locale-preference')
-  getLocalePreference(@Param('id') _id: string) {
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.TEACHER,
+    UserRole.PARENT,
+    UserRole.STUDENT,
+    UserRole.HOD,
+    UserRole.NURSE,
+    UserRole.COUNSELOR,
+    UserRole.FINANCE,
+    UserRole.EXAM_OFFICER,
+    UserRole.OWNER,
+  )
+  @ApiOperation({ summary: 'Get locale preference for a user' })
+  @ApiParam({ name: 'id', description: 'User UUID' })
+  @ApiResponse({ status: 200, description: 'Locale preference returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  getLocalePreference(@Param('id', ParseUUIDPipe) _id: string) {
     // Return default locale preference
     return {
       locale: 'en',
@@ -158,13 +351,31 @@ export class UsersController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() data: Prisma.profilesUpdateInput) {
-    return this.usersService.update(id, data);
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'Update a user by ID' })
+  @ApiParam({ name: 'id', description: 'User UUID' })
+  @ApiResponse({ status: 200, description: 'User updated' })
+  @ApiResponse({ status: 400, description: 'Validation error' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
+  update(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateUserDto,
+  ) {
+    const tenantId = user.tenant_id ?? '';
+    return this.usersService.update(tenantId, id, data as any);
   }
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
-  remove(@Param('id') id: string) {
-    return this.usersService.remove(id);
+  @ApiOperation({ summary: 'Delete a user by ID' })
+  @ApiParam({ name: 'id', description: 'User UUID' })
+  @ApiResponse({ status: 200, description: 'User deleted' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
+  remove(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    const tenantId = user.tenant_id ?? '';
+    return this.usersService.remove(tenantId, id);
   }
 }

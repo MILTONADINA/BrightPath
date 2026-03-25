@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 @Injectable()
@@ -9,7 +9,7 @@ export class PrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const where: { tenant_id: string; subject?: string } = {
       tenant_id: profile.tenant_id,
@@ -26,6 +26,7 @@ export class PrimaryService {
           // Looking at frontend: it merges `progress` separately or embedded.
         },
       },
+      take: 100,
     });
   }
 
@@ -33,7 +34,7 @@ export class PrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const _targetStudentId = studentId || (profile.school_id ? null : userId); // Logic check needed: is user a student?
     // Simplified:
@@ -48,6 +49,7 @@ export class PrimaryService {
         kcpe_prep_modules: true,
         students: { include: { profiles: true } },
       },
+      take: 100,
     });
   }
 
@@ -55,7 +57,7 @@ export class PrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     // Upsert progress
     const studentId = (data.studentId as string) || userId;
@@ -91,7 +93,7 @@ export class PrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const totalModules = await this.prisma.kcpe_prep_modules.count({
       where: { tenant_id: profile.tenant_id },
@@ -117,7 +119,7 @@ export class PrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const where: { tenant_id: string } = { tenant_id: profile.tenant_id };
     // classId filtering skipped for now as it requires complex enrollment join.
@@ -126,6 +128,7 @@ export class PrimaryService {
       where,
       include: { students: { include: { profiles: true } } },
       orderBy: { assessment_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -133,7 +136,7 @@ export class PrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },

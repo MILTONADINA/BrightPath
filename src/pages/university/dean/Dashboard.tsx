@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function DeanDashboard() {
   const { t } = useTranslation('pages');
@@ -45,43 +46,43 @@ export default function DeanDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Dean Dashboard</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Dean Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Faculty of Science & Technology overview
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <BarChartIcon className="mr-2 h-4 w-4" />
+            <BarChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Faculty Reports
           </Button>
           <Button>
-            <AddIcon className="mr-2 h-4 w-4" />
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Add Department
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {isLoading ? "..." : stat.value.toLocaleString()}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -92,44 +93,42 @@ export default function DeanDashboard() {
           <TabsTrigger value="approvals">Approvals</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
+        <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
             {/* Departments */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <MenuBookIcon className="h-5 w-5" />
+                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <MenuBookIcon sx={{ height: 20, width: 20 }} />
                   Departments
                 </CardTitle>
                 <CardDescription>Academic departments in your faculty</CardDescription>
               </CardHeader>
               <CardContent>
                 {departments && departments.length > 0 ? (
-                  <div className="space-y-3">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {departments.map((dept) => (
-                      <div
-                        key={dept.id}
-                        className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 cursor-pointer"
-                      >
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-10 w-10">
+                      <Box
+                        key={dept.id} className="hover:bg-muted/50" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                          <Avatar sx={{ height: 40, width: 40 }}>
                             <AvatarFallback>{dept.code.slice(0, 2)}</AvatarFallback>
                           </Avatar>
                           <div>
-                            <p className="font-medium">{dept.name}</p>
-                            <p className="text-sm text-muted-foreground">{dept.code}</p>
+                            <Box component="p" sx={{ fontWeight: 500 }}>{dept.name}</Box>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{dept.code}</Box>
                           </div>
-                        </div>
+                        </Box>
                         <Badge variant="outline">View</Badge>
-                      </div>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
                 ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <MenuBookIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                    <MenuBookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                     <p>No departments configured</p>
                     <Button variant="link">Add Department</Button>
-                  </div>
+                  </Box>
                 )}
               </CardContent>
             </Card>
@@ -137,61 +136,61 @@ export default function DeanDashboard() {
             {/* Pending Approvals */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <AccessTimeIcon className="h-5 w-5" />
+                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <AccessTimeIcon sx={{ height: 20, width: 20 }} />
                   Pending Approvals
                 </CardTitle>
                 <CardDescription>Items requiring your attention</CardDescription>
               </CardHeader>
               <CardContent>
                 {pendingApprovals && pendingApprovals.length > 0 ? (
-                  <div className="space-y-3">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {/* Approval items would be rendered here */}
-                  </div>
+                  </Box>
                 ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 opacity-50 text-green-500" />
+                  <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                    <CheckCircleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5, color: 'success.main' }} />
                     <p>All caught up!</p>
-                    <p className="text-sm">No pending approvals</p>
-                  </div>
+                    <Box component="p" sx={{ fontSize: '0.875rem' }}>No pending approvals</Box>
+                  </Box>
                 )}
               </CardContent>
             </Card>
-          </div>
+          </Box>
 
           {/* Course Sections */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <SchoolIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <SchoolIcon sx={{ height: 20, width: 20 }} />
                 Current Semester Courses
               </CardTitle>
               <CardDescription>Active course sections and enrollment status</CardDescription>
             </CardHeader>
             <CardContent>
               {courseSections && courseSections.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full">
+                <Box sx={{ overflowX: 'auto' }}>
+                  <table sx={{ width: '100%' }}>
                     <thead>
-                      <tr className="border-b">
-                        <th className="text-left py-2 px-4">Course</th>
-                        <th className="text-left py-2 px-4">Section</th>
-                        <th className="text-left py-2 px-4">Enrollment</th>
-                        <th className="text-left py-2 px-4">Status</th>
+                      <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Course</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Section</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Enrollment</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</th>
                       </tr>
                     </thead>
                     <tbody>
                       {courseSections.map((section: CourseSection) => (
-                        <tr key={section.id} className="border-b hover:bg-muted/50">
-                          <td className="py-2 px-4">
-                            <p className="font-medium">{section.university_courses?.name || "N/A"}</p>
-                            <p className="text-sm text-muted-foreground">{section.university_courses?.code}</p>
+                        <tr key={section.id} className="hover:bg-muted/50" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                          <td sx={{ py: 1, px: 2 }}>
+                            <Box component="p" sx={{ fontWeight: 500 }}>{section.university_courses?.name || "N/A"}</Box>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{section.university_courses?.code}</Box>
                           </td>
-                          <td className="py-2 px-4">{section.section_number}</td>
-                          <td className="py-2 px-4">
+                          <td sx={{ py: 1, px: 2 }}>{section.section_number}</td>
+                          <td sx={{ py: 1, px: 2 }}>
                             {section.current_enrollment}/{section.max_enrollment}
                           </td>
-                          <td className="py-2 px-4">
+                          <td sx={{ py: 1, px: 2 }}>
                             <Badge
                               variant={
                                 section.status === "open"
@@ -208,12 +207,12 @@ export default function DeanDashboard() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <SchoolIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No course sections for current semester</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -249,10 +248,10 @@ export default function DeanDashboard() {
               <CardTitle>Approval Queue</CardTitle>
               <CardDescription>Grade approvals and other pending items</CardDescription>
             </CardHeader>
-              {/* <p className="text-muted-foreground">Approval workflow coming soon...</p> */}
+              {/* <Box component="p" sx={{ color: 'text.secondary' }}>Approval workflow coming soon...</Box> */}
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

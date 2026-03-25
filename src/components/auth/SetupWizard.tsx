@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { CountrySelectionStep } from "@/components/onboarding/CountrySelectionStep";
 import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
 import { getErrorMessage } from "@/lib/error-utils";
+import { Box } from "@mui/material";
 
 export function SetupWizard() {
   const navigate = useNavigate();
@@ -219,8 +220,8 @@ export function SetupWizard() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <Card className="w-full max-w-6xl">
+    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2, bgcolor: 'background.default' }}>
+      <Card sx={{ width: '100%', maxWidth: '6xl' }}>
         <CardHeader>
           <CardTitle>Complete Your Setup</CardTitle>
           <CardDescription>
@@ -243,8 +244,8 @@ export function SetupWizard() {
             />
           )}
           {step === 2 && (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+            <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
                 <div>
                   <Label htmlFor="firstName">First Name</Label>
                   <Input
@@ -267,7 +268,7 @@ export function SetupWizard() {
                     required
                   />
                 </div>
-              </div>
+              </Box>
               {!isGroup && (
                 <>
                   <div>
@@ -292,7 +293,7 @@ export function SetupWizard() {
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent className="bg-background z-50">
+                      <SelectContent sx={{ bgcolor: 'background.default', zIndex: 50 }}>
                         <SelectItem value="kindergarten">
                           Kindergarten
                         </SelectItem>
@@ -315,7 +316,7 @@ export function SetupWizard() {
                   </div>
                 </>
               )}
-              <div className="flex gap-4">
+              <Box sx={{ display: 'flex', gap: 2 }}>
                 <Button
                   type="button"
                   variant="outline"
@@ -323,21 +324,21 @@ export function SetupWizard() {
                 >
                   Back
                 </Button>
-                <Button type="submit" disabled={isLoading} className="flex-1">
+                <Button type="submit" disabled={isLoading} sx={{ flex: 1 }}>
                   {isLoading ? (
                     <>
-                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                       Setting up...
                     </>
                   ) : (
                     "Complete Setup"
                   )}
                 </Button>
-              </div>
-            </form>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useFeeStructures } from "@/hooks/useFees";
+import { Box } from "@mui/material";
 
 const feeStructureSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -78,7 +79,7 @@ export function CreateFeeStructureDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent sx={{ maxWidth: 'md' }}>
         <DialogHeader>
           <DialogTitle>Create Fee Structure</DialogTitle>
           <DialogDescription>
@@ -87,7 +88,7 @@ export function CreateFeeStructureDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <FormField
               control={form.control}
               name="name"
@@ -185,21 +186,21 @@ export function CreateFeeStructureDialog({
               control={form.control}
               name="is_active"
               render={({ field }) => (
-                <FormItem className="flex items-center space-x-2 space-y-0">
+                <FormItem sx={{ display: 'flex', alignItems: 'center', flexDirection: 'column', gap: 0 }}>
                   <FormControl>
                     <Checkbox
                       checked={field.value}
                       onCheckedChange={field.onChange}
                     />
                   </FormControl>
-                  <FormLabel className="font-normal">
+                  <FormLabel sx={{ fontWeight: 400 }}>
                     Active (can be assigned to students)
                   </FormLabel>
                 </FormItem>
               )}
             />
 
-            <div className="flex justify-end gap-3 pt-4">
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, pt: 2 }}>
               <Button
                 type="button"
                 variant="outline"
@@ -210,8 +211,8 @@ export function CreateFeeStructureDialog({
               <Button type="submit" disabled={isCreating}>
                 {isCreating ? "Creating..." : "Create Structure"}
               </Button>
-            </div>
-          </form>
+            </Box>
+          </Box>
         </Form>
       </DialogContent>
     </Dialog>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Box from "@mui/material/Box";
 import InfoIcon from "@mui/icons-material/Info";
 import PeopleIcon from "@mui/icons-material/People";
 import SecurityIcon from "@mui/icons-material/Security";
@@ -109,46 +110,46 @@ export function RoleBasedAudienceSelector({
   }, [selectedRecipientRole, scopeType, scopeId, onAudienceChange]);
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Label>Send To *</Label>
         <Select
           value={selectedRecipientRole}
           onValueChange={setSelectedRecipientRole}
         >
-          <SelectTrigger className="bg-background">
+          <SelectTrigger sx={{ bgcolor: 'background.default' }}>
             <SelectValue placeholder="Select recipient group" />
           </SelectTrigger>
-          <SelectContent className="bg-popover z-50">
+          <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}>
             {availableRecipientRoles.length === 0 ? (
-              <div className="p-2 text-sm text-muted-foreground">
+              <Box sx={{ p: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                 No communication permissions configured
-              </div>
+              </Box>
             ) : (
               availableRecipientRoles.map((role) => (
                 <SelectItem key={role} value={role}>
-                  <div className="flex items-center gap-2">
-                    <PeopleIcon className="h-4 w-4" />
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <PeopleIcon sx={{ height: 16, width: 16 }} />
                     {roleLabels[role] || role}
-                  </div>
+                  </Box>
                 </SelectItem>
               ))
             )}
           </SelectContent>
         </Select>
-      </div>
+      </Box>
 
       {/* Show scope restrictions */}
       {selectedPermission?.scope_restriction && (
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>{scopeLabels[selectedPermission.scope_restriction]}</Label>
 
           {selectedPermission.scope_restriction === "department" && (
             <Select value={scopeId} onValueChange={setScopeId}>
-              <SelectTrigger className="bg-background">
+              <SelectTrigger sx={{ bgcolor: 'background.default' }}>
                 <SelectValue placeholder="Select department" />
               </SelectTrigger>
-              <SelectContent className="bg-popover z-50">
+              <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}>
                 {departments?.map((dept: { id: string; name: string }) => (
                   <SelectItem key={dept.id} value={dept.id}>
                     {dept.name}
@@ -160,10 +161,10 @@ export function RoleBasedAudienceSelector({
 
           {selectedPermission.scope_restriction === "class" && (
             <Select value={scopeId} onValueChange={setScopeId}>
-              <SelectTrigger className="bg-background">
+              <SelectTrigger sx={{ bgcolor: 'background.default' }}>
                 <SelectValue placeholder="Select class" />
               </SelectTrigger>
-              <SelectContent className="bg-popover z-50">
+              <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}>
                 {classes?.map((cls: { id: string; name: string }) => (
                   <SelectItem key={cls.id} value={cls.id}>
                     {cls.name}
@@ -176,7 +177,7 @@ export function RoleBasedAudienceSelector({
           {(selectedPermission.scope_restriction === "own_students" ||
             selectedPermission.scope_restriction === "own_class") && (
             <Alert>
-              <InfoIcon className="h-4 w-4" />
+              <InfoIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 Messages will only be sent to{" "}
                 {selectedPermission.scope_restriction === "own_students"
@@ -185,32 +186,32 @@ export function RoleBasedAudienceSelector({
               </AlertDescription>
             </Alert>
           )}
-        </div>
+        </Box>
       )}
 
       {/* Permission info */}
       {selectedPermission && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <SecurityIcon className="h-4 w-4" />
-          <span>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+          <SecurityIcon sx={{ height: 16, width: 16 }} />
+          <Box component="span">
             Permission:{" "}
             {selectedPermission.can_send_bulk
               ? "Bulk messaging"
               : "Direct messaging only"}
             {selectedPermission.requires_approval && " (Requires approval)"}
-          </span>
-        </div>
+          </Box>
+        </Box>
       )}
 
       {/* Show user's roles for context */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-sm text-muted-foreground">Your roles:</span>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
+        <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Your roles:</Box>
         {roles.map((role) => (
           <Badge key={role.role} variant="outline">
             {roleLabels[role.role] || role.role}
           </Badge>
         ))}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

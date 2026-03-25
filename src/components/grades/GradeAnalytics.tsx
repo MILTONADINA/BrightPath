@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
@@ -33,56 +34,56 @@ export function GradeAnalytics({ courseId: _courseId, classId: _classId, termId:
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-3 sm:gap-2.5 md:gap-2 lg:gap-1.5 text-2xl sm:text-xl md:text-lg lg:text-base">
-          <BarChartIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { lg: 0.75 }, fontSize: { lg: '1rem' } }}>
+          <BarChartIcon sx={{ height: { lg: 16 }, width: { lg: 16 } }} />
           Grade Analytics
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <Tabs defaultValue="overview" className="space-y-4 sm:space-y-3">
-          <TabsList className="h-auto py-2">
-            <TabsTrigger value="overview" className="text-base sm:text-sm md:text-xs">Overview</TabsTrigger>
-            <TabsTrigger value="distribution" className="text-base sm:text-sm md:text-xs">Distribution</TabsTrigger>
-            <TabsTrigger value="trends" className="text-base sm:text-sm md:text-xs">Trends</TabsTrigger>
+        <Tabs defaultValue="overview" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
+          <TabsList sx={{ height: 'auto', py: 1 }}>
+            <TabsTrigger value="overview" sx={{ fontSize: { md: '0.75rem' } }}>Overview</TabsTrigger>
+            <TabsTrigger value="distribution" sx={{ fontSize: { md: '0.75rem' } }}>Distribution</TabsTrigger>
+            <TabsTrigger value="trends" sx={{ fontSize: { md: '0.75rem' } }}>Trends</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview" className="space-y-6 sm:space-y-5 md:space-y-4 lg:space-y-3">
-            <div className="grid gap-6 sm:gap-5 md:gap-4 lg:gap-3 md:grid-cols-2">
-              <div className="space-y-3 sm:space-y-2.5 md:space-y-2 lg:space-y-1.5">
-                <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Class Average</p>
-                <p className="text-4xl sm:text-3xl md:text-2xl lg:text-xl font-bold">{analytics.classAverage}%</p>
-                <Progress value={analytics.classAverage} className="h-3 sm:h-2.5 md:h-2 lg:h-1.5" />
-              </div>
-              <div className="space-y-3 sm:space-y-2.5 md:space-y-2 lg:space-y-1.5">
-                <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Pass Rate</p>
-                <p className="text-4xl sm:text-3xl md:text-2xl lg:text-xl font-bold">{analytics.passRate}%</p>
-                <Progress value={analytics.passRate} className="h-3 sm:h-2.5 md:h-2 lg:h-1.5" />
-              </div>
-            </div>
+          <TabsContent value="overview" sx={{ display: { lg: 'flex' }, flexDirection: { lg: 'column' }, gap: { lg: 1.5 } }}>
+            <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5, md: 2, lg: 1.5 }, gridTemplateColumns: { md: '1fr 1fr' } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1.25, md: 1, lg: 0.75 } }}>
+                <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' } ,  color: 'text.secondary' }}>Class Average</Box>
+                <Box component="p" sx={{ fontSize: { xs: '2.25rem', sm: '1.875rem', md: '1.5rem', lg: '1.25rem' }, fontWeight: 700 }}>{analytics.classAverage}%</Box>
+                <Progress value={analytics.classAverage} sx={{ height: { sm: 10, md: 8, lg: 6 } }} />
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1.25, md: 1, lg: 0.75 } }}>
+                <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' } ,  color: 'text.secondary' }}>Pass Rate</Box>
+                <Box component="p" sx={{ fontSize: { xs: '2.25rem', sm: '1.875rem', md: '1.5rem', lg: '1.25rem' }, fontWeight: 700 }}>{analytics.passRate}%</Box>
+                <Progress value={analytics.passRate} sx={{ height: { sm: 10, md: 8, lg: 6 } }} />
+              </Box>
+            </Box>
 
-            <div className="grid gap-5 sm:gap-4 md:gap-3 md:grid-cols-3">
-              <div className="p-6 sm:p-5 md:p-4 lg:p-3 border rounded-lg">
-                <div className="flex items-center gap-3 sm:gap-2.5 md:gap-2 lg:gap-1.5 mb-3 sm:mb-2.5 md:mb-2 lg:mb-1.5">
-                  <EmojiEventsIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 lg:h-3 lg:w-3 text-yellow-500 shrink-0" />
-                  <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Highest</p>
-                </div>
-                <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{analytics.highest}%</p>
-              </div>
-              <div className="p-6 sm:p-5 md:p-4 lg:p-3 border rounded-lg">
-                <div className="flex items-center gap-3 sm:gap-2.5 md:gap-2 lg:gap-1.5 mb-3 sm:mb-2.5 md:mb-2 lg:mb-1.5">
-                  <PeopleIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 lg:h-3 lg:w-3 text-blue-500 shrink-0" />
-                  <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Median</p>
-                </div>
-                <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{analytics.median}%</p>
-              </div>
-              <div className="p-6 sm:p-5 md:p-4 lg:p-3 border rounded-lg">
-                <div className="flex items-center gap-3 sm:gap-2.5 md:gap-2 lg:gap-1.5 mb-3 sm:mb-2.5 md:mb-2 lg:mb-1.5">
-                  <TrendingUpIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 lg:h-3 lg:w-3 text-red-500 shrink-0" />
-                  <p className="text-base sm:text-sm md:text-xs text-muted-foreground">Lowest</p>
-                </div>
-                <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{analytics.lowest}%</p>
-              </div>
-            </div>
+            <Box sx={{ display: 'grid', gap: { xs: 2.5, sm: 2, md: 1.5 }, gridTemplateColumns: { md: '1fr 1fr 1fr' } }}>
+              <Box sx={{ p: { xs: 3, sm: 2.5, md: 2, lg: 1.5 }, borderRadius: 2 ,  border: 1, borderColor: 'divider' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1.25, md: 1, lg: 0.75 }, mb: { xs: 1.5, sm: 1.25, md: 1, lg: 0.75 } }}>
+                  <EmojiEventsIcon sx={{ height: { lg: 12 }, width: { lg: 12 }, color: 'warning.main', flexShrink: 0 }} />
+                  <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' } ,  color: 'text.secondary' }}>Highest</Box>
+                </Box>
+                <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem', lg: '1.125rem' }, fontWeight: 700 }}>{analytics.highest}%</Box>
+              </Box>
+              <Box sx={{ p: { xs: 3, sm: 2.5, md: 2, lg: 1.5 }, borderRadius: 2 ,  border: 1, borderColor: 'divider' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1.25, md: 1, lg: 0.75 }, mb: { xs: 1.5, sm: 1.25, md: 1, lg: 0.75 } }}>
+                  <PeopleIcon sx={{ height: { lg: 12 }, width: { lg: 12 }, color: 'primary.main', flexShrink: 0 }} />
+                  <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' } ,  color: 'text.secondary' }}>Median</Box>
+                </Box>
+                <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem', lg: '1.125rem' }, fontWeight: 700 }}>{analytics.median}%</Box>
+              </Box>
+              <Box sx={{ p: { xs: 3, sm: 2.5, md: 2, lg: 1.5 }, borderRadius: 2 ,  border: 1, borderColor: 'divider' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1.25, md: 1, lg: 0.75 }, mb: { xs: 1.5, sm: 1.25, md: 1, lg: 0.75 } }}>
+                  <TrendingUpIcon sx={{ height: { lg: 12 }, width: { lg: 12 }, color: 'error.main', flexShrink: 0 }} />
+                  <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' } ,  color: 'text.secondary' }}>Lowest</Box>
+                </Box>
+                <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem', lg: '1.125rem' }, fontWeight: 700 }}>{analytics.lowest}%</Box>
+              </Box>
+            </Box>
           </TabsContent>
 
           <TabsContent value="distribution">

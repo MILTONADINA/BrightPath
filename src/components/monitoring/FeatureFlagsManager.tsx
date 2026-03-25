@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import FlagIcon from "@mui/icons-material/Flag";
 import { Switch } from "@/components/ui/switch";
 import { useTenantFeatureFlags } from "@/hooks/useTenantFeatureFlags";
+import { Box } from "@mui/material";
 
 export const FeatureFlagsManager = ({ tenantId }: { tenantId?: string }) => {
   const { flags, isLoading, toggleFlag } = useTenantFeatureFlags(tenantId);
@@ -13,42 +14,42 @@ export const FeatureFlagsManager = ({ tenantId }: { tenantId?: string }) => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <FlagIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <FlagIcon sx={{ height: 20, width: 20 }} />
           Feature Flags
         </CardTitle>
         <CardDescription>Control feature availability and rollouts</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {flags?.map((flag) => (
-            <div
+            <Box
               key={flag.id}
-              className="flex items-center justify-between border-b pb-4 last:border-0"
+              className="last:border-0" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: 1, borderColor: 'divider', pb: 2 }}
             >
-              <div className="space-y-1">
-                <p className="text-sm font-medium">{flag.feature_key}</p>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{flag.feature_key}</Box>
                 {flag.rollout_percentage !== undefined && flag.rollout_percentage !== null && (
-                  <p className="text-xs text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Rollout: {flag.rollout_percentage}%
-                  </p>
+                  </Box>
                 )}
-              </div>
+              </Box>
               <Switch
                 checked={flag.is_enabled}
                 onCheckedChange={(checked) =>
                   toggleFlag({ id: flag.id, is_enabled: checked })
                 }
               />
-            </div>
+            </Box>
           ))}
           {!flags || flags.length === 0 && (
-            <div className="text-center text-muted-foreground py-8">
-              <FlagIcon className="h-8 w-8 mx-auto mb-2" />
+            <Box sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
+              <FlagIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1 }} />
               <p>No feature flags configured</p>
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

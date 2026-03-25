@@ -5,6 +5,7 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Badge } from "@/components/ui/badge";
 import { format, addMonths } from "date-fns";
 import { PlanInstance } from "@/types/common";
+import { Box } from "@mui/material";
 
 interface PaymentScheduleCardProps {
   subscription?: PlanInstance;
@@ -29,87 +30,87 @@ export function PaymentScheduleCard({ subscription }: PaymentScheduleCardProps) 
           Upcoming billing dates for your subscription
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {/* Current Billing Info */}
-        <div className="bg-primary/5 p-4 rounded-lg space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <CalendarTodayIcon className="h-4 w-4" />
-              <span className="font-medium">Current Billing Cycle</span>
-            </div>
+        <Box sx={{ p: 2, borderRadius: 2, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'action.hover' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
+              <Box component="span" sx={{ fontWeight: 500 }}>Current Billing Cycle</Box>
+            </Box>
             <Badge>Active</Badge>
-          </div>
-          <div className="grid grid-cols-2 gap-4 text-sm">
+          </Box>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2, fontSize: '0.875rem' }}>
             <div>
-              <p className="text-muted-foreground">Start Date</p>
-              <p className="font-medium">{format(new Date(), "MMM d, yyyy")}</p>
+              <Box component="p" sx={{ color: 'text.secondary' }}>Start Date</Box>
+              <Box component="p" sx={{ fontWeight: 500 }}>{format(new Date(), "MMM d, yyyy")}</Box>
             </div>
             <div>
-              <p className="text-muted-foreground">Next Billing</p>
-              <p className="font-medium">
+              <Box component="p" sx={{ color: 'text.secondary' }}>Next Billing</Box>
+              <Box component="p" sx={{ fontWeight: 500 }}>
                 {format(addMonths(new Date(), 1), "MMM d, yyyy")}
-              </p>
+              </Box>
             </div>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Upcoming Billings */}
-        <div className="space-y-3">
-          <h4 className="text-sm font-medium">Upcoming Payments</h4>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Upcoming Payments</Box>
           {upcomingBillings.map((billing, i) => (
-            <div
+            <Box
               key={i}
-              className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors"
+              sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }}
             >
-              <div className="flex items-center gap-3">
-                <div className={`p-2 rounded-full ${
-                  billing.status === "upcoming" 
-                    ? "bg-primary/10 text-primary" 
-                    : "bg-muted"
-                }`}>
-                  <AccessTimeIcon className="h-4 w-4" />
-                </div>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Box sx={{
+                  p: 1, borderRadius: '50%',
+                  bgcolor: billing.status === "upcoming" ? 'action.selected' : 'action.disabledBackground',
+                  color: billing.status === "upcoming" ? 'primary.main' : 'text.secondary',
+                }}>
+                  <AccessTimeIcon sx={{ height: 16, width: 16 }} />
+                </Box>
                 <div>
-                  <p className="font-medium">
+                  <Box component="p" sx={{ fontWeight: 500 }}>
                     {format(billing.date, "MMMM d, yyyy")}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {billing.status === "upcoming" ? "Next payment" : "Scheduled"}
-                  </p>
+                  </Box>
                 </div>
-              </div>
-              <div className="text-right">
-                <p className="font-semibold">
+              </Box>
+              <Box sx={{ textAlign: 'right' }}>
+                <Box component="p" sx={{ fontWeight: 600 }}>
                   {new Intl.NumberFormat("en-KE", {
                     style: "currency",
                     currency: "KES",
                   }).format(billing.amount)}
-                </p>
+                </Box>
                 {billing.status === "upcoming" && (
-                  <Badge variant="outline" className="text-xs">
-                    <AttachMoneyIcon className="mr-1 h-3 w-3" />
+                  <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
+                    <AttachMoneyIcon sx={{ mr: 0.5, height: 12, width: 12 }} />
                     Auto-pay
                   </Badge>
                 )}
-              </div>
-            </div>
+              </Box>
+            </Box>
           ))}
-        </div>
+        </Box>
 
         {/* Annual Summary */}
-        <div className="border-t pt-4">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">
+        <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+            <Box component="span" sx={{ color: 'text.secondary' }}>
               Annual commitment (12 months)
-            </span>
-            <span className="font-bold text-lg">
+            </Box>
+            <Box component="span" sx={{ fontWeight: 700, fontSize: '1.125rem' }}>
               {new Intl.NumberFormat("en-KE", {
                 style: "currency",
                 currency: "KES",
               }).format((subscription?.monthly_price || 10000) * 12)}
-            </span>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

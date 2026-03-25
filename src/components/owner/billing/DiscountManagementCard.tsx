@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useState } from "react";
+import { Box } from "@mui/material";
 
 const DISCOUNTS = [
   {
@@ -41,20 +42,20 @@ export function DiscountManagementCard() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <CardTitle>Discount Codes</CardTitle>
             <CardDescription>Manage promotional and discount codes</CardDescription>
           </div>
           <Button>
-            <AddIcon className="mr-2 h-4 w-4" />
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Create Discount
           </Button>
-        </div>
+        </Box>
       </CardHeader>
 
       <CardContent>
-        <div className="rounded-md border">
+        <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}>
           <Table>
             <TableHeader>
               <TableRow>
@@ -64,73 +65,73 @@ export function DiscountManagementCard() {
                 <TableHead>Usage</TableHead>
                 <TableHead>Valid Period</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {discounts.map((discount) => (
                 <TableRow key={discount.id}>
                   <TableCell>
-                    <div className="flex items-center gap-2">
-                      <LabelIcon className="h-4 w-4 text-muted-foreground" />
-                      <span className="font-mono font-medium">{discount.code}</span>
-                    </div>
-                    <div className="text-sm text-muted-foreground mt-1">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <LabelIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <Box component="span" sx={{ fontFamily: 'monospace', fontWeight: 500 }}>{discount.code}</Box>
+                    </Box>
+                    <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                       {discount.description}
-                    </div>
+                    </Box>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-1">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                       {discount.type === "percentage" ? (
-                        <PercentIcon className="h-4 w-4" />
+                        <PercentIcon sx={{ height: 16, width: 16 }} />
                       ) : (
                         <span>KES</span>
                       )}
-                      <span className="capitalize">{discount.type}</span>
-                    </div>
+                      <Box component="span" sx={{ textTransform: 'capitalize' }}>{discount.type}</Box>
+                    </Box>
                   </TableCell>
-                  <TableCell className="font-medium">
+                  <TableCell sx={{ fontWeight: 500 }}>
                     {discount.type === "percentage" 
                       ? `${discount.value}%` 
                       : `KES ${discount.value.toLocaleString()}`}
                   </TableCell>
                   <TableCell>
-                    <div className="text-sm">
+                    <Box sx={{ fontSize: '0.875rem' }}>
                       {discount.usageCount} / {discount.usageLimit || "∞"}
-                    </div>
+                    </Box>
                     {discount.usageLimit && (
-                      <div className="w-full bg-muted rounded-full h-1.5 mt-1">
-                        <div
-                          className="bg-primary h-1.5 rounded-full"
+                      <Box sx={{ height: 6, width: '100%', bgcolor: 'grey.100', borderRadius: '50%', mt: 0.5 }}>
+                        <Box
+                          sx={{ height: 6, bgcolor: 'primary.main', borderRadius: '50%' }}
                           style={{
                             width: `${(discount.usageCount / discount.usageLimit) * 100}%`,
                           }}
                         />
-                      </div>
+                      </Box>
                     )}
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-1 text-sm">
-                      <CalendarTodayIcon className="h-3 w-3" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.875rem' }}>
+                      <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
                       <span>
                         {new Date(discount.validFrom).toLocaleDateString()}
                         {discount.validTo && ` - ${new Date(discount.validTo).toLocaleDateString()}`}
                       </span>
-                    </div>
+                    </Box>
                   </TableCell>
                   <TableCell>
                     <Badge variant={discount.status === "active" ? "default" : "secondary"}>
                       {discount.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell sx={{ textAlign: 'right' }}>
                     <Button variant="ghost" size="sm">Edit</Button>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

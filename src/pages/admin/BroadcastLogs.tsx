@@ -23,6 +23,7 @@ import {
 import { useBroadcastLogs } from "@/hooks/useBroadcastLogs";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const broadcastTypeLabels: Record<string, string> = {
   single_tenant: "Single School",
@@ -43,9 +44,9 @@ export default function BroadcastLogs() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -66,49 +67,49 @@ export default function BroadcastLogs() {
   const deliveryRate = totalSent > 0 ? Math.round((totalDelivered / totalSent) * 100) : 0;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Broadcast Logs"
         description="Track communication broadcast history and delivery metrics"
       />
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Broadcasts</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Broadcasts</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{logs?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{logs?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-blue-600">Messages Sent</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'primary.main' }}>Messages Sent</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{totalSent.toLocaleString()}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{totalSent.toLocaleString()}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Delivered</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Delivered</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {totalDelivered.toLocaleString()}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-purple-600">Delivery Rate</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'secondary.main' }}>Delivery Rate</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">{deliveryRate}%</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{deliveryRate}%</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Logs Table */}
       <Card>
@@ -124,17 +125,17 @@ export default function BroadcastLogs() {
                   <TableHead>Subject</TableHead>
                   <TableHead>Type</TableHead>
                   <TableHead>Channels</TableHead>
-                  <TableHead className="text-center">Recipients</TableHead>
-                  <TableHead className="text-center">Sent</TableHead>
-                  <TableHead className="text-center">Delivered</TableHead>
-                  <TableHead className="text-center">Failed</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Recipients</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Sent</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Delivered</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Failed</TableHead>
                   <TableHead>Sent At</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {logs.map((log) => (
                   <TableRow key={log.id}>
-                    <TableCell className="font-medium max-w-[200px] truncate">
+                    <TableCell sx={{ fontWeight: 500, maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {log.subject}
                     </TableCell>
                     <TableCell>
@@ -143,7 +144,7 @@ export default function BroadcastLogs() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <div className="flex gap-1 flex-wrap">
+                      <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
                         {log.channels?.map((channel) => (
                           <Badge
                             key={channel}
@@ -152,27 +153,27 @@ export default function BroadcastLogs() {
                             {channel}
                           </Badge>
                         ))}
-                      </div>
+                      </Box>
                     </TableCell>
-                    <TableCell className="text-center">{log.recipient_count}</TableCell>
-                    <TableCell className="text-center">
-                      <span className="flex items-center justify-center gap-1">
-                        <SendIcon className="h-3 w-3 text-blue-500" />
+                    <TableCell sx={{ textAlign: 'center' }}>{log.recipient_count}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
+                      <Box component="span" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+                        <SendIcon sx={{ height: 12, width: 12, color: 'primary.main' }} />
                         {log.sent_count}
-                      </span>
+                      </Box>
                     </TableCell>
-                    <TableCell className="text-center">
-                      <span className="flex items-center justify-center gap-1">
-                        <MarkEmailReadIcon className="h-3 w-3 text-green-500" />
+                    <TableCell sx={{ textAlign: 'center' }}>
+                      <Box component="span" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
+                        <MarkEmailReadIcon sx={{ height: 12, width: 12, color: 'success.main' }} />
                         {log.delivered_count}
-                      </span>
+                      </Box>
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       {log.failed_count > 0 ? (
-                        <span className="flex items-center justify-center gap-1 text-red-600">
-                          <ErrorOutlineIcon className="h-3 w-3" />
+                        <Box component="span" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5, color: 'error.main' }}>
+                          <ErrorOutlineIcon sx={{ height: 12, width: 12 }} />
                           {log.failed_count}
-                        </span>
+                        </Box>
                       ) : (
                         "-"
                       )}
@@ -187,16 +188,16 @@ export default function BroadcastLogs() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <SendIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <SendIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No broadcasts yet</p>
-              <p className="text-sm mt-2">
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>
                 Communication broadcasts from templates will appear here
-              </p>
-            </div>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

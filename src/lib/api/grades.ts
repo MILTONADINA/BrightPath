@@ -80,11 +80,19 @@ export interface Assessment {
   weight: number;
   max_marks: number;
   due_date?: string | null;
+  /** Alias used by some components — maps to `due_date` */
+  date?: string | null;
   status: AssessmentStatus;
   subject_id?: string;
   class_section_id?: string;
+  /** Alias used by some components — maps to `class_section_id` */
+  class_id?: string;
   created_at: string;
   updated_at: string;
+  /** Joined relation — populated when backend includes courses */
+  courses?: { id?: string; name: string } | null;
+  /** Joined relation — populated when backend includes class_sections */
+  classes?: { id?: string; name: string } | null;
 }
 
 export interface EnterGradeInput {
@@ -965,4 +973,18 @@ export async function rejectAssessmentWithNotification(
   await backendApi.post(`/grades/assessments/${assessmentId}/reject-notify`, {
     reason,
   });
+}
+
+/**
+ * Convert letter grade to GPA points
+ */
+export function gradeToPoints(grade: string): number | null {
+  const map: Record<string, number> = {
+    'A+': 4.0, 'A': 4.0, 'A-': 3.7,
+    'B+': 3.3, 'B': 3.0, 'B-': 2.7,
+    'C+': 2.3, 'C': 2.0, 'C-': 1.7,
+    'D+': 1.3, 'D': 1.0, 'D-': 0.7,
+    'F': 0.0, 'E': 0.0,
+  };
+  return map[grade.toUpperCase()] ?? null;
 }

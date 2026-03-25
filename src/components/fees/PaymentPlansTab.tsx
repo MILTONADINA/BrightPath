@@ -21,6 +21,7 @@ import { fetchPaymentPlansWithDetails } from "@/lib/api/financial";
 import type { PaymentPlanWithDetails } from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatCurrency } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface PaymentInstallment {
   id: string;
@@ -75,9 +76,9 @@ export function PaymentPlansTab() {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case "paid": return <CheckCircleIcon className="h-4 w-4 text-primary" />;
-      case "pending": return <AccessTimeIcon className="h-4 w-4 text-warning" />;
-      case "overdue": return <AccessTimeIcon className="h-4 w-4 text-destructive" />;
+      case "paid": return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />;
+      case "pending": return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
+      case "overdue": return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
       default: return null;
     }
   };
@@ -89,68 +90,68 @@ export function PaymentPlansTab() {
   };
 
   if (isLoading) {
-    return <div className="p-8 text-center">Loading payment plans...</div>;
+    return <Box sx={{ p: 4, textAlign: 'center' }}>Loading payment plans...</Box>;
   }
 
   return (
-    <div className="space-y-6 sm:space-y-5 md:space-y-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 sm:gap-4 md:gap-3">
-        <div className="flex-1 min-w-0">
-          <h2 className="text-3xl sm:text-2xl md:text-2xl font-bold">Payment Plans</h2>
-          <p className="text-lg sm:text-base md:text-muted-foreground mt-2 sm:mt-1">
+    <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>
+      <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { md: 1.5 } }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Box component="h2" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>Payment Plans</Box>
+          <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: { md: 'text.secondary' }, mt: { sm: 0.5 } }}>
             Manage installment payment plans for students
-          </p>
-        </div>
-        <Button onClick={() => setCreateDialogOpen(true)} className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
-          <AddIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 mr-3 sm:mr-2" />
+          </Box>
+        </Box>
+        <Button onClick={() => setCreateDialogOpen(true)} sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}>
+          <AddIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { sm: 1 } }} />
           Create Payment Plan
         </Button>
-      </div>
+      </Box>
 
       {/* Summary Cards */}
-      <div className="grid gap-6 sm:gap-5 md:gap-4 grid-cols-1 sm:grid-cols-3">
+      <Box sx={{ display: 'grid', gap: { md: 2 }, gridTemplateColumns: { sm: 'repeat(3, 1fr)' } }}>
         <Card>
-          <CardContent className="pt-8 sm:pt-7 md:pt-6 p-6 sm:p-5">
-            <div className="flex items-center justify-between gap-4 sm:gap-3">
+          <CardContent sx={{ pt: { md: 3 }, p: { sm: 2.5 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { sm: 1.5 } }}>
               <div>
-                <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Active Plans</p>
-                <p className="text-3xl sm:text-2xl md:text-2xl font-bold mt-2 sm:mt-1">
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Active Plans</Box>
+                <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, mt: { sm: 0.5 } }}>
                   {paymentPlans.filter((p) => p.status === "active").length}
-                </p>
+                </Box>
               </div>
-              <CalendarTodayIcon className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-primary" />
-            </div>
+              <CalendarTodayIcon sx={{ height: { md: 32 }, width: { md: 32 }, color: 'primary.main' }} />
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-8 sm:pt-7 md:pt-6 p-6 sm:p-5">
-            <div className="flex items-center justify-between gap-4 sm:gap-3">
+          <CardContent sx={{ pt: { md: 3 }, p: { sm: 2.5 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { sm: 1.5 } }}>
               <div>
-                <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Total Expected</p>
-                <p className="text-3xl sm:text-2xl md:text-2xl font-bold mt-2 sm:mt-1">
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Total Expected</Box>
+                <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, mt: { sm: 0.5 } }}>
                   {formatCurrency(paymentPlans.reduce((sum, p) => sum + Number(p.total_amount), 0))}
-                </p>
+                </Box>
               </div>
-              <CreditCardIcon className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-success" />
-            </div>
+              <CreditCardIcon sx={{ height: { md: 32 }, width: { md: 32 }, color: 'success.main' }} />
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-8 sm:pt-7 md:pt-6 p-6 sm:p-5">
-            <div className="flex items-center justify-between gap-4 sm:gap-3">
+          <CardContent sx={{ pt: { md: 3 }, p: { sm: 2.5 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { sm: 1.5 } }}>
               <div>
-                <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Total Collected</p>
-                <p className="text-3xl sm:text-2xl md:text-2xl font-bold mt-2 sm:mt-1">
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Total Collected</Box>
+                <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, mt: { sm: 0.5 } }}>
                   {formatCurrency(paymentPlans.reduce((sum, p) => sum + calculatePaidAmount(p.installments), 0))}
-                </p>
+                </Box>
               </div>
-              <CheckCircleIcon className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-success" />
-            </div>
+              <CheckCircleIcon sx={{ height: { md: 32 }, width: { md: 32 }, color: 'success.main' }} />
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Payment Plans List */}
       <Card>
@@ -160,32 +161,32 @@ export function PaymentPlansTab() {
         </CardHeader>
         <CardContent>
           {paymentPlans.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">No payment plans found</div>
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No payment plans found</Box>
           ) : (
-            <div className="space-y-6">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               {paymentPlans.map((plan) => {
                  const paidAmount = calculatePaidAmount(plan.installments);
                  const progress = plan.total_amount > 0 ? Math.round((paidAmount / plan.total_amount) * 100) : 0;
                  
                  return (
-                  <div key={plan.id} className="border rounded-lg p-4 space-y-4">
-                    <div className="flex items-center justify-between">
+                  <Box key={plan.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div>
-                        <h3 className="font-semibold">{plan.student.first_name} {plan.student.last_name}</h3>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="h3" sx={{ fontWeight: 600 }}>{plan.student.first_name} {plan.student.last_name}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {plan.student.admission_number} • {plan.installments.length} installments
-                        </p>
+                        </Box>
                       </div>
-                      <div className="text-right">
-                        <p className="text-sm text-muted-foreground">Progress</p>
-                        <p className="text-lg font-bold">
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Progress</Box>
+                        <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>
                           {progress}%
-                        </p>
-                        <p className="text-xs text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {formatCurrency(paidAmount)} / {formatCurrency(plan.total_amount)}
-                        </p>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
 
                     <Table>
                       <TableHeader>
@@ -201,17 +202,17 @@ export function PaymentPlansTab() {
                       <TableBody>
                         {plan.installments.map((installment, index) => (
                           <TableRow key={installment.id}>
-                            <TableCell className="font-medium">Installment {index + 1}</TableCell>
+                            <TableCell sx={{ fontWeight: 500 }}>Installment {index + 1}</TableCell>
                             <TableCell>{formatCurrency(installment.amount)}</TableCell>
                             <TableCell>{new Date(installment.due_date).toLocaleDateString()}</TableCell>
                             <TableCell>{installment.paid_date ? new Date(installment.paid_date).toLocaleDateString() : "-"}</TableCell>
                             <TableCell>
-                              <div className="flex items-center gap-2">
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 {getStatusIcon(installment.status)}
                                 <Badge variant={getStatusColor(installment.status)}>
                                   {installment.status}
                                 </Badge>
-                              </div>
+                              </Box>
                             </TableCell>
                             <TableCell>
                               {installment.status === "pending" && (
@@ -224,10 +225,10 @@ export function PaymentPlansTab() {
                         ))}
                       </TableBody>
                     </Table>
-                  </div>
+                  </Box>
                 );
               })}
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -236,6 +237,6 @@ export function PaymentPlansTab() {
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
       />
-    </div>
+    </Box>
   );
 }

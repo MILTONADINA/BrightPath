@@ -12,9 +12,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getUsageSummary } from "@/lib/features/usageTracking";
 import { getPlanLimit, type PlanCode } from "@/lib/features/planMatrix";
+import { Box } from "@mui/material";
 
-// Constants
-const QUERY_STALE_TIME = 5 * 60 * 1000; // 5 minutes
+const QUERY_STALE_TIME = 5 * 60 * 1000;
 
 type UsageMetric = {
   label: string;
@@ -27,7 +27,6 @@ type UsageMetric = {
 export function UsageMetricsCard({ organizationId }: { organizationId: string }) {
   const { profile } = useAuth();
 
-  // Get tenant's plan code
   const { data: tenantPlan } = useQuery({
     queryKey: ["tenant-plan", profile?.tenant_id],
     queryFn: async (): Promise<PlanCode | null> => {
@@ -38,16 +37,12 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
     staleTime: QUERY_STALE_TIME,
   });
 
-  // Get real usage metrics
   const { data: metrics, isLoading, isError, error } = useQuery({
     queryKey: ["usage-metrics", organizationId, profile?.tenant_id, tenantPlan],
     queryFn: async (): Promise<UsageMetric[]> => {
       if (!profile?.tenant_id || !tenantPlan) return [];
 
-      // Get usage summary from database
       const usageSummary = await getUsageSummary(profile.tenant_id, tenantPlan);
-
-      // Get current counts for students, staff, and storage via API
       const usageMetricsData = await fetchUsageMetrics();
       const studentsCount = usageMetricsData.studentsCount;
       const staffCount = usageMetricsData.staffCount;
@@ -55,12 +50,9 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
       const usageSnapshot = await fetchLatestUsageSnapshot();
       const storageUsed = usageSnapshot.storage_gb;
       const storageLimit = getPlanLimit(tenantPlan, "storage_gb");
-
-      // Get student and staff limits
       const studentLimit = getPlanLimit(tenantPlan, "max_students");
       const staffLimit = getPlanLimit(tenantPlan, "max_staff");
 
-      // Get transaction count (from usage counters)
       const transactionUsage = usageSummary.find(u => u.featureKey === "monthly_transactions") || {
         current: 0,
         limit: null,
@@ -120,19 +112,18 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
           <CardTitle>Usage Metrics</CardTitle>
           <CardDescription>Current usage against plan limits</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="space-y-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-2 w-full" />
-            </div>
+            <Box key={i} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Skeleton sx={{ height: 16, width: 128 }} />
+              <Skeleton sx={{ height: 8, width: '100%' }} />
+            </Box>
           ))}
         </CardContent>
       </Card>
     );
   }
 
-  // Error state
   if (isError) {
     return (
       <Card>
@@ -142,7 +133,7 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
         </CardHeader>
         <CardContent>
           <Alert variant="destructive">
-            <ErrorOutlineIcon className="h-4 w-4" />
+            <ErrorOutlineIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Failed to load usage metrics: {error instanceof Error ? error.message : "Unknown error"}
             </AlertDescription>
@@ -160,7 +151,7 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
           <CardDescription>Current usage against plan limits</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">No usage data available</p>
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No usage data available</Box>
         </CardContent>
       </Card>
     );
@@ -173,44 +164,44 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
         <CardDescription>Current usage against plan limits</CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {metrics.map((metric) => {
           const percentage = metric.limit ? (metric.current / metric.limit) * 100 : 0;
           const status = getUsageStatus(metric.current, metric.limit);
           const Icon = metric.icon;
 
           return (
-            <div key={metric.label} className="space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Icon className="h-4 w-4 text-muted-foreground" />
-                  <span className="font-medium">{metric.label}</span>
-                </div>
+            <Box key={metric.label} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Icon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                  <Box component="span" sx={{ fontWeight: 500 }}>{metric.label}</Box>
+                </Box>
                 <Badge variant={status.color}>{status.status}</Badge>
-              </div>
+              </Box>
 
-              <div className="space-y-1">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">
-                    {metric.current} / {metric.limit !== null ? metric.limit : "∞"} {metric.unit}
-                  </span>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                  <Box component="span" sx={{ color: 'text.secondary' }}>
+                    {metric.current} / {metric.limit !== null ? metric.limit : "inf"} {metric.unit}
+                  </Box>
                   {metric.limit !== null && (
-                    <span className="font-medium">{percentage.toFixed(0)}%</span>
+                    <Box component="span" sx={{ fontWeight: 500 }}>{percentage.toFixed(0)}%</Box>
                   )}
-                </div>
+                </Box>
                 {metric.limit !== null && (
-                  <Progress value={percentage} className="h-2" />
+                  <Progress value={percentage} sx={{ height: 8 }} />
                 )}
-              </div>
+              </Box>
 
               {metric.limit !== null && percentage >= 75 && (
-                <p className="text-xs text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   {percentage >= 90
-                    ? "⚠️ Approaching limit - consider upgrading"
+                    ? "Approaching limit - consider upgrading"
                     : "Approaching usage limit"}
-                </p>
+                </Box>
               )}
-            </div>
+            </Box>
           );
         })}
       </CardContent>

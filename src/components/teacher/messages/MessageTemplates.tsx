@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Progress } from "@/components/ui/progress";
 import DescriptionIcon from "@mui/icons-material/Description";
 import { MessageChannel, MESSAGE_TEMPLATES } from "./types";
+import { Box } from "@mui/material";
 
 interface MessageTemplatesProps {
   channel: MessageChannel;
@@ -19,23 +20,23 @@ interface MessageTemplatesProps {
 
 export function MessageTemplates({ channel, onSelect, quotaStatus }: MessageTemplatesProps) {
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Card>
         <CardHeader>
           <CardTitle>Quick Templates</CardTitle>
           <CardDescription>Pre-written message templates</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-2">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           {MESSAGE_TEMPLATES.filter(
             (t) => t.channel === channel || channel === "email"
           ).map((template) => (
             <Button
               key={template.id}
               variant="outline"
-              className="w-full justify-start"
+              sx={{ width: '100%', justifyContent: 'flex-start' }}
               onClick={() => onSelect(template.id)}
             >
-              <DescriptionIcon className="mr-2 h-4 w-4" />
+              <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
               {template.name}
             </Button>
           ))}
@@ -51,28 +52,28 @@ export function MessageTemplates({ channel, onSelect, quotaStatus }: MessageTemp
             <CardHeader>
               <CardTitle>Quota Status</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               {quotaStatus.unlimited ? (
-                <p className="text-sm text-muted-foreground">Unlimited</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Unlimited</Box>
               ) : (
                 <>
-                  <div className="flex items-center justify-between text-sm">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                     <span>Used</span>
-                    <span className="font-medium">
+                    <Box component="span" sx={{ fontWeight: 500 }}>
                       {quotaStatus.current} / {quotaStatus.limit}
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                   <Progress value={quotaStatus.percentUsed || 0} />
                   {quotaStatus.available !== undefined && (
-                    <p className="text-xs text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       {quotaStatus.available} remaining
-                    </p>
+                    </Box>
                   )}
                 </>
               )}
             </CardContent>
           </Card>
         )}
-    </div>
+    </Box>
   );
 }

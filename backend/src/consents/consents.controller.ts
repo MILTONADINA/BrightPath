@@ -6,7 +6,9 @@ import {
   Query,
   UseGuards,
   Request,
+  Logger,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -18,15 +20,20 @@ interface AuthenticatedRequest extends Request {
  * Consents Controller
  * Handles user consent management for GDPR compliance
  */
+@ApiTags('Consents')
+@ApiBearerAuth('supabase-jwt')
 @Controller('consents')
 @UseGuards(SupabaseGuard)
 export class ConsentsController {
+  private readonly logger = new Logger(ConsentsController.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Check if user has opted in to a consent type
    */
   @Get('check')
+  @ApiOperation({ summary: 'Check if user has opted in to a consent type' })
   async checkConsent(
     @Request() req: AuthenticatedRequest,
     @Query('type') consentType: string,
@@ -42,7 +49,8 @@ export class ConsentsController {
         LIMIT 1
       `;
       return { opted_in: (result?.length || 0) > 0 };
-    } catch {
+    } catch (error) {
+      this.logger.error('checkConsent failed', error?.message || error);
       return { opted_in: false };
     }
   }
@@ -51,6 +59,7 @@ export class ConsentsController {
    * Grant consent
    */
   @Post()
+  @ApiOperation({ summary: 'Grant consent' })
   async grantConsent(
     @Request() req: AuthenticatedRequest,
     @Body() data: { type: string; version?: string },
@@ -64,7 +73,8 @@ export class ConsentsController {
         VALUES (${userId}, ${tenantId}, ${data.type}, ${data.version || '1.0'}, NOW(), NOW())
       `;
       return { success: true };
-    } catch {
+    } catch (error) {
+      this.logger.error('grantConsent failed', error?.message || error);
       return { success: false };
     }
   }
@@ -73,6 +83,7 @@ export class ConsentsController {
    * Revoke consent
    */
   @Post('revoke')
+  @ApiOperation({ summary: 'Revoke consent' })
   async revokeConsent(
     @Request() req: AuthenticatedRequest,
     @Body() data: { type: string },
@@ -88,7 +99,8 @@ export class ConsentsController {
         AND revoked_at IS NULL
       `;
       return { success: true };
-    } catch {
+    } catch (error) {
+      this.logger.error('revokeConsent failed', error?.message || error);
       return { success: false };
     }
   }
@@ -97,6 +109,7 @@ export class ConsentsController {
    * Batch check consents for multiple users
    */
   @Post('batch-check')
+  @ApiOperation({ summary: 'Batch check consents for multiple users' })
   async batchCheckConsents(
     @Request() _req: AuthenticatedRequest,
     @Body() data: { userIds: string[]; type: string },
@@ -115,7 +128,8 @@ export class ConsentsController {
         user_id: userId,
         opted_in: consentedUserIds.has(userId),
       }));
-    } catch {
+    } catch (error) {
+      this.logger.error('batchCheckConsents failed', error?.message || error);
       return data.userIds.map((userId) => ({
         user_id: userId,
         opted_in: false,

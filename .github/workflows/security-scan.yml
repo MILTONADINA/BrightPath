@@ -46,7 +46,7 @@ jobs:
           cache: 'pnpm'
 
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install
 
       - name: Build for CodeQL
         run: pnpm run build
@@ -86,7 +86,7 @@ jobs:
         run: pnpm audit --audit-level=high
 
       - name: Install dependencies for detailed scan
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install
 
       - name: Check for known vulnerabilities
         run: |
@@ -149,7 +149,7 @@ jobs:
         with:
           node-version: '20'
 
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install
 
       - name: Check licenses
         run: |

@@ -158,7 +158,19 @@
       "Bash(sed -i 's/import { Box, \\\\\\(.*\\\\\\) } from \"\"@mui\\\\/material\"\"/import { \\\\1 } from \"\"@mui\\\\/material\"\"/' \"$f\")",
       "Bash(do if:*)",
       "Bash(then echo:*)",
-      "Bash(npm ls:*)"
+      "Bash(npm ls:*)",
+      "Bash(HUSKY=0 git commit -m \"$\\(cat <<''EOF'':*)",
+      "Bash(gh auth:*)",
+      "Bash(npx supabase:*)",
+      "Bash(gh run:*)",
+      "Bash(sed -i \"s/cache: ''npm''/cache: ''pnpm''/g\" \"$f\")",
+      "Bash(sed -i 's/cache: \"\"npm\"\"/cache: \"\"pnpm\"\"/g' \"$f\")",
+      "Bash(echo \"=== $f ===\")",
+      "Bash(sed -i 's|pnpm run lint -- --max-warnings=200|npx eslint . --max-warnings=200|g' .github/workflows/ci-comprehensive.yml)",
+      "Bash(sed -i 's|pnpm run lint -- --max-warnings=300|npx eslint . --max-warnings=300|g' .github/workflows/test.yml)",
+      "Bash(python -c \"import yaml; yaml.safe_load\\(open\\(''.github/workflows/test.yml''\\)\\)\")",
+      "Bash(npx yaml-lint:*)",
+      "Bash(gh api:*)"
     ]
   }
 }

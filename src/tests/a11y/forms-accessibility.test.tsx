@@ -122,26 +122,36 @@ describe('Form Components Accessibility Tests', () => {
   // FormMessage now uses role="alert" and aria-live="assertive" for screen reader announcements
   describe('FormMessage component', () => {
     it('should announce errors with role="alert"', async () => {
-      const { FormMessage, FormItem } = await import('@/components/ui/form');
+      const { FormMessage, FormItem, Form } = await import('@/components/ui/form');
+      const { useForm, FormProvider } = await import('react-hook-form');
+
+      // Wrapper that provides react-hook-form context
+      function FormWrapper({ children }: { children: React.ReactNode }) {
+        const methods = useForm({ defaultValues: { test: '' } });
+        return <FormProvider {...methods}>{children}</FormProvider>;
+      }
 
       // Test 1: Direct rendering with children
       const { container: container1, unmount: unmount1 } = renderWithTheme(
-        <FormItem isInvalid={true}>
-          <FormMessage>Error Message</FormMessage>
-        </FormItem>
+        <FormWrapper>
+          <FormItem>
+            <FormMessage>Error Message</FormMessage>
+          </FormItem>
+        </FormWrapper>
       );
 
       const alert1 = container1.querySelector('[role="alert"]');
-      // console.log('Container innerHTML:', container1.innerHTML);
       expect(alert1).toBeTruthy();
       expect(alert1?.textContent).toContain('Error Message');
       unmount1();
 
       // Test 2: No children = no render
       const { container: container2 } = renderWithTheme(
-        <FormItem isInvalid={true}>
-          <FormMessage></FormMessage>
-        </FormItem>
+        <FormWrapper>
+          <FormItem>
+            <FormMessage></FormMessage>
+          </FormItem>
+        </FormWrapper>
       );
       const alert2 = container2.querySelector('[role="alert"]');
       expect(alert2).toBeNull();

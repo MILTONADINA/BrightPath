@@ -102,7 +102,7 @@ jobs:
           VITE_SANDBOX: 1
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results
           path: test-results/
@@ -177,7 +177,7 @@ jobs:
             echo "✅ Bundle size OK: $BUNDLE_SIZE bytes"
           fi
       - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -217,7 +217,7 @@ jobs:
         run: pnpm run test:a11y
       - name: Upload a11y report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: accessibility-report
           path: test-results/a11y/
@@ -253,7 +253,7 @@ jobs:
           VITE_SANDBOX: 1
       - name: Upload E2E report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: playwright-report/

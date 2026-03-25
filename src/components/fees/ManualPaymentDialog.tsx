@@ -18,7 +18,6 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { verifyReceiptUniquenessViaBackend } from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
-import type { PaymentMethod } from "@/types/supabase-helpers";
 import { usePayments } from "@/hooks/useFees";
 import { Box } from "@mui/material";
 
@@ -52,8 +51,8 @@ export function ManualPaymentDialog({
   invoiceNumber,
   outstandingAmount,
 }: ManualPaymentDialogProps) {
-  const { profile } = useAuth();
-  const queryClient = useQueryClient();
+  useAuth();
+  const _queryClient = useQueryClient();
   const [receiptImage, setReceiptImage] = useState<File | null>(null);
   const [verificationStatus, setVerificationStatus] = useState<'checking' | 'valid' | 'duplicate' | null>(null);
 

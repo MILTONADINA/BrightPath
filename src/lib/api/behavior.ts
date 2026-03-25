@@ -191,5 +191,3 @@ export async function getStudentBehaviorSummary(studentId: string) {
   }>(`/disciplinary/students/${studentId}/summary`);
   return data;
 }
-
-// TODO: Legacy Behavior adapter removed. The frontend is fully migrated to use BehaviorIncidents natively.

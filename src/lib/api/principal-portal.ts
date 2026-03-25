@@ -136,7 +136,6 @@ export const principalPortalService = {
       });
       return data || [];
     } catch {
-      // TODO: Create backend endpoint for /principal/system-alerts
       return [];
     }
   },
@@ -220,7 +219,6 @@ export const principalPortalService = {
       });
       return data || [];
     } catch {
-      // TODO: Create backend endpoint for /grades/stats
       return [];
     }
   },
@@ -357,7 +355,6 @@ export const principalPortalService = {
       });
       return data || { staff: 0, students: 0, parents: 0 };
     } catch {
-      // TODO: Create backend endpoint for /principal/recipient-counts
       return { staff: 0, students: 0, parents: 0 };
     }
   },

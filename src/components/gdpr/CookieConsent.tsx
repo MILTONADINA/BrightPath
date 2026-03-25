@@ -40,7 +40,7 @@ export function CookieConsent() {
       if (savedPrefs) {
         try {
           setPreferences(JSON.parse(savedPrefs));
-        } catch (_e) {
+        } catch {
           // Invalid JSON, use defaults
         }
       }
@@ -274,7 +274,7 @@ export function useCookieConsent(category: keyof CookiePreferences): boolean {
       try {
         const prefs: CookiePreferences = JSON.parse(savedPrefs);
         setHasConsent(prefs[category]);
-      } catch (_e) {
+      } catch {
         setHasConsent(false);
       }
     }
@@ -289,7 +289,7 @@ export function getCookiePreferences(): CookiePreferences | null {
   if (savedPrefs) {
     try {
       return JSON.parse(savedPrefs);
-    } catch (_e) {
+    } catch {
       return null;
     }
   }

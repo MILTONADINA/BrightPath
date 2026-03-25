@@ -13,21 +13,20 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> with SingleTi
   late TabController _tabController;
   final _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 
-  // TODO: Replace with real timetable data
   final _schedule = <String, List<_TimeSlot>>{
     'Mon': [
-      _TimeSlot(time: '8:00', subject: 'Mathematics', teacher: 'Mr. Ochieng', room: 'Room 3A'),
-      _TimeSlot(time: '9:00', subject: 'English', teacher: 'Ms. Wanjiku', room: 'Room 3A'),
-      _TimeSlot(time: '10:00', subject: 'Break', teacher: '', room: '', isBreak: true),
-      _TimeSlot(time: '10:30', subject: 'Science', teacher: 'Dr. Kamau', room: 'Lab 1'),
-      _TimeSlot(time: '11:30', subject: 'Kiswahili', teacher: 'Mrs. Akinyi', room: 'Room 3A'),
-      _TimeSlot(time: '12:30', subject: 'Lunch', teacher: '', room: '', isBreak: true),
-      _TimeSlot(time: '2:00', subject: 'Social Studies', teacher: 'Mr. Mwangi', room: 'Room 3A'),
+      const _TimeSlot(time: '8:00', subject: 'Mathematics', teacher: 'Mr. Ochieng', room: 'Room 3A'),
+      const _TimeSlot(time: '9:00', subject: 'English', teacher: 'Ms. Wanjiku', room: 'Room 3A'),
+      const _TimeSlot(time: '10:00', subject: 'Break', teacher: '', room: '', isBreak: true),
+      const _TimeSlot(time: '10:30', subject: 'Science', teacher: 'Dr. Kamau', room: 'Lab 1'),
+      const _TimeSlot(time: '11:30', subject: 'Kiswahili', teacher: 'Mrs. Akinyi', room: 'Room 3A'),
+      const _TimeSlot(time: '12:30', subject: 'Lunch', teacher: '', room: '', isBreak: true),
+      const _TimeSlot(time: '2:00', subject: 'Social Studies', teacher: 'Mr. Mwangi', room: 'Room 3A'),
     ],
-    'Tue': [_TimeSlot(time: '8:00', subject: 'CRE', teacher: 'Mrs. Njeri', room: 'Room 3A')],
-    'Wed': [_TimeSlot(time: '8:00', subject: 'Mathematics', teacher: 'Mr. Ochieng', room: 'Room 3A')],
-    'Thu': [_TimeSlot(time: '8:00', subject: 'English', teacher: 'Ms. Wanjiku', room: 'Room 3A')],
-    'Fri': [_TimeSlot(time: '8:00', subject: 'Science', teacher: 'Dr. Kamau', room: 'Lab 1')],
+    'Tue': [const _TimeSlot(time: '8:00', subject: 'CRE', teacher: 'Mrs. Njeri', room: 'Room 3A')],
+    'Wed': [const _TimeSlot(time: '8:00', subject: 'Mathematics', teacher: 'Mr. Ochieng', room: 'Room 3A')],
+    'Thu': [const _TimeSlot(time: '8:00', subject: 'English', teacher: 'Ms. Wanjiku', room: 'Room 3A')],
+    'Fri': [const _TimeSlot(time: '8:00', subject: 'Science', teacher: 'Dr. Kamau', room: 'Lab 1')],
   };
 
   @override

@@ -30,7 +30,7 @@ import { USER_ROLES } from "@/lib/constants/roles";
 import Box from "@mui/material/Box";
 
 const StaffManagement = () => {
-  const { hasRole } = useAuth();
+  useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { visibilityFlags } = useVisibility();

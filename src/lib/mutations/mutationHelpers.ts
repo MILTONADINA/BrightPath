@@ -23,7 +23,6 @@ export async function getMutationContext(): Promise<MutationContext> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
 
-  // TODO: Create backend endpoint GET /auth/profile/context (returns tenant_id, id)
   const { data: profile } = await backendApi.get<{ tenant_id: string; id: string }>("/auth/profile/context");
 
   if (!profile?.tenant_id) {

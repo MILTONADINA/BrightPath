@@ -7,9 +7,9 @@ import { useAuth } from '@/contexts/AuthContext';
 import { createHouse, fetchHouses, awardHousePoints, getHousePointsLeaderboard, createBehaviorIncident, updateIncidentStatus, fetchBehaviorIncidents, createDisciplineAction, getStudentBehaviorSummary } from '@/lib/api/behavior';
 import { createExamSession, publishExamSession, fetchExamSessions, createExamTimetableEntry, fetchExamTimetable, generateExamSeating, fetchExamSeating, getStudentExamSeating, assignInvigilator, fetchInvigilatorAssignments, getStaffInvigilationSchedule, getExamStatistics } from '@/lib/api/exams';
 import { recordClinicVisit, fetchClinicVisits, getStudentClinicHistory, getClinicStatistics, recordImmunization, verifyImmunization, fetchImmunizationRecords, getUpcomingVaccinations, getImmunizationCoverage, getStudentHealthProfile } from '@/lib/api/health';
-import type * as BehaviorTypes from '@/lib/api/behavior';
+import type * as _BehaviorTypes from '@/lib/api/behavior';
 import type * as ExamTypes from '@/lib/api/exams';
-import type * as HealthTypes from '@/lib/api/health';
+import type * as _HealthTypes from '@/lib/api/health';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 

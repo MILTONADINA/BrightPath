@@ -85,7 +85,7 @@ export function PlanSettings() {
         <CardHeader sx={{ p: { md: 3 } }}>
           <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: 2 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              {/* TODO: bg-primary/10 alpha color - approximated */}
+
               <Box sx={{ height: { md: 40 }, width: { md: 40 }, borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.light', opacity: 0.8 }}>
                 <InventoryIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'primary.main' }} />
               </Box>

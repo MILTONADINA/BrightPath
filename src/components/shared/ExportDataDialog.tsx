@@ -59,7 +59,7 @@ export function ExportDataDialog({
       });
 
       onOpenChange(false);
-    } catch (_error) {
+    } catch {
       toast({
         title: "Export failed",
         description: "There was an error exporting the data",

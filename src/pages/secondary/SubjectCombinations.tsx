@@ -23,15 +23,15 @@ import { fetchSubjectCombinations } from '@/lib/api/institution';
 import Box from "@mui/material/Box";
 
 const SubjectCombinations: React.FC = () => {
-  const { profile, error: authError } = useAuth();
+  const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
-  const queryClient = useQueryClient();
+  const _queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [selectedStream, setSelectedStream] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
   // Fetch combinations
-  const { data: combinations, isLoading, error: combinationsError } = useQuery({
+  const { data: combinations, isLoading } = useQuery({
     queryKey: ['subject-combinations', tenantId, selectedStream],
     queryFn: () => fetchSubjectCombinations(tenantId!, selectedStream === 'all' ? undefined : selectedStream as "science" | "arts" | "commerce" | "technical"),
     enabled: !!tenantId
@@ -47,7 +47,7 @@ const SubjectCombinations: React.FC = () => {
   ];
 
   // Sample combinations
-  const sampleCombinations = [
+  const _sampleCombinations = [
     { 
       name: 'Pure Sciences', 
       code: 'SCI-1', 

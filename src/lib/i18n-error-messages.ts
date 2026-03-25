@@ -283,7 +283,7 @@ export function formatTranslatedError(error: unknown, context?: string, t?: (key
 
   const errorMessage = error instanceof Error ? error.message : String(error);
   const lowerMessage = errorMessage.toLowerCase();
-  const errorCode = (error as { code?: string })?.code;
+  const _errorCode = (error as { code?: string })?.code;
 
   // Use the same logic as useTranslatedError but with provided t function
   // This is a simplified version - full implementation would mirror useTranslatedError

@@ -340,7 +340,7 @@ app.get('/api/export/students/pdf', async (req, res) => {
 // GET Export Routes for grades
 app.get('/api/export/grades/csv', async (req, res) => {
   try {
-    const { studentId, termId, tenantId } = req.query;
+    const { studentId } = req.query;
     const { data, error } = await supabase
       .from('gradebook_entries')
       .select('*, subjects(name)')
@@ -829,7 +829,6 @@ app.post('/upgrade-requests', async (req, res) => {
 app.post('/invitations/:id/resend', async (req, res) => {
   try {
     const invitationId = req.params.id;
-    const { email, fullName } = req.body;
     
     // Use crypto.randomUUID for cryptographically secure temp password
     const { randomBytes } = await import('crypto');
@@ -1275,7 +1274,7 @@ app.get('/guardians', async (req, res) => {
 // ----- SEND INVOICE REMINDER (action endpoint) -----
 app.post('/invoices/:id/send-reminder', async (req, res) => {
   try {
-    const { channel, message, phoneNumbers, emails, tenantId } = req.body;
+    const { channel, message, emails, tenantId } = req.body;
     const invoiceId = req.params.id;
     
     // Get current invoice metadata

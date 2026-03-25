@@ -27,7 +27,7 @@ export default function RegistrarDashboard() {
 
   // Use hooks instead of inline queries
   const { data: stats, isLoading, } = useRegistrarStats(tenantId);
-  const { data: recentStudents, isLoading: recentStudentsLoading, } = useRecentStudents(tenantId);
+  const { data: recentStudents } = useRecentStudents(tenantId);
   const { data: transcriptRequests, } = useTranscriptRequests(tenantId);
 
   const statCards = [

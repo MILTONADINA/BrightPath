@@ -5,7 +5,6 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import * as tenantApi from "@/lib/api/tenant";
 import * as staffApi from "@/lib/api/staff";
 import { getFeature, isFeatureAllowedForRole, type AppRole } from "@/lib/features/featureRegistry";
 import { isPlanFeatureIncluded, type PlanCode } from "@/lib/features/planMatrix";

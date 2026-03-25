@@ -24,7 +24,7 @@ import {
 import Box from "@mui/material/Box";
 
 const FormStreaming: React.FC = () => {
-  const { profile, error: authError } = useAuth();
+  const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
   const [selectedForm, setSelectedForm] = useState<string>('1');
 
@@ -32,21 +32,21 @@ const FormStreaming: React.FC = () => {
   const academicYearId = '00000000-0000-0000-0000-000000000001';
 
   // Fetch form streams using service layer
-  const { data: streams, isLoading: streamsLoading, error: streamsError } = useQuery({
+  const { data: streams, isLoading: streamsLoading } = useQuery({
     queryKey: ['form-streams', tenantId, academicYearId, selectedForm],
     queryFn: () => fetchFormStreams(tenantId!, academicYearId, Number(selectedForm)),
     enabled: !!tenantId
   });
 
   // Fetch subject combinations using service layer
-  const { data: combinations, error: combinationsError } = useQuery({
+  const { data: combinations } = useQuery({
     queryKey: ['subject-combinations', tenantId],
     queryFn: () => fetchSubjectCombinations(tenantId!),
     enabled: !!tenantId
   });
 
   // Fetch rankings using service layer
-  const { data: rankings, error: rankingsError } = useQuery({
+  const { data: rankings } = useQuery({
     queryKey: ['form-rankings', tenantId, selectedForm],
     queryFn: () => fetchFormRankingHistory(tenantId!, { formLevel: Number(selectedForm) }),
     enabled: !!tenantId

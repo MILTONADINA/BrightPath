@@ -57,7 +57,7 @@ export function ImpersonateUserDialog({
 
     setIsLoading(true);
     try {
-      const { session } = await startImpersonation(targetUserId, reason.trim(), {
+      await startImpersonation(targetUserId, reason.trim(), {
         target_user_name: targetUserName,
         target_tenant_name: targetTenantName,
       });

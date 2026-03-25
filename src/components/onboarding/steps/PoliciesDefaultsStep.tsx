@@ -156,7 +156,7 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                             }
                           }}
                         />
-                        {/* TODO: peer-disabled:cursor-not-allowed peer-disabled:opacity-70 — peer pseudo-selectors require CSS Modules or Tailwind, not expressible in MUI sx */}
+
                         <Box
                           component="label"
                           htmlFor="grading-percentage"

@@ -62,7 +62,7 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
             toast.info("You don't have access to that page", {
               description: "Redirecting to your dashboard",
             });
-          } catch (_error) {
+          } catch {
             // Silently handle toast errors
           }
         } else if (!hasShownToastThisSession) {

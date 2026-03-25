@@ -183,7 +183,7 @@ class _ConversationDetailScreenState
               ),
             ),
             child: Text(
-              'Conversation', // TODO: resolve participant name
+              'Conversation',
               style: theme.textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.w600),
             ),
@@ -277,7 +277,6 @@ class _ConversationDetailScreenState
     return Scaffold(
       appBar: AppBar(
         title: const Text('Conversation'),
-        // TODO: Show conversation title/participant name
       ),
       body: body,
     );

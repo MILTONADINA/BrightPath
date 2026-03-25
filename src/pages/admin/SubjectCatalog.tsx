@@ -58,7 +58,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { PageHeader } from "@/components/shared/PageHeader";
 import Box from "@mui/material/Box";
 
-const CATEGORIES = [
+const _CATEGORIES = [
     { value: 'core', label: 'Core Subject' },
     { value: 'elective', label: 'Elective' },
     { value: 'co-curricular', label: 'Co-curricular' },

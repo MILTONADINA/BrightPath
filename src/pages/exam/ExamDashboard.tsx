@@ -33,7 +33,7 @@ export default function ExamDashboard() {
       };
     }
 
-    const now = new Date();
+    const _now = new Date();
     
     return {
       totalAssessments: assessments.length,

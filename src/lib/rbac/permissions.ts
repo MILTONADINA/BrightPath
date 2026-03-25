@@ -231,7 +231,7 @@ export function permissionImplies(granted: Permission, required: Permission): bo
 
     // Extract resource and action
     const [grantedResource, grantedAction] = granted.split('.');
-    const [requiredResource, requiredAction] = required.split('.');
+    const [requiredResource] = required.split('.');
 
     // Different resources never imply each other
     if (grantedResource !== requiredResource) return false;

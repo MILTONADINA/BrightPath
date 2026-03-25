@@ -276,7 +276,7 @@ export function BulkUserImportDialog({
 
       // Process in batches
       const totalBatches = Math.ceil(users.length / BATCH_SIZE);
-      let processedCount = startBatch * BATCH_SIZE;
+
 
       for (
         let batchIndex = startBatch;
@@ -374,7 +374,6 @@ export function BulkUserImportDialog({
             );
           }
 
-          processedCount += batch.length;
         } catch (error: unknown) {
           // If batch processing fails, add errors for all users in batch
           batch.forEach((user, i) => {
@@ -387,7 +386,7 @@ export function BulkUserImportDialog({
               data: user,
             });
           });
-          processedCount += batch.length;
+
         }
 
         // Small delay between batches to prevent rate limiting

@@ -107,7 +107,7 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
             },
           }}
           modifiersClassNames={{
-            // TODO: migrate from Tailwind — react-day-picker modifiersClassNames requires CSS class names, not sx
+
             present: "bg-success/20",
             absent: "bg-destructive/20",
             late: "bg-warning/20",

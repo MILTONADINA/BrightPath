@@ -47,7 +47,7 @@ interface SubjectPerformance {
 
 const StudentGrades = () => {
 
-  const { profile } = useAuth(); // profile used by hooks internally now mostly
+  useAuth(); // profile used by hooks internally now mostly;
   const [selectedTermId, setSelectedTermId] = useState<string>("all");
 
   // Get student ID

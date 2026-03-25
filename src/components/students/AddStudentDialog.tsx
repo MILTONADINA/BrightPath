@@ -99,7 +99,7 @@ export function AddStudentDialog({
   onOpenChange,
 }: AddStudentDialogProps) {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
+  const _queryClient = useQueryClient();
   const { profile } = useAuth();
   const { data: classSections } = useClassSections();
   const { data: academicYears } = useAcademicYears();

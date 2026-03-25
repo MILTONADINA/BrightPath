@@ -34,7 +34,7 @@ import Box from "@mui/material/Box";
 
 const TeacherAttendance = () => {
   const navigate = useNavigate();
-  const { profile, user } = useAuth();
+  const { user } = useAuth();
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split("T")[0]);
   const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
 

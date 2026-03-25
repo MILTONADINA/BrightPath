@@ -22,7 +22,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import Box from "@mui/material/Box";
 
 const SecondaryPrincipalDashboard: React.FC = () => {
-  const { profile } = useAuth();
+  useAuth();
 
   // Use existing hook instead of inline queries
   const { data: schoolStats, isLoading, error } = useSchoolStats();

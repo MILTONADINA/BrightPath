@@ -31,7 +31,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
   const navigate = useNavigate();
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
   const [isRolesDialogOpen, setIsRolesDialogOpen] = useState(false);
-  const { profile } = useAuth();
+  useAuth();
   const isMobile = useIsMobile();
 
   const { data: staff, isLoading } = useStaff();
@@ -67,7 +67,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
   });
 
   // Use filtered list
-  const displayStaff = filteredStaff;
+  const _displayStaff = filteredStaff;
 
   const handleManageRoles = (staffId: string) => {
     setSelectedStaffId(staffId);

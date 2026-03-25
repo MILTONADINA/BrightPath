@@ -23,18 +23,18 @@ import { fetchToiletTrainingLogs, recordToiletTrainingLog } from '@/lib/api/inst
 import Box from "@mui/material/Box";
 
 const ToiletTraining: React.FC = () => {
-  const { profile, error: authError } = useAuth();
+  const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
   const [selectedChild, setSelectedChild] = useState<string>('');
   const [selectedDate, setSelectedDate] = useState(format(new Date(), 'yyyy-MM-dd'));
 
   // Use existing hook instead of inline query
-  const { data: studentsData, error: studentsDataError } = useStudents({ status: 'active' });
+  const { data: studentsData } = useStudents({ status: 'active' });
   const children = studentsData?.students || [];
 
   // Fetch toilet training logs
-  const { data: logs, isLoading, error: logsError } = useQuery({
+  const { data: logs, isLoading } = useQuery({
     queryKey: ['toilet-training-logs', tenantId, selectedChild, selectedDate],
     queryFn: () => fetchToiletTrainingLogs(tenantId!, selectedChild, selectedDate, selectedDate),
     enabled: !!tenantId && !!selectedChild

@@ -120,7 +120,7 @@ export function CommunicationSandboxToggle() {
 
           {!tenant?.communication_sandbox_mode &&
             tenant?.sandbox_approved_at && (
-              <Box sx={{ p: 1.5, border: 1, borderColor: 'success.main', borderRadius: 2, bgcolor: 'success.light', opacity: 0.9 }}>{/* TODO: bg-success/10 alpha color - approximated */}
+              <Box sx={{ p: 1.5, border: 1, borderColor: 'success.main', borderRadius: 2, bgcolor: 'success.light', opacity: 0.9 }}>
                 <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
                   <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', mt: 0.25 }} />
                   <Box sx={{ fontSize: '0.875rem' }}>
@@ -137,7 +137,7 @@ export function CommunicationSandboxToggle() {
             )}
 
           {tenant?.communication_sandbox_mode && (
-            <Box sx={{ p: 1.5, border: 1, borderColor: 'warning.main', borderRadius: 2, bgcolor: 'warning.light', opacity: 0.9 }}>{/* TODO: bg-warning/10 alpha color - approximated */}
+            <Box sx={{ p: 1.5, border: 1, borderColor: 'warning.main', borderRadius: 2, bgcolor: 'warning.light', opacity: 0.9 }}>
               <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
                 <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main', mt: 0.25 }} />
                 <Box sx={{ fontSize: '0.875rem' }}>

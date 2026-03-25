@@ -39,7 +39,7 @@ type TemplateType = "grading_scale" | "attendance_rules" | "fee_structure";
 
 export default function OwnerPolicies() {
   const { toast } = useToast();
-  const { user } = useAuth();
+  useAuth();
   const { data: organizations } = useOrganizations();
   const selectedOrgId = organizations?.[0]?.organization_id;
 

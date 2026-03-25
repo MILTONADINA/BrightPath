@@ -13,7 +13,7 @@ import { fetchAllPlans } from "@/lib/api/platform";
 import Box from "@mui/material/Box";
 
 export default function PlanManagement() {
-  const { data: plans, isLoading } = useQuery({
+  const { data: plans } = useQuery({
     queryKey: ["platform-plans"],
     queryFn: () => fetchAllPlans(),
   });

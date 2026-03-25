@@ -25,8 +25,8 @@ class MessagesRepository {
         'content': content,
         'clientMessageId': clientMessageId,
         'contentType': contentType,
-        if (attachmentUrl != null) 'attachmentUrl': attachmentUrl,
-        if (replyToId != null) 'replyToId': replyToId,
+        'attachmentUrl': ?attachmentUrl,
+        'replyToId': ?replyToId,
       },
     );
 
@@ -50,7 +50,7 @@ class MessagesRepository {
       '/messages',
       queryParameters: {
         'conversationId': conversationId,
-        if (after != null) 'after': after,
+        'after': ?after,
         'limit': limit,
       },
     );

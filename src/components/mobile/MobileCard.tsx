@@ -22,7 +22,7 @@ export const MobileCard = React.memo(function MobileCard({
 }: MobileCardProps) {
   return (
     <Card
-      // TODO: migrate hover:shadow-md active:scale-98 to MUI sx when Card supports it
+
       sx={{
         transition: 'all 150ms',
         ...(onClick && { cursor: 'pointer', '&:hover': { boxShadow: 4 } }),

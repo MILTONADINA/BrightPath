@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React from 'react';
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -20,7 +20,7 @@ import { format } from 'date-fns';
 
 import Box from "@mui/material/Box";
 const PrimaryDashboard: React.FC = () => {
-  const { user, tenantId } = useAuth();
+  useAuth();
 
   // Use existing hook instead of inline queries
   const { data: schoolStats } = useSchoolStats();

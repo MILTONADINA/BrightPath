@@ -423,7 +423,7 @@ export function SecuritySettings() {
       </Card>
 
       {/* Save Button */}
-      {/* TODO: bg-background/95 backdrop-blur - complex Tailwind glass effect, use bgcolor approximation */}
+
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', position: 'sticky', bottom: 0, py: 2, bgcolor: 'background.paper' }}>
         <Button onClick={handleSave} sx={{ width: { sm: 'auto' }, height: { md: 40 } }}>
           <SaveIcon sx={{ height: 16, width: 16, mr: 1 }} />

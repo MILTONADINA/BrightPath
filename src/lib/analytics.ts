@@ -67,7 +67,7 @@ class AnalyticsService {
             metadata: properties,
           });
           return;
-        } catch (_backendError) {
+        } catch {
           // Fall back to general tracking if preferred, but usually we just return
           return;
         }
@@ -94,7 +94,7 @@ class AnalyticsService {
              prodConsole.warn('[Analytics] Edge function tracking skipped (not deployed/reachable)');
           }
         });
-      } catch (_e) {
+      } catch {
         // Ignore sync errors
       }
     } catch {

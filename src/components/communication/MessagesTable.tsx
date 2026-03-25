@@ -34,7 +34,7 @@ export default function MessagesTable({
   searchQuery,
   messageType,
 }: MessagesTableProps) {
-  const { user } = useAuth();
+  useAuth();
   const navigate = useNavigate();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);

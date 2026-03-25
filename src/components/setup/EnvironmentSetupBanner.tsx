@@ -53,7 +53,7 @@ export function EnvironmentSetupBanner() {
       try {
         const isHealthy = await checkBackendHealth();
         setShow(!isHealthy);
-      } catch (_error) {
+      } catch {
         // Any error - show banner
         setShow(true);
       } finally {

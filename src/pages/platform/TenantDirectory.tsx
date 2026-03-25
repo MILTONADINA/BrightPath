@@ -86,7 +86,7 @@ export default function TenantDirectory() {
     },
   });
 
-  const getIsolationType = (tenantId: string) => {
+  const _getIsolationType = (tenantId: string) => {
     const reg = registry?.find((r) => r.id === tenantId);
     return reg?.isolation_type || "shared";
   };

@@ -91,7 +91,7 @@ export default function BackupRestoreConsole() {
       saveMutation.mutate({ key: "backup_history", value: [newBackup, ...backups] }, {
         onSuccess: () => toast({ title: "Backup created successfully" }),
       });
-    } catch (_error) {
+    } catch {
       toast({ title: "Backup failed", variant: "destructive" });
     } finally {
       setIsCreatingBackup(false);

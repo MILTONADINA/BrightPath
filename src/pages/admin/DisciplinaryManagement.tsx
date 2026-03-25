@@ -123,7 +123,7 @@ export default function DisciplinaryManagement() {
     // Dialog states
     const [incidentDialogOpen, setIncidentDialogOpen] = useState(false);
     const [editingIncidentId, setEditingIncidentId] = useState<string | null>(null);
-    const [viewingIncidentId, setViewingIncidentId] = useState<string | null>(null);
+    const [setViewingIncidentId] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState('');
     const [severityFilter, setSeverityFilter] = useState<string>('');
     const [statusFilter, setStatusFilter] = useState<string>('');

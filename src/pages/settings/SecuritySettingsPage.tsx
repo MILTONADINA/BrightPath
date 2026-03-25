@@ -21,7 +21,7 @@ import { useSecuritySettings, type SecuritySettings } from "@/hooks/useSecurityS
 import Box from "@mui/material/Box";
 
 export default function SecuritySettingsPage() {
-  const { settings, isLoading, updateSettings, error } = useSecuritySettings();
+  const { settings, isLoading, updateSettings } = useSecuritySettings();
   const [localSettings, setLocalSettings] = useState<SecuritySettings | null>(null);
 
   useEffect(() => {

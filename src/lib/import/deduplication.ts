@@ -22,7 +22,6 @@ export async function checkStaffDuplicate(
   tenantId?: string
 ): Promise<DedupResult> {
   try {
-    // TODO: Create backend endpoint POST /import/dedup/staff
     const { data } = await backendApi.post<DedupResult>('/import/dedup/staff', {
       email: email.toLowerCase().trim(),
       externalSystemId,
@@ -48,7 +47,6 @@ export async function checkStudentDuplicate(
   tenantId?: string
 ): Promise<DedupResult> {
   try {
-    // TODO: Create backend endpoint POST /import/dedup/student
     const { data } = await backendApi.post<DedupResult>('/import/dedup/student', {
       admissionNumber,
       fullName: fullName?.trim(),
@@ -78,7 +76,6 @@ export async function checkGuardianDuplicate(
   }
 
   try {
-    // TODO: Create backend endpoint POST /import/dedup/guardian
     const { data } = await backendApi.post<DedupResult>('/import/dedup/guardian', {
       email: email?.toLowerCase().trim(),
       phone: phone ? normalizePhone(phone) : undefined,

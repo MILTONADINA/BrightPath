@@ -106,7 +106,7 @@ export function TourStep({ onSkip }: OnboardingStepProps) {
           <CardDescription>{step.description}</CardDescription>
         </CardHeader>
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          {/* TODO: aspect-video requires CSS aspect-ratio: 16/9 — use style prop or sx aspectRatio when supported */}
+
           <Box sx={{ bgcolor: 'grey.100', borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', aspectRatio: '16/9' }}>
             <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Box sx={{ fontSize: '3.75rem' }}>{step.icon}</Box>

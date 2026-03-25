@@ -34,7 +34,7 @@ export default function DataTools() {
   const [importType, setImportType] = useState<string>("");
   const [selectedImportId, setSelectedImportId] = useState<string | null>(null);
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const _fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data: recentImports, isLoading: importsLoading } = useImportHistory();
   const { data: healthChecks, isLoading: healthLoading, refetch: refetchHealth } = useDataHealthChecks();

@@ -61,7 +61,7 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
     enabled: !!studentId
   });
 
-  const calculateGrade = (score: number) => {
+  const _calculateGrade = (score: number) => {
       if (score >= 80) return "A";
       if (score >= 75) return "A-";
       if (score >= 70) return "B+";
@@ -74,7 +74,7 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
       if (score >= 35) return "D";
       return "E";
   };
-   const calculatePoints = (score: number) => {
+   const _calculatePoints = (score: number) => {
       if (score >= 80) return 12;
       if (score >= 75) return 11;
       if (score >= 70) return 10;

@@ -70,7 +70,7 @@ export function BankAccountIntegration({ onComplete, _correlationId }: BankAccou
         tenant_id: profile?.tenant_id // Pass tenant context explicitly if needed by API
       });
       onComplete?.();
-    } catch (_error) {
+    } catch {
       // Toast handled by mutation
     }
   };

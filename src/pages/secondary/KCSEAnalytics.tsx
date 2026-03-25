@@ -38,11 +38,11 @@ function useKCSEAnalytics(year: string) {
 
 const KCSEAnalytics: React.FC = () => {
   const { profile } = useAuth();
-  const tenantId = profile?.tenant_id;
+  const _tenantId = profile?.tenant_id;
   const [selectedYear, setSelectedYear] = useState('2025');
 
   // Fetch KCSE data from API
-  const { data: kcseData, isLoading, error: kcseDataError } = useKCSEAnalytics(selectedYear);
+  const { data: kcseData, isLoading } = useKCSEAnalytics(selectedYear);
 
   // Use API data if available, otherwise show empty state
   const kcseStats = kcseData || {

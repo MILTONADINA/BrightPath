@@ -64,7 +64,7 @@ export default function GDPRDataExportTools() {
 
   const requestsList = requests || DEFAULT_REQUESTS;
 
-  const handleCreate = () => {
+  const _handleCreate = () => {
     const newReq: DataRequest = {
       id: `req-${Date.now()}`,
       type: newRequest.type,
@@ -83,7 +83,7 @@ export default function GDPRDataExportTools() {
     });
   };
 
-  const handleProcess = (id: string, action: "approve" | "reject" | "complete") => {
+  const _handleProcess = (id: string, action: "approve" | "reject" | "complete") => {
     const request = requestsList.find(r => r.id === id);
     if (!request) return;
 

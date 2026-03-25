@@ -39,7 +39,7 @@ export function EnrollStudentDialog({
   const createEnrollment = useCreateEnrollment();
   const { data: academicYears } = useAcademicYears();
   const { data: classSections } = useClassSections();
-  const { profile } = useAuth();
+  useAuth();
 
   const [formData, setFormData] = useState({
     class_section_id: "",
@@ -83,13 +83,13 @@ export function EnrollStudentDialog({
         <form onSubmit={handleSubmit}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 ,  display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, py: { sm: 2 } }}>
             {!academicYears || academicYears.length === 0 ? (
-              <Box sx={{ borderRadius: 1, border: 1, borderColor: 'error.main', p: 2, bgcolor: 'error.light', opacity: 0.9 }}>{/* TODO: bg-destructive/10 alpha color - approximated */}
+              <Box sx={{ borderRadius: 1, border: 1, borderColor: 'error.main', p: 2, bgcolor: 'error.light', opacity: 0.9 }}>
                 <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                   No academic years found. Please create an academic year first in Academic Setup.
                 </Box>
               </Box>
             ) : !classSections || classSections.length === 0 ? (
-              <Box sx={{ borderRadius: 1, border: 1, borderColor: 'error.main', p: 2, bgcolor: 'error.light', opacity: 0.9 }}>{/* TODO: bg-destructive/10 alpha color - approximated */}
+              <Box sx={{ borderRadius: 1, border: 1, borderColor: 'error.main', p: 2, bgcolor: 'error.light', opacity: 0.9 }}>
                 <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                   No class sections found. Please create class sections first in Academic Setup.
                 </Box>

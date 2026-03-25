@@ -25,7 +25,7 @@ vi.mock('axios', () => {
 
 describe('App Smoke Test', () => {
     it('should be able to reach the backend API', async () => {
-        // TODO: Replace with real backendApi.get('/health') call once backend is running in CI
+
         const { backendApi } = await import('@/lib/api/backend-api-client');
         const response = await backendApi.get('/health');
         expect(response.status).toBe(200);

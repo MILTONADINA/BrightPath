@@ -54,7 +54,6 @@ class FeatureFlagsService {
 
     // Fetch from backend API
     try {
-      // TODO: Create backend endpoint GET /platform/feature-flags/:key
       const { data } = await backendApi.get<{ is_enabled: boolean }>(`/platform/feature-flags/${key}`);
 
       const enabled = data?.is_enabled ?? false;
@@ -78,7 +77,6 @@ class FeatureFlagsService {
    */
   async getAll(): Promise<FeatureFlag[]> {
     try {
-      // TODO: Create backend endpoint GET /platform/feature-flags
       const { data } = await backendApi.get<Array<{
         name: string;
         is_enabled: boolean;
@@ -106,7 +104,6 @@ class FeatureFlagsService {
    */
   async toggle(key: FeatureFlagKey, value: boolean): Promise<void> {
     try {
-      // TODO: Create backend endpoint PATCH /platform/feature-flags/:key
       await backendApi.patch(`/platform/feature-flags/${key}`, { is_enabled: value });
 
       // Invalidate cache

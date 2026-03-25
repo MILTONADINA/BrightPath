@@ -64,14 +64,14 @@ class UpdateCheckState {
 /// Compares two semver strings (major.minor.patch).
 /// Returns -1, 0, or 1 — analogous to `Comparable.compareTo`.
 int _compareSemver(String a, String b) {
-  int _part(String v, int idx) {
+  int part(String v, int idx) {
     final parts = v.split('.');
     if (idx >= parts.length) return 0;
     return int.tryParse(parts[idx]) ?? 0;
   }
 
   for (var i = 0; i < 3; i++) {
-    final diff = _part(a, i) - _part(b, i);
+    final diff = part(a, i) - part(b, i);
     if (diff != 0) return diff.sign;
   }
   return 0;

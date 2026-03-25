@@ -77,7 +77,7 @@ export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }
 
           <Tabs defaultValue="years" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(5, 1fr)', height: 'auto' }}>
-              {/* TODO: data-[state=active]:bg-background requires CSS data-attribute selector — use a custom TabsTrigger styled with MUI or CSS-in-JS */}
+
               <TabsTrigger value="years">
                 <Box component="span" sx={{ display: { lg: 'inline' } }}>Academic Years</Box>
                 <Box component="span" sx={{ display: { lg: 'none' } }}>Years</Box>

@@ -48,7 +48,7 @@ export default function UsageQuotasManager() {
     }
   }, [data]);
 
-  const handleSaveQuotas = () => {
+  const _handleSaveQuotas = () => {
     saveMutation.mutate({ key: "plan_quotas", value: quotas }, {
       onSuccess: () => toast({ title: "Quotas saved" }),
     });

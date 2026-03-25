@@ -1,20 +1,22 @@
 /**
  * Sentry Integration
  * Error monitoring with DSN per environment, user/tenant tags, and PII scrubbing
+ *
+ * Initialization strategy:
+ *  - In production (PROD=true): always attempt to init if DSN is set
+ *  - In staging/preview (MODE=staging|preview): init if DSN is set
+ *  - In development (DEV=true): skip unless VITE_SENTRY_FORCE_DEV=true
  */
-
-interface _SentryConfig {
-  dsn: string;
-  environment: string;
-  enabled: boolean;
-}
 
 /**
- * Initialize Sentry with environment-specific configuration
+ * Initialize Sentry with environment-specific configuration.
+ * Called from main.tsx on every non-dev build, and conditionally in dev.
  */
 export async function initSentry(): Promise<void> {
-  // Only initialize in production
-  if (import.meta.env.DEV) {
+  // Allow forced dev-mode initialisation for local debugging of Sentry itself
+  const forceInDev = import.meta.env.VITE_SENTRY_FORCE_DEV === 'true';
+
+  if (import.meta.env.DEV && !forceInDev) {
     return;
   }
 
@@ -25,28 +27,31 @@ export async function initSentry(): Promise<void> {
 
     // Skip if DSN is not configured or is a placeholder
     if (!dsn || dsn.includes('your-sentry-dsn') || dsn.startsWith('<')) {
-      if (import.meta.env.DEV) {
-        const { prodConsole } = await import('@/lib/production-logger');
-        prodConsole.warn('[Sentry] DSN not configured, skipping initialization');
-      }
+      const { prodConsole } = await import('@/lib/production-logger');
+      prodConsole.warn('[Sentry] DSN not configured — set VITE_SENTRY_DSN to enable error tracking');
       return;
     }
 
+    // environment matches Vite's MODE: "production", "staging", "preview", "development"
     const environment = import.meta.env.MODE || 'production';
+
+    // tracesSampleRate: 10 % in production, 100 % in non-production for easier debugging
+    const tracesSampleRate = import.meta.env.PROD ? 0.1 : 1.0;
 
     Sentry.init({
       dsn,
       environment,
       integrations: [
+        // Instruments React Router v6 navigation as Sentry transactions
         Sentry.browserTracingIntegration(),
         Sentry.replayIntegration({
-          maskAllText: true, // PII scrubbing
+          maskAllText: true,   // PII scrubbing
           blockAllMedia: true, // PII scrubbing
         }),
       ],
-      tracesSampleRate: 0.1, // 10% of transactions
-      replaysSessionSampleRate: 0.1, // 10% of sessions
-      replaysOnErrorSampleRate: 1.0, // 100% of error sessions
+      tracesSampleRate,           // 10% of transactions in prod
+      replaysSessionSampleRate: 0.1,   // 10% of sessions captured
+      replaysOnErrorSampleRate: 1.0,   // 100% of sessions that include an error
       beforeSend(event, _hint) {
         // Scrub PII from events
         if (event.user) {

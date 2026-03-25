@@ -20,14 +20,13 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAnnouncements, type Announcement, type CreateAnnouncementInput } from "@/hooks/useAnnouncements";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const typeColors: Record<string, string> = { info: "bg-blue-100 text-blue-800", warning: "bg-yellow-100 text-yellow-800", error: "bg-red-100 text-red-800", success: "bg-green-100 text-green-800" };
 const priorityColors: Record<string, string> = { low: "bg-gray-100", medium: "bg-yellow-100", high: "bg-red-100" };
 
 export default function AnnouncementsManagement() {
-  const { t } = useTranslation('pages');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newAnnouncement, setNewAnnouncement] = useState<CreateAnnouncementInput>({ title: "", message: "", type: "info", priority: "medium", is_published: true });
 

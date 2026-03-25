@@ -7,12 +7,12 @@
 import { useState, useEffect } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import DescriptionIcon from "@mui/icons-material/Description";
+
 import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
 import MailIcon from "@mui/icons-material/Mail";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
-import SchoolIcon from "@mui/icons-material/School";
+
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -32,7 +32,7 @@ import { useChildrenForParent } from "@/hooks/useStudents";
 import { usePerformanceTrends } from "@/hooks/useAdvancedAnalytics";
 import { TrendChart } from "@/components/analytics/TrendChart";
 import { studentPortalService } from "@/lib/api/student-portal";
-import { formatCurrency } from "@/lib/utils";
+
 import {
   Select,
   SelectContent,
@@ -44,14 +44,7 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { supabase } from "@/lib/api/supabase";
 import { useSendReportCardEmail } from "@/hooks/useNotifications";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Box from "@mui/material/Box";

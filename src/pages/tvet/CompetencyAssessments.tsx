@@ -47,7 +47,7 @@ import {
   useCreateCompetencyAssessment,
 } from "@/hooks/useTvet";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const resultOptions = [
@@ -56,7 +56,6 @@ const resultOptions = [
 ];
 
 export default function CompetencyAssessments() {
-  const { t } = useTranslation('pages');
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
@@ -67,7 +66,7 @@ export default function CompetencyAssessments() {
     remarks: "",
   });
 
-  const { data: assessments, isLoading, error: assessmentsError } = useCompetencyAssessments();
+  const { data: assessments, isLoading, } = useCompetencyAssessments();
   const { data: units, error: unitsError } = useCompetencyUnits();
   const createMutation = useCreateCompetencyAssessment();
 

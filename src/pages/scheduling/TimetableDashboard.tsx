@@ -14,7 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useTimetableSlots } from "@/hooks/useTimetable";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface TimetableEntry { id: string; day_of_week: string; period_number: number; start_time: string; end_time: string; room?: string; classes?: { name?: string }; subjects?: { name?: string; code?: string }; staff?: { profiles?: { full_name?: string } } }
@@ -23,8 +23,7 @@ const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const dayColors: Record<string, string> = { monday: "bg-blue-100 text-blue-800", tuesday: "bg-green-100 text-green-800", wednesday: "bg-purple-100 text-purple-800", thursday: "bg-orange-100 text-orange-800", friday: "bg-pink-100 text-pink-800" };
 
 export default function TimetableDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: slots, isLoading, error: slotsError } = useTimetableSlots();
+  const { data: slots, isLoading, } = useTimetableSlots();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

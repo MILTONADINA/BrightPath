@@ -34,7 +34,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useErrorLogs } from "@/hooks/useErrorLogs";
 import { format, formatDistanceToNow } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const severityIcons: Record<string, React.ElementType> = {
@@ -52,7 +52,7 @@ const severityColors: Record<string, string> = {
 };
 
 export default function ErrorLogs() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("all");
   const [selectedError, setSelectedError] = useState<(typeof errors)[0] | null>(null);
 
@@ -82,7 +82,6 @@ export default function ErrorLogs() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

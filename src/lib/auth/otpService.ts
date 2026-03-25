@@ -3,7 +3,7 @@
  * Handles phone verification flow with provider fallback
  */
 
-import { supabase } from "@/integrations/supabase/client"; // auth only
+import { } from "@/integrations/supabase/client"; // auth only
 import { backendApi } from "@/lib/api/backendApi";
 import { OTPProvider, AfricasTalkingOTPProvider, InfobipOTPProvider } from "./OTPProvider";
 import { getConfig } from "@/lib/config";

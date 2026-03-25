@@ -15,16 +15,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSubjects, useDeleteSubject, useOptionGroups } from "@/hooks/useSubjectCatalog";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Subject { id: string; code: string; name: string; description?: string; category?: string; is_active?: boolean }
 interface OptionGroup { id: string; category: string; subjects_count: number }
 
 export default function SubjectCatalogManager() {
-  const { t } = useTranslation('pages');
-  const { data: subjects, isLoading, error: subjectsError } = useSubjects();
-  const { data: optionGroups, error: optionGroupsError } = useOptionGroups();
+  const { data: subjects, isLoading, } = useSubjects();
+  const { data: optionGroups, } = useOptionGroups();
   const deleteSubject = useDeleteSubject();
 
   if (isLoading) {

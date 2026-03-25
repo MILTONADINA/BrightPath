@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useActivities, useActivitySessions, useActivitiesStats } from "@/hooks/useExtraCurricular";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Activity { id: string; name: string; description?: string; category: string; status: string; schedule?: string; location?: string; _count?: { activity_participation: number; activity_sessions: number }; }
@@ -24,10 +24,9 @@ interface Session { id: string; session_date: string; start_time?: string; end_t
 interface Stats { totalActivities: number; activeActivities: number; totalParticipation: number; totalSessions: number; upcomingSessions: number; }
 
 export default function ExtraCurricularManager() {
-  const { t } = useTranslation('pages');
-  const { data: activities, isLoading, error: activitiesError } = useActivities();
-  const { data: sessions, error: sessionsError } = useActivitySessions({ upcoming: true });
-  const { data: stats, error: statsError } = useActivitiesStats();
+  const { data: activities, isLoading, } = useActivities();
+  const { data: sessions, } = useActivitySessions({ upcoming: true });
+  const { data: stats, } = useActivitiesStats();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

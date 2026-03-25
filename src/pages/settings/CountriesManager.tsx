@@ -14,13 +14,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useCountries } from "@/hooks/useCountries";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Country { code: string; name: string; currency: string; phoneCode: string; }
 
 export default function CountriesManager() {
-  const { t } = useTranslation('pages');
   const { countries, isLoading, error } = useCountries();
 
   if (isLoading) {

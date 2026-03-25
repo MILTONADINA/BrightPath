@@ -219,7 +219,7 @@ const Index = () => {
         };
         setGroupPricing(pricingMap);
 
-      } catch (error) {
+      } catch (_error) {
         // Graceful fallback - use default pricing if anything fails
         // Don't log to console to avoid noise for unauthenticated users
         const pricingMap: Record<string, number> = {
@@ -529,7 +529,7 @@ const Index = () => {
                   </AccordionTrigger>
                   <AccordionContent sx={{ px: 3, pb: 3 }}>
                     <Box sx={{ display: 'grid', gap: 2, mt: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
-                      {standalonePlans.map((plan, idx) => {
+                      {standalonePlans.map((plan, _idx) => {
                         const planKey = plan.name.toLowerCase() as keyof typeof STANDALONE_BASE_PRICES;
                         const standalonePrice = planKey === 'free'
                           ? 0
@@ -613,7 +613,7 @@ const Index = () => {
                       <strong>Group pricing shown.</strong> Volume discounts available for multiple schools. Contact sales for custom quotes.
                     </Box>
                     <Box sx={{ display: 'grid', gap: 2, mt: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
-                      {groupPlans.map((plan, idx) => {
+                      {groupPlans.map((plan, _idx) => {
                         const planKey = plan.name.toLowerCase();
                         const groupPrice = groupPricing[planKey] || 0;
                         return (

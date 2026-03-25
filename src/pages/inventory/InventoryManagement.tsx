@@ -1,7 +1,7 @@
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import ErrorIcon from "@mui/icons-material/Error";
-import InventoryIcon from "@mui/icons-material/Inventory";
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchInventoryItems, createInventoryItem } from "@/lib/api/inventory";
 import { useToast } from "@/hooks/useToast";

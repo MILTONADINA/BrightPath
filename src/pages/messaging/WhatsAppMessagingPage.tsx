@@ -16,11 +16,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useWhatsApp } from "@/hooks/useWhatsApp";
 import { useAuth } from "@/contexts/AuthContext";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function WhatsAppMessagingPage() {
-  const { t } = useTranslation('pages');
   const { profile } = useAuth();
   const [phoneNumber, setPhoneNumber] = useState("");
   const [message, setMessage] = useState("");

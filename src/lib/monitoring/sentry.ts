@@ -3,7 +3,7 @@
  * Error monitoring with DSN per environment, user/tenant tags, and PII scrubbing
  */
 
-interface SentryConfig {
+interface _SentryConfig {
   dsn: string;
   environment: string;
   enabled: boolean;
@@ -47,7 +47,7 @@ export async function initSentry(): Promise<void> {
       tracesSampleRate: 0.1, // 10% of transactions
       replaysSessionSampleRate: 0.1, // 10% of sessions
       replaysOnErrorSampleRate: 1.0, // 100% of error sessions
-      beforeSend(event, hint) {
+      beforeSend(event, _hint) {
         // Scrub PII from events
         if (event.user) {
           // Remove email, phone, etc.
@@ -93,7 +93,7 @@ export async function setSentryUser(userId: string, tenantId: string): Promise<v
     });
 
     Sentry.setTag('tenant_id', tenantId);
-  } catch (error) {
+  } catch (_error) {
     // Sentry not available, ignore
   }
 }
@@ -105,7 +105,7 @@ export async function clearSentryUser(): Promise<void> {
   try {
     const Sentry = await import('@sentry/react');
     Sentry.setUser(null);
-  } catch (error) {
+  } catch (_error) {
     // Sentry not available, ignore
   }
 }

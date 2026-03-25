@@ -10,7 +10,7 @@ import ChatIcon from "@mui/icons-material/Chat";
 import PublicIcon from "@mui/icons-material/Public";
 import SchoolIcon from "@mui/icons-material/School";
 import SecurityIcon from "@mui/icons-material/Security";
-import { useQueryClient, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { backendApi } from "@/lib/api/backendApi";
 import { Button } from "@/components/ui/button";
@@ -112,7 +112,7 @@ export default function SchoolSettings() {
           data: profileForm 
       });
       toast.success("School profile settings saved successfully");
-    } catch (error) {
+    } catch (_error) {
        // Error handled by hook or global handler usually, but toast here for UX
        // Hook onError handles toast
     } finally {

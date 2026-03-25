@@ -19,12 +19,11 @@ import { useAttendance } from "@/hooks/useAttendance";
 import { format } from "date-fns";
 
 import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 interface AttendanceRecord { id: string; date: string; classes?: { name: string }; attendance_entries?: { status: string }[]; }
 
 export default function AttendanceTracker() {
-  const { t } = useTranslation('pages');
   const [classId, setClassId] = useState("");
   const [date, setDate] = useState("");
 

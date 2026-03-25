@@ -202,7 +202,7 @@ async function checkBackendServer(): Promise<CheckResult> {
       path: '/health',
       method: 'GET',
       timeout: 3000,
-    }, (res) => {
+    }, (_res) => {
       resolve({
         name: 'Backend Server',
         passed: true,

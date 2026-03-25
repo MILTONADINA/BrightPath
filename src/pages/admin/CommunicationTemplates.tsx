@@ -44,7 +44,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const channelIcons: Record<string, React.ElementType> = {
@@ -65,7 +65,7 @@ const templateTypes = [
 const channels = ["email", "sms", "whatsapp", "push"];
 
 export default function CommunicationTemplates() {
-  const { t } = useTranslation('pages');
+
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
     template_name: "",
@@ -128,7 +128,6 @@ export default function CommunicationTemplates() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

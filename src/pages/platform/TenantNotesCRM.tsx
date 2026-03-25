@@ -10,7 +10,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import AddIcon from "@mui/icons-material/Add";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -18,19 +18,19 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
 import { useTenantCRMData, useSaveTenantCRM } from "@/hooks/usePlatformSettings";
 import type { TenantCRM } from "@/lib/api/platform";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const AVAILABLE_TAGS = ["high-value", "needs-attention", "upsell-opportunity", "at-risk", "trial", "partner", "vip"];
 
 export default function TenantNotesCRM() {
-  const { t } = useTranslation('pages');
+
   const [selectedTenant, setSelectedTenant] = useState<TenantCRM | null>(null);
   const [newNote, setNewNote] = useState("");
   const [filterTag, setFilterTag] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
 
-  const { data: crmData, isLoading, error: crmDataError } = useTenantCRMData();
+  const { data: crmData, isLoading, } = useTenantCRMData();
   const saveMutation = useSaveTenantCRM();
 
   const addNote = () => {
@@ -94,7 +94,6 @@ export default function TenantNotesCRM() {
       </DashboardLayout>
     );
   }
-
 
   // Error state
   if (error) {

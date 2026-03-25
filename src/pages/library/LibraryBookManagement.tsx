@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLibraryBooks, useLibraryStats, useCreateBook } from "@/hooks/useLibrary";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface LibraryBook {
@@ -27,11 +27,10 @@ interface LibraryBook {
 }
 
 export default function LibraryBookManagement() {
-  const { t } = useTranslation('pages');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newBook, setNewBook] = useState({ title: "", author: "", isbn: "", category: "", total_copies: 1 });
 
-  const { data: books, isLoading, error: booksError } = useLibraryBooks();
+  const { data: books, isLoading, } = useLibraryBooks();
   const { data: stats, error: statsError } = useLibraryStats();
   const createBook = useCreateBook();
 

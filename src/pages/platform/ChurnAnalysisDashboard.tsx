@@ -17,13 +17,12 @@ import { Badge } from "@/components/ui/badge";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, BarChart, Bar } from "recharts";
 import { format, subMonths } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const COLORS = ["#22c55e", "#f59e0b", "#ef4444", "#6366f1"];
 
 export default function ChurnAnalysisDashboard() {
-  const { t } = useTranslation('pages');
   // Use existing hook instead of inline queries
   const { subscriptions, tenants, isLoading, error } = useChurnAnalytics();
 

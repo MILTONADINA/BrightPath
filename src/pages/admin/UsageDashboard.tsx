@@ -14,11 +14,11 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useUsageTracking } from "@/hooks/useUsageTracking";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function UsageDashboard() {
-  const { t } = useTranslation('pages');
+
   const { currentUsage, isLoading, error } = useUsageTracking();
 
   if (isLoading) {
@@ -28,7 +28,6 @@ export default function UsageDashboard() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

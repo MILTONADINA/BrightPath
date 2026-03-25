@@ -11,7 +11,7 @@ import { Calendar as CalendarUI } from "@/components/ui/calendar";
 import { CalendarEventDialog } from "@/components/calendar/CalendarEventDialog";
 import { useCalendarEvents, useCalendarSettings, useDeleteCalendarEvent, CalendarEvent } from "@/hooks/useCalendarEvents";
 import { useAuth } from "@/contexts/AuthContext";
-import { format, startOfMonth, endOfMonth, isSameDay, isWeekend } from "date-fns";
+import { format, startOfMonth, endOfMonth } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Box } from "@mui/material";

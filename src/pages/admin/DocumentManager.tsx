@@ -18,18 +18,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useDocuments, useDocumentFolders, useDeleteDocument } from "@/hooks/queries/useDocumentsAlumni";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Document { id: string; name: string; file_type: string; file_size: number; folder_id?: string; created_at: string; download_count?: number; }
 interface Folder { id: string; name: string; document_count?: number; }
 
 export default function DocumentManager() {
-  const { t } = useTranslation('pages');
   const [selectedFolder, setSelectedFolder] = useState<string | undefined>();
   
-  const { data: documents, isLoading, error: documentsError } = useDocuments({ folder: selectedFolder });
-  const { data: folders, error: foldersError } = useDocumentFolders();
+  const { data: documents, isLoading, } = useDocuments({ folder: selectedFolder });
+  const { data: folders, } = useDocumentFolders();
   const deleteDocument = useDeleteDocument();
 
   if (isLoading) {

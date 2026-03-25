@@ -8,13 +8,13 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
 import BrandingWatermarkIcon from "@mui/icons-material/BrandingWatermark";
 import PaletteIcon from "@mui/icons-material/Palette";
-import ImageIcon from "@mui/icons-material/Image";
+
 import LanguageIcon from "@mui/icons-material/Language";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/useToast";
@@ -23,7 +23,7 @@ import {
   usePlatformSettingsValue,
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface WhiteLabelConfig {
@@ -58,12 +58,11 @@ const DEFAULT_CONFIG: WhiteLabelConfig = {
 };
 
 export default function WhiteLabelSettings() {
-  const { t } = useTranslation('pages');
-  const { toast, error: toastError } = useToast();
+  const { toast, } = useToast();
   const [config, setConfig] = useState<WhiteLabelConfig>(DEFAULT_CONFIG);
 
   // Use hooks instead of inline Supabase calls
-  const { data: savedConfig, isLoading, error: savedConfigError } = usePlatformSettingsValue<WhiteLabelConfig>("whitelabel");
+  const { data: savedConfig, isLoading, } = usePlatformSettingsValue<WhiteLabelConfig>("whitelabel");
   const saveMutation = useSavePlatformSettingsValue();
 
   const handleSave = () => {

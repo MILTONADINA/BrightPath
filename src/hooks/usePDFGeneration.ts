@@ -49,7 +49,7 @@ export function usePDFGeneration() {
         title: "Invoice Generated",
         description: "Your PDF has been downloaded successfully",
       });
-    } catch (error) {
+    } catch (_error) {
       toast({
         title: "Generation Failed",
         description: "Failed to generate invoice",
@@ -74,7 +74,7 @@ export function usePDFGeneration() {
         title: "Timetable Generated",
         description: "Your PDF has been downloaded successfully",
       });
-    } catch (error) {
+    } catch (_error) {
       toast({
         title: "Generation Failed",
         description: "Failed to generate timetable",
@@ -84,8 +84,8 @@ export function usePDFGeneration() {
   };
 
   const generateAttendanceReport = async (
-    startDate: string,
-    endDate: string
+    _startDate: string,
+    _endDate: string
   ) => {
     try {
       toast({
@@ -100,7 +100,7 @@ export function usePDFGeneration() {
         title: "Report Generated",
         description: "Your PDF has been downloaded successfully",
       });
-    } catch (error) {
+    } catch (_error) {
       toast({
         title: "Generation Failed",
         description: "Failed to generate attendance report",
@@ -125,7 +125,7 @@ export function usePDFGeneration() {
         title: "Transcript Generated",
         description: "Your PDF has been downloaded successfully",
       });
-    } catch (error) {
+    } catch (_error) {
       toast({
         title: "Generation Failed",
         description: "Failed to generate transcript",

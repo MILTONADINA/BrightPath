@@ -3,7 +3,7 @@
  * For managing extra-curricular activities (clubs, sports, etc.)
  */
 
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';

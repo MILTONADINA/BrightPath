@@ -17,15 +17,14 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCounselingSessions, useWelfareRecords } from "@/hooks/useCounseling";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface CounselingSession { id: string; date: string; type?: string; status?: string; notes?: string; student?: { first_name?: string; last_name?: string } }
 interface WelfareRecord { id: string; category?: string; severity?: string; status?: string; description?: string; reported_at: string; student?: { first_name?: string; last_name?: string } }
 
 export default function CounselingDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useCounselingSessions();
+  const { data: sessions, isLoading: sessionsLoading, } = useCounselingSessions();
   const { data: records, isLoading: recLoading, error: recError } = useWelfareRecords();
 
   const isLoading = sessLoading || recLoading;

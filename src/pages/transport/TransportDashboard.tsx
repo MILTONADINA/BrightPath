@@ -15,14 +15,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useTransportRoutes } from "@/hooks/useTransport";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface TransportRoute { id: string; name: string; vehicle_number?: string; driver_name?: string; capacity: number; current_passengers?: number; monthly_fee: number; is_active: boolean; stops?: Array<{ id: string }> }
 
 export default function TransportDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: routes, isLoading, error: routesError } = useTransportRoutes();
+  const { data: routes, isLoading, } = useTransportRoutes();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

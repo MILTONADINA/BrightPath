@@ -13,21 +13,20 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useOnboardingFunnelData, useActiveUserMetrics, useEngagementMetrics } from "@/hooks/useOnboardingAnalytics";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function OnboardingAnalyticsDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: funnel, isLoading: funnelLoading, error: funnelError } = useOnboardingFunnelData();
+
+  const { data: funnel, isLoading: funnelLoading, } = useOnboardingFunnelData();
   const { dau, wau, mau, error } = useActiveUserMetrics();
-  const { data: engagement, isLoading: engagementLoading, error: engagementError } = useEngagementMetrics(30);
+  const { data: engagement, isLoading: engagementLoading, } = useEngagementMetrics(30);
 
   const isLoading = funnelLoading || engLoading;
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

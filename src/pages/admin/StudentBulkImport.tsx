@@ -14,11 +14,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useBulkImportStudents, useStudentStats } from "@/hooks/queries/useStudentServices";
 
-import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 export default function StudentBulkImport() {
-  const { t } = useTranslation('pages');
+
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<{ success: number; failed: number; errors?: string[] } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);

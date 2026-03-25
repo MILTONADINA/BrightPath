@@ -4,11 +4,11 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import PeopleIcon from "@mui/icons-material/People";
 import SendIcon from "@mui/icons-material/Send";
 import SettingsIcon from "@mui/icons-material/Settings";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useCommunications } from "@/hooks/useCommunication";
 import { CommunicationsTab } from "@/components/communication/CommunicationsTab";
-import { TemplatesTab } from "@/components/communication/TemplatesTab";
+
 import { RecipientsTab } from "@/components/communication/RecipientsTab";
 import { MessageTemplates } from "@/components/communication/MessageTemplates";
 import { CommunicationSettingsDialog } from "@/components/communication/CommunicationSettingsDialog";

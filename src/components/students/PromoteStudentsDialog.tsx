@@ -128,7 +128,7 @@ export function PromoteStudentsDialog({
           </Box>
 
           {newClassSectionId && newAcademicYearId && (
-            {/* TODO: bg-primary/5 alpha color - approximated */}
+            /* TODO: bg-primary/5 alpha color - approximated */
             <Box sx={{ border: 1, borderColor: 'primary.main', borderRadius: 2, p: 2, bgcolor: 'primary.light', opacity: 0.85 }}>
               <Box component="p" sx={{ fontWeight: 600, fontSize: '0.875rem', mb: 1 }}>Promotion Summary:</Box>
               <Box component="p" sx={{ fontSize: '0.875rem' }}>

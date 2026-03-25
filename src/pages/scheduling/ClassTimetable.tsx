@@ -4,27 +4,27 @@
  */
 
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import ScheduleIcon from "@mui/icons-material/Schedule";
-import ClassIcon from "@mui/icons-material/Class";
+
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useClassTimetable } from "@/hooks/queries/useLibraryTransport";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface TimetableEntry { id: string; day: string; start_time: string; end_time: string; subject_name: string; teacher_name?: string; room?: string; }
 
 export default function ClassTimetable() {
-  const { t } = useTranslation('pages');
+
   const [classId, setClassId] = useState("");
   
-  const { data: timetable, isLoading, error: timetableError } = useClassTimetable(classId);
+  const { data: timetable, isLoading, } = useClassTimetable(classId);
 
   const typedTimetable = (timetable || []) as unknown as TimetableEntry[];
   const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];

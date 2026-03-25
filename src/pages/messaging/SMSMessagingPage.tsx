@@ -4,7 +4,7 @@
  */
 
 import SmsIcon from "@mui/icons-material/Sms";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import SendIcon from "@mui/icons-material/Send";
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -16,13 +16,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useSMS } from "@/hooks/useSMS";
 import { useAuth } from "@/contexts/AuthContext";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function SMSMessagingPage() {
-  const { t } = useTranslation('pages');
   const { sendSMS, isLoading, error } = useSMS();
-  const { profile, error: authError } = useAuth();
+  const { profile, } = useAuth();
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(0);

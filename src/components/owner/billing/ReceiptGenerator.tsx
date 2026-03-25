@@ -20,7 +20,7 @@ export function ReceiptGenerator({ payment, invoice }: { payment: Payment; invoi
     try {
       // Call edge function to generate PDF
       toast.success("Receipt PDF generated successfully");
-    } catch (error) {
+    } catch (_error) {
       toast.error("Failed to generate receipt");
     } finally {
       setGenerating(false);
@@ -32,7 +32,7 @@ export function ReceiptGenerator({ payment, invoice }: { payment: Payment; invoi
     try {
       // Call edge function to email receipt
       toast.success("Receipt sent via email");
-    } catch (error) {
+    } catch (_error) {
       toast.error("Failed to email receipt");
     } finally {
       setSending(false);

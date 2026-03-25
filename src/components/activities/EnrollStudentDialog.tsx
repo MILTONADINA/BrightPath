@@ -118,7 +118,7 @@ export function EnrollStudentDialog({
 
             toast.success(`Enrolled ${selectedStudents.length} student(s) in ${activityName}`);
             handleClose();
-        } catch (error) {
+        } catch (_error) {
             // Error toast is handled by mutation
         }
     };

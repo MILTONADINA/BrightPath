@@ -18,8 +18,6 @@ import { Badge } from '@/components/ui/badge';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 
-import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 const PrimaryDashboard: React.FC = () => {
   const { user, tenantId } = useAuth();

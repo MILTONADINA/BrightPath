@@ -16,16 +16,15 @@ import { Badge } from "@/components/ui/badge";
 import { useInvoicePayments } from "@/hooks/useMpesa";
 import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Payment { id: string; amount: number; status: string; method?: string; phone_number?: string; transaction_ref?: string; created_at: string; paid_at?: string }
 
 export default function MpesaPaymentsPage() {
-  const { t } = useTranslation('pages');
   const [searchParams] = useSearchParams();
   const invoiceId = searchParams.get("invoice") || undefined;
-  const { data: payments, isLoading, error: paymentsError } = useInvoicePayments(invoiceId);
+  const { data: payments, isLoading, } = useInvoicePayments(invoiceId);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

@@ -17,7 +17,7 @@ import StorageIcon from "@mui/icons-material/Storage";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WarningIcon from "@mui/icons-material/Warning";
 import { useAuth } from "@/contexts/AuthContext";
-import { fetchCostMetrics, type CostMetricsData } from "@/lib/api/admin";
+import { fetchCostMetrics, type } from "@/lib/api/admin";
 import {
   Card,
   CardContent,
@@ -103,7 +103,7 @@ const PRICING = {
   },
 };
 
-function calculateCost(
+function _calculateCost(
   plan: "pro" | "team",
   metrics: Omit<CostMetrics, "estimatedMonthlyCost" | "costBreakdown">
 ): { total: number; breakdown: CostMetrics["costBreakdown"] } {

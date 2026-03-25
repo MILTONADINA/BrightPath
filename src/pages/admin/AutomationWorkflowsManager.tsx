@@ -17,19 +17,18 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useAutomationWorkflows } from "@/hooks/useAutomationWorkflows";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Workflow { id: string; name: string; description?: string; trigger_type: string; is_active: boolean; execution_count: number; last_executed_at?: string; created_at: string; }
 
 export default function AutomationWorkflowsManager() {
-  const { t } = useTranslation('pages');
+
   const { workflows, isLoading, toggleWorkflow, deleteWorkflow, error } = useAutomationWorkflows();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

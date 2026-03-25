@@ -1,14 +1,14 @@
 ﻿import { useState } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AddIcon from "@mui/icons-material/Add";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+
 import BusinessIcon from "@mui/icons-material/Business";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -24,19 +24,19 @@ import {
   useCreateRequisition, useUpdateRequisitionStatus,
   PurchaseRequisition, PurchaseOrder, Supplier, CreateRequisitionInput,
 } from "@/hooks/useProcurement";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function ProcurementDashboard() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("requisitions");
   const [isRequisitionDialogOpen, setIsRequisitionDialogOpen] = useState(false);
   const [newRequisition, setNewRequisition] = useState<CreateRequisitionInput>({ title: "", category: "", description: "", estimatedCost: 0, priority: "normal" });
 
-  const { data: stats, isLoading, error: statsError } = useProcurementStats();
-  const { data: requisitions, isLoading: requisitionsLoading, error: requisitionsError } = useRequisitions();
-  const { data: purchaseOrders, error: purchaseOrdersError } = usePurchaseOrders();
-  const { data: suppliers, error: suppliersError } = useSuppliers();
+  const { data: stats, isLoading, } = useProcurementStats();
+  const { data: requisitions, isLoading: requisitionsLoading, } = useRequisitions();
+  const { data: purchaseOrders, } = usePurchaseOrders();
+  const { data: suppliers, } = useSuppliers();
 
   const createMutation = useCreateRequisition();
   const updateStatusMutation = useUpdateRequisitionStatus();

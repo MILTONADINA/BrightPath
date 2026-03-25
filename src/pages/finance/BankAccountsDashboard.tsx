@@ -14,17 +14,16 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { IconButton } from "@mui/material";
+
 import { useBankAccounts, useBankTransactions, useSyncBankAccount } from "@/hooks/useBankAccounts";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface BankAccount { id: string; name: string; bank_name: string; account_number: string; balance?: number; currency?: string; is_active: boolean; }
 interface BankTransaction { id: string; amount: number; transaction_type?: string; status?: string; transaction_date: string; reference?: string; bank_accounts?: { name: string; bank_name: string; } }
 
 export default function BankAccountsDashboard() {
-  const { t } = useTranslation('pages');
   const { data: accounts, isLoading: accountsLoading, error: accountsError } = useBankAccounts();
   const { data: transactions, isLoading: transactionsLoading, error: transactionsError } = useBankTransactions();
   const syncAccount = useSyncBankAccount();

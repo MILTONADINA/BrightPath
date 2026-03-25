@@ -1,21 +1,18 @@
 import { useState } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import DeleteIcon from "@mui/icons-material/Delete";
-import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
+
 import LogoutIcon from "@mui/icons-material/Logout";
-import PublicIcon from "@mui/icons-material/Public";
+
 import SecurityIcon from "@mui/icons-material/Security";
-import SmartphoneIcon from "@mui/icons-material/Smartphone";
-import TabletIcon from "@mui/icons-material/Tablet";
+
 import {
   useActiveSessions,
   useSessionSettings,
   useUpdateSessionSettings,
   useRevokeSession,
   useLogoutAllDevices,
-  type Session,
-  type SessionSettings,
-} from "@/hooks/useSessionManagement";
+  type SessionSettings } from "@/hooks/useSessionManagement";
 import {
   Card,
   CardContent,
@@ -28,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog,

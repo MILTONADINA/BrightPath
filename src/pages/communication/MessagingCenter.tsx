@@ -1,5 +1,5 @@
 import { useState } from "react";
-import ChatIcon from "@mui/icons-material/Chat";
+
 import SearchIcon from "@mui/icons-material/Search";
 import SendIcon from "@mui/icons-material/Send";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

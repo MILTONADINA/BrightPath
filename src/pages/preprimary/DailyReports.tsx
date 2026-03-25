@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { format } from 'date-fns';
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import {
   useEcdChildrenForReports,
   useTodaysReports,
@@ -18,7 +18,7 @@ import {
   useSendReportToParent,
   type DailyReportFormData,
 } from '@/hooks/useDailyReports';
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const DailyReports: React.FC = () => {

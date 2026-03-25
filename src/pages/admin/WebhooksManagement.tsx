@@ -8,8 +8,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import AddIcon from "@mui/icons-material/Add";
 import WebhookIcon from "@mui/icons-material/Webhook";
 import DeleteIcon from "@mui/icons-material/Delete";
-import PlayArrowIcon from "@mui/icons-material/PlayArrow";
-import PauseIcon from "@mui/icons-material/Pause";
+
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -47,7 +46,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useWebhooks } from "@/hooks/useWebhooks";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const availableEvents = [
@@ -60,7 +59,7 @@ const availableEvents = [
 ];
 
 export default function WebhooksManagement() {
-  const { t } = useTranslation('pages');
+
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [deleteWebhookId, setDeleteWebhookId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
@@ -124,7 +123,6 @@ export default function WebhooksManagement() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

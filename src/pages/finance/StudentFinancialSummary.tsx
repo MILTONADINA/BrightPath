@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import ReceiptIcon from "@mui/icons-material/Receipt";
 import PaymentIcon from "@mui/icons-material/Payment";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useStudentFinancialSummary, useStudentInvoices, useStudentPayments } from "@/hooks/queries/useFinancial";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface FinancialSummary { total_invoiced: number; total_paid: number; outstanding_balance: number; }
@@ -26,12 +26,12 @@ interface Invoice { id: string; invoice_number: string; amount: number; status: 
 interface Payment { id: string; amount: number; payment_date: string; method: string; reference?: string; }
 
 export default function StudentFinancialSummary() {
-  const { t } = useTranslation('pages');
+
   const [studentId, setStudentId] = useState("");
   
-  const { data: summary, isLoading: summaryLoading, error: summaryError } = useStudentFinancialSummary(studentId);
-  const { data: invoices, isLoading: invoicesLoading, error: invoicesError } = useStudentInvoices(studentId);
-  const { data: payments, isLoading: paymentsLoading, error: paymentsError } = useStudentPayments(studentId);
+  const { data: summary, isLoading: summaryLoading, } = useStudentFinancialSummary(studentId);
+  const { data: invoices, isLoading: invoicesLoading, } = useStudentInvoices(studentId);
+  const { data: payments, isLoading: paymentsLoading, } = useStudentPayments(studentId);
 
   const isLoading = summaryLoading || invoicesLoading || paymentsLoading;
 

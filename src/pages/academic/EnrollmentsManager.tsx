@@ -13,19 +13,18 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+
 import { IconButton } from "@mui/material";
 import { useClassEnrollments, useDeleteEnrollment } from "@/hooks/useEnrollments";
 import { useParams } from "react-router-dom";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Enrollment { id: string; status?: string; enrolled_at?: string; students?: { admission_number?: string; profiles?: { full_name?: string } }; class_sections?: { name?: string } }
 
 export default function EnrollmentsManager() {
-  const { t } = useTranslation('pages');
   const { classId, error } = useParams<{ classId: string }>();
-  const { data: enrollments, isLoading, error: enrollmentsError } = useClassEnrollments(classId || "");
+  const { data: enrollments, isLoading, } = useClassEnrollments(classId || "");
   const deleteEnrollment = useDeleteEnrollment();
 
   if (isLoading) {

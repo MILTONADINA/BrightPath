@@ -64,7 +64,7 @@ export function MTNMoMoIntegration({
     const environment = watch("environment");
     const product = watch("product");
 
-    const testConnection = async (data: MTNMoMoForm) => {
+    const testConnection = async (_data: MTNMoMoForm) => {
         setIsTestingConnection(true);
         try {
             // In production, this would call an edge function to test the MTN MoMo API

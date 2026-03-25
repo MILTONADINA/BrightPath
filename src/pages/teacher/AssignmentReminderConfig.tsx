@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import PersonIcon from "@mui/icons-material/Person";
@@ -18,16 +18,15 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAssignmentReminders, useUpdateReminder, REMINDER_TYPE_LABELS } from "@/hooks/useAssignmentReminders";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface ReminderRule { id: string; reminder_type: string; days_offset: number; send_to_students?: boolean; send_to_parents?: boolean; is_enabled?: boolean; message_template?: string; }
 
 export default function AssignmentReminderConfig() {
-  const { t } = useTranslation('pages');
   const [assignmentId, setAssignmentId] = useState("");
   
-  const { data: reminders, isLoading, error: remindersError } = useAssignmentReminders(assignmentId);
+  const { data: reminders, isLoading, } = useAssignmentReminders(assignmentId);
   const updateReminder = useUpdateReminder();
 
   const typedReminders = (reminders || []) as ReminderRule[];

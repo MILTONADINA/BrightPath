@@ -3,7 +3,7 @@ import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import GridViewIcon from "@mui/icons-material/GridView";
 import PeopleIcon from "@mui/icons-material/People";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,7 +20,7 @@ import {
   type FormStudentRanking,
   type SubjectCombination
 } from '@/lib/api/institution';
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const FormStreaming: React.FC = () => {

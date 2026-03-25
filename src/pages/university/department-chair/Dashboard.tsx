@@ -26,12 +26,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/useToast";
-import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function DepartmentChairDashboard() {
-  const { t } = useTranslation('pages');
+
   const { tenantId } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();

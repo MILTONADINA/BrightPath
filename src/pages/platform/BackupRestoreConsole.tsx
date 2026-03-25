@@ -26,7 +26,7 @@ import {
   usePlatformSettingsValue,
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface BackupRecord {
@@ -59,14 +59,14 @@ const generateMockBackups = (): BackupRecord[] => {
 };
 
 export default function BackupRestoreConsole() {
-  const { t } = useTranslation('pages');
+
   const { toast } = useToast();
   const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
   const [selectedBackup, setSelectedBackup] = useState<BackupRecord | null>(null);
   const [isCreatingBackup, setIsCreatingBackup] = useState(false);
 
   // Use hooks instead of inline Supabase calls
-  const { data: savedBackups, isLoading, error: savedBackupsError } = usePlatformSettingsValue<BackupRecord[]>("backup_history");
+  const { data: savedBackups, isLoading, } = usePlatformSettingsValue<BackupRecord[]>("backup_history");
   const saveMutation = useSavePlatformSettingsValue();
 
   const backups = savedBackups || generateMockBackups();
@@ -91,13 +91,12 @@ export default function BackupRestoreConsole() {
       saveMutation.mutate({ key: "backup_history", value: [newBackup, ...backups] }, {
         onSuccess: () => toast({ title: "Backup created successfully" }),
       });
-    } catch (error) {
+    } catch (_error) {
       toast({ title: "Backup failed", variant: "destructive" });
     } finally {
       setIsCreatingBackup(false);
     }
   };
-
 
   // Restore from backup
   const handleRestore = async () => {
@@ -129,7 +128,6 @@ export default function BackupRestoreConsole() {
       </DashboardLayout>
     );
   }
-
 
   // Error state
   if (error) {

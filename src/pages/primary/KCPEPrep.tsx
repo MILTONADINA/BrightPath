@@ -14,11 +14,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
-  type KCPEPrepModule
-} from '@/lib/api/institution';
+  _type } from '@/lib/api/institution';
 import { useKCPEPrep } from "@/hooks/primary/useKCPEPrep";
 import { PracticeTestList } from '@/components/exams/PracticeTestList';
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const KCPEPrep: React.FC = () => {

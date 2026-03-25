@@ -4,7 +4,7 @@
  */
 
 import NotificationsIcon from "@mui/icons-material/Notifications";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import EmailIcon from "@mui/icons-material/Email";
 import SmsIcon from "@mui/icons-material/Sms";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
@@ -16,14 +16,13 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useNotificationPreferences, useUpdateNotificationPreferences } from "@/hooks/useNotificationPreferences";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface NotificationPreferences { email: boolean; sms: boolean; whatsapp: boolean; push: boolean; categories: { grades: boolean; fees: boolean; attendance: boolean; announcements: boolean } }
 
 export default function NotificationPreferencesPage() {
-  const { t } = useTranslation('pages');
-  const { data: prefs, isLoading, error: prefsError } = useNotificationPreferences();
+  const { data: prefs, isLoading, } = useNotificationPreferences();
   const updatePrefs = useUpdateNotificationPreferences();
   const [localPrefs, setLocalPrefs] = useState<NotificationPreferences | null>(null);
 

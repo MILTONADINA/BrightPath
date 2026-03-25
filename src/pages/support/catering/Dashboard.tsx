@@ -6,7 +6,7 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import PeopleIcon from "@mui/icons-material/People";
 import RestaurantIcon from "@mui/icons-material/Restaurant";
 import WarningIcon from "@mui/icons-material/Warning";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -37,11 +37,11 @@ import {
   KitchenInventory,
   CreateMealPlanInput,
 } from "@/hooks/useCatering";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function CateringDashboard() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("menu");
   const [isMenuDialogOpen, setIsMenuDialogOpen] = useState(false);
   const [newMenu, setNewMenu] = useState<CreateMealPlanInput>({
@@ -53,9 +53,9 @@ export default function CateringDashboard() {
   });
 
   // Use hooks
-  const { data: stats, isLoading: statsLoading, error: statsError } = useCateringStats();
-  const { data: mealPlans, isLoading: mealPlansLoading, error: mealPlansError } = useMealPlans(14);
-  const { data: inventory, error: inventoryError } = useKitchenInventory();
+  const { data: stats, isLoading: statsLoading, } = useCateringStats();
+  const { data: mealPlans, isLoading: mealPlansLoading, } = useMealPlans(14);
+  const { data: inventory, } = useKitchenInventory();
 
   const createMenuMutation = useCreateMealPlan();
 

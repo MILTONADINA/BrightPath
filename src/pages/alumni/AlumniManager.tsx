@@ -16,17 +16,16 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAlumni, useAlumniEvents, useAlumniStats } from "@/hooks/useAlumni";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Alumni { id: string; full_name: string; email?: string; graduation_year: number; current_occupation?: string; current_employer?: string; status?: string; }
 interface Event { id: string; title: string; event_date: string; event_type?: string; location?: string; }
 
 export default function AlumniManager() {
-  const { t } = useTranslation('pages');
-  const { data: alumni, isLoading: alumniLoading, error: alumniError } = useAlumni();
-  const { data: events, isLoading: eventsLoading, error: eventsError } = useAlumniEvents();
-  const { data: stats, error: statsError } = useAlumniStats();
+  const { data: alumni, isLoading: alumniLoading, } = useAlumni();
+  const { data: events, isLoading: eventsLoading, } = useAlumniEvents();
+  const { data: stats, } = useAlumniStats();
 
   const isLoading = alumniLoading || eventsLoading;
 

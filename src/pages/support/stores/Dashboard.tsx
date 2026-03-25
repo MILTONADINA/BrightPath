@@ -5,7 +5,7 @@ import Inventory2Icon from "@mui/icons-material/Inventory2";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import SearchIcon from "@mui/icons-material/Search";
 import WarningIcon from "@mui/icons-material/Warning";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -38,11 +38,11 @@ import {
   StoreTransaction,
   StoreRequisition,
 } from "@/hooks/useStores";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function StoresDashboard() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("inventory");
   const [searchTerm, setSearchTerm] = useState("");
   const [isStockDialogOpen, setIsStockDialogOpen] = useState(false);
@@ -55,10 +55,10 @@ export default function StoresDashboard() {
   });
 
   // Use hooks instead of direct Supabase calls
-  const { data: stats, isLoading: statsLoading, error: statsError } = useStoresStats();
-  const { data: inventory, isLoading: inventoryLoading, error: inventoryError } = useStoreItems(searchTerm || undefined, 50);
-  const { data: transactions, error: transactionsError } = useStoreTransactions(20);
-  const { data: requisitions, error: requisitionsError } = useStoreRequisitions('pending');
+  const { data: stats, isLoading: statsLoading, } = useStoresStats();
+  const { data: inventory, isLoading: inventoryLoading, } = useStoreItems(searchTerm || undefined, 50);
+  const { data: transactions, } = useStoreTransactions(20);
+  const { data: requisitions, } = useStoreRequisitions('pending');
   
   const adjustStockMutation = useAdjustStock();
   const processRequisitionMutation = useProcessRequisition();

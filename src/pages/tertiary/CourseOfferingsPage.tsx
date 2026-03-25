@@ -16,17 +16,16 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useCourseOfferings, usePrograms } from "@/hooks/queries/useTertiaryTVET";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface CourseOffering { id: string; course_code: string; course_name: string; credits: number; semester: number; instructor_name?: string; capacity?: number; enrolled?: number; schedule?: string; }
 
 export default function CourseOfferingsPage() {
-  const { t } = useTranslation('pages');
   const [semester, setSemester] = useState<number | undefined>(1);
 
-  const { data: offerings, isLoading, error: offeringsError } = useCourseOfferings(undefined, semester);
-  const { data: programs, error: programsError } = usePrograms();
+  const { data: offerings, isLoading, } = useCourseOfferings(undefined, semester);
+  const { data: programs, } = usePrograms();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

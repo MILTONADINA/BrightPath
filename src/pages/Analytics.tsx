@@ -1,11 +1,11 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import BarChartIcon from "@mui/icons-material/BarChart";
+
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { AnalyticsOverview } from "@/components/analytics/AnalyticsOverview";
 import { StudentAnalytics } from "@/components/analytics/StudentAnalytics";
 import { AcademicAnalytics } from "@/components/analytics/AcademicAnalytics";

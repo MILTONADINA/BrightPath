@@ -10,7 +10,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { useStudents } from '@/hooks/queries/useStudents';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -30,7 +30,7 @@ import {
   type UniversityApplication 
 } from '@/lib/api/institution';
 import type { Student } from '@/types/models';
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const UniversityApplications: React.FC = () => {

@@ -104,7 +104,7 @@ export class MPesaProvider implements PaymentProvider {
     }
   }
 
-  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
     try {
       // Verify webhook signature using HMAC
       // The signature should match the HMAC of the payload using the passkey
@@ -250,7 +250,7 @@ export class MTNMoMoProvider implements PaymentProvider {
     }
   }
 
-  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
     try {
       // MTN MoMo webhook payload structure
       // Note: Actual verification should include signature validation based on MTN docs
@@ -486,7 +486,7 @@ export class CardProvider implements PaymentProvider {
     }
   }
 
-  async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
+  async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {
     try {
       // Stripe webhook payload structure
       const event = payload as {

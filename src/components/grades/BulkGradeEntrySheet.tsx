@@ -119,7 +119,7 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
       setSaveStatus("saved");
       setGradeEntries((prev) => prev.map((entry) => ({ ...entry, changed: false })));
       setTimeout(() => setSaveStatus("idle"), 2000);
-    } catch (error) {
+    } catch (_error) {
       setSaveStatus("error");
       setTimeout(() => setSaveStatus("idle"), 3000);
     }

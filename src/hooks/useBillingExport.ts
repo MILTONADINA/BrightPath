@@ -80,7 +80,7 @@ function generateHistoryCSV(history: BillingHistory[]): string {
   return [headers, ...rows].map(row => row.join(',')).join('\n');
 }
 
-function generateRevenueReportCSV(invoices: Invoice[], startDate: string, endDate: string): string {
+function generateRevenueReportCSV(invoices: Invoice[], _startDate: string, _endDate: string): string {
   const headers = ['Period', 'Total Invoiced', 'Total Collected', 'Outstanding', 'Invoice Count'];
   const monthlyData = new Map<string, { invoiced: number; collected: number; count: number }>();
   invoices.forEach(inv => { const month = new Date(inv.created_at).toISOString().substring(0, 7); const existing = monthlyData.get(month) || { invoiced: 0, collected: 0, count: 0 }; monthlyData.set(month, { invoiced: existing.invoiced + inv.total_amount, collected: existing.collected + (inv.paid_amount || 0), count: existing.count + 1 }); });

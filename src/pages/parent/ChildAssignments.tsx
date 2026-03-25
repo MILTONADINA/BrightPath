@@ -12,7 +12,7 @@ import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PersonIcon from "@mui/icons-material/Person";
 import WarningIcon from "@mui/icons-material/Warning";
 import { useNavigate } from "react-router-dom";
-import { format, isPast, differenceInDays, addDays } from "date-fns";
+import { format, isPast, differenceInDays } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useParentChildAssignments } from "@/hooks/useAssignments";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -32,14 +32,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { useQuery } from "@tanstack/react-query";
 import type { SubmissionStatus } from "@/types/database";
 import Box from "@mui/material/Box";
 
-interface ChildInfo {
+interface _ChildInfo {
   id: string;
   full_name: string;
   admission_number?: string;

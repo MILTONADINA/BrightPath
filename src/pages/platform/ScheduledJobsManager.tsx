@@ -24,7 +24,7 @@ import {
   usePlatformSettingsValue,
   useSavePlatformSettingsArrayItem,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface ScheduledJob {
@@ -115,8 +115,8 @@ const DEFAULT_JOBS: ScheduledJob[] = [
 ];
 
 export default function ScheduledJobsManager() {
-  const { t } = useTranslation('pages');
-  const { toast, error: toastError } = useToast();
+
+  const { toast, } = useToast();
   const [runningJob, setRunningJob] = useState<string | null>(null);
 
   // Use hooks instead of inline Supabase calls
@@ -154,7 +154,6 @@ export default function ScheduledJobsManager() {
     }
   };
 
-
   const getCategoryColor = (category: string) => {
     switch (category) {
       case "billing": return "bg-green-100 text-green-800";
@@ -178,7 +177,6 @@ export default function ScheduledJobsManager() {
       </DashboardLayout>
     );
   }
-
 
   // Error state
   if (error) {

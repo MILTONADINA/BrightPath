@@ -12,14 +12,14 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import ReplyIcon from "@mui/icons-material/Reply";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
@@ -27,7 +27,7 @@ import {
   usePlatformSettingsValue,
   useSavePlatformSettingsArrayItem,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface SupportTicket {
@@ -103,8 +103,7 @@ const QUICK_RESPONSES = [
 ];
 
 export default function SupportTicketsDashboard() {
-  const { t } = useTranslation('pages');
-  const { toast, error: toastError } = useToast();
+  const { toast, } = useToast();
 
   const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
   const [replyDialogOpen, setReplyDialogOpen] = useState(false);
@@ -112,7 +111,7 @@ export default function SupportTicketsDashboard() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   // Use hooks instead of inline Supabase calls
-  const { data: tickets, isLoading, error: ticketsError } = usePlatformSettingsValue<SupportTicket[]>("support_tickets");
+  const { data: tickets, isLoading, } = usePlatformSettingsValue<SupportTicket[]>("support_tickets");
   const saveMutation = useSavePlatformSettingsArrayItem<SupportTicket>();
 
   const ticketsList = tickets || DEFAULT_TICKETS;

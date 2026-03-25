@@ -8,7 +8,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { DateRange } from "react-day-picker";
-import { Box } from "@mui/material";
 
 interface DatePickerProps {
   date?: Date;

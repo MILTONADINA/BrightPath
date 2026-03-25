@@ -34,7 +34,7 @@ import { useSecurityEvents } from "@/hooks/useSecurityEvents";
 import { format, formatDistanceToNow } from "date-fns";
 
 import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 const severityIcons: Record<string, React.ElementType> = {
   info: InfoIcon,
@@ -49,7 +49,6 @@ const severityColors: Record<string, string> = {
 };
 
 export default function SecurityEvents() {
-  const { t } = useTranslation('pages');
   const [severityFilter, setSeverityFilter] = useState<"info" | "warning" | "critical" | undefined>(
     undefined
   );

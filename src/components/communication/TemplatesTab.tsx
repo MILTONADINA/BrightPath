@@ -245,6 +245,6 @@ export function TemplatesTab() {
           </Table>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

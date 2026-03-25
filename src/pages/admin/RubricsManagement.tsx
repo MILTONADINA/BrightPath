@@ -47,11 +47,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useRubrics, useCreateRubric, useDeleteRubric } from "@/hooks/useRubrics";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function RubricsManagement() {
-  const { t } = useTranslation('pages');
+
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [deleteRubricId, setDeleteRubricId] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export default function RubricsManagement() {
     is_template: false,
   });
 
-  const { data: rubrics, isLoading, error: rubricsError } = useRubrics();
+  const { data: rubrics, isLoading, } = useRubrics();
   const createMutation = useCreateRubric();
   const deleteMutation = useDeleteRubric();
 
@@ -111,7 +111,6 @@ export default function RubricsManagement() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

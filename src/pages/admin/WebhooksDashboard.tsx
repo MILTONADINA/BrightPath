@@ -4,7 +4,7 @@
  */
 
 import WebhookIcon from "@mui/icons-material/Webhook";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import SendIcon from "@mui/icons-material/Send";
@@ -18,14 +18,13 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useWebhooks, useWebhookDeliveries } from "@/hooks/useWebhooks";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface WebhookEndpoint { id: string; name: string; url: string; events?: string[]; is_active: boolean; created_at: string }
 interface WebhookDelivery { id: string; event_type: string; status: string; response_code?: number; attempts: number; created_at: string }
 
 export default function WebhooksDashboard() {
-  const { t } = useTranslation('pages');
   const { webhooks, isLoading, updateWebhook } = useWebhooks();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { deliveries, isLoading: deliveriesLoading } = useWebhookDeliveries(selectedId || "");

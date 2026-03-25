@@ -172,7 +172,7 @@ export function ImportWizard({
       setHeaders(detectedHeaders);
       setMapping(autoMapping);
       setStep("map");
-    } catch (error) {
+    } catch (_error) {
       toast({
         title: "Import failed",
         description: "Could not parse the file. Please check the format.",

@@ -9,7 +9,7 @@ import ErrorIcon from "@mui/icons-material/Error";
 import PieChartIcon from "@mui/icons-material/PieChart";
 import ReceiptIcon from "@mui/icons-material/Receipt";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -17,15 +17,14 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
 import { useBursarStats, useRecentPayments, useOutstandingAccounts, useSendPaymentReminder, Invoice, Payment } from "@/hooks/useBursar";
-import { useTranslation } from "react-i18next";
+
 import { Box } from "@mui/material";
 
 export default function BursarDashboard() {
-  const { t } = useTranslation('pages');
   const [activeTab, setActiveTab] = useState("overview");
-  const { data: stats, isLoading, error: statsError } = useBursarStats();
-  const { data: recentPayments, error: recentPaymentsError } = useRecentPayments();
-  const { data: outstandingAccounts, error: outstandingAccountsError } = useOutstandingAccounts();
+  const { data: stats, isLoading, } = useBursarStats();
+  const { data: recentPayments, } = useRecentPayments();
+  const { data: outstandingAccounts, } = useOutstandingAccounts();
   const sendReminderMutation = useSendPaymentReminder();
 
   const formatCurrency = (amount: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES" }).format(amount);

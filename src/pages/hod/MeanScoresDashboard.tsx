@@ -4,7 +4,7 @@
  */
 
 import CalculateIcon from "@mui/icons-material/Calculate";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import RefreshIcon from "@mui/icons-material/Refresh";
@@ -18,19 +18,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useMeanScores, useComputeMeanScores, useAssessmentCoverage } from "@/hooks/useMeanScores";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface MeanScore { id: string; subject_code?: string; mean_value?: number; computed_at?: string; scope?: string }
 interface Coverage { id: string; subject_code?: string; planned_assessments?: number; completed_assessments?: number; coverage_percentage?: number }
 
 export default function MeanScoresDashboard() {
-  const { t } = useTranslation('pages');
   const [departmentId, setDepartmentId] = useState("");
   const [termId, setTermId] = useState("");
 
-  const { data: meanScores, isLoading: meanScoresLoading, error: meanScoresError } = useMeanScores(departmentId, termId);
-  const { data: coverage, isLoading: coverageLoading, error: coverageError } = useAssessmentCoverage(departmentId, termId);
+  const { data: meanScores, isLoading: meanScoresLoading, } = useMeanScores(departmentId, termId);
+  const { data: coverage, isLoading: coverageLoading, } = useAssessmentCoverage(departmentId, termId);
   const computeScores = useComputeMeanScores();
 
   const isLoading = scoresLoading || coverageLoading;

@@ -30,18 +30,18 @@ import {
   useDeleteApiKey,
   useToggleApiKey,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function ApiKeysManagement() {
-  const { t } = useTranslation('pages');
+
   const { toast } = useToast();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [newKeyName, setNewKeyName] = useState("");
   const [newKeyPermissions, setNewKeyPermissions] = useState<string[]>(["read"]);
   const [generatedKey, setGeneratedKey] = useState<string | null>(null);
 
-  const { data: apiKeys, isLoading, error: apiKeysError } = useApiKeys();
+  const { data: apiKeys, isLoading, } = useApiKeys();
   const createKeyMutation = useCreateApiKey();
   const deleteKeyMutation = useDeleteApiKey();
   const toggleKeyMutation = useToggleApiKey();
@@ -75,7 +75,6 @@ export default function ApiKeysManagement() {
       </DashboardLayout>
     );
   }
-
 
   // Error state
   if (error) {

@@ -8,9 +8,6 @@ import {
   fetchDepartmentMeanScores,
   fetchDepartmentAssessmentCoverage,
   fetchDepartmentCoursesList,
-  type DepartmentMeanScore,
-  type DepartmentCoverageItem,
-  type DepartmentAnalyticsCourse,
 } from "@/lib/api/hod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";

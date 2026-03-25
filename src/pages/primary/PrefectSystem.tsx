@@ -1,7 +1,7 @@
 ﻿import React, { useState, useMemo } from 'react';
 import AddIcon from "@mui/icons-material/Add";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-import PeopleIcon from "@mui/icons-material/People";
+
 import SearchIcon from "@mui/icons-material/Search";
 import SecurityIcon from "@mui/icons-material/Security";
 import StarIcon from "@mui/icons-material/Star";
@@ -16,11 +16,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { toast } from 'sonner';
+
 import { format } from 'date-fns';
-import { appointPrefect } from '@/lib/api/institution';
+
 import { usePrefects } from "@/hooks/primary/usePrefects";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const PrefectSystem: React.FC = () => {
@@ -131,7 +131,7 @@ const PrefectSystem: React.FC = () => {
         </CardHeader>
         <CardContent>
           <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-            {prefectPositions.map((position, index) => {
+            {prefectPositions.map((position, _index) => {
               const holder = prefects?.find(p => p.position === position.title);
               return (
                 <div 

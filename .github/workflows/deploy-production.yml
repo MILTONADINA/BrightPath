@@ -16,24 +16,29 @@ jobs:
         with:
           ref: ${{ github.event.inputs.version }}
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: "npm"
+          cache: "pnpm"
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --no-frozen-lockfile
 
       - name: Run full test suite
         run: |
-          npm run lint
-          npm run typecheck
-          npm run test
-          npm run test:e2e
+          pnpm run lint
+          pnpm run typecheck
+          pnpm run test
+          pnpm run test:e2e
 
       - name: Build application
-        run: npm run build
+        run: pnpm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.PROD_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.PROD_SUPABASE_KEY }}
@@ -62,7 +67,7 @@ jobs:
           version: ${{ github.event.inputs.version }}
 
       - name: Run production smoke tests
-        run: npm run test:e2e -- --grep @smoke
+        run: pnpm run test:e2e -- --grep @smoke
         env:
           BASE_URL: https://brightpath.school
 

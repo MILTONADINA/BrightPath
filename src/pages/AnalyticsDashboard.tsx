@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import DownloadIcon from "@mui/icons-material/Download";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,6 +11,7 @@ import { EngagementDashboard } from '@/components/analytics/EngagementDashboard'
 import { PaymentInsights } from '@/components/analytics/PaymentInsights';
 import { format } from 'date-fns';
 import type { DateRange } from 'react-day-picker';
+import { Box } from "@mui/material";
 
 export default function AnalyticsDashboard() {
     const [dateRange, setDateRange] = useState<{ from: Date; to: Date }>({
@@ -18,20 +20,20 @@ export default function AnalyticsDashboard() {
     });
 
     return (
-        <div className="space-y-6 p-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
             {/* Header */}
-            <div className="flex items-center justify-between">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>
-                    <h1 className="text-3xl font-bold tracking-tight">Analytics Dashboard</h1>
-                    <p className="text-muted-foreground">
+                    <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Analytics Dashboard</Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>
                         Track onboarding, user engagement, and payment performance
-                    </p>
+                    </Box>
                 </div>
-                <div className="flex items-center gap-2">
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Popover>
                         <PopoverTrigger asChild>
-                            <Button variant="outline" className="w-[280px] justify-start text-left font-normal">
-                                <CalendarIcon className="mr-2 h-4 w-4" />
+                            <Button variant="outline" sx={{ width: '280px', justifyContent: 'flex-start', textAlign: 'left', fontWeight: 400 }}>
+                                <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                 {dateRange.from ? (
                                     dateRange.to ? (
                                         <>
@@ -45,7 +47,7 @@ export default function AnalyticsDashboard() {
                                 )}
                             </Button>
                         </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="end">
+                        <PopoverContent sx={{ width: 'auto', p: 0 }} align="end">
                             <Calendar
                                 initialFocus
                                 mode="range"
@@ -61,29 +63,29 @@ export default function AnalyticsDashboard() {
                         </PopoverContent>
                     </Popover>
                     <Button variant="outline">
-                        <DownloadIcon className="mr-2 h-4 w-4" />
+                        <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                         Export
                     </Button>
-                </div>
-            </div>
+                </Box>
+            </Box>
 
             {/* Analytics Tabs */}
-            <Tabs defaultValue="onboarding" className="space-y-6">
-                <TabsList className="grid w-full grid-cols-3 lg:w-[600px]">
+            <Tabs defaultValue="onboarding" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <TabsList sx={{ display: 'grid', width: { lg: '600px' }, gridTemplateColumns: 'repeat(3, 1fr)' }}>
                     <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
                     <TabsTrigger value="engagement">Engagement</TabsTrigger>
                     <TabsTrigger value="payments">Payments</TabsTrigger>
                 </TabsList>
 
-                <TabsContent value="onboarding" className="space-y-6">
+                <TabsContent value="onboarding" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <OnboardingFunnel startDate={dateRange.from} endDate={dateRange.to} />
                 </TabsContent>
 
-                <TabsContent value="engagement" className="space-y-6">
+                <TabsContent value="engagement" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <EngagementDashboard days={Math.ceil((dateRange.to.getTime() - dateRange.from.getTime()) / (1000 * 60 * 60 * 24))} />
                 </TabsContent>
 
-                <TabsContent value="payments" className="space-y-6">
+                <TabsContent value="payments" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <PaymentInsights startDate={dateRange.from} endDate={dateRange.to} />
                 </TabsContent>
             </Tabs>
@@ -94,18 +96,18 @@ export default function AnalyticsDashboard() {
                     <CardTitle>Quick Actions</CardTitle>
                     <CardDescription>Common analytics tasks and reports</CardDescription>
                 </CardHeader>
-                <CardContent className="grid gap-4 md:grid-cols-3">
-                    <Button variant="outline" className="justify-start">
+                <CardContent sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
+                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }}>
                         📊 Download Funnel Report
                     </Button>
-                    <Button variant="outline" className="justify-start">
+                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }}>
                         📈 Download Engagement Report
                     </Button>
-                    <Button variant="outline" className="justify-start">
+                    <Button variant="outline" sx={{ justifyContent: 'flex-start' }}>
                         💰 Download Payment Report
                     </Button>
                 </CardContent>
             </Card>
-        </div>
+        </Box>
     );
 }

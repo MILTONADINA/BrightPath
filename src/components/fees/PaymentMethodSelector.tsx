@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { getConfig } from "@/lib/config";
@@ -123,19 +125,19 @@ export function PaymentMethodSelector({
 
   if (availableMethods.length === 0) {
     return (
-      <div className="space-y-2">
+      <Box sx={{ '& > * + *': { mt: 1 } }}>
         <Label>{label}</Label>
-        <div className="p-4 border rounded-md bg-muted">
-          <p className="text-sm text-muted-foreground">
+        <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 1, bgcolor: 'action.hover' }}>
+          <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
             No payment methods configured. Please contact your administrator to set up payment gateways.
-          </p>
-        </div>
-      </div>
+          </Typography>
+        </Box>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-2">
+    <Box sx={{ '& > * + *': { mt: 1 } }}>
       <Label htmlFor={id}>{label} *</Label>
       <Select value={value} onValueChange={onValueChange}>
         <SelectTrigger id={id}>
@@ -144,18 +146,18 @@ export function PaymentMethodSelector({
         <SelectContent>
           {availableMethods.map((method) => (
             <SelectItem key={method.value} value={method.value}>
-              <div className="flex items-center gap-2">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <span>{method.label}</span>
                 {method.description && (
-                  <span className="text-xs text-muted-foreground">
+                  <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     ({method.description})
-                  </span>
+                  </Box>
                 )}
-              </div>
+              </Box>
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </Box>
   );
 }

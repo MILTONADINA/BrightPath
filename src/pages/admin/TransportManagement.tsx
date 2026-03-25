@@ -60,6 +60,7 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import Box from "@mui/material/Box";
 
 interface RouteFormData {
   name: string;
@@ -168,70 +169,70 @@ export default function TransportManagement() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Transport Management</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Transport Management</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage school bus routes, stops, and student assignments
-          </p>
+          </Box>
         </div>
         <Button onClick={handleOpenAddDialog}>
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus sx={{ height: 16, width: 16, mr: 1 }} />
           Add Route
         </Button>
-      </div>
+      </Box>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Routes</CardTitle>
-            <Bus className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Routes</CardTitle>
+            <Bus sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.totalRoutes || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalRoutes || 0}</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Stops</CardTitle>
-            <MapPin className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Stops</CardTitle>
+            <MapPin sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.totalStops || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalStops || 0}</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
               Students Using
             </CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <Users sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {stats?.totalStudents || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
               Monthly Revenue
             </CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <DollarSign sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               KES {((stats?.monthlyRevenue || 0) / 1000).toFixed(0)}K
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Routes Table */}
       <Card>
@@ -241,9 +242,9 @@ export default function TransportManagement() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="text-center py-8 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               Loading routes...
-            </div>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -261,15 +262,15 @@ export default function TransportManagement() {
               <TableBody>
                 {routes?.map((route) => (
                   <TableRow key={route.id}>
-                    <TableCell className="font-medium">{route.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{route.name}</TableCell>
                     <TableCell>{route.vehicle_number || "-"}</TableCell>
                     <TableCell>
                       {route.driver_name && (
                         <div>
                           <div>{route.driver_name}</div>
-                          <div className="text-sm text-muted-foreground">
+                          <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             {route.driver_phone}
-                          </div>
+                          </Box>
                         </div>
                       )}
                     </TableCell>
@@ -297,14 +298,14 @@ export default function TransportManagement() {
                       />
                     </TableCell>
                     <TableCell>
-                      <div className="flex gap-2">
+                      <Box sx={{ display: 'flex', gap: 1 }}>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => setSelectedRoute(route.id)}
                           title="View stops"
                         >
-                          <Eye className="h-4 w-4" />
+                          <Eye sx={{ height: 16, width: 16 }} />
                         </Button>
                         <Button
                           variant="ghost"
@@ -312,7 +313,7 @@ export default function TransportManagement() {
                           onClick={() => setAssignStudentsRouteId(route.id)}
                           title="Assign students"
                         >
-                          <PersonAddIcon className="h-4 w-4" />
+                          <PersonAddIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                         <Button
                           variant="ghost"
@@ -320,7 +321,7 @@ export default function TransportManagement() {
                           onClick={() => handleOpenEditDialog(route)}
                           title="Edit route"
                         >
-                          <Pencil className="h-4 w-4" />
+                          <Pencil sx={{ height: 16, width: 16 }} />
                         </Button>
                         <Button
                           variant="ghost"
@@ -328,9 +329,9 @@ export default function TransportManagement() {
                           onClick={() => setDeleteConfirmRouteId(route.id)}
                           title="Delete route"
                         >
-                          <Trash2 className="h-4 w-4 text-destructive" />
+                          <Trash2 sx={{ height: 16, width: 16, color: 'error.main' }} />
                         </Button>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -338,7 +339,7 @@ export default function TransportManagement() {
                   <TableRow>
                     <TableCell
                       colSpan={8}
-                      className="text-center py-8 text-muted-foreground"
+                      sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}
                     >
                       No routes found. Create your first route to get started.
                     </TableCell>
@@ -360,7 +361,7 @@ export default function TransportManagement() {
 
       {/* Add/Edit Route Dialog */}
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent sx={{ maxWidth: { sm: 'md' } }}>
           <DialogHeader>
             <DialogTitle>
               {editingRouteId ? "Edit Route" : "Create New Route"}
@@ -371,8 +372,8 @@ export default function TransportManagement() {
                 : "Add a new transport route for students"}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid gap-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'grid', gap: 1 }}>
               <Label htmlFor="name">Route Name *</Label>
               <Input
                 id="name"
@@ -382,8 +383,8 @@ export default function TransportManagement() {
                   setRouteForm({ ...routeForm, name: e.target.value })
                 }
               />
-            </div>
-            <div className="grid gap-2">
+            </Box>
+            <Box sx={{ display: 'grid', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Input
                 id="description"
@@ -393,9 +394,9 @@ export default function TransportManagement() {
                   setRouteForm({ ...routeForm, description: e.target.value })
                 }
               />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'grid', gap: 1 }}>
                 <Label htmlFor="vehicle">Vehicle Number</Label>
                 <Input
                   id="vehicle"
@@ -408,8 +409,8 @@ export default function TransportManagement() {
                     })
                   }
                 />
-              </div>
-              <div className="grid gap-2">
+              </Box>
+              <Box sx={{ display: 'grid', gap: 1 }}>
                 <Label htmlFor="capacity">Capacity</Label>
                 <Input
                   id="capacity"
@@ -422,10 +423,10 @@ export default function TransportManagement() {
                     })
                   }
                 />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="grid gap-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'grid', gap: 1 }}>
                 <Label htmlFor="driver">Driver Name</Label>
                 <Input
                   id="driver"
@@ -435,8 +436,8 @@ export default function TransportManagement() {
                     setRouteForm({ ...routeForm, driver_name: e.target.value })
                   }
                 />
-              </div>
-              <div className="grid gap-2">
+              </Box>
+              <Box sx={{ display: 'grid', gap: 1 }}>
                 <Label htmlFor="phone">Driver Phone</Label>
                 <Input
                   id="phone"
@@ -446,9 +447,9 @@ export default function TransportManagement() {
                     setRouteForm({ ...routeForm, driver_phone: e.target.value })
                   }
                 />
-              </div>
-            </div>
-            <div className="grid gap-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'grid', gap: 1 }}>
               <Label htmlFor="fee">Monthly Fee (KES)</Label>
               <Input
                 id="fee"
@@ -461,8 +462,8 @@ export default function TransportManagement() {
                   })
                 }
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button
               variant="outline"
@@ -478,7 +479,7 @@ export default function TransportManagement() {
               disabled={createRoute.isPending || updateRoute.isPending || !routeForm.name}
             >
               {(createRoute.isPending || updateRoute.isPending) && (
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
               )}
               {editingRouteId ? "Update Route" : "Create Route"}
             </Button>
@@ -512,14 +513,14 @@ export default function TransportManagement() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteRoute}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
             >
               {deleteRoute.isPending ? "Deleting..." : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }
 
@@ -584,7 +585,7 @@ function AssignStudentsDialog({
 
   return (
     <Dialog open={true} onOpenChange={() => onClose()}>
-      <DialogContent className="sm:max-w-lg max-h-[90vh]">
+      <DialogContent sx={{ maxWidth: { sm: 'lg' }, maxHeight: '90vh' }}>
         <DialogHeader>
           <DialogTitle>Assign Students to Route</DialogTitle>
           <DialogDescription>
@@ -592,62 +593,61 @@ function AssignStudentsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="assign" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+        <Tabs defaultValue="assign" sx={{ width: '100%' }}>
+          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
             <TabsTrigger value="assign">Assign New</TabsTrigger>
             <TabsTrigger value="current">
               Current ({assignments?.length || 0})
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="assign" className="space-y-4">
-            <div className="relative">
-              <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <TabsContent value="assign" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ position: 'relative' }}>
+              <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search students..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
+                sx={{ pl: 4.5 }}
               />
-            </div>
+            </Box>
 
-            <ScrollArea className="h-[250px] border rounded-md p-2">
+            <ScrollArea sx={{ height: '250px', border: 1, borderColor: 'divider', borderRadius: 1, p: 1 }}>
               {studentsLoading ? (
-                <div className="flex items-center justify-center h-full">
-                  <CircularProgress className="h-6 w-6 animate-spin" />
-                </div>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
+                  <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite' }} />
+                </Box>
               ) : filteredStudents.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Users className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                  <p className="text-sm">
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <Users sx={{ height: 32, width: 32, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                  <Box component="p" sx={{ fontSize: '0.875rem' }}>
                     {searchQuery
                       ? "No students found"
                       : "All students are already assigned"}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
               ) : (
-                <div className="space-y-1">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                   {filteredStudents.map((student) => (
-                    <div
-                      key={student.id}
-                      className="flex items-center gap-3 p-2 hover:bg-muted rounded-md cursor-pointer"
+                    <Box
+                      key={student.id} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1, borderRadius: '6px', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                       onClick={() => handleToggleStudent(student.id)}
                     >
                       <Checkbox
                         checked={selectedStudents.includes(student.id)}
                         onCheckedChange={() => handleToggleStudent(student.id)}
                       />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium truncate">
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Box component="p" sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {student.first_name} {student.last_name}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {student.admission_number}
-                        </p>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               )}
             </ScrollArea>
 
@@ -655,37 +655,35 @@ function AssignStudentsDialog({
               <Button
                 onClick={handleAssignStudents}
                 disabled={assignMutation.isPending}
-                className="w-full"
+                sx={{ width: '100%' }}
               >
                 {assignMutation.isPending && (
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                 )}
                 Assign {selectedStudents.length} Student(s)
               </Button>
             )}
           </TabsContent>
 
-          <TabsContent value="current" className="space-y-4">
-            <ScrollArea className="h-[300px]">
+          <TabsContent value="current" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <ScrollArea sx={{ height: '300px' }}>
               {assignments?.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Users className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <Users sx={{ height: 32, width: 32, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No students assigned to this route</p>
-                </div>
+                </Box>
               ) : (
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   {assignments?.map((assignment) => (
-                    <div
-                      key={assignment.id}
-                      className="flex items-center justify-between p-3 border rounded-lg"
-                    >
+                    <Box
+                      key={assignment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <div>
-                        <p className="font-medium">
+                        <Box component="p" sx={{ fontWeight: 500 }}>
                           {assignment.student?.first_name} {assignment.student?.last_name}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {assignment.student?.admission_number}
-                        </p>
+                        </Box>
                       </div>
                       <Button
                         variant="ghost"
@@ -693,11 +691,11 @@ function AssignStudentsDialog({
                         onClick={() => handleRemoveStudent(assignment.id)}
                         disabled={removeMutation.isPending}
                       >
-                        <CloseIcon className="h-4 w-4 text-destructive" />
+                        <CloseIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                       </Button>
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               )}
             </ScrollArea>
           </TabsContent>
@@ -750,15 +748,15 @@ function RouteStopsDialog({
 
   return (
     <Dialog open={true} onOpenChange={() => onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent sx={{ maxWidth: { sm: 'lg' } }}>
         <DialogHeader>
           <DialogTitle>Route Stops</DialogTitle>
           <DialogDescription>
             Manage pickup and dropoff stops for this route
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="flex gap-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Input
               placeholder="Stop name"
               value={newStop.name}
@@ -771,45 +769,43 @@ function RouteStopsDialog({
               onChange={(e) =>
                 setNewStop({ ...newStop, pickup_time: e.target.value })
               }
-              className="w-28"
+              sx={{ width: 112 }}
             />
             <Button onClick={handleAddStop} disabled={createStop.isPending}>
-              <Plus className="h-4 w-4" />
+              <Plus sx={{ height: 16, width: 16 }} />
             </Button>
-          </div>
+          </Box>
 
-          <div className="space-y-2 max-h-64 overflow-auto">
+          <Box sx={{ maxHeight: '16rem', display: 'flex', flexDirection: 'column', gap: 1, overflow: 'auto' }}>
             {stops?.map((stop, index) => (
-              <div
-                key={stop.id}
-                className="flex items-center justify-between p-3 border rounded-lg"
-              >
-                <div className="flex items-center gap-3">
+              <Box
+                key={stop.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                   <Badge variant="outline">{index + 1}</Badge>
                   <div>
-                    <div className="font-medium">{stop.name}</div>
-                    <div className="text-sm text-muted-foreground">
+                    <Box sx={{ fontWeight: 500 }}>{stop.name}</Box>
+                    <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {stop.pickup_time || "No time set"}
-                    </div>
+                    </Box>
                   </div>
-                </div>
+                </Box>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => deleteStop.mutate(stop.id)}
                   disabled={deleteStop.isPending}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 sx={{ height: 16, width: 16 }} />
                 </Button>
-              </div>
+              </Box>
             ))}
             {stops?.length === 0 && (
-              <div className="text-center py-4 text-muted-foreground">
+              <Box sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>
                 No stops added yet
-              </div>
+              </Box>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             Close

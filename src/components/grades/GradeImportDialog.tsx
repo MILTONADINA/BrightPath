@@ -19,6 +19,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { readExcelFile, exportToExcel } from "@/lib/excel-utils";
 import { toast } from "@/hooks/useToast";
+import { Box } from "@mui/material";
 
 interface ImportError {
   row: number;
@@ -350,10 +351,10 @@ export function GradeImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '3xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <TableChartIcon className="h-5 w-5" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <TableChartIcon sx={{ height: 20, width: 20 }} />
             Import Grades from Excel
           </DialogTitle>
           <DialogDescription>
@@ -362,24 +363,24 @@ export function GradeImportDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
           {/* Download Template */}
           <Alert>
-            <DownloadIcon className="h-4 w-4" />
+            <DownloadIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
-              <div className="flex items-center justify-between">
-                <span className="text-sm">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box component="span" sx={{ fontSize: '0.875rem' }}>
                   Need help? Download a template with your students pre-filled
-                </span>
+                </Box>
                 <Button variant="outline" size="sm" onClick={downloadTemplate}>
                   Download Template
                 </Button>
-              </div>
+              </Box>
             </AlertDescription>
           </Alert>
 
           {/* File Upload */}
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="file-upload">Upload File</Label>
             <Input
               id="file-upload"
@@ -389,57 +390,57 @@ export function GradeImportDialog({
               disabled={isProcessing}
             />
             {file && (
-              <p className="text-sm text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Selected: {file.name} ({(file.size / 1024).toFixed(1)} KB)
-              </p>
+              </Box>
             )}
-          </div>
+          </Box>
 
           {/* Processing Progress */}
           {isProcessing && (
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Progress value={progress} />
-              <p className="text-sm text-center text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.875rem', textAlign: 'center', color: 'text.secondary' }}>
                 Processing file... {progress}%
-              </p>
-            </div>
+              </Box>
+            </Box>
           )}
 
           {/* Validation Results */}
           {validationResult && (
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {/* Errors */}
               {validationResult.errors.length > 0 && (
                 <Alert variant="destructive">
-                  <ErrorIcon className="h-4 w-4" />
+                  <ErrorIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>
-                    <div className="space-y-2">
-                      <p className="font-semibold">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                      <Box component="p" sx={{ fontWeight: 600 }}>
                         {validationResult.errors.length} Error
                         {validationResult.errors.length > 1 ? "s" : ""} Found
-                      </p>
-                      <div className="space-y-3 max-h-48 overflow-y-auto">
+                      </Box>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, overflowY: 'auto', maxHeight: 192 }}>
                         {validationResult.errors.map((error, idx) => (
-                          <div
+                          <Box
                             key={idx}
-                            className="text-sm space-y-1 pb-2 border-b last:border-0"
+                            sx={{ fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: 0.5, pb: 1, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}
                           >
-                            <p className="font-medium">
+                            <Box component="p" sx={{ fontWeight: 500 }}>
                               Row {error.row}: {error.message}
-                            </p>
-                            <p className="text-xs opacity-90">
-                              <span className="font-medium">Field:</span>{" "}
+                            </Box>
+                            <Box component="p" sx={{ fontSize: '0.75rem', opacity: 0.9 }}>
+                              <Box component="span" sx={{ fontWeight: 500 }}>Field:</Box>{" "}
                               {error.field} |
-                              <span className="font-medium"> Value:</span>{" "}
+                              <Box component="span" sx={{ fontWeight: 500 }}> Value:</Box>{" "}
                               {String(error.value || "")}
-                            </p>
-                            <p className="text-xs bg-destructive/10 p-2 rounded">
+                            </Box>
+                            <Box component="p" sx={{ fontSize: '0.75rem', p: 1, borderRadius: 1, bgcolor: 'error.50' }}>
                               💡 {error.suggestion}
-                            </p>
-                          </div>
+                            </Box>
+                          </Box>
                         ))}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   </AlertDescription>
                 </Alert>
               )}
@@ -447,26 +448,26 @@ export function GradeImportDialog({
               {/* Warnings */}
               {validationResult.warnings.length > 0 && (
                 <Alert>
-                  <ErrorIcon className="h-4 w-4" />
+                  <ErrorIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>
-                    <div className="space-y-2">
-                      <p className="font-semibold">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                      <Box component="p" sx={{ fontWeight: 600 }}>
                         {validationResult.warnings.length} Warning
                         {validationResult.warnings.length > 1 ? "s" : ""}
-                      </p>
-                      <div className="space-y-2 max-h-32 overflow-y-auto">
+                      </Box>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, overflowY: 'auto', maxHeight: 128 }}>
                         {validationResult.warnings.map((warning, idx) => (
-                          <div key={idx} className="text-sm">
+                          <Box key={idx} sx={{ fontSize: '0.875rem' }}>
                             <p>
                               Row {warning.row}: {warning.message}
                             </p>
-                            <p className="text-xs text-muted-foreground">
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                               {warning.suggestion}
-                            </p>
-                          </div>
+                            </Box>
+                          </Box>
                         ))}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   </AlertDescription>
                 </Alert>
               )}
@@ -474,22 +475,22 @@ export function GradeImportDialog({
               {/* Success Summary */}
               {validationResult.valid && validationResult.data.length > 0 && (
                 <Alert>
-                  <CheckCircleIcon className="h-4 w-4 text-success" />
+                  <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                   <AlertDescription>
-                    <p className="font-semibold text-success">
+                    <Box component="p" sx={{ fontWeight: 600, color: 'success.main' }}>
                       Ready to import {validationResult.data.length} grade
                       {validationResult.data.length > 1 ? "s" : ""}
-                    </p>
-                    <p className="text-sm text-muted-foreground mt-1">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                       All grades have been validated and cleaned. Click "Import
                       Grades" to proceed.
-                    </p>
+                    </Box>
                   </AlertDescription>
                 </Alert>
               )}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={handleClose}>
@@ -497,7 +498,7 @@ export function GradeImportDialog({
           </Button>
           {!validationResult && file && (
             <Button onClick={processFile} disabled={isProcessing}>
-              <UploadIcon className="mr-2 h-4 w-4" />
+              <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               {isProcessing ? "Processing..." : "Validate File"}
             </Button>
           )}
@@ -505,7 +506,7 @@ export function GradeImportDialog({
             validationResult.valid &&
             validationResult.data.length > 0 && (
               <Button onClick={handleImport}>
-                <CheckCircleIcon className="mr-2 h-4 w-4" />
+                <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Import {validationResult.data.length} Grades
               </Button>
             )}

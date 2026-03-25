@@ -11,6 +11,7 @@ import { useStudents } from "@/hooks/useStudents";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import InvoicesTable from "@/components/finance/InvoicesTable";
 import { Input } from "@/components/ui/input";
+import Box from "@mui/material/Box";
 
 const FinanceInvoices = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -19,46 +20,46 @@ const FinanceInvoices = () => {
   const { data: students } = useStudents();
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Invoices</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Invoices</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Create and manage student invoices
-          </p>
+          </Box>
         </div>
         <Button onClick={() => setCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           New Invoice
         </Button>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="list" className="space-y-4">
+      <Tabs defaultValue="list" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
           <TabsTrigger value="list">All Invoices</TabsTrigger>
           <TabsTrigger value="actions">Creation Tools</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="list" className="space-y-4">
+        <TabsContent value="list" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <div className="flex justify-between items-center">
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <CardTitle>Invoice List</CardTitle>
                   <CardDescription>
                     View and manage all student invoices
                   </CardDescription>
                 </div>
-                <div className="relative w-64">
-                  <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Box sx={{ position: 'relative', width: '256px' }}>
+                  <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
                   <Input
                     placeholder="Search invoices..."
-                    className="pl-8"
+                    sx={{ pl: 4 }}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
             </CardHeader>
             <CardContent>
               <InvoicesTable searchQuery={searchQuery} />
@@ -66,20 +67,20 @@ const FinanceInvoices = () => {
           </Card>
         </TabsContent>
 
-        <TabsContent value="actions" className="space-y-4">
+        <TabsContent value="actions" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <section aria-labelledby="invoice-options-heading">
             <h2 id="invoice-options-heading" className="sr-only">Invoice Creation Options</h2>
-            <div className="grid gap-4 md:grid-cols-2">
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <DescriptionIcon className="h-5 w-5" />
+                  <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <DescriptionIcon sx={{ height: 20, width: 20 }} />
                     Single Invoice
                   </CardTitle>
                   <CardDescription>Create invoice for one student</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <Button variant="outline" className="w-full" onClick={() => setCreateDialogOpen(true)}>
+                  <Button variant="outline" sx={{ width: '100%' }} onClick={() => setCreateDialogOpen(true)}>
                     Create Invoice
                   </Button>
                 </CardContent>
@@ -87,8 +88,8 @@ const FinanceInvoices = () => {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <UploadIcon className="h-5 w-5" />
+                  <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <UploadIcon sx={{ height: 20, width: 20 }} />
                     Bulk Billing
                   </CardTitle>
                   <CardDescription>Bill by class, program, or term</CardDescription>
@@ -96,7 +97,7 @@ const FinanceInvoices = () => {
                 <CardContent>
                   <Button
                     variant="outline"
-                    className="w-full"
+                    sx={{ width: '100%' }}
                     onClick={() => setBulkDialogOpen(true)}
                     disabled={!students || students.length === 0}
                   >
@@ -104,7 +105,7 @@ const FinanceInvoices = () => {
                   </Button>
                 </CardContent>
               </Card>
-            </div>
+            </Box>
           </section>
         </TabsContent>
       </Tabs>
@@ -123,7 +124,7 @@ const FinanceInvoices = () => {
           students={students}
         />
       )}
-    </div>
+    </Box>
   );
 };
 

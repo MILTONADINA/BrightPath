@@ -1,0 +1,64 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../auth/auth_service.dart';
+import '../responsive/desktop_shell.dart';
+import '../../features/auth/screens/login_screen.dart';
+import '../../features/dashboard/screens/home_screen.dart';
+import '../../features/attendance/screens/attendance_list_screen.dart';
+import '../../features/grades/screens/grades_screen.dart';
+import '../../features/messaging/screens/messages_screen.dart';
+import '../../features/messaging/screens/conversation_detail_screen.dart';
+import '../../features/timetable/screens/timetable_screen.dart';
+
+export '../responsive/desktop_shell.dart' show AppShell;
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final authState = ref.watch(authProvider);
+
+  return GoRouter(
+    initialLocation: '/login',
+    redirect: (context, state) {
+      final isLoggedIn = authState.status == AuthStatus.authenticated;
+      final isLoginRoute = state.matchedLocation == '/login';
+
+      if (!isLoggedIn && !isLoginRoute) return '/login';
+      if (isLoggedIn && isLoginRoute) return '/home';
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/login', builder: (context, _) => const LoginScreen()),
+
+      // Responsive shell: bottom nav on mobile, side rail on tablet/desktop
+      ShellRoute(
+        builder: (context, _, child) => AppShell(child: child),
+        routes: [
+          GoRoute(path: '/home', builder: (context, _) => const HomeScreen()),
+          GoRoute(
+            path: '/attendance',
+            builder: (context, _) => const AttendanceListScreen(),
+          ),
+          GoRoute(
+            path: '/grades',
+            builder: (context, _) => const GradesScreen(),
+          ),
+          GoRoute(
+            path: '/messages',
+            builder: (context, _) => const MessagesScreen(),
+            routes: [
+              GoRoute(
+                path: ':conversationId',
+                builder: (context, state) => ConversationDetailScreen(
+                  conversationId: state.pathParameters['conversationId']!,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: '/timetable',
+            builder: (context, _) => const TimetableScreen(),
+          ),
+        ],
+      ),
+    ],
+  );
+});

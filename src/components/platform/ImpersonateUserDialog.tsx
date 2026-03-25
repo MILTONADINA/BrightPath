@@ -5,6 +5,7 @@
  */
 
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import ErrorIcon from "@mui/icons-material/Error";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import {
@@ -22,7 +23,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/useToast";
 import { startImpersonation } from "@/lib/auth/impersonation";
-import { supabase } from "@/integrations/supabase/client";
 
 interface ImpersonateUserDialogProps {
   open: boolean;
@@ -84,10 +84,10 @@ export function ImpersonateUserDialog({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <ManageAccountsIcon className="h-5 w-5" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ManageAccountsIcon sx={{ height: 20, width: 20 }} />
             Impersonate User
           </DialogTitle>
           <DialogDescription>
@@ -96,37 +96,37 @@ export function ImpersonateUserDialog({
         </DialogHeader>
 
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             <strong>Important:</strong> You will be logged in as this user. All actions you take will be
             recorded in the audit log with your admin ID. This session will expire after 30 minutes.
           </AlertDescription>
         </Alert>
 
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Target User</Label>
             <Input
               value={targetUserName || targetUserId}
               disabled
-              className="bg-muted"
+              sx={{ bgcolor: 'grey.100' }}
             />
-          </div>
+          </Box>
 
           {targetTenantName && (
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Tenant</Label>
               <Input
                 value={targetTenantName}
                 disabled
-                className="bg-muted"
+                sx={{ bgcolor: 'grey.100' }}
               />
-            </div>
+            </Box>
           )}
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="reason">
-              Reason for Impersonation <span className="text-destructive">*</span>
+              Reason for Impersonation <Box component="span" sx={{ color: 'error.main' }}>*</Box>
             </Label>
             <Textarea
               id="reason"
@@ -136,11 +136,11 @@ export function ImpersonateUserDialog({
               rows={3}
               required
             />
-            <p className="text-xs text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Provide a clear reason for this impersonation session. This will be logged for audit purposes.
-            </p>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isLoading}>
@@ -149,9 +149,9 @@ export function ImpersonateUserDialog({
           <Button
             onClick={handleImpersonate}
             disabled={!reason.trim() || isLoading}
-            className="flex items-center gap-2"
+            sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
           >
-            <ManageAccountsIcon className="h-4 w-4" />
+            <ManageAccountsIcon sx={{ height: 16, width: 16 }} />
             Start Impersonation
           </Button>
         </DialogFooter>
@@ -159,4 +159,3 @@ export function ImpersonateUserDialog({
     </Dialog>
   );
 }
-

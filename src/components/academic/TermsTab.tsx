@@ -37,6 +37,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Term, TermFormData } from "@/types/database";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { toast } from "sonner";
+import { Box } from "@mui/material";
 
 export function TermsTab() {
   const { data: allTerms, isLoading } = useTerms();
@@ -155,37 +156,37 @@ export function TermsTab() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-2">
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1 } }}>
             <div>
-              <CardTitle className="text-2xl sm:text-xl md:text-lg">Terms</CardTitle>
+              <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Terms</CardTitle>
             </div>
-            <Button onClick={handleCreate} disabled={!academicYears || academicYears.length === 0} className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation">
-              <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+            <Button onClick={handleCreate} disabled={!academicYears || academicYears.length === 0} sx={{ width: { sm: 'auto' }, height: { md: 36 } }}>
+              <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
               Create
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           {!academicYears || academicYears.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-              <CalendarTodayIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
-              <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Academic Years</h3>
-              <p className="text-base sm:text-sm text-muted-foreground mb-6 sm:mb-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
+              <CalendarTodayIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+              <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Academic Years</Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
                 Please create an academic year first before adding terms
-              </p>
-            </div>
+              </Box>
+            </Box>
           ) : !allTerms || allTerms.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-              <CalendarTodayIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
-              <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Terms</h3>
-              <p className="text-base sm:text-sm text-muted-foreground mb-6 sm:mb-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
+              <CalendarTodayIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+              <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Terms</Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
                 Get started by creating your first term
-              </p>
-              <Button onClick={handleCreate} className="h-12 sm:h-10 md:h-9 touch-manipulation">
-                <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+              </Box>
+              <Button onClick={handleCreate} sx={{ height: { md: 36 } }}>
+                <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
                 Add Term
               </Button>
-            </div>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -195,13 +196,13 @@ export function TermsTab() {
                   <TableHead>Start Date</TableHead>
                   <TableHead>End Date</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {allTerms.map((term) => (
                   <TableRow key={term.id}>
-                    <TableCell className="font-medium">Term {term.number}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>Term {term.number}</TableCell>
                     <TableCell>{term.name}</TableCell>
                     <TableCell>{format(new Date(term.start_date), "MMM d, yyyy")}</TableCell>
                     <TableCell>{format(new Date(term.end_date), "MMM d, yyyy")}</TableCell>
@@ -212,25 +213,25 @@ export function TermsTab() {
                         <Badge variant="secondary">Inactive</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2 sm:gap-1">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { sm: 0.5 } }}>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleEdit(term)}
-                          className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                          sx={{ height: { md: 36 }, width: { md: 36 } }}
                         >
-                          <EditIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                          <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleDelete(term.id)}
-                          className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                          sx={{ height: { md: 36 }, width: { md: 36 } }}
                         >
-                          <DeleteIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                          <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -254,8 +255,8 @@ export function TermsTab() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="academic_year_id">Academic Year *</Label>
                 <Select
                   value={formData.academic_year_id}
@@ -275,10 +276,10 @@ export function TermsTab() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="name">Term Name *</Label>
                 <Input
                   id="name"
@@ -291,9 +292,9 @@ export function TermsTab() {
                   required
                   aria-label="Term name"
                 />
-                <p className="text-xs text-muted-foreground">Enter a name for this term (e.g., Term 1, First Term)</p>
-              </div>
-              <div className="space-y-2">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Enter a name for this term (e.g., Term 1, First Term)</Box>
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="term_number">Term Number *</Label>
                 <Select
                   value={formData.number.toString()}
@@ -312,8 +313,8 @@ export function TermsTab() {
                     <SelectItem value="4">4</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="start_date">Start Date *</Label>
                 <Input
                   id="start_date"
@@ -327,9 +328,9 @@ export function TermsTab() {
                   className="[&::-webkit-calendar-picker-indicator]:dark:invert"
                   required
                 />
-                <p className="text-xs text-muted-foreground">Type or pick a date (2020-2050)</p>
-              </div>
-              <div className="space-y-2">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Type or pick a date (2020-2050)</Box>
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="end_date">End Date *</Label>
                 <Input
                   id="end_date"
@@ -343,9 +344,9 @@ export function TermsTab() {
                   className="[&::-webkit-calendar-picker-indicator]:dark:invert"
                   required
                 />
-                <p className="text-xs text-muted-foreground">{formData.start_date ? "Must be after start date" : "Type or pick a date (2020-2050)"}</p>
-              </div>
-              <div className="flex items-center space-x-2 pt-2">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{formData.start_date ? "Must be after start date" : "Type or pick a date (2020-2050)"}</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1, pt: 1 }}>
                 <Checkbox
                   id="is_current"
                   checked={formData.is_current}
@@ -353,18 +354,18 @@ export function TermsTab() {
                     setFormData({ ...formData, is_current: checked as boolean })
                   }
                 />
-                <Label htmlFor="is_current" className="cursor-pointer">
+                <Label htmlFor="is_current" sx={{ cursor: 'pointer' }}>
                   Mark as current term
                 </Label>
-              </div>
-            </div>
+              </Box>
+            </Box>
             {/* Spacer to prevent footer from blocking checkbox */}
-            <div className="h-4"></div>
-            <DialogFooter className="flex-col sm:flex-row gap-2">
-              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} className="w-full sm:w-auto">
+            <Box sx={{ height: 16 }}></Box>
+            <DialogFooter sx={{ flexDirection: { sm: 'row' }, gap: 1 }}>
+              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} sx={{ width: { sm: 'auto' } }}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="w-full sm:w-auto">
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} sx={{ width: { sm: 'auto' } }}>
                 {editingTerm ? "Update" : "Create"}
               </Button>
             </DialogFooter>

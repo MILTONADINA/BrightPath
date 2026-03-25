@@ -7,16 +7,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { Payment, PaymentWithInvoice } from "@/types/common";
+import { Box } from "@mui/material";
 
 export function PaymentHistoryCard({ payments }: { payments: Payment[] }) {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "completed":
-        return <CheckIcon className="h-4 w-4 text-green-600" />;
+        return <CheckIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
       case "failed":
-        return <CloseIcon className="h-4 w-4 text-red-600" />;
+        return <CloseIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
       case "pending":
-        return <AccessTimeIcon className="h-4 w-4 text-orange-600" />;
+        return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
       default:
         return null;
     }
@@ -36,55 +37,55 @@ export function PaymentHistoryCard({ payments }: { payments: Payment[] }) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box>
             <CardTitle>Payment History</CardTitle>
             <CardDescription>All subscription payments</CardDescription>
-          </div>
-          <AttachMoneyIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 text-muted-foreground" />
-        </div>
+          </Box>
+          <AttachMoneyIcon sx={{ height: { xs: 28, sm: 24, md: 20 }, width: { xs: 28, sm: 24, md: 20 }, color: 'text.secondary' }} />
+        </Box>
       </CardHeader>
 
       <CardContent>
-        <div className="rounded-md border overflow-x-auto">
+        <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider', overflowX: 'auto' }}>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-base sm:text-sm">Date</TableHead>
-                <TableHead className="text-base sm:text-sm">Reference</TableHead>
-                <TableHead className="text-base sm:text-sm">Method</TableHead>
-                <TableHead className="text-base sm:text-sm">Amount</TableHead>
-                <TableHead className="text-base sm:text-sm">Status</TableHead>
-                <TableHead className="text-base sm:text-sm">Transaction</TableHead>
+                <TableHead sx={{ fontSize: { xs: '1rem', sm: '0.875rem' } }}>Date</TableHead>
+                <TableHead sx={{ fontSize: { xs: '1rem', sm: '0.875rem' } }}>Reference</TableHead>
+                <TableHead sx={{ fontSize: { xs: '1rem', sm: '0.875rem' } }}>Method</TableHead>
+                <TableHead sx={{ fontSize: { xs: '1rem', sm: '0.875rem' } }}>Amount</TableHead>
+                <TableHead sx={{ fontSize: { xs: '1rem', sm: '0.875rem' } }}>Status</TableHead>
+                <TableHead sx={{ fontSize: { xs: '1rem', sm: '0.875rem' } }}>Transaction</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {payments.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground text-base sm:text-sm py-8 sm:py-6">
+                  <TableCell colSpan={6} sx={{ textAlign: 'center', color: 'text.secondary', fontSize: { xs: '1rem', sm: '0.875rem' }, py: { xs: 4, sm: 3 } }}>
                     No payments found
                   </TableCell>
                 </TableRow>
               ) : (
                 payments.map((payment) => (
                   <TableRow key={payment.id}>
-                    <TableCell className="text-base sm:text-sm">
+                    <TableCell sx={{ fontSize: { xs: '1rem', sm: '0.875rem' } }}>
                       {payment.paid_at
                         ? format(new Date(payment.paid_at), "MMM dd, yyyy")
                         : format(new Date(payment.created_at), "MMM dd, yyyy")}
                     </TableCell>
-                    <TableCell className="font-medium text-base sm:text-sm">{payment.payment_reference}</TableCell>
-                    <TableCell className="text-base sm:text-sm">{getPaymentMethodLabel((payment as PaymentWithInvoice).payment_method || payment.method)}</TableCell>
-                    <TableCell className="text-base sm:text-sm">KES {payment.amount.toLocaleString()}</TableCell>
+                    <TableCell sx={{ fontWeight: 500, fontSize: { xs: '1rem', sm: '0.875rem' } }}>{payment.payment_reference}</TableCell>
+                    <TableCell sx={{ fontSize: { xs: '1rem', sm: '0.875rem' } }}>{getPaymentMethodLabel((payment as PaymentWithInvoice).payment_method || payment.method)}</TableCell>
+                    <TableCell sx={{ fontSize: { xs: '1rem', sm: '0.875rem' } }}>KES {payment.amount.toLocaleString()}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2 sm:gap-1.5">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 0.75 } }}>
                         {getStatusIcon(payment.status)}
-                        <Badge variant={payment.status === "completed" ? "default" : "secondary"} className="text-sm sm:text-xs">
+                        <Badge variant={payment.status === "completed" ? "default" : "secondary"} sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' } }}>
                           {payment.status}
                         </Badge>
-                      </div>
+                      </Box>
                     </TableCell>
-                    <TableCell className="text-base sm:text-sm text-muted-foreground">
+                    <TableCell sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}>
                       {payment.transaction_ref || "-"}
                     </TableCell>
                   </TableRow>
@@ -92,7 +93,7 @@ export function PaymentHistoryCard({ payments }: { payments: Payment[] }) {
               )}
             </TableBody>
           </Table>
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

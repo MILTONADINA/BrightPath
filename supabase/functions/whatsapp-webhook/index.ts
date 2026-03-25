@@ -5,19 +5,18 @@
  * - Message delivery status updates
  * - Read receipts
  * - Error notifications
+ *
+ * Webhooks are server-to-server — no CORS headers are needed or sent.
  */
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import {
   createClient,
   SupabaseClient,
 } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+// Webhooks are server-to-server — no CORS headers are needed or sent.
+const JSON_HEADERS = { "Content-Type": "application/json" };
 
 interface WhatsAppWebhookEntry {
   id: string;
@@ -57,13 +56,8 @@ interface WebhookPayload {
 }
 
 serve(async (req) => {
-  // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
   try {
-    // Handle webhook verification (GET request)
+    // Handle webhook verification (GET request from Meta)
     if (req.method === "GET") {
       const url = new URL(req.url);
       const mode = url.searchParams.get("hub.mode");
@@ -77,13 +71,13 @@ serve(async (req) => {
         console.warn("Webhook verified");
         return new Response(challenge, {
           status: 200,
-          headers: { ...corsHeaders, "Content-Type": "text/plain" },
+          headers: { "Content-Type": "text/plain" },
         });
       }
 
       return new Response("Verification failed", {
         status: 403,
-        headers: corsHeaders,
+        headers: JSON_HEADERS,
       });
     }
 
@@ -99,7 +93,7 @@ serve(async (req) => {
       if (payload.object !== "whatsapp_business_account") {
         return new Response("Invalid payload", {
           status: 400,
-          headers: corsHeaders,
+          headers: JSON_HEADERS,
         });
       }
 
@@ -168,19 +162,19 @@ serve(async (req) => {
 
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: JSON_HEADERS,
       });
     }
 
     return new Response("Method not allowed", {
       status: 405,
-      headers: corsHeaders,
+      headers: JSON_HEADERS,
     });
   } catch (error) {
     console.error("Webhook error:", error);
     return new Response(JSON.stringify({ error: error.message }), {
       status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: JSON_HEADERS,
     });
   }
 });

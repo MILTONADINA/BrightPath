@@ -1,0 +1,253 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsString,
+  IsUUID,
+  IsOptional,
+  IsNumber,
+  IsArray,
+  IsDateString,
+  IsNotEmpty,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+
+// ============ ASSET CATEGORIES ============
+
+export class CreateAssetCategoryDto {
+  @ApiProperty({ description: 'Category name', example: 'Furniture' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  category_name: string;
+
+  @ApiPropertyOptional({ description: 'Category description' })
+  @IsOptional()
+  @IsString()
+  description?: string;
+}
+
+export class UpdateAssetCategoryDto {
+  @ApiPropertyOptional({ description: 'Category name' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  category_name?: string;
+
+  @ApiPropertyOptional({ description: 'Category description' })
+  @IsOptional()
+  @IsString()
+  description?: string;
+}
+
+// ============ ASSETS ============
+
+export class CreateAssetDto {
+  @ApiProperty({ description: 'Asset name', example: 'Projector' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  asset_name: string;
+
+  @ApiPropertyOptional({ description: 'Asset description' })
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Asset code', example: 'AST-001' })
+  @IsOptional()
+  @IsString()
+  asset_code?: string;
+
+  @ApiPropertyOptional({ description: 'Serial number' })
+  @IsOptional()
+  @IsString()
+  serial_number?: string;
+
+  @ApiPropertyOptional({ description: 'Manufacturer' })
+  @IsOptional()
+  @IsString()
+  manufacturer?: string;
+
+  @ApiPropertyOptional({ description: 'Model' })
+  @IsOptional()
+  @IsString()
+  model?: string;
+
+  @ApiPropertyOptional({ description: 'Purchase date' })
+  @IsOptional()
+  @IsDateString()
+  purchase_date?: string;
+
+  @ApiPropertyOptional({ description: 'Purchase price', example: 25000 })
+  @IsOptional()
+  @IsNumber()
+  purchase_price?: number;
+
+  @ApiPropertyOptional({ description: 'Current value', example: 20000 })
+  @IsOptional()
+  @IsNumber()
+  current_value?: number;
+
+  @ApiPropertyOptional({ description: 'Location', example: 'Room 201' })
+  @IsOptional()
+  @IsString()
+  location?: string;
+
+  @ApiPropertyOptional({ description: 'Status', example: 'available' })
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @ApiPropertyOptional({ description: 'Condition', example: 'good' })
+  @IsOptional()
+  @IsString()
+  condition?: string;
+
+  @ApiPropertyOptional({ description: 'Asset category ID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  asset_category_id?: string;
+
+  @ApiPropertyOptional({ description: 'Organization ID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string;
+}
+
+export class UpdateAssetDto {
+  @ApiPropertyOptional({ description: 'Asset name' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  asset_name?: string;
+
+  @ApiPropertyOptional({ description: 'Asset description' })
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Asset code' })
+  @IsOptional()
+  @IsString()
+  asset_code?: string;
+
+  @ApiPropertyOptional({ description: 'Serial number' })
+  @IsOptional()
+  @IsString()
+  serial_number?: string;
+
+  @ApiPropertyOptional({ description: 'Manufacturer' })
+  @IsOptional()
+  @IsString()
+  manufacturer?: string;
+
+  @ApiPropertyOptional({ description: 'Model' })
+  @IsOptional()
+  @IsString()
+  model?: string;
+
+  @ApiPropertyOptional({ description: 'Purchase date' })
+  @IsOptional()
+  @IsDateString()
+  purchase_date?: string;
+
+  @ApiPropertyOptional({ description: 'Purchase price' })
+  @IsOptional()
+  @IsNumber()
+  purchase_price?: number;
+
+  @ApiPropertyOptional({ description: 'Current value' })
+  @IsOptional()
+  @IsNumber()
+  current_value?: number;
+
+  @ApiPropertyOptional({ description: 'Location' })
+  @IsOptional()
+  @IsString()
+  location?: string;
+
+  @ApiPropertyOptional({ description: 'Status' })
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @ApiPropertyOptional({ description: 'Condition' })
+  @IsOptional()
+  @IsString()
+  condition?: string;
+}
+
+// ============ ASSET ASSIGNMENTS ============
+
+export class AssignAssetDto {
+  @ApiProperty({ description: 'User ID to assign asset to', format: 'uuid' })
+  @IsString()
+  @IsNotEmpty()
+  assigned_to: string;
+
+  @ApiPropertyOptional({ description: 'Assignment notes' })
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+// ============ ASSET TRANSFERS ============
+
+export class AssetTransferItemDto {
+  @ApiProperty({ description: 'Asset ID', format: 'uuid' })
+  @IsUUID()
+  asset_id: string;
+
+  @ApiProperty({ description: 'Recipient user ID' })
+  @IsString()
+  @IsNotEmpty()
+  to_user: string;
+
+  @ApiPropertyOptional({ description: 'New location' })
+  @IsOptional()
+  @IsString()
+  to_location?: string;
+}
+
+export class TransferAssetsDto {
+  @ApiProperty({ description: 'Array of transfer items', type: [AssetTransferItemDto] })
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AssetTransferItemDto)
+  transfers: AssetTransferItemDto[];
+}
+
+// ============ QUERY ============
+
+export class AssetsQueryDto {
+  @ApiPropertyOptional({ description: 'Filter by category ID', format: 'uuid' })
+  @IsOptional()
+  @IsString()
+  category_id?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by status' })
+  @IsOptional()
+  @IsString()
+  status?: string;
+
+  @ApiPropertyOptional({ description: 'Filter by assigned user' })
+  @IsOptional()
+  @IsString()
+  assigned_to?: string;
+
+  @ApiPropertyOptional({ description: 'Search term' })
+  @IsOptional()
+  @IsString()
+  search?: string;
+
+  @ApiPropertyOptional({ description: 'Page number', example: '1' })
+  @IsOptional()
+  @IsString()
+  page?: string;
+
+  @ApiPropertyOptional({ description: 'Results per page', example: '20' })
+  @IsOptional()
+  @IsString()
+  limit?: string;
+}

@@ -29,6 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Box } from "@mui/material";
 
 interface CostMetrics {
   apiRequests: {
@@ -172,18 +173,18 @@ export function CostMonitoringDashboard() {
 
   if (isLoading) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-32 w-full" />
-        <Skeleton className="h-32 w-full" />
-      </div>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Skeleton sx={{ height: 128, width: '100%' }} />
+        <Skeleton sx={{ height: 128, width: '100%' }} />
+        <Skeleton sx={{ height: 128, width: '100%' }} />
+      </Box>
     );
   }
 
   if (error) {
     return (
       <Alert variant="destructive">
-        <WarningIcon className="h-4 w-4" />
+        <WarningIcon sx={{ height: 16, width: 16 }} />
         <AlertDescription>
           Failed to load cost metrics:{" "}
           {error instanceof Error ? error.message : "Unknown error"}
@@ -205,70 +206,70 @@ export function CostMonitoringDashboard() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h2 className="text-2xl font-bold">Cost Monitoring</h2>
-        <p className="text-muted-foreground">
+        <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Cost Monitoring</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Track Supabase usage and estimated monthly costs
-        </p>
+        </Box>
       </div>
 
       {/* Total Cost */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AttachMoneyIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <AttachMoneyIcon sx={{ height: 20, width: 20 }} />
             Estimated Monthly Cost
           </CardTitle>
           <CardDescription>Based on current usage patterns</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="text-4xl font-bold">
+          <Box sx={{ fontSize: '2.25rem', fontWeight: 700 }}>
             ${metrics.estimatedMonthlyCost.toFixed(2)}
-          </div>
-          <div className="mt-4 space-y-2 text-sm">
-            <div className="flex justify-between">
+          </Box>
+          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Database:</span>
               <span>${metrics.costBreakdown.database.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between">
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Storage:</span>
               <span>${metrics.costBreakdown.storage.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between">
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>API Requests:</span>
               <span>${metrics.costBreakdown.api.toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between">
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <span>Realtime:</span>
               <span>${metrics.costBreakdown.realtime.toFixed(2)}</span>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* API Requests */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <BoltIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <BoltIcon sx={{ height: 20, width: 20 }} />
             API Requests
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
               <span>Current (this month):</span>
-              <span className="font-mono">
+              <Box component="span" sx={{ fontFamily: 'monospace' }}>
                 {metrics.apiRequests.current.toLocaleString()}
-              </span>
-            </div>
-            <div className="flex justify-between text-sm">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
               <span>Estimated (month end):</span>
-              <span className="font-mono">
+              <Box component="span" sx={{ fontFamily: 'monospace' }}>
                 {metrics.apiRequests.estimated.toLocaleString()}
-              </span>
-            </div>
+              </Box>
+            </Box>
             {metrics.apiRequests.limit && (
               <>
                 <Progress
@@ -276,9 +277,9 @@ export function CostMonitoringDashboard() {
                     metrics.apiRequests.estimated,
                     metrics.apiRequests.limit
                   )}
-                  className="mt-2"
+                  sx={{ mt: 1 }}
                 />
-                <div className="flex justify-between text-xs text-muted-foreground">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}>
                   <span>
                     Limit: {metrics.apiRequests.limit.toLocaleString()}
                   </span>
@@ -286,35 +287,35 @@ export function CostMonitoringDashboard() {
                     metrics.apiRequests.estimated,
                     metrics.apiRequests.limit
                   ) && <Badge variant="destructive">Over Limit</Badge>}
-                </div>
+                </Box>
               </>
             )}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Database Size */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <StorageIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <StorageIcon sx={{ height: 20, width: 20 }} />
             Database Size
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
               <span>Current:</span>
-              <span className="font-mono">
+              <Box component="span" sx={{ fontFamily: 'monospace' }}>
                 {metrics.databaseSize.current.toFixed(2)} MB
-              </span>
-            </div>
-            <div className="flex justify-between text-sm">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
               <span>Estimated:</span>
-              <span className="font-mono">
+              <Box component="span" sx={{ fontFamily: 'monospace' }}>
                 {metrics.databaseSize.estimated.toFixed(2)} MB
-              </span>
-            </div>
+              </Box>
+            </Box>
             {metrics.databaseSize.limit && (
               <>
                 <Progress
@@ -322,9 +323,9 @@ export function CostMonitoringDashboard() {
                     metrics.databaseSize.estimated,
                     metrics.databaseSize.limit
                   )}
-                  className="mt-2"
+                  sx={{ mt: 1 }}
                 />
-                <div className="flex justify-between text-xs text-muted-foreground">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}>
                   <span>
                     Limit: {(metrics.databaseSize.limit / 1024).toFixed(2)} GB
                   </span>
@@ -332,35 +333,35 @@ export function CostMonitoringDashboard() {
                     metrics.databaseSize.estimated,
                     metrics.databaseSize.limit
                   ) && <Badge variant="destructive">Over Limit</Badge>}
-                </div>
+                </Box>
               </>
             )}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Storage */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <StorageIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <StorageIcon sx={{ height: 20, width: 20 }} />
             Storage
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
               <span>Current:</span>
-              <span className="font-mono">
+              <Box component="span" sx={{ fontFamily: 'monospace' }}>
                 {metrics.storage.current.toFixed(2)} MB
-              </span>
-            </div>
-            <div className="flex justify-between text-sm">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
               <span>Estimated:</span>
-              <span className="font-mono">
+              <Box component="span" sx={{ fontFamily: 'monospace' }}>
                 {metrics.storage.estimated.toFixed(2)} MB
-              </span>
-            </div>
+              </Box>
+            </Box>
             {metrics.storage.limit && (
               <>
                 <Progress
@@ -368,9 +369,9 @@ export function CostMonitoringDashboard() {
                     metrics.storage.estimated,
                     metrics.storage.limit
                   )}
-                  className="mt-2"
+                  sx={{ mt: 1 }}
                 />
-                <div className="flex justify-between text-xs text-muted-foreground">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}>
                   <span>
                     Limit: {(metrics.storage.limit / 1024).toFixed(2)} GB
                   </span>
@@ -378,35 +379,35 @@ export function CostMonitoringDashboard() {
                     metrics.storage.estimated,
                     metrics.storage.limit
                   ) && <Badge variant="destructive">Over Limit</Badge>}
-                </div>
+                </Box>
               </>
             )}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Realtime Connections */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <TrendingUpIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <TrendingUpIcon sx={{ height: 20, width: 20 }} />
             Realtime Connections
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
               <span>Current:</span>
-              <span className="font-mono">
+              <Box component="span" sx={{ fontFamily: 'monospace' }}>
                 {metrics.realtimeConnections.current}
-              </span>
-            </div>
-            <div className="flex justify-between text-sm">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
               <span>Estimated:</span>
-              <span className="font-mono">
+              <Box component="span" sx={{ fontFamily: 'monospace' }}>
                 {metrics.realtimeConnections.estimated}
-              </span>
-            </div>
+              </Box>
+            </Box>
             {metrics.realtimeConnections.limit && (
               <>
                 <Progress
@@ -414,29 +415,29 @@ export function CostMonitoringDashboard() {
                     metrics.realtimeConnections.estimated,
                     metrics.realtimeConnections.limit
                   )}
-                  className="mt-2"
+                  sx={{ mt: 1 }}
                 />
-                <div className="flex justify-between text-xs text-muted-foreground">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}>
                   <span>Limit: {metrics.realtimeConnections.limit}</span>
                   {isOverLimit(
                     metrics.realtimeConnections.estimated,
                     metrics.realtimeConnections.limit
                   ) && <Badge variant="destructive">Over Limit</Badge>}
-                </div>
+                </Box>
               </>
             )}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       <Alert>
-        <WarningIcon className="h-4 w-4" />
+        <WarningIcon sx={{ height: 16, width: 16 }} />
         <AlertDescription>
           <strong>Note:</strong> These are estimates based on current usage
           patterns. Actual costs may vary. For accurate metrics, check your
           Supabase dashboard.
         </AlertDescription>
       </Alert>
-    </div>
+    </Box>
   );
 }

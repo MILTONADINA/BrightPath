@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/useToast";
 import { useNavigate } from "react-router-dom";
 import { fetchOwnerInstitutions, createSchool, fetchOwnerOrganization } from "@/lib/api/owner";
+import Box from "@mui/material/Box";
 
 export default function NetworkInstitutions() {
   const [open, setOpen] = useState(false);
@@ -67,24 +68,24 @@ export default function NetworkInstitutions() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <Button
             variant="ghost"
             onClick={() => navigate(-1)}
-            className="mb-4"
+            sx={{ mb: 2 }}
           >
-            <ArrowBackIcon className="mr-2 h-4 w-4" />
+            <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Back
           </Button>
-          <h1 className="text-3xl font-bold">Institutions</h1>
-          <p className="text-muted-foreground">Manage your network institutions</p>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Institutions</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>Manage your network institutions</Box>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button>
-              <AddIcon className="mr-2 h-4 w-4" />
+              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Add Institution
             </Button>
           </DialogTrigger>
@@ -92,7 +93,7 @@ export default function NetworkInstitutions() {
             <DialogHeader>
               <DialogTitle>Create New Institution</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div>
                 <Label htmlFor="name">Institution Name</Label>
                 <Input
@@ -132,39 +133,39 @@ export default function NetworkInstitutions() {
               >
                 Create Institution
               </Button>
-            </div>
+            </Box>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {institutions?.map((institution) => (
           <Card key={institution.id}>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BusinessIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <BusinessIcon sx={{ height: 20, width: 20 }} />
                 {institution.name}
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-2 text-sm">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
                 <div>
-                  <span className="text-muted-foreground">Type:</span>{" "}
-                  <span className="font-medium">{institution.status}</span>
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Type:</Box>{" "}
+                  <Box component="span" sx={{ fontWeight: 500 }}>{institution.status}</Box>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Schools:</span>{" "}
-                  <span className="font-medium">{institution.school_count || 0}</span>
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Schools:</Box>{" "}
+                  <Box component="span" sx={{ fontWeight: 500 }}>{institution.school_count || 0}</Box>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Students:</span>{" "}
-                  <span className="font-medium">{institution.student_count || 0}</span>
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Students:</Box>{" "}
+                  <Box component="span" sx={{ fontWeight: 500 }}>{institution.student_count || 0}</Box>
                 </div>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

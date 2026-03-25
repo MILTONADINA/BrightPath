@@ -1,0 +1,269 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsString,
+  IsOptional,
+  IsDateString,
+  IsBoolean,
+  IsInt,
+  IsUUID,
+  IsNumber,
+  IsEnum,
+  MaxLength,
+  IsNotEmpty,
+  Min,
+} from 'class-validator';
+
+// ============ BOOKS ============
+
+export class CreateBookDto {
+  @ApiProperty({ description: 'Organization ID', format: 'uuid' })
+  @IsUUID()
+  organization_id: string;
+
+  @ApiProperty({ description: 'Book title', example: 'Introduction to Algorithms', maxLength: 500 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  title: string;
+
+  @ApiPropertyOptional({ description: 'Author name', maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  author?: string;
+
+  @ApiPropertyOptional({ description: 'ISBN', example: '978-0-262-03384-8', maxLength: 20 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  isbn?: string;
+
+  @ApiPropertyOptional({ description: 'Publisher name', maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  publisher?: string;
+
+  @ApiPropertyOptional({ description: 'Year of publication', example: 2022 })
+  @IsOptional()
+  @IsInt()
+  publication_year?: number;
+
+  @ApiPropertyOptional({ description: 'Book edition', maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  edition?: string;
+
+  @ApiProperty({ description: 'Book category', example: 'textbook', maxLength: 50 })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(50)
+  category: string;
+
+  @ApiPropertyOptional({ description: 'Subject area', maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  subject?: string;
+
+  @ApiPropertyOptional({ description: 'Language code', example: 'en', default: 'en', maxLength: 10 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  language?: string;
+
+  @ApiPropertyOptional({ description: 'Total number of copies', default: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  total_copies?: number;
+
+  @ApiPropertyOptional({ description: 'Number of available copies', default: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  available_copies?: number;
+
+  @ApiPropertyOptional({ description: 'Shelf/location identifier', maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  shelf_location?: string;
+
+  @ApiPropertyOptional({ description: 'Physical condition of the book', example: 'good', maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  condition?: string;
+
+  @ApiPropertyOptional({ description: 'Date of purchase' })
+  @IsOptional()
+  @IsDateString()
+  purchase_date?: string;
+
+  @ApiPropertyOptional({ description: 'Purchase price' })
+  @IsOptional()
+  @IsNumber()
+  purchase_price?: number;
+
+  @ApiPropertyOptional({ description: 'Whether the book is active', default: true })
+  @IsOptional()
+  @IsBoolean()
+  is_active?: boolean;
+
+  @ApiPropertyOptional({ description: 'URL to cover image' })
+  @IsOptional()
+  @IsString()
+  cover_image_url?: string;
+
+  @ApiPropertyOptional({ description: 'Additional notes' })
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+export class UpdateBookDto {
+  @ApiPropertyOptional({ description: 'Book title', maxLength: 500 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  title?: string;
+
+  @ApiPropertyOptional({ description: 'Author name', maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  author?: string;
+
+  @ApiPropertyOptional({ description: 'ISBN', maxLength: 20 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  isbn?: string;
+
+  @ApiPropertyOptional({ description: 'Publisher name', maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  publisher?: string;
+
+  @ApiPropertyOptional({ description: 'Year of publication' })
+  @IsOptional()
+  @IsInt()
+  publication_year?: number;
+
+  @ApiPropertyOptional({ description: 'Book edition', maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  edition?: string;
+
+  @ApiPropertyOptional({ description: 'Book category', maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  category?: string;
+
+  @ApiPropertyOptional({ description: 'Subject area', maxLength: 255 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  subject?: string;
+
+  @ApiPropertyOptional({ description: 'Language code', maxLength: 10 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  language?: string;
+
+  @ApiPropertyOptional({ description: 'Total number of copies' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  total_copies?: number;
+
+  @ApiPropertyOptional({ description: 'Number of available copies' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  available_copies?: number;
+
+  @ApiPropertyOptional({ description: 'Shelf/location identifier', maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  shelf_location?: string;
+
+  @ApiPropertyOptional({ description: 'Physical condition of the book', maxLength: 50 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  condition?: string;
+
+  @ApiPropertyOptional({ description: 'Date of purchase' })
+  @IsOptional()
+  @IsDateString()
+  purchase_date?: string;
+
+  @ApiPropertyOptional({ description: 'Purchase price' })
+  @IsOptional()
+  @IsNumber()
+  purchase_price?: number;
+
+  @ApiPropertyOptional({ description: 'Whether the book is active' })
+  @IsOptional()
+  @IsBoolean()
+  is_active?: boolean;
+
+  @ApiPropertyOptional({ description: 'URL to cover image' })
+  @IsOptional()
+  @IsString()
+  cover_image_url?: string;
+
+  @ApiPropertyOptional({ description: 'Additional notes' })
+  @IsOptional()
+  @IsString()
+  notes?: string;
+}
+
+// ============ BORROWINGS ============
+
+export class BorrowBookDto {
+  @ApiProperty({ description: 'Book ID', format: 'uuid' })
+  @IsUUID()
+  bookId: string;
+
+  @ApiProperty({ description: 'Borrower user ID', format: 'uuid' })
+  @IsUUID()
+  borrowerId: string;
+
+  @ApiProperty({ description: 'Borrower type', enum: ['student', 'staff'] })
+  @IsEnum(['student', 'staff'])
+  borrowerType: 'student' | 'staff';
+
+  @ApiProperty({ description: 'Due date for return', example: '2026-04-15' })
+  @IsDateString()
+  dueDate: string;
+}
+
+// ============ RESERVATIONS ============
+
+export class CreateReservationDto {
+  @ApiProperty({ description: 'Book ID to reserve', format: 'uuid' })
+  @IsUUID()
+  bookId: string;
+
+  @ApiProperty({ description: 'Student ID making the reservation', format: 'uuid' })
+  @IsUUID()
+  studentId: string;
+}
+
+// ============ FINES ============
+
+export class WaiveFineDto {
+  @ApiProperty({ description: 'Reason for waiving the fine' })
+  @IsString()
+  @IsNotEmpty()
+  reason: string;
+}

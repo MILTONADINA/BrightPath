@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { FilterState } from "@/types/common";
+import { Box } from "@mui/material";
 
 interface InvoiceFiltersProps {
   onFilterChange: (filters: FilterState) => void;
@@ -46,39 +47,39 @@ export function InvoiceFilters({ onFilterChange }: InvoiceFiltersProps) {
     filters.amountMax;
 
   return (
-    <div className="space-y-4 p-4 border rounded-lg bg-muted/50">
-      <div className="flex items-center justify-between">
-        <h4 className="font-medium">Filters</h4>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'action.hover' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box component="h4" sx={{ fontWeight: 500 }}>Filters</Box>
         {hasActiveFilters && (
           <Button
             variant="ghost"
             size="sm"
             onClick={handleClearFilters}
           >
-            <CloseIcon className="mr-2 h-4 w-4" />
+            <CloseIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Clear All
           </Button>
         )}
-      </div>
+      </Box>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(4, 1fr)' }, gap: 2 }}>
         {/* Search */}
-        <div className="col-span-2 space-y-2">
+        <Box sx={{ gridColumn: 'span 2', display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="search">Search</Label>
-          <div className="relative">
-            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Box sx={{ position: 'relative' }}>
+            <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
             <Input
               id="search"
               placeholder="Invoice number, customer..."
               value={filters.search}
               onChange={(e) => handleFilterChange("search", e.target.value)}
-              className="pl-9"
+              sx={{ pl: 4.5 }}
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Status Filter */}
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="status">Status</Label>
           <Select
             value={filters.status}
@@ -96,10 +97,10 @@ export function InvoiceFilters({ onFilterChange }: InvoiceFiltersProps) {
               <SelectItem value="cancelled">Cancelled</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
         {/* Date Range Filter */}
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="date-range">Date Range</Label>
           <Select
             value={filters.dateRange}
@@ -117,10 +118,10 @@ export function InvoiceFilters({ onFilterChange }: InvoiceFiltersProps) {
               <SelectItem value="year">This Year</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
         {/* Amount Range */}
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="amount-min">Min Amount</Label>
           <Input
             id="amount-min"
@@ -129,9 +130,9 @@ export function InvoiceFilters({ onFilterChange }: InvoiceFiltersProps) {
             value={filters.amountMin}
             onChange={(e) => handleFilterChange("amountMin", e.target.value)}
           />
-        </div>
+        </Box>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="amount-max">Max Amount</Label>
           <Input
             id="amount-max"
@@ -140,8 +141,8 @@ export function InvoiceFilters({ onFilterChange }: InvoiceFiltersProps) {
             value={filters.amountMax}
             onChange={(e) => handleFilterChange("amountMax", e.target.value)}
           />
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

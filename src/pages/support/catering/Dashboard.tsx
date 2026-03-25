@@ -38,6 +38,7 @@ import {
   CreateMealPlanInput,
 } from "@/hooks/useCatering";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function CateringDashboard() {
   const { t } = useTranslation('pages');
@@ -85,36 +86,36 @@ export default function CateringDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Catering Dashboard</h1>
-          <p className="text-muted-foreground">Menu planning, kitchen operations, and meal service</p>
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Catering Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>Menu planning, kitchen operations, and meal service</Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <AssignmentIcon className="mr-2 h-4 w-4" />
+            <AssignmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Reports
           </Button>
           <Button onClick={() => setIsMenuDialogOpen(true)}>
-            <AddIcon className="mr-2 h-4 w-4" />
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Plan Menu
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Low Stock Alert */}
       {stats?.lowStock && stats.lowStock > 0 && (
-        <Card className="border-orange-200 bg-orange-50">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-orange-800">
-              <WarningIcon className="h-5 w-5" />
+        <Card className="border-orange-200" sx={{ bgcolor: 'warning.light' }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.main' }}>
+              <WarningIcon sx={{ height: 20, width: 20 }} />
               {stats.lowStock} Ingredient{stats.lowStock > 1 ? "s" : ""} Running Low
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Button size="sm" variant="outline" className="bg-white" onClick={() => setActiveTab("inventory")}>
+            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }} onClick={() => setActiveTab("inventory")}>
               View Inventory
             </Button>
           </CardContent>
@@ -122,19 +123,19 @@ export default function CateringDashboard() {
       )}
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{statsLoading ? "..." : stat.value}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statsLoading ? "..." : stat.value}</Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -145,11 +146,11 @@ export default function CateringDashboard() {
           <TabsTrigger value="dietary">Dietary</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="menu" className="space-y-4">
+        <TabsContent value="menu" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <RestaurantIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <RestaurantIcon sx={{ height: 20, width: 20 }} />
                 Weekly Menu Schedule
               </CardTitle>
               <CardDescription>Planned meals for upcoming days</CardDescription>
@@ -158,34 +159,34 @@ export default function CateringDashboard() {
               {mealsLoading ? (
                 <p>Loading menu...</p>
               ) : mealPlans && mealPlans.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {mealPlans.map((meal: MealPlan) => (
-                    <div key={meal.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <span className="text-2xl">{getMealIcon(meal.meal_type)}</span>
+                    <Box key={meal.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                        <Box component="span" sx={{ fontSize: '1.5rem' }}>{getMealIcon(meal.meal_type)}</Box>
                         <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="font-medium">{format(new Date(meal.date), "EEEE, MMM d")}</h4>
-                            <Badge variant="outline" className="capitalize">{meal.meal_type}</Badge>
-                          </div>
-                          <p className="text-sm font-medium">{meal.main_course}</p>
-                          <p className="text-sm text-muted-foreground">
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box component="h4" sx={{ fontWeight: 500 }}>{format(new Date(meal.date), "EEEE, MMM d")}</Box>
+                            <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>{meal.meal_type}</Badge>
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{meal.main_course}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             {meal.sides} {meal.dessert && `• ${meal.dessert}`}
-                          </p>
+                          </Box>
                         </div>
-                      </div>
+                      </Box>
                       <Button size="sm" variant="outline">Edit</Button>
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <RestaurantIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <RestaurantIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No menu scheduled</p>
-                  <Button className="mt-2" onClick={() => setIsMenuDialogOpen(true)}>
+                  <Button sx={{ mt: 1 }} onClick={() => setIsMenuDialogOpen(true)}>
                     Plan First Menu
                   </Button>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -194,15 +195,15 @@ export default function CateringDashboard() {
         <TabsContent value="inventory">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ShoppingBasket className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <ShoppingBasket sx={{ height: 20, width: 20 }} />
                 Kitchen Inventory
               </CardTitle>
               <CardDescription>Track ingredients and supplies</CardDescription>
             </CardHeader>
             <CardContent>
               {inventory && inventory.length > 0 ? (
-                <div className="grid gap-3 md:grid-cols-2">
+                <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 1.5 }}>
                   {inventory.map((item: KitchenInventory) => {
                     const isLow = item.quantity < 10;
                     return (
@@ -211,24 +212,24 @@ export default function CateringDashboard() {
                         className={`flex items-center justify-between p-3 border rounded-lg ${isLow ? "border-orange-200 bg-orange-50" : ""}`}
                       >
                         <div>
-                          <p className="font-medium">{item.name}</p>
-                          <p className="text-sm text-muted-foreground">{item.category}</p>
+                          <Box component="p" sx={{ fontWeight: 500 }}>{item.name}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{item.category}</Box>
                         </div>
-                        <div className="text-right">
+                        <Box sx={{ textAlign: 'right' }}>
                           <p className={`font-bold ${isLow ? "text-orange-600" : ""}`}>
                             {item.quantity} {item.unit}
                           </p>
-                          {isLow && <Badge variant="destructive" className="text-xs">Low</Badge>}
-                        </div>
+                          {isLow && <Badge variant="destructive" sx={{ fontSize: '0.75rem' }}>Low</Badge>}
+                        </Box>
                       </div>
                     );
                   })}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <ShoppingBasket className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <ShoppingBasket sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No inventory items</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -237,27 +238,27 @@ export default function CateringDashboard() {
         <TabsContent value="orders">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <AttachMoneyIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AttachMoneyIcon sx={{ height: 20, width: 20 }} />
                 Supply Orders
               </CardTitle>
               <CardDescription>Track food and supply purchases</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <Button variant="outline" className="h-20 flex-col">
-                  <AddIcon className="h-6 w-6 mb-2" />
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <AddIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   New Order
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <AssignmentIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <AssignmentIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Order History
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <PeopleIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <PeopleIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Vendors
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -269,7 +270,7 @@ export default function CateringDashboard() {
               <CardDescription>Manage special dietary needs</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
                 {[
                   { type: "Vegetarian", count: 45, emoji: "🥗" },
                   { type: "Vegan", count: 12, emoji: "🌱" },
@@ -280,14 +281,14 @@ export default function CateringDashboard() {
                   { type: "Kosher", count: 5, emoji: "✡️" },
                   { type: "Other", count: 10, emoji: "📋" },
                 ].map((diet) => (
-                  <div key={diet.type} className="border rounded-lg p-4 text-center">
-                    <span className="text-3xl">{diet.emoji}</span>
-                    <p className="font-medium mt-2">{diet.type}</p>
-                    <p className="text-2xl font-bold text-blue-600">{diet.count}</p>
-                    <p className="text-xs text-muted-foreground">students</p>
-                  </div>
+                  <Box key={diet.type} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2, textAlign: 'center' }}>
+                    <Box component="span" sx={{ fontSize: '1.875rem' }}>{diet.emoji}</Box>
+                    <Box component="p" sx={{ fontWeight: 500, mt: 1 }}>{diet.type}</Box>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'primary.main' }}>{diet.count}</Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>students</Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -300,23 +301,23 @@ export default function CateringDashboard() {
             <DialogTitle>Plan Menu</DialogTitle>
             <DialogDescription>Create a meal plan for a specific date</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
-              <label className="text-sm font-medium">Date</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</label>
               <Input
                 type="date"
                 value={newMenu.date}
                 onChange={(e) => setNewMenu({ ...newMenu, date: e.target.value })}
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Meal Type</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Meal Type</label>
               <Select
                 value={newMenu.meal_type}
                 onValueChange={(value) => setNewMenu({ ...newMenu, meal_type: value as CreateMealPlanInput['meal_type'] })}
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger sx={{ mt: 0.5 }}>
                   <SelectValue placeholder="Select meal" />
                 </SelectTrigger>
                 <SelectContent>
@@ -328,33 +329,33 @@ export default function CateringDashboard() {
               </Select>
             </div>
             <div>
-              <label className="text-sm font-medium">Main Course</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Main Course</label>
               <Input
                 value={newMenu.main_course}
                 onChange={(e) => setNewMenu({ ...newMenu, main_course: e.target.value })}
                 placeholder="e.g., Grilled Chicken with Rice"
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Sides</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sides</label>
               <Input
                 value={newMenu.sides}
                 onChange={(e) => setNewMenu({ ...newMenu, sides: e.target.value })}
                 placeholder="e.g., Steamed Vegetables, Salad"
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Dessert (Optional)</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Dessert (Optional)</label>
               <Input
                 value={newMenu.dessert}
                 onChange={(e) => setNewMenu({ ...newMenu, dessert: e.target.value })}
                 placeholder="e.g., Fresh Fruit"
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsMenuDialogOpen(false)}>Cancel</Button>
             <Button
@@ -366,6 +367,6 @@ export default function CateringDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

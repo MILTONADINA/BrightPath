@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -52,6 +53,7 @@ import {
   getImportedStaffWithoutAuth,
   createInvitationProfile,
 } from "@/lib/api/onboarding-reference";
+import { prodConsole } from "@/lib/production-logger";
 
 
 const inviteSchema = z.object({
@@ -156,7 +158,7 @@ export function RolesInvitesStep({
         const cls = await getClassSections(context.tenant_id);
         setClasses(cls);
       } catch (error) {
-        console.error('Failed to load reference data:', error);
+        prodConsole.error('Failed to load reference data:', error);
       }
     };
 
@@ -262,7 +264,7 @@ export function RolesInvitesStep({
                 qualification: invite.qualification,
               });
             } catch (error) {
-              console.error('Failed to create staff record:', error);
+              prodConsole.error('Failed to create staff record:', error);
             }
           }
 
@@ -274,7 +276,7 @@ export function RolesInvitesStep({
               role: invite.role,
             });
           } catch (error) {
-            console.error('Failed to assign user role:', error);
+            prodConsole.error('Failed to assign user role:', error);
           }
 
           // STEP 4: NOW send invitation (profile already exists!)
@@ -359,7 +361,7 @@ export function RolesInvitesStep({
       const staff = await getImportedStaffWithoutAuth(context.tenant_id);
       setImportedStaff(staff || []);
     } catch (error) {
-      console.error("Error in loadImportedStaff:", error);
+      prodConsole.error("Error in loadImportedStaff:", error);
     } finally {
       setIsLoadingStaff(false);
     }
@@ -431,7 +433,7 @@ export function RolesInvitesStep({
         }
       } catch (error) {
         failed++;
-        console.error(`Failed to invite ${user.email}:`, error);
+        prodConsole.error(`Failed to invite ${user.email}:`, error);
       }
 
       setBulkProgress(((i + 1) / total) * 100);
@@ -464,15 +466,15 @@ export function RolesInvitesStep({
 
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <Box sx={{ maxWidth: '56rem', mx: 'auto', display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Bulk Invitation Section - For imported staff without auth users */}
       {isLoadingStaff ? (
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex items-center justify-center py-8">
-              <CircularProgress className="h-8 w-8 animate-spin text-muted-foreground" />
-              <span className="ml-2 text-muted-foreground">Loading imported staff...</span>
-            </div>
+          <CardContent sx={{ pt: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
+              <CircularProgress sx={{ height: 32, width: 32, color: 'text.secondary' }} />
+              <Box component="span" sx={{ ml: 1, color: 'text.secondary' }}>Loading imported staff...</Box>
+            </Box>
           </CardContent>
         </Card>
       ) : importedStaff.length > 0 ? (
@@ -483,29 +485,29 @@ export function RolesInvitesStep({
               {importedStaff.length} staff members imported but not yet invited to the system
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Alert>
-              <InfoIcon className="h-4 w-4" />
+              <InfoIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 These staff were imported in Step 6 but don&apos;t have login credentials yet.
                 Select staff below and send invitations via your preferred channel.
               </AlertDescription>
             </Alert>
 
-            <div className="flex justify-between items-center">
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Button variant="outline" size="sm" onClick={toggleSelectAll}>
                 {selectedUsers.size === importedStaff.length ? "Deselect All" : "Select All"}
               </Button>
-              <span className="text-sm text-muted-foreground">
+              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 {selectedUsers.size} selected
-              </span>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="border rounded-lg">
+            <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-12">
+                    <TableHead sx={{ width: 48 }}>
                       <Checkbox
                         checked={selectedUsers.size === importedStaff.length && importedStaff.length > 0}
                         onCheckedChange={toggleSelectAll}
@@ -526,7 +528,7 @@ export function RolesInvitesStep({
                           onCheckedChange={() => toggleUser(user.id)}
                         />
                       </TableCell>
-                      <TableCell className="font-medium">{user.full_name}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{user.full_name}</TableCell>
                       <TableCell>{user.email}</TableCell>
                       <TableCell>{user.phone || "-"}</TableCell>
                       <TableCell>
@@ -536,10 +538,10 @@ export function RolesInvitesStep({
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </Box>
 
-            <div className="flex gap-2 items-center">
-              <div className="flex-1">
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+              <Box sx={{ flex: 1 }}>
                 <Label htmlFor="bulkChannel">Invitation Channel</Label>
                 <Select value={bulkChannel} onValueChange={(v) => setBulkChannel(v as typeof bulkChannel)}>
                   <SelectTrigger id="bulkChannel">
@@ -551,33 +553,33 @@ export function RolesInvitesStep({
                     <SelectItem value="whatsapp">WhatsApp</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="pt-6">
+              <Box sx={{ pt: 3 }}>
                 <Button onClick={sendBulkInvites} disabled={selectedUsers.size === 0 || isSendingBulk}>
                   {isSendingBulk ? (
                     <>
-                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress sx={{ mr: 1, height: 16, width: 16 }} />
                       Sending...
                     </>
                   ) : (
                     <>
-                      <SendIcon className="mr-2 h-4 w-4" />
+                      <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       Send {selectedUsers.size} Invitations
                     </>
                   )}
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
             {isSendingBulk && (
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                   <span>Sending invitations...</span>
                   <span>{Math.round(bulkProgress)}%</span>
-                </div>
+                </Box>
                 <Progress value={bulkProgress} />
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
@@ -592,25 +594,25 @@ export function RolesInvitesStep({
             Add staff members with complete profile information. Multi-step wizard collects the same data as bulk import for consistent profiles.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Show error alert if trying to send without invites */}
           {sendError && invites.length === 0 && (
             <Alert variant="destructive" data-testid="send-error-alert">
-              <InfoIcon className="h-4 w-4" />
+              <InfoIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 {sendError}
               </AlertDescription>
             </Alert>
           )}
 
-          <div className="flex flex-col sm:flex-row gap-3 items-center justify-center py-4">
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, alignItems: 'center', justifyContent: 'center', py: 2 }}>
             <Button
               type="button"
               onClick={() => setWizardOpen(true)}
               size="lg"
-              className="w-full sm:w-auto"
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
             >
-              <AddIcon className="h-5 w-5 mr-2" />
+              <AddIcon sx={{ height: 20, width: 20, mr: 1 }} />
               Add team member
             </Button>
             <Button 
@@ -618,15 +620,15 @@ export function RolesInvitesStep({
               variant="outline" 
               size="lg"
               onClick={bulkImport}
-              className="w-full sm:w-auto"
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
             >
               Bulk Import
             </Button>
-          </div>
+          </Box>
 
           {invites.length > 0 && (
             <>
-              <div className="border rounded-lg">
+              <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1 }}>
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -634,13 +636,13 @@ export function RolesInvitesStep({
                       <TableHead>Role</TableHead>
                       <TableHead>Channel</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="w-[50px]"></TableHead>
+                      <TableHead sx={{ width: 50 }}></TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {invites.map((invite) => (
                       <TableRow key={invite.id}>
-                        <TableCell className="font-medium">
+                        <TableCell sx={{ fontWeight: 500 }}>
                           {invite.email}
                         </TableCell>
                         <TableCell>
@@ -653,7 +655,7 @@ export function RolesInvitesStep({
                         <TableCell>
                           {invite.status === "sent" && (
                             <Badge variant="default" data-testid="invite-status-sent">
-                              <CheckCircleIcon className="h-3 w-3 mr-1" />
+                              <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                               Sent
                             </Badge>
                           )}
@@ -676,7 +678,7 @@ export function RolesInvitesStep({
                               onClick={() => removeInvite(invite.id)}
                               aria-label={`Remove invitation for ${invite.email}`}
                             >
-                              <DeleteIcon className="h-4 w-4" aria-hidden="true" />
+                              <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                             </Button>
                           )}
                         </TableCell>
@@ -684,11 +686,11 @@ export function RolesInvitesStep({
                     ))}
                   </TableBody>
                 </Table>
-              </div>
+              </Box>
 
               {sentCount > 0 && (
                 <Alert>
-                  <CheckCircleIcon className="h-4 w-4" />
+                  <CheckCircleIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>
                     Successfully sent {sentCount} invitations
                   </AlertDescription>
@@ -698,7 +700,7 @@ export function RolesInvitesStep({
               {/* Show error alert if trying to send without invites */}
               {sendError && (
                 <Alert variant="destructive" data-testid="send-error-alert">
-                  <InfoIcon className="h-4 w-4" />
+                  <InfoIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>
                     {sendError}
                   </AlertDescription>
@@ -708,14 +710,14 @@ export function RolesInvitesStep({
               {/* Show error alert if any invites failed */}
               {invites.some((inv) => inv.status === "failed") && (
                 <Alert variant="destructive">
-                  <InfoIcon className="h-4 w-4" />
+                  <InfoIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>
                     Some invitations failed to send. Please check and retry.
                   </AlertDescription>
                 </Alert>
               )}
 
-              <div className="flex gap-2 justify-end">
+              <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
                 <Button
                   onClick={sendInvites}
                   disabled={
@@ -726,12 +728,12 @@ export function RolesInvitesStep({
                 >
                   {isSending ? (
                     <>
-                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress sx={{ mr: 1, height: 16, width: 16 }} />
                       Sending...
                     </>
                   ) : (
                     <>
-                      <SendIcon className="mr-2 h-4 w-4" />
+                      <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       {invites.some((inv) => inv.status === "failed") 
                         ? "Retry Failed Invites" 
                         : invites.length > 0
@@ -740,15 +742,15 @@ export function RolesInvitesStep({
                     </>
                   )}
                 </Button>
-              </div>
+              </Box>
             </>
           )}
         </CardContent>
       </Card>
 
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-end gap-2">
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
             {onSkip && (
               <Button
                 variant="outline"
@@ -758,7 +760,7 @@ export function RolesInvitesStep({
               </Button>
             )}
             <Button onClick={onNext}>Continue</Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -775,6 +777,6 @@ export function RolesInvitesStep({
         open={bulkImportOpen}
         onOpenChange={setBulkImportOpen}
       />
-    </div>
+    </Box>
   );
 }

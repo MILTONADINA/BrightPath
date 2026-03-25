@@ -17,6 +17,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDormitories, useDormitoryRooms, useBoardingStats } from "@/hooks/useBoarding";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Dormitory { id: string; name: string; dormitory_type: string; capacity: number; status: string; location?: string; }
 interface Room { id: string; room_number: string; floor?: number; capacity: number; room_type?: string; dormitories?: { name: string }; }
@@ -29,7 +30,7 @@ export default function DormitoryManagement() {
   const { data: stats, error: statsError } = useBoardingStats();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -50,44 +51,44 @@ export default function DormitoryManagement() {
   const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", inactive: "bg-gray-100 text-gray-800", maintenance: "bg-yellow-100 text-yellow-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Dormitory Management" description="Manage student boarding facilities" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Dormitories</CardTitle>
-            <HotelIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Dormitories</CardTitle>
+            <HotelIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedStats.totalDormitories || typedDorms.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.totalDormitories || typedDorms.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Rooms</CardTitle>
-            <MeetingRoomIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Rooms</CardTitle>
+            <MeetingRoomIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{typedStats.totalRooms || typedRooms.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.totalRooms || typedRooms.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Capacity</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Capacity</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{typedStats.totalCapacity || typedDorms.reduce((sum, d) => sum + (d.capacity || 0), 0)}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.totalCapacity || typedDorms.reduce((sum, d) => sum + (d.capacity || 0), 0)}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Occupancy</CardTitle>
-            <TrendingUpIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Occupancy</CardTitle>
+            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">{typedStats.occupancyRate?.toFixed(0) || 0}%</div>
-            <Progress value={typedStats.occupancyRate || 0} className="mt-2 h-2" />
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{typedStats.occupancyRate?.toFixed(0) || 0}%</Box>
+            <Progress value={typedStats.occupancyRate || 0} sx={{ mt: 1, height: 8 }} />
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="dormitories" className="space-y-4">
+      <Tabs defaultValue="dormitories" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList><TabsTrigger value="dormitories">Dormitories</TabsTrigger><TabsTrigger value="rooms">Rooms</TabsTrigger></TabsList>
 
         <TabsContent value="dormitories">
@@ -96,20 +97,20 @@ export default function DormitoryManagement() {
             <CardContent>
               {typedDorms.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Type</TableHead><TableHead className="text-center">Capacity</TableHead><TableHead>Location</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Capacity</TableHead><TableHead>Location</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedDorms.map((dorm) => (
                       <TableRow key={dorm.id}>
-                        <TableCell className="font-medium">{dorm.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{dorm.name}</TableCell>
                         <TableCell><Badge variant="outline">{dorm.dormitory_type}</Badge></TableCell>
-                        <TableCell className="text-center">{dorm.capacity}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{dorm.capacity}</TableCell>
                         <TableCell>{dorm.location || "-"}</TableCell>
-                        <TableCell className="text-center"><Badge className={statusColors[dorm.status] || ""}>{dorm.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[dorm.status] || ""}>{dorm.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-12 text-muted-foreground"><HotelIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No dormitories</p></div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><HotelIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No dormitories</p></Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -120,24 +121,24 @@ export default function DormitoryManagement() {
             <CardContent>
               {typedRooms.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Room #</TableHead><TableHead>Dormitory</TableHead><TableHead className="text-center">Floor</TableHead><TableHead className="text-center">Capacity</TableHead><TableHead>Type</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Room #</TableHead><TableHead>Dormitory</TableHead><TableHead sx={{ textAlign: 'center' }}>Floor</TableHead><TableHead sx={{ textAlign: 'center' }}>Capacity</TableHead><TableHead>Type</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedRooms.map((room) => (
                       <TableRow key={room.id}>
-                        <TableCell className="font-medium">{room.room_number}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{room.room_number}</TableCell>
                         <TableCell>{room.dormitories?.name || "-"}</TableCell>
-                        <TableCell className="text-center">{room.floor || "-"}</TableCell>
-                        <TableCell className="text-center">{room.capacity}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{room.floor || "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{room.capacity}</TableCell>
                         <TableCell><Badge variant="outline">{room.room_type || "standard"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-12 text-muted-foreground"><MeetingRoomIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No rooms</p></div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><MeetingRoomIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No rooms</p></Box>)}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

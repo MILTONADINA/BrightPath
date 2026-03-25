@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -16,7 +16,7 @@ export class CoursesService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new Error('User not found or not associated with a tenant');
+      throw new ForbiddenException('User not found or not associated with a tenant');
     }
 
     const { program_id, ...courseData } = data;
@@ -52,7 +52,7 @@ export class CoursesService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new Error('User not found or not associated with a tenant');
+      throw new ForbiddenException('User not found or not associated with a tenant');
     }
 
     const where: Prisma.coursesWhereInput = {
@@ -79,6 +79,7 @@ export class CoursesService {
           },
         },
       },
+      take: 100,
     });
 
     // Flatten logic to match frontend expectations (CourseWithDetails)
@@ -97,9 +98,9 @@ export class CoursesService {
     });
   }
 
-  findOne(id: string) {
-    return this.prisma.courses.findUnique({
-      where: { id },
+  async findOne(id: string, tenantId: string) {
+    const course = await this.prisma.courses.findFirst({
+      where: { id, tenant_id: tenantId },
       include: {
         program_courses: {
           include: {
@@ -108,12 +109,18 @@ export class CoursesService {
         },
       },
     });
+    if (!course) {
+      throw new NotFoundException('Course not found');
+    }
+    return course;
   }
 
   async update(
     id: string,
+    tenantId: string,
     data: Prisma.coursesUncheckedUpdateInput & { program_id?: string },
   ) {
+    await this.findOne(id, tenantId);
     const { program_id, ...courseData } = data;
 
     if (program_id) {
@@ -139,7 +146,8 @@ export class CoursesService {
     });
   }
 
-  remove(id: string) {
+  async remove(id: string, tenantId: string) {
+    await this.findOne(id, tenantId);
     return this.prisma.courses.delete({ where: { id } });
   }
 }

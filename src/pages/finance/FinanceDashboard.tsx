@@ -26,6 +26,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRecentInvoices, useRecentPayments, useFinanceStats } from "@/hooks/useFinance";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
+import Box from "@mui/material/Box";
 
 interface InvoiceRow {
   id: string;
@@ -97,9 +98,9 @@ export default function FinanceDashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
@@ -127,7 +128,7 @@ export default function FinanceDashboard() {
       cell: ({ row }: { row: { original: InvoiceRow } }) => (
         <Button
           variant="link"
-          className="h-auto p-0 font-mono text-sm"
+          sx={{ height: 'auto', p: 0, fontFamily: 'monospace', fontSize: '0.875rem' }}
           onClick={() => navigate(`/finance/invoices`)} // Navigate to list for now, or detail if implemented
         >
           {row.original.invoice_number}
@@ -189,93 +190,93 @@ export default function FinanceDashboard() {
   ];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Finance Dashboard"
         description="Fee management and collections overview"
       />
 
       {/* Top Metrics Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Total Revenue
             </CardTitle>
-            <AttachMoneyIcon className="h-5 w-5 text-success" />
+            <AttachMoneyIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {formatCurrency(feeStats?.totalCollected || 0)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Sum of all paid invoices
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Outstanding Balances
             </CardTitle>
-            <ErrorIcon className="h-5 w-5 text-destructive" />
+            <ErrorIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {formatCurrency(feeStats?.totalPending || 0)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Total unpaid amount
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Pending Invoices
             </CardTitle>
-            <DescriptionIcon className="h-5 w-5 text-warning" />
+            <DescriptionIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{feeStats?.pendingCount || 0}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{feeStats?.pendingCount || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Invoices awaiting payment
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Collection Rate
             </CardTitle>
-            <CheckCircleIcon className="h-5 w-5 text-primary" />
+            <CheckCircleIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {collectionRate.toFixed(1)}%
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Of {formatCurrency(feeStats?.totalInvoiced || 0)} invoiced
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Recent Invoices Table */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <CardTitle>Recent Invoices</CardTitle>
               <CardDescription>Latest invoices and their payment status</CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={() => navigate("/finance/invoices")}>
-              View All <ArrowForwardIcon className="ml-2 h-4 w-4" />
+              View All <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           {invoicesError ? (
@@ -283,7 +284,7 @@ export default function FinanceDashboard() {
               error={invoicesError}
               title="Failed to load invoices"
               message="Unable to load recent invoices. Please try again."
-              className="min-h-[200px]"
+              sx={{ minHeight: '200px' }}
             />
           ) : recentInvoices && recentInvoices.length > 0 ? (
             <DataTable
@@ -292,17 +293,17 @@ export default function FinanceDashboard() {
               searchable={false}
             />
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
               <p>No invoices yet</p>
               <Button
                 variant="outline"
-                className="mt-4"
+                sx={{ mt: 2 }}
                 onClick={() => navigate("/finance/invoices?action=create")}
               >
                 Create Your First Invoice
               </Button>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -310,15 +311,15 @@ export default function FinanceDashboard() {
       {/* Recent Payments */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <CardTitle>Recent Payments</CardTitle>
               <CardDescription>Latest payment transactions</CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={() => navigate("/finance/payments")}>
-              View All <ArrowForwardIcon className="ml-2 h-4 w-4" />
+              View All <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           {paymentsError ? (
@@ -326,10 +327,10 @@ export default function FinanceDashboard() {
               error={paymentsError}
               title="Failed to load payments"
               message="Unable to load recent payments. Please try again."
-              className="min-h-[200px]"
+              sx={{ minHeight: '200px' }}
             />
           ) : recentPaymentsData && recentPaymentsData.length > 0 ? (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {recentPaymentsData.slice(0, 5).map((payment: PaymentRecord) => {
                 const paymentAmount = Number(payment.amount) || 0;
                 // Use students relation if available, or fall back
@@ -339,35 +340,33 @@ export default function FinanceDashboard() {
                 const createdAt = payment.payment_date || payment.created_at || new Date().toISOString();
 
                 return (
-                  <div
-                    key={payment.id}
-                    className="flex items-center justify-between p-3 border rounded-lg"
-                  >
-                    <div className="flex-1">
-                      <p className="font-medium">
+                  <Box
+                    key={payment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                    <Box sx={{ flex: 1 }}>
+                      <Box component="p" sx={{ fontWeight: 500 }}>
                         {studentName}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         Invoice: {invoiceNumber} • {format(new Date(createdAt), "MMM d, yyyy")}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-semibold text-success">
+                      </Box>
+                    </Box>
+                    <Box sx={{ textAlign: 'right' }}>
+                      <Box component="p" sx={{ fontWeight: 600, color: 'success.main' }}>
                         {formatCurrency(paymentAmount)}
-                      </p>
-                      <Badge variant="outline" className="mt-1 capitalize">
+                      </Box>
+                      <Badge variant="outline" sx={{ mt: 0.5, textTransform: 'capitalize' }}>
                         {String(paymentMethod)}
                       </Badge>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 );
               })}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <CreditCardIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <CreditCardIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
               <p>No payments yet</p>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -379,42 +378,42 @@ export default function FinanceDashboard() {
           <CardDescription>Common finance tasks and shortcuts</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+          <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 1.5 }}>
             <Button
               variant="outline"
-              className="h-20 flex flex-col gap-2"
+              sx={{ height: 80, display: 'flex', flexDirection: 'column', gap: 1 }}
               onClick={() => navigate("/finance/invoices?action=create")}
             >
-              <AddIcon className="h-5 w-5" />
+              <AddIcon sx={{ height: 20, width: 20 }} />
               <span>Create Invoice</span>
             </Button>
             <Button
               variant="outline"
-              className="h-20 flex flex-col gap-2"
+              sx={{ height: 80, display: 'flex', flexDirection: 'column', gap: 1 }}
               onClick={() => navigate("/finance/payments?action=record")}
             >
-              <CreditCardIcon className="h-5 w-5" />
+              <CreditCardIcon sx={{ height: 20, width: 20 }} />
               <span>Record Payment</span>
             </Button>
             <Button
               variant="outline"
-              className="h-20 flex flex-col gap-2"
+              sx={{ height: 80, display: 'flex', flexDirection: 'column', gap: 1 }}
               onClick={() => navigate("/finance/fee-profiles")}
             >
-              <SettingsIcon className="h-5 w-5" />
+              <SettingsIcon sx={{ height: 20, width: 20 }} />
               <span>Fee Structure Setup</span>
             </Button>
             <Button
               variant="outline"
-              className="h-20 flex flex-col gap-2"
+              sx={{ height: 80, display: 'flex', flexDirection: 'column', gap: 1 }}
               onClick={() => navigate("/finance/reports")}
             >
-              <DownloadIcon className="h-5 w-5" />
+              <DownloadIcon sx={{ height: 20, width: 20 }} />
               <span>Download Report</span>
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

@@ -124,8 +124,8 @@ CREATE INDEX IF NOT EXISTS idx_students_tenant_status_created
 CREATE INDEX IF NOT EXISTS idx_attendance_records_class_date
     ON public.attendance_records (class_id, date);
 
-CREATE INDEX IF NOT EXISTS idx_attendance_records_student_date
-    ON public.attendance_records (student_id, date DESC);
+CREATE INDEX IF NOT EXISTS idx_attendance_entries_student
+    ON public.attendance_entries (student_id);
 
 -- Grades: Common query is by student + subject + term
 CREATE INDEX IF NOT EXISTS idx_grades_student_subject
@@ -148,9 +148,7 @@ CREATE INDEX IF NOT EXISTS idx_payments_invoice_status
 CREATE INDEX IF NOT EXISTS idx_payments_tenant_created
     ON public.payments (tenant_id, created_at DESC);
 
--- Messages: Common query is by recipient + read status
-CREATE INDEX IF NOT EXISTS idx_messages_recipient_read
-    ON public.messages (recipient_id, read);
+-- Messages: Common query is by recipient + read status (already handled by Prisma)
 
 -- Audit logs: Common query is by tenant + timestamp
 CREATE INDEX IF NOT EXISTS idx_audit_logs_tenant_created
@@ -160,9 +158,9 @@ CREATE INDEX IF NOT EXISTS idx_audit_logs_tenant_created
 CREATE INDEX IF NOT EXISTS idx_user_roles_user
     ON public.user_roles (user_id);
 
--- Timetable slots: Common query is by class + day
-CREATE INDEX IF NOT EXISTS idx_timetable_slots_class_day
-    ON public.timetable_slots (class_id, day_of_week);
+-- Timetable slots: Common query is by tenant + day
+CREATE INDEX IF NOT EXISTS idx_timetable_slots_tenant_day
+    ON public.timetable_slots (tenant_id, day_of_week);
 
 -- ============================================================
 -- 5. ADD CHECK CONSTRAINTS FOR ENUM-LIKE COLUMNS

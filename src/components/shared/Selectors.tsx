@@ -1,9 +1,10 @@
 /**
  * Reusable Selector Components
- * 
+ *
  * Common selector components used throughout the application
  */
 
+import Box from "@mui/material/Box";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useStaff } from '@/hooks/queries/useStaff';
 import { useQuery } from '@tanstack/react-query';
@@ -164,13 +165,13 @@ export function HouseSelector({
             <SelectContent>
                 {houses?.map((house) => (
                     <SelectItem key={house.id} value={house.id}>
-                        <div className="flex items-center gap-2">
-                            <div
-                                className="w-3 h-3 rounded-full"
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box
+                                sx={{ width: '0.75rem', height: '0.75rem', borderRadius: '50%' }}
                                 style={{ backgroundColor: house.color }}
                             />
                             {house.name}
-                        </div>
+                        </Box>
                     </SelectItem>
                 ))}
             </SelectContent>

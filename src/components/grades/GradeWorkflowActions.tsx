@@ -27,6 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/useToast";
 import { Badge } from "@/components/ui/badge";
 import { GradeRejectionDialog } from "./GradeRejectionDialog";
+import { Box } from "@mui/material";
 
 type GradeStatus =
   | "draft"
@@ -55,31 +56,31 @@ const STATUS_CONFIG: Record<
 > = {
   draft: {
     label: "Draft",
-    color: "bg-gray-500",
+    color: "grey.500",
     icon: AccessTimeIcon,
     description: "Grades being entered",
   },
   submitted: {
     label: "Submitted",
-    color: "bg-blue-500",
+    color: "primary.main",
     icon: SendIcon,
     description: "Awaiting HOD verification",
   },
   hod_verified: {
     label: "HOD Verified",
-    color: "bg-purple-500",
+    color: "secondary.main",
     icon: CheckCircleIcon,
     description: "Awaiting Exam Officer verification",
   },
   exam_verified: {
     label: "Exam Verified",
-    color: "bg-orange-500",
+    color: "warning.main",
     icon: VerifiedUserIcon,
     description: "Awaiting Principal release",
   },
   released: {
     label: "Released",
-    color: "bg-green-500",
+    color: "success.main",
     icon: CheckCircleIcon,
     description: "Visible to students",
   },
@@ -251,19 +252,19 @@ export function GradeWorkflowActions({
   const IconComponent = config.icon;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-3">
-        <Badge className={`${config.color} text-primary-foreground`}>
-          <IconComponent className="h-3 w-3 mr-1" />
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        <Badge sx={{ bgcolor: config.color, color: 'primary.contrastText' }}>
+          <IconComponent sx={{ height: 12, width: 12, mr: 0.5 }} />
           {config.label}
         </Badge>
-        <span className="text-sm text-muted-foreground">
+        <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
           {config.description}
-        </span>
-      </div>
+        </Box>
+      </Box>
 
       {availableActions.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           {availableActions.map((action) => {
             const ActionIconComponent = action.icon;
             const isReject = action.label === "Reject";
@@ -281,25 +282,25 @@ export function GradeWorkflowActions({
                 variant={action.variant}
                 size="sm"
               >
-                <ActionIconComponent className="h-4 w-4 mr-2" />
+                <ActionIconComponent sx={{ height: 16, width: 16, mr: 1 }} />
                 {action.label}
               </Button>
             );
           })}
-        </div>
+        </Box>
       )}
 
       {availableActions.some((a) => !a.canPerform) && (
-        <div className="flex items-start gap-2 p-3 bg-muted rounded-md">
-          <ErrorIcon className="h-4 w-4 text-muted-foreground mt-0.5" />
-          <div className="text-sm text-muted-foreground">
-            <p className="font-medium">Permissions Required</p>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 1.5, bgcolor: 'grey.100', borderRadius: 1 }}>
+          <ErrorIcon sx={{ height: 16, width: 16, color: 'text.secondary', mt: 0.25 }} />
+          <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+            <Box component="p" sx={{ fontWeight: 500 }}>Permissions Required</Box>
             <p>
               You don't have the required role to perform the next action in
               the workflow.
             </p>
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -342,6 +343,6 @@ export function GradeWorkflowActions({
           onStatusChange?.();
         }}
       />
-    </div>
+    </Box>
   );
 }

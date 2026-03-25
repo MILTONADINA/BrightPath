@@ -23,6 +23,7 @@ import { UploadMaterialDialog } from "./UploadMaterialDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Box } from "@mui/material";
 
 export function CourseMaterialsTab() {
   const { hasRole } = useAuth();
@@ -102,7 +103,7 @@ export function CourseMaterialsTab() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <CardTitle>Course Materials</CardTitle>
               <CardDescription>
@@ -113,27 +114,27 @@ export function CourseMaterialsTab() {
             </div>
             {canManage && (
               <Button onClick={() => setUploadDialogOpen(true)}>
-                <UploadIcon className="mr-2 h-4 w-4" />
+                <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Upload Material
               </Button>
             )}
-          </div>
+          </Box>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* Filters */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, gap: 1.5 }}>
+            <Box sx={{ position: 'relative', flex: 1 }}>
+              <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search materials..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                sx={{ pl: 5 }}
               />
-            </div>
+            </Box>
             <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-              <SelectTrigger className="w-full sm:w-[180px]">
-                <FilterListIcon className="mr-2 h-4 w-4" />
+              <SelectTrigger sx={{ width: { sm: '180px' } }}>
+                <FilterListIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -145,13 +146,13 @@ export function CourseMaterialsTab() {
                 <SelectItem value="other">Other</SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {/* Materials Table */}
           {isLoading ? (
-            <div className="text-center py-8 text-muted-foreground">Loading materials...</div>
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Loading materials...</Box>
           ) : filteredMaterials && filteredMaterials.length > 0 ? (
-            <div className="border rounded-lg">
+            <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -162,27 +163,27 @@ export function CourseMaterialsTab() {
                     {canManage && <TableHead>Status</TableHead>}
                     <TableHead>Downloads</TableHead>
                     <TableHead>Date</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredMaterials.map((material: unknown) => (
                     <TableRow key={material.id}>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <span className="text-xl">{getFileIcon(material.file_type)}</span>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Box component="span" sx={{ fontSize: '1.25rem' }}>{getFileIcon(material.file_type)}</Box>
                           <div>
-                            <div className="font-medium">{material.title}</div>
+                            <Box sx={{ fontWeight: 500 }}>{material.title}</Box>
                             {material.description && (
-                              <div className="text-xs text-muted-foreground line-clamp-1">
+                              <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical' }}>
                                 {material.description}
-                              </div>
+                              </Box>
                             )}
-                            <div className="text-xs text-muted-foreground">
+                            <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                               {(material.file_size / 1024 / 1024).toFixed(2)} MB
-                            </div>
+                            </Box>
                           </div>
-                        </div>
+                        </Box>
                       </TableCell>
                       <TableCell>{material.class_sections?.name || "-"}</TableCell>
                       <TableCell>{material.courses?.name || "-"}</TableCell>
@@ -190,31 +191,31 @@ export function CourseMaterialsTab() {
                       {canManage && (
                         <TableCell>
                           {material.is_published ? (
-                            <Badge variant="default" className="gap-1">
-                              <VisibilityIcon className="h-3 w-3" />
+                            <Badge variant="default" sx={{ gap: 0.5 }}>
+                              <VisibilityIcon sx={{ height: 12, width: 12 }} />
                               Published
                             </Badge>
                           ) : (
-                            <Badge variant="secondary" className="gap-1">
-                              <VisibilityOffIcon className="h-3 w-3" />
+                            <Badge variant="secondary" sx={{ gap: 0.5 }}>
+                              <VisibilityOffIcon sx={{ height: 12, width: 12 }} />
                               Draft
                             </Badge>
                           )}
                         </TableCell>
                       )}
                       <TableCell>{material.download_count || 0}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
+                      <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {format(new Date(material.created_at), "MMM d, yyyy")}
                       </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
+                      <TableCell sx={{ textAlign: 'right' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                           <Button
                             size="sm"
                             variant="outline"
                             onClick={() => handleDownload(material)}
                             disabled={downloadMutation.isPending}
                           >
-                            <DownloadIcon className="h-4 w-4" />
+                            <DownloadIcon sx={{ height: 16, width: 16 }} />
                           </Button>
                           {canManage && (
                             <>
@@ -225,9 +226,9 @@ export function CourseMaterialsTab() {
                                 disabled={publishMutation.isPending}
                               >
                                 {material.is_published ? (
-                                  <VisibilityOffIcon className="h-4 w-4" />
+                                  <VisibilityOffIcon sx={{ height: 16, width: 16 }} />
                                 ) : (
-                                  <VisibilityIcon className="h-4 w-4" />
+                                  <VisibilityIcon sx={{ height: 16, width: 16 }} />
                                 )}
                               </Button>
                               <Button
@@ -236,29 +237,29 @@ export function CourseMaterialsTab() {
                                 onClick={() => setDeleteConfirm({ id: material.id, filePath: material.file_path })}
                                 disabled={deleteMutation.isPending}
                               >
-                                <DeleteIcon className="h-4 w-4" />
+                                <DeleteIcon sx={{ height: 16, width: 16 }} />
                               </Button>
                             </>
                           )}
-                        </div>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p className="font-medium">No materials found</p>
-              <p className="text-sm">
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+              <Box component="p" sx={{ fontWeight: 500 }}>No materials found</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem' }}>
                 {searchQuery || categoryFilter !== "all"
                   ? "Try adjusting your filters"
                   : canManage
                     ? "Upload your first material to get started"
                     : "No materials available yet"}
-              </p>
-            </div>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -278,7 +279,7 @@ export function CourseMaterialsTab() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+            <AlertDialogAction onClick={handleDelete} className="text-destructive-foreground hover:bg-destructive/90" sx={{ bgcolor: 'error.main' }}>
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

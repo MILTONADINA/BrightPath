@@ -1,30 +1,30 @@
 /**
  * Help Center Page
- * Public help and documentation — no authentication required
+ * Public help and documentation -- no authentication required
  */
 
 import { Link } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import { HelpCenter } from "@/components/help/HelpCenter";
 
 export default function HelpPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
-      <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-5xl">
+    <Box sx={{ minHeight: '100vh', background: 'linear-gradient(to bottom, var(--background), hsl(var(--muted) / 0.2))' }}>
+      <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '64rem', mx: 'auto', px: 3, py: 5 }}>
         <Button
           variant="ghost"
-          className="mb-8 touch-manipulation min-h-[44px]"
+          sx={{ mb: 4, minHeight: '44px' }}
           asChild
         >
           <Link to="/">
-            <ArrowBackIcon className="mr-2 h-4 w-4" />
+            <ArrowBackIcon sx={{  mr: 1 ,  height: '16px', width: '16px'  }} />
             Back to Home
           </Link>
         </Button>
         <HelpCenter />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
-

@@ -7,13 +7,22 @@ import {
   Query,
   Param,
   Body,
+  ParseUUIDPipe,
+  Request,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { TeacherService } from './teacher.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CurrentUser } from '../auth/current-user.decorator';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { CreateHomeworkDto } from './dto/create-homework.dto';
+import { CreateTeacherAssessmentDto } from './dto/create-teacher-assessment.dto';
+import { SaveGradesDto } from './dto/save-grades.dto';
+import { GetParentsByIdsDto } from './dto/get-parents-by-ids.dto';
 
+@ApiTags('Teacher')
+@ApiBearerAuth('supabase-jwt')
 @Controller('teacher')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TeacherController {
@@ -21,73 +30,87 @@ export class TeacherController {
 
   @Get('profile')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.PRINCIPAL)
-  async getStaffRecord(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getStaffRecord(user.id);
+  async getStaffRecord(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getStaffRecord(req.user.sub, tenantId);
   }
 
   @Get('classes')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getTeacherClasses(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getTeacherClasses(user.id);
+  async getTeacherClasses(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getTeacherClasses(req.user.sub, tenantId);
   }
 
   @Get('timetable')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   async getTimetable(
-    @CurrentUser() user: { id: string },
+    @Request() req: AuthenticatedRequest,
     @Query('date') date?: string,
   ) {
-    return this.teacherService.getTimetable(user.id, date);
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getTimetable(req.user.sub, tenantId, date);
   }
 
   @Get('stats')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getTeacherStats(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getTeacherStats(user.id);
+  async getTeacherStats(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getTeacherStats(req.user.sub, tenantId);
   }
 
   @Get('lms/stats')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getLMSStats(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getLMSStats(user.id);
+  async getLMSStats(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getLMSStats(req.user.sub, tenantId);
   }
 
   @Get('assignments')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getTeacherAssignments(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getTeacherAssignments(user.id);
+  async getTeacherAssignments(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getTeacherAssignments(req.user.sub, tenantId);
   }
 
   @Get('classes/:classId/enrollments')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getClassEnrollments(@Param('classId') classId: string) {
-    return this.teacherService.getClassEnrollments(classId);
+  async getClassEnrollments(
+    @Request() req: AuthenticatedRequest,
+    @Param('classId') classId: string,
+  ) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getClassEnrollments(classId, tenantId);
   }
 
   @Get('classes/:classId/subjects/:subjectId/grades')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   async getClassGrades(
+    @Request() req: AuthenticatedRequest,
     @Param('classId') classId: string,
     @Param('subjectId') subjectId: string,
     @Query('termId') termId?: string,
   ) {
-    return this.teacherService.getClassGrades(classId, subjectId, termId);
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getClassGrades(classId, subjectId, tenantId, termId);
   }
 
   @Get('materials')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  getTeacherMaterials(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getTeacherMaterials(user.id);
+  getTeacherMaterials(@Request() req: AuthenticatedRequest) {
+    return this.teacherService.getTeacherMaterials(req.user.sub);
   }
 
   @Get('assignments/recent')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   async getRecentAssignments(
-    @CurrentUser() user: { id: string },
+    @Request() req: AuthenticatedRequest,
     @Query('limit') limit?: number,
   ) {
+    const tenantId = req.tenantId ?? '';
     return this.teacherService.getRecentAssignments(
-      user.id,
+      req.user.sub,
+      tenantId,
       limit ? Number(limit) : 5,
     );
   }
@@ -95,19 +118,22 @@ export class TeacherController {
   @Get('submissions/recent')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   async getRecentSubmissions(
-    @CurrentUser() user: { id: string },
+    @Request() req: AuthenticatedRequest,
     @Query('limit') limit?: number,
   ) {
+    const tenantId = req.tenantId ?? '';
     return this.teacherService.getRecentSubmissions(
-      user.id,
+      req.user.sub,
+      tenantId,
       limit ? Number(limit) : 10,
     );
   }
 
   @Get('term')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getCurrentTerm(@CurrentUser() user: { id: string }) {
-    const staff = await this.teacherService.getStaffRecord(user.id);
+  async getCurrentTerm(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    const staff = await this.teacherService.getStaffRecord(req.user.sub, tenantId);
     if (!staff) return null;
     return this.teacherService.getCurrentTerm(staff.tenant_id);
   }
@@ -118,194 +144,219 @@ export class TeacherController {
 
   @Get('students')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getTeacherStudents(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getTeacherStudents(user.id);
+  async getTeacherStudents(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getTeacherStudents(req.user.sub, tenantId);
   }
 
   @Get('homework')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   async getHomework(
-    @CurrentUser() user: { id: string },
+    @Request() req: AuthenticatedRequest,
     @Query('classId') classId?: string,
   ) {
-    return this.teacherService.getHomework(user.id, classId);
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getHomework(req.user.sub, tenantId, classId);
   }
 
   @Post('homework')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   async createHomework(
-    @CurrentUser() user: { id: string; tenant_id?: string },
-    @Body()
-    body: {
-      title: string;
-      description?: string;
-      class_id: string;
-      subject_id: string;
-      due_date?: string;
-    },
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: CreateHomeworkDto,
   ) {
-    const staff = await this.teacherService.getStaffRecord(user.id);
+    const tenantId = req.tenantId ?? '';
     return this.teacherService.createHomework({
-      ...body,
-      created_by: user.id,
-      tenant_id: staff?.tenant_id ?? '',
+      ...dto,
+      created_by: req.user.sub,
+      tenant_id: tenantId,
     });
   }
 
   @Get('my-classes')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getMyClasses(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getMyClasses(user.id);
+  async getMyClasses(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getMyClasses(req.user.sub, tenantId);
   }
 
   @Get('classes/:classId/roster')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getClassRoster(@Param('classId') classId: string) {
-    return this.teacherService.getClassRoster(classId);
+  async getClassRoster(
+    @Request() req: AuthenticatedRequest,
+    @Param('classId') classId: string,
+  ) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getClassRoster(classId, tenantId);
   }
 
   @Get('subjects')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getSubjects(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getTeacherSubjects(user.id);
+  async getSubjects(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getTeacherSubjects(req.user.sub, tenantId);
   }
 
   @Get('courses')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getCourses(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getTeacherCourses(user.id);
+  async getCourses(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getTeacherCourses(req.user.sub, tenantId);
   }
 
   @Get('classes-subjects')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getClassesAndSubjects(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getClassesAndSubjects(user.id);
+  async getClassesAndSubjects(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getClassesAndSubjects(req.user.sub, tenantId);
   }
 
   @Get('assessments')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getAssessments(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getTeacherAssessments(user.id);
+  async getAssessments(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getTeacherAssessments(req.user.sub, tenantId);
   }
 
   @Post('assessments')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   async createAssessment(
-    @CurrentUser() user: { id: string },
-    @Body()
-    body: {
-      title: string;
-      type: string;
-      class_id: string;
-      subject_id: string;
-      date?: string;
-      max_marks?: number;
-      term_id?: string;
-    },
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: CreateTeacherAssessmentDto,
   ) {
-    const staff = await this.teacherService.getStaffRecord(user.id);
-    if (!staff) throw new Error('Staff record not found');
+    const tenantId = req.tenantId ?? '';
     return this.teacherService.createAssessment({
-      ...body,
-      tenant_id: staff.tenant_id,
+      ...dto,
+      tenant_id: tenantId,
     });
   }
 
   @Delete('assessments/:assessmentId')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async deleteAssessment(@Param('assessmentId') assessmentId: string) {
-    return this.teacherService.deleteAssessment(assessmentId);
+  async deleteAssessment(
+    @Request() req: AuthenticatedRequest,
+    @Param('assessmentId') assessmentId: string,
+  ) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.deleteAssessment(assessmentId, tenantId);
   }
 
   @Get('assessments/:assessmentId')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getAssessmentDetail(@Param('assessmentId') assessmentId: string) {
-    return this.teacherService.getAssessmentDetail(assessmentId);
+  async getAssessmentDetail(
+    @Request() req: AuthenticatedRequest,
+    @Param('assessmentId') assessmentId: string,
+  ) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getAssessmentDetail(assessmentId, tenantId);
   }
 
   @Get('assessments/:assessmentId/roster')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getAssessmentRoster(@Param('assessmentId') assessmentId: string) {
-    return this.teacherService.getAssessmentRoster(assessmentId);
+  async getAssessmentRoster(
+    @Request() req: AuthenticatedRequest,
+    @Param('assessmentId') assessmentId: string,
+  ) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getAssessmentRoster(assessmentId, tenantId);
   }
 
   @Post('assessments/:assessmentId/grades')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   async saveGrades(
-    @CurrentUser() user: { id: string },
+    @Request() req: AuthenticatedRequest,
     @Param('assessmentId') assessmentId: string,
-    @Body()
-    body: { grades: { student_id: string; marks: number; grade?: string }[] },
+    @Body() dto: SaveGradesDto,
   ) {
-    return this.teacherService.saveGrades(assessmentId, body.grades, user.id);
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.saveGrades(assessmentId, dto.grades, req.user.sub, tenantId);
   }
 
   @Get('analytics/classes')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getAnalyticsClasses(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getAnalyticsClasses(user.id);
+  async getAnalyticsClasses(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getAnalyticsClasses(req.user.sub, tenantId);
   }
 
   @Get('analytics/performance')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getAnalyticsPerformance(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getAnalyticsPerformance(user.id);
+  async getAnalyticsPerformance(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getAnalyticsPerformance(req.user.sub, tenantId);
   }
 
   @Get('analytics/assignment-stats')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getAssignmentStats(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getAssignmentStats(user.id);
+  async getAssignmentStats(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getAssignmentStats(req.user.sub, tenantId);
   }
 
   @Get('classes/:classId/parents')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getClassParents(@Param('classId') classId: string) {
-    return this.teacherService.getClassParents(classId);
+  async getClassParents(
+    @Request() req: AuthenticatedRequest,
+    @Param('classId') classId: string,
+  ) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getClassParents(classId, tenantId);
   }
 
   @Get('parents')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getAllParents(@CurrentUser() user: { id: string }) {
-    return this.teacherService.getAllParents(user.id);
+  async getAllParents(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getAllParents(req.user.sub, tenantId);
   }
 
   @Post('parents/by-ids')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getParentsByIds(@Body() body: { ids: string[] }) {
-    return this.teacherService.getParentsByIds(body.ids);
+  async getParentsByIds(
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: GetParentsByIdsDto,
+  ) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getParentsByIds(dto.ids, tenantId);
   }
 
   @Get('term-assessments')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getTermAssessments(@CurrentUser() user: { id: string }) {
-    const staff = await this.teacherService.getStaffRecord(user.id);
-    if (!staff) return [];
-    return this.teacherService.getTermAssessments(staff.tenant_id);
+  async getTermAssessments(@Request() req: AuthenticatedRequest) {
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getTermAssessments(tenantId);
   }
 
   @Get('cats')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   async getCATs(
+    @Request() req: AuthenticatedRequest,
     @Query('classId') classId: string,
     @Query('termId') termId: string,
   ) {
-    return this.teacherService.getCATs(classId, termId);
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getCATs(classId, termId, tenantId);
   }
 
   @Get('grade-status')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   async getGradeStatus(
+    @Request() req: AuthenticatedRequest,
     @Query('classId') classId: string,
     @Query('subjectId') subjectId: string,
   ) {
-    return this.teacherService.getGradeStatus(classId, subjectId);
+    const tenantId = req.tenantId ?? '';
+    return this.teacherService.getGradeStatus(classId, subjectId, tenantId);
   }
 
   @Get('classes/:classId/count')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
-  async getClassStudentCount(@Param('classId') classId: string) {
-    const count = await this.teacherService.getClassStudentCount(classId);
+  async getClassStudentCount(
+    @Request() req: AuthenticatedRequest,
+    @Param('classId') classId: string,
+  ) {
+    const tenantId = req.tenantId ?? '';
+    const count = await this.teacherService.getClassStudentCount(classId, tenantId);
     return { count };
   }
 }

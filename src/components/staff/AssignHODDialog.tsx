@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -111,17 +112,17 @@ export function AssignHODDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
             {currentHOD && (
-              <div className="rounded-lg bg-muted p-3">
-                <p className="text-sm font-medium">Current HOD</p>
-                <p className="text-sm text-muted-foreground">
+              <Box sx={{ bgcolor: 'grey.100' }} sx={{ borderRadius: 2, p: 1.5 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Current HOD</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {currentHOD.full_name}
-                </p>
-              </div>
+                </Box>
+              </Box>
             )}
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="staff">
                 {currentHOD ? "New HOD" : "Select Staff Member"} *
               </Label>
@@ -140,9 +141,9 @@ export function AssignHODDialog({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="reason">Reason (Optional)</Label>
               <Textarea
                 id="reason"
@@ -151,8 +152,8 @@ export function AssignHODDialog({
                 onChange={(e) => setReason(e.target.value)}
                 rows={3}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           <DialogFooter>
             <Button

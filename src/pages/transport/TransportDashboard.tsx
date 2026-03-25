@@ -16,6 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useTransportRoutes } from "@/hooks/useTransport";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface TransportRoute { id: string; name: string; vehicle_number?: string; driver_name?: string; capacity: number; current_passengers?: number; monthly_fee: number; is_active: boolean; stops?: Array<{ id: string }> }
 
@@ -24,7 +25,7 @@ export default function TransportDashboard() {
   const { data: routes, isLoading, error: routesError } = useTransportRoutes();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -45,55 +46,55 @@ export default function TransportDashboard() {
   const totalStops = typedRoutes.reduce((s, r) => s + (r.stops?.length || 0), 0);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Transport" description="Manage school transport routes" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Routes</CardTitle>
-            <RouteIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Routes</CardTitle>
+            <RouteIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedRoutes.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedRoutes.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active</CardTitle>
-            <DirectionsBusIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+            <DirectionsBusIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{activeRoutes.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{activeRoutes.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Passengers</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Passengers</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{totalPassengers}/{totalCapacity}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{totalPassengers}/{totalCapacity}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Stops</CardTitle>
-            <PlaceIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Stops</CardTitle>
+            <PlaceIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{totalStops}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{totalStops}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Routes</CardTitle><CardDescription>{typedRoutes.length} routes</CardDescription></CardHeader>
         <CardContent>
           {typedRoutes.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Vehicle</TableHead><TableHead>Driver</TableHead><TableHead className="text-center">Capacity</TableHead><TableHead className="text-center">Monthly Fee</TableHead><TableHead className="text-center">Active</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Vehicle</TableHead><TableHead>Driver</TableHead><TableHead sx={{ textAlign: 'center' }}>Capacity</TableHead><TableHead sx={{ textAlign: 'center' }}>Monthly Fee</TableHead><TableHead sx={{ textAlign: 'center' }}>Active</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedRoutes.map((r) => (
                   <TableRow key={r.id}>
-                    <TableCell className="font-medium">{r.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{r.name}</TableCell>
                     <TableCell>{r.vehicle_number || "-"}</TableCell>
                     <TableCell>{r.driver_name || "-"}</TableCell>
-                    <TableCell className="text-center">{r.current_passengers || 0}/{r.capacity}</TableCell>
-                    <TableCell className="text-center">{r.monthly_fee.toLocaleString()}</TableCell>
-                    <TableCell className="text-center"><Badge className={r.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{r.is_active ? "Yes" : "No"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{r.current_passengers || 0}/{r.capacity}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{r.monthly_fee.toLocaleString()}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={r.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{r.is_active ? "Yes" : "No"}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -107,6 +108,6 @@ export default function TransportDashboard() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

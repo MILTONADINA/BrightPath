@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useActivities, useActivitySessions, useActivitiesStats } from "@/hooks/useExtraCurricular";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Activity { id: string; name: string; description?: string; category: string; status: string; schedule?: string; location?: string; _count?: { activity_participation: number; activity_sessions: number }; }
 interface Session { id: string; session_date: string; start_time?: string; end_time?: string; location?: string; status: string; extra_curricular_activities?: { name: string }; }
@@ -29,7 +30,7 @@ export default function ExtraCurricularManager() {
   const { data: stats, error: statsError } = useActivitiesStats();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -50,48 +51,48 @@ export default function ExtraCurricularManager() {
   const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", inactive: "bg-gray-100 text-gray-800", cancelled: "bg-red-100 text-red-800", scheduled: "bg-blue-100 text-blue-800", completed: "bg-gray-100 text-gray-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Extra-Curricular Manager" description="Manage student activities and clubs" />
 
-      <div className="grid gap-4 md:grid-cols-5">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Activities</CardTitle>
-            <ExtensionIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Activities</CardTitle>
+            <ExtensionIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedStats.totalActivities || typedActivities.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.totalActivities || typedActivities.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{typedStats.activeActivities || typedActivities.filter(a => a.status === "active").length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.activeActivities || typedActivities.filter(a => a.status === "active").length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Participants</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Participants</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{typedStats.totalParticipation || typedActivities.reduce((s, a) => s + (a._count?.activity_participation || 0), 0)}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.totalParticipation || typedActivities.reduce((s, a) => s + (a._count?.activity_participation || 0), 0)}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Sessions</CardTitle>
-            <EventIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sessions</CardTitle>
+            <EventIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{typedStats.totalSessions || typedActivities.reduce((s, a) => s + (a._count?.activity_sessions || 0), 0)}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{typedStats.totalSessions || typedActivities.reduce((s, a) => s + (a._count?.activity_sessions || 0), 0)}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Upcoming</CardTitle>
-            <EventIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Upcoming</CardTitle>
+            <EventIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-blue-600">{typedStats.upcomingSessions || typedSessions.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{typedStats.upcomingSessions || typedSessions.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="activities" className="space-y-4">
+      <Tabs defaultValue="activities" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList><TabsTrigger value="activities">Activities</TabsTrigger><TabsTrigger value="sessions">Upcoming Sessions</TabsTrigger></TabsList>
 
         <TabsContent value="activities">
@@ -100,21 +101,21 @@ export default function ExtraCurricularManager() {
             <CardContent>
               {typedActivities.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Category</TableHead><TableHead>Schedule</TableHead><TableHead>Location</TableHead><TableHead className="text-center">Participants</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Category</TableHead><TableHead>Schedule</TableHead><TableHead>Location</TableHead><TableHead sx={{ textAlign: 'center' }}>Participants</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedActivities.map((activity) => (
                       <TableRow key={activity.id}>
-                        <TableCell className="font-medium">{activity.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{activity.name}</TableCell>
                         <TableCell><Badge variant="outline">{activity.category}</Badge></TableCell>
                         <TableCell>{activity.schedule || "-"}</TableCell>
                         <TableCell>{activity.location || "-"}</TableCell>
-                        <TableCell className="text-center">{activity._count?.activity_participation || 0}</TableCell>
-                        <TableCell className="text-center"><Badge className={statusColors[activity.status] || ""}>{activity.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{activity._count?.activity_participation || 0}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[activity.status] || ""}>{activity.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-12 text-muted-foreground"><ExtensionIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No activities</p></div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><ExtensionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No activities</p></Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -125,24 +126,24 @@ export default function ExtraCurricularManager() {
             <CardContent>
               {typedSessions.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Activity</TableHead><TableHead>Date</TableHead><TableHead>Time</TableHead><TableHead>Location</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Activity</TableHead><TableHead>Date</TableHead><TableHead>Time</TableHead><TableHead>Location</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedSessions.map((session) => (
                       <TableRow key={session.id}>
-                        <TableCell className="font-medium">{session.extra_curricular_activities?.name || "-"}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{session.extra_curricular_activities?.name || "-"}</TableCell>
                         <TableCell>{format(new Date(session.session_date), "MMM d, yyyy")}</TableCell>
                         <TableCell>{session.start_time ? `${session.start_time} - ${session.end_time || ""}` : "-"}</TableCell>
                         <TableCell>{session.location || "-"}</TableCell>
-                        <TableCell className="text-center"><Badge className={statusColors[session.status] || ""}>{session.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[session.status] || ""}>{session.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-12 text-muted-foreground"><EventIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No upcoming sessions</p></div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><EventIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No upcoming sessions</p></Box>)}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

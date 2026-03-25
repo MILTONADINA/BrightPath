@@ -4,7 +4,7 @@
  * Backed by platform.feature_flags table with in-memory cache
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 
 type FeatureFlagKey =
   // Phase 1
@@ -52,15 +52,10 @@ class FeatureFlagsService {
       return cached.value;
     }
 
-    // Fetch from database
+    // Fetch from backend API
     try {
-      const { data, error } = await supabase
-        .from("feature_flags")
-        .select("is_enabled")
-        .eq("key", key)
-        .single();
-
-      if (error) throw error;
+      // TODO: Create backend endpoint GET /platform/feature-flags/:key
+      const { data } = await backendApi.get<{ is_enabled: boolean }>(`/platform/feature-flags/${key}`);
 
       const enabled = data?.is_enabled ?? false;
 
@@ -83,18 +78,19 @@ class FeatureFlagsService {
    */
   async getAll(): Promise<FeatureFlag[]> {
     try {
-      const { data, error } = await supabase
-        .from("feature_flags")
-        .select("id, name, is_enabled, conditions, description, created_at, updated_at")
-        .order("name");
-
-      if (error) throw error;
+      // TODO: Create backend endpoint GET /platform/feature-flags
+      const { data } = await backendApi.get<Array<{
+        name: string;
+        is_enabled: boolean;
+        conditions: Record<string, unknown> | null;
+        description: string | null;
+        updated_at: string | null;
+      }>>("/platform/feature-flags");
 
       return (data || []).map((flag) => ({
-        key: flag.name, // Using name as key or explicit key column if available? Types say key exists.
-        // Wait, types say 'key' exists.
-        value: flag.is_enabled ?? false, 
-        conditions: (flag.conditions as Record<string, unknown>) || undefined,
+        key: flag.name,
+        value: flag.is_enabled ?? false,
+        conditions: flag.conditions || undefined,
         description: flag.description || undefined,
         updated_at: flag.updated_at || new Date().toISOString(),
       }));
@@ -110,12 +106,8 @@ class FeatureFlagsService {
    */
   async toggle(key: FeatureFlagKey, value: boolean): Promise<void> {
     try {
-      const { error } = await supabase
-        .from("feature_flags")
-        .update({ is_enabled: value })
-        .eq("key", key);
-
-      if (error) throw error;
+      // TODO: Create backend endpoint PATCH /platform/feature-flags/:key
+      await backendApi.patch(`/platform/feature-flags/${key}`, { is_enabled: value });
 
       // Invalidate cache
       this.cache.delete(key);

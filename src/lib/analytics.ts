@@ -3,6 +3,8 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
+import { prodConsole } from "@/lib/production-logger";
 
 
 interface AnalyticsEventProperties {
@@ -55,37 +57,47 @@ class AnalyticsService {
       // Note: tenantId can be passed via options if needed for analytics context
       // Profile lookup removed - use options.tenantId if tenant context is required
 
-      // Use RPC for onboarding events to ensure SECURITY DEFINER bypasses RLS
+      // Use backend API rather than raw RPC
       if (eventName.startsWith("onboarding")) {
-        const { error: rpcError } = await supabase.rpc('track_onboarding_event', {
-          p_event_type: eventName.includes("completed") ? "step_completed" : 
-                        eventName.includes("started") ? "step_started" : 
-                        eventName.includes("skipped") ? "step_abandoned" : "step_started",
-          p_step_name: (properties.step as string) || eventName,
-          p_metadata: properties,
-        });
-        if (!rpcError) return;
+        try {
+          await backendApi.post('/organization/onboarding-event', {
+            eventType: eventName.includes("completed") ? "step_completed" : 
+                       eventName.includes("started") ? "step_started" : 
+                       eventName.includes("skipped") ? "step_abandoned" : "step_started",
+            stepName: (properties.step as string) || eventName,
+            metadata: properties,
+          });
+          return;
+        } catch (backendError) {
+          // Fall back to general tracking if preferred, but usually we just return
+          return;
+        }
       }
 
-      // Use Edge Function for analytics event tracking (if deployed)
-      // Skip if in production and edge function is not deployed to avoid CORS errors
-      // The edge function 'track-analytics-event' must be deployed to Supabase for this to work
-      if (import.meta.env.DEV) {
-        try {
-          await supabase.functions.invoke('track-analytics-event', {
-            body: {
-              eventName,
-              properties: options,
-              sessionId: options.sessionId || this.sessionId,
-            }
-          });
-        } catch {
-          // Silently fail - edge function may not be deployed
-        }
-        // eslint-disable-next-line no-console
-        console.info(`[Analytics] ${eventName}`, properties);
+      const eventData = {
+        event_name: eventName,
+        properties: properties,
+        session_id: this.sessionId,
+        user_id: user?.id,
+        tenant_id: options.tenantId,
+        correlation_id: options.correlationId,
+      };
+
+      // Option 1: Supabase Edge Function (async, non-blocking)
+      try {
+        // The edge function 'track-analytics-event' must be deployed to Supabase for this to work
+        // we don't await this so it doesn't block the caller
+        supabase.functions.invoke('track-analytics-event', {
+          body: eventData,
+        }).catch((e) => {
+          // Suppress expected 404s/CORS errors if the function isn't deployed yet to avoid console spam
+          if (import.meta.env.DEV) {
+             prodConsole.warn('[Analytics] Edge function tracking skipped (not deployed/reachable)');
+          }
+        });
+      } catch (e) {
+        // Ignore sync errors
       }
-      // In production, analytics events are tracked via RPC only (above)
     } catch {
       // Silently fail - analytics should never break the app
     }

@@ -56,10 +56,10 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { cn } from "@/lib/utils";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
 import type { AssignmentType } from "@/types/database";
+import Box from "@mui/material/Box";
 
 // Form validation schema
 const assignmentSchema = z.object({
@@ -143,7 +143,6 @@ export default function CreateAssignment() {
       description: "",
       instructions: "",
       assignment_type: "homework",
-      course_id: "",
       course_id: "",
       class_id: "",
       term_id: "",
@@ -249,7 +248,6 @@ export default function CreateAssignment() {
         instructions: data.instructions,
         assignment_type: data.assignment_type as AssignmentType,
         course_id: data.course_id,
-        course_id: data.course_id,
         class_id: data.class_id,
         term_id: data.term_id,
         due_date: dueDateWithTime.toISOString(),
@@ -302,16 +300,16 @@ export default function CreateAssignment() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Button variant="ghost" onClick={() => navigate("/teacher/assignments")}>
-        <ArrowLeft className="h-4 w-4 mr-2" />
+        <ArrowLeft sx={{ height: 16, width: 16, mr: 1 }} />
         Back to Assignments
       </Button>
 
@@ -321,16 +319,16 @@ export default function CreateAssignment() {
       />
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-3">
+        <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
             {/* Main Form */}
-            <div className="lg:col-span-2 space-y-6">
+            <Box sx={{ gridColumn: { lg: 'span 2' } ,  display: 'flex', flexDirection: 'column', gap: 3 }}>
               {/* Basic Info */}
               <Card>
                 <CardHeader>
                   <CardTitle>Assignment Details</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <FormField
                     control={form.control}
                     name="title"
@@ -348,7 +346,7 @@ export default function CreateAssignment() {
                     )}
                   />
 
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
                     <FormField
                       control={form.control}
                       name="assignment_type"
@@ -412,9 +410,9 @@ export default function CreateAssignment() {
                         </FormItem>
                       )}
                     />
-                  </div>
+                  </Box>
 
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
                     <FormField
                       control={form.control}
                       name="course_id"
@@ -479,7 +477,7 @@ export default function CreateAssignment() {
                         </FormItem>
                       )}
                     />
-                  </div>
+                  </Box>
 
                   <FormField
                     control={form.control}
@@ -527,23 +525,21 @@ export default function CreateAssignment() {
                     Add reference materials, worksheets, or resources
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {/* Existing files (edit mode) */}
                   {isEditMode &&
                     existingAssignment?.files &&
                     existingAssignment.files.length > 0 && (
-                      <div className="space-y-2">
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Existing Files</Label>
                         {existingAssignment.files.map((file) => (
-                          <div
-                            key={file.id}
-                            className="flex items-center justify-between p-3 border rounded-lg"
-                          >
-                            <div className="flex items-center gap-2">
-                              <File className="h-4 w-4 text-muted-foreground" />
-                              <span className="text-sm">{file.file_name}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
+                          <Box
+                            key={file.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <File sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                              <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.file_name}</Box>
+                            </Box>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                               <Button
                                 type="button"
                                 size="sm"
@@ -552,13 +548,13 @@ export default function CreateAssignment() {
                                   window.open(file.file_url || "", "_blank")
                                 }
                               >
-                                <Download className="h-4 w-4" />
+                                <Download sx={{ height: 16, width: 16 }} />
                               </Button>
                               <Button
                                 type="button"
                                 size="sm"
                                 variant="ghost"
-                                className="text-destructive"
+                                sx={{ color: 'error.main' }}
                                 onClick={() =>
                                   handleDeleteExistingFile(
                                     file.id,
@@ -566,105 +562,93 @@ export default function CreateAssignment() {
                                   )
                                 }
                               >
-                                <Trash2 className="h-4 w-4" />
+                                <Trash2 sx={{ height: 16, width: 16 }} />
                               </Button>
-                            </div>
-                          </div>
+                            </Box>
+                          </Box>
                         ))}
-                      </div>
+                      </Box>
                     )}
 
                   {/* New files to upload */}
                   {uploadedFiles.length > 0 && (
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label>New Files</Label>
                       {uploadedFiles.map((file, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between p-3 border rounded-lg border-primary/50"
-                        >
-                          <div className="flex items-center gap-2">
-                            <Upload className="h-4 w-4 text-primary" />
-                            <span className="text-sm">{file.name}</span>
-                            <span className="text-xs text-muted-foreground">
+                        <Box
+                          key={index} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Upload sx={{ height: 16, width: 16, color: 'primary.main' }} />
+                            <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.name}</Box>
+                            <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                               ({(file.size / 1024).toFixed(1)} KB)
-                            </span>
-                          </div>
+                            </Box>
+                          </Box>
                           <Button
                             type="button"
                             size="sm"
                             variant="ghost"
-                            className="text-destructive"
+                            sx={{ color: 'error.main' }}
                             onClick={() => removeUploadedFile(index)}
                           >
-                            <X className="h-4 w-4" />
+                            <X sx={{ height: 16, width: 16 }} />
                           </Button>
-                        </div>
+                        </Box>
                       ))}
-                    </div>
+                    </Box>
                   )}
 
                   {/* Dropzone */}
                   <div
                     {...getRootProps()}
-                    className={cn(
-                      "border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors",
-                      isDragActive
-                        ? "border-primary bg-primary/5"
-                        : "border-muted-foreground/25 hover:border-primary/50"
-                    )}
                   >
                     <input {...getInputProps()} />
-                    <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                    <Upload sx={{ height: 32, width: 32, mx: 'auto', mb: 1, color: 'text.secondary' }} />
                     {isDragActive ? (
-                      <p className="text-primary">Drop files here...</p>
+                      <Box component="p" sx={{ color: 'primary.main' }}>Drop files here...</Box>
                     ) : (
-                      <p className="text-muted-foreground">
+                      <Box component="p" sx={{ color: 'text.secondary' }}>
                         Drag & drop files here, or click to select
-                      </p>
+                      </Box>
                     )}
-                    <p className="text-xs text-muted-foreground mt-2">
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
                       PDF, Word, Images (max 10MB each)
-                    </p>
+                    </Box>
                   </div>
                 </CardContent>
               </Card>
-            </div>
+            </Box>
 
             {/* Sidebar */}
-            <div className="space-y-6">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               {/* Due Date & Points */}
               <Card>
                 <CardHeader>
                   <CardTitle>Schedule & Points</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <FormField
                     control={form.control}
                     name="due_date"
                     render={({ field }) => (
-                      <FormItem className="flex flex-col">
+                      <FormItem sx={{ display: 'flex', flexDirection: 'column' }}>
                         <FormLabel>Due Date *</FormLabel>
                         <Popover>
                           <PopoverTrigger asChild>
                             <FormControl>
                               <Button
                                 variant="outline"
-                                className={cn(
-                                  "w-full pl-3 text-left font-normal",
-                                  !field.value && "text-muted-foreground"
-                                )}
                               >
                                 {field.value ? (
                                   format(field.value, "PPP")
                                 ) : (
                                   <span>Pick a date</span>
                                 )}
-                                <CalendarTodayIcon className="ml-auto h-4 w-4 opacity-50" />
+                                <CalendarTodayIcon sx={{ ml: 'auto', height: 16, width: 16, opacity: 0.5 }} />
                               </Button>
                             </FormControl>
                           </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0" align="start">
+                          <PopoverContent sx={{ width: 'auto', p: 0 }} align="start">
                             <Calendar
                               mode="single"
                               selected={field.value}
@@ -693,7 +677,7 @@ export default function CreateAssignment() {
                     )}
                   />
 
-                  <div className="grid gap-4 grid-cols-2">
+                  <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
                     <FormField
                       control={form.control}
                       name="total_points"
@@ -733,7 +717,7 @@ export default function CreateAssignment() {
                         </FormItem>
                       )}
                     />
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
 
@@ -742,18 +726,18 @@ export default function CreateAssignment() {
                 <CardHeader>
                   <CardTitle>Submission Settings</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <FormField
                     control={form.control}
                     name="require_text_entry"
                     render={({ field }) => (
-                      <FormItem className="flex items-center justify-between rounded-lg border p-3">
-                        <div className="space-y-0.5">
+                      <FormItem sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, border: 1, borderColor: 'divider', p: 1.5 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                           <FormLabel>Require text entry</FormLabel>
-                          <FormDescription className="text-xs">
+                          <FormDescription sx={{ fontSize: '0.75rem' }}>
                             Students must type a response
                           </FormDescription>
-                        </div>
+                        </Box>
                         <FormControl>
                           <Switch
                             checked={field.value}
@@ -768,13 +752,13 @@ export default function CreateAssignment() {
                     control={form.control}
                     name="require_file_upload"
                     render={({ field }) => (
-                      <FormItem className="flex items-center justify-between rounded-lg border p-3">
-                        <div className="space-y-0.5">
+                      <FormItem sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, border: 1, borderColor: 'divider', p: 1.5 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                           <FormLabel>Require file upload</FormLabel>
-                          <FormDescription className="text-xs">
+                          <FormDescription sx={{ fontSize: '0.75rem' }}>
                             Students must upload files
                           </FormDescription>
-                        </div>
+                        </Box>
                         <FormControl>
                           <Switch
                             checked={field.value}
@@ -789,13 +773,13 @@ export default function CreateAssignment() {
                     control={form.control}
                     name="allow_late_submission"
                     render={({ field }) => (
-                      <FormItem className="flex items-center justify-between rounded-lg border p-3">
-                        <div className="space-y-0.5">
+                      <FormItem sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, border: 1, borderColor: 'divider', p: 1.5 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                           <FormLabel>Allow late submissions</FormLabel>
-                          <FormDescription className="text-xs">
+                          <FormDescription sx={{ fontSize: '0.75rem' }}>
                             Accept work after due date
                           </FormDescription>
-                        </div>
+                        </Box>
                         <FormControl>
                           <Switch
                             checked={field.value}
@@ -807,7 +791,7 @@ export default function CreateAssignment() {
                   />
 
                   {form.watch("allow_late_submission") && (
-                    <div className="grid gap-4 grid-cols-2">
+                    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
                       <FormField
                         control={form.control}
                         name="late_penalty_percent"
@@ -847,20 +831,20 @@ export default function CreateAssignment() {
                           </FormItem>
                         )}
                       />
-                    </div>
+                    </Box>
                   )}
 
                   <FormField
                     control={form.control}
                     name="allow_resubmission"
                     render={({ field }) => (
-                      <FormItem className="flex items-center justify-between rounded-lg border p-3">
-                        <div className="space-y-0.5">
+                      <FormItem sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, border: 1, borderColor: 'divider', p: 1.5 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                           <FormLabel>Allow resubmission</FormLabel>
-                          <FormDescription className="text-xs">
+                          <FormDescription sx={{ fontSize: '0.75rem' }}>
                             Students can revise and resubmit
                           </FormDescription>
-                        </div>
+                        </Box>
                         <FormControl>
                           <Switch
                             checked={field.value}
@@ -874,10 +858,10 @@ export default function CreateAssignment() {
               </Card>
 
               {/* Actions */}
-              <div className="flex flex-col gap-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Button
                   type="submit"
-                  className="w-full"
+                  sx={{ width: '100%' }}
                   disabled={
                     createAssignment.isPending || updateAssignment.isPending
                   }
@@ -895,11 +879,11 @@ export default function CreateAssignment() {
                 >
                   Cancel
                 </Button>
-              </div>
-            </div>
-          </div>
-        </form>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
       </Form>
-    </div>
+    </Box>
   );
 }

@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 
 // Use service role key to bypass RLS and auth restrictions
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || 'https://goyccjlekcczyyjipcqx.supabase.co';
-const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '***REMOVED-SECRET***';
+const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || 'process.env.SUPABASE_SERVICE_ROLE_KEY';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
 

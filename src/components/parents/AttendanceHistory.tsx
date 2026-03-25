@@ -6,6 +6,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
+import { Box } from "@mui/material";
   Table,
   TableBody,
   TableCell,
@@ -82,74 +83,74 @@ export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "present":
-        return <TrendingUpIcon className="h-4 w-4 text-green-500" />;
+        return <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
       case "absent":
-        return <ErrorIcon className="h-4 w-4 text-red-500" />;
+        return <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
       case "late":
-        return <AccessTimeIcon className="h-4 w-4 text-yellow-500" />;
+        return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
       default:
         return null;
     }
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {studentId && (
         <>
           {/* Attendance Summary */}
-          <div className="grid gap-4 md:grid-cols-4">
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
             <Card>
-              <CardHeader className="pb-2">
-                <div className="flex items-center gap-2">
-                  <TrendingUpIcon className="h-4 w-4 text-success" />
-                  <p className="text-sm text-muted-foreground">Present</p>
-                </div>
+              <CardHeader sx={{ pb: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Present</Box>
+                </Box>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-success">{attendanceStats.present}</p>
-                <p className="text-xs text-muted-foreground">Days</p>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{attendanceStats.present}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Days</Box>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="pb-2">
-                <div className="flex items-center gap-2">
-                  <ErrorIcon className="h-4 w-4 text-destructive" />
-                  <p className="text-sm text-muted-foreground">Absent</p>
-                </div>
+              <CardHeader sx={{ pb: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Absent</Box>
+                </Box>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-destructive">{attendanceStats.absent}</p>
-                <p className="text-xs text-muted-foreground">Days</p>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{attendanceStats.absent}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Days</Box>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="pb-2">
-                <div className="flex items-center gap-2">
-                  <AccessTimeIcon className="h-4 w-4 text-warning" />
-                  <p className="text-sm text-muted-foreground">Late</p>
-                </div>
+              <CardHeader sx={{ pb: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Late</Box>
+                </Box>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-warning">{attendanceStats.late}</p>
-                <p className="text-xs text-muted-foreground">Days</p>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{attendanceStats.late}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Days</Box>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader className="pb-2">
-                <div className="flex items-center gap-2">
-                  <CalendarTodayIcon className="h-4 w-4 text-primary" />
-                  <p className="text-sm text-muted-foreground">Attendance</p>
-                </div>
+              <CardHeader sx={{ pb: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Attendance</Box>
+                </Box>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-bold text-primary">{attendanceStats.percentage}%</p>
-                <p className="text-xs text-muted-foreground">Rate</p>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'primary.main' }}>{attendanceStats.percentage}%</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Rate</Box>
               </CardContent>
             </Card>
-          </div>
+          </Box>
 
           {/* Attendance Progress */}
           <Card>
@@ -157,17 +158,17 @@ export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
               <CardTitle>Attendance Progress</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                <div className="flex justify-between text-sm">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                   <span>Overall Attendance</span>
                   <span>{attendanceStats.percentage}%</span>
-                </div>
-                <Progress value={attendanceStats.percentage} className="h-3" />
-                <div className="flex justify-between text-xs text-muted-foreground">
+                </Box>
+                <Progress value={attendanceStats.percentage} sx={{ height: 12 }} />
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}>
                   <span>{attendanceStats.present} present out of {attendanceStats.totalDays} days</span>
                   <span>Target: 90%</span>
-                </div>
-              </div>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
 
@@ -190,17 +191,17 @@ export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
                 <TableBody>
                   {mockAttendance.map((record) => (
                     <TableRow key={`${record.date}-${record.session}`}>
-                      <TableCell className="font-medium">{record.date}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{record.date}</TableCell>
                       <TableCell>{record.session}</TableCell>
                       <TableCell>{record.subject}</TableCell>
                       <TableCell>{record.teacher}</TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           {getStatusIcon(record.status)}
                           <Badge variant={getStatusColor(record.status)}>
                             {record.status}
                           </Badge>
-                        </div>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -210,6 +211,6 @@ export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
           </Card>
         </>
       )}
-    </div>
+    </Box>
   );
 }

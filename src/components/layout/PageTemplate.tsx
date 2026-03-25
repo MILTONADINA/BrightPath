@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { ReactNode } from "react";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { useNavigate } from "react-router-dom";
@@ -36,69 +37,70 @@ export function PageTemplate({
   };
 
   return (
-    <div className={`space-y-6 ${className}`}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }} className={className}>
       {/* Breadcrumbs */}
       {breadcrumbs && breadcrumbs.length > 0 && (
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Box component="nav" aria-label="Breadcrumb" sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
           {breadcrumbs.map((crumb, index) => (
-            <div key={crumb.label} className="flex items-center gap-2">
-              {index > 0 && <span>/</span>}
+            <Box key={crumb.label} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              {index > 0 && <Box component="span">/</Box>}
               {crumb.url ? (
-                <button
+                <Box
+                  component="button"
                   onClick={() => navigate(crumb.url!)}
-                  className="hover:text-foreground transition-colors"
+                  sx={{ '&:hover': { color: 'text.primary' }, transition: 'color 0.2s' }}
                 >
                   {crumb.label}
-                </button>
+                </Box>
               ) : (
-                <span className="text-foreground font-medium">{crumb.label}</span>
+                <Box component="span" sx={{ color: 'text.primary', fontWeight: 500 }}>{crumb.label}</Box>
               )}
-            </div>
+            </Box>
           ))}
-        </nav>
+        </Box>
       )}
 
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-start gap-4">
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
           {showBack && (
             <Button
               variant="ghost"
               size="icon"
               onClick={handleBack}
               aria-label="Go back"
-              className="shrink-0"
+              sx={{ flexShrink: 0 }}
             >
-              <ArrowBackIcon className="h-5 w-5" />
+              <ArrowBackIcon sx={{ height: 20, width: 20 }} />
             </Button>
           )}
 
-          <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <Box component="h1" sx={{ fontSize: { xs: '1.5rem', sm: '1.875rem' }, fontWeight: 700, letterSpacing: '-0.025em' }}>
               {title}
-            </h1>
+            </Box>
             {description && (
-              <p className="text-base text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '1rem', color: 'text.secondary' }}>
                 {description}
-              </p>
+              </Box>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {actions && (
-          <div className="flex items-center gap-2 flex-wrap">
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             {actions}
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
 
       <Separator />
 
       {/* Page Content */}
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {children}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -151,9 +153,9 @@ export function ListPageTemplate({
       className={className}
     >
       {filters && (
-        <div className="flex flex-col sm:flex-row gap-3">
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5 }}>
           {filters}
-        </div>
+        </Box>
       )}
       {children}
     </PageTemplate>
@@ -181,10 +183,9 @@ export function DashboardPageTemplate({
       description={description}
       className={className}
     >
-      {stats && <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">{stats}</div>}
-      {charts && <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">{charts}</div>}
-      {tables && <div className="space-y-6">{tables}</div>}
+      {stats && <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: 2 }}>{stats}</Box>}
+      {charts && <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, 1fr)' }, gap: 3 }}>{charts}</Box>}
+      {tables && <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>{tables}</Box>}
     </PageTemplate>
   );
 }
-

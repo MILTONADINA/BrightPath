@@ -1,3 +1,5 @@
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { useRoleHierarchy } from "@/hooks/useRoleHierarchy";
 import {
   Select,
@@ -35,10 +37,10 @@ export function RoleSwitcher() {
   };
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-sm text-muted-foreground">Active Role:</span>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Active Role:</Typography>
       <Select value={activeRole} onValueChange={setActiveRole}>
-        <SelectTrigger className="w-[200px]">
+        <SelectTrigger sx={{ width: '200px' }}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -49,17 +51,17 @@ export function RoleSwitcher() {
                 key={`${roleAssignment.role}-${roleAssignment.school_id || ""}`}
                 value={roleAssignment.role}
               >
-                <div className="flex items-center gap-2">
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <span>{getRoleDisplay(roleAssignment.role)}</span>
-                  <span className="text-xs text-muted-foreground">
+                  <Typography component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Lv.{level}
-                  </span>
-                </div>
+                  </Typography>
+                </Box>
               </SelectItem>
             );
           })}
         </SelectContent>
       </Select>
-    </div>
+    </Box>
   );
 }

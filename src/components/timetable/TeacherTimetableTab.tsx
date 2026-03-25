@@ -17,6 +17,7 @@ import { useTeacherTimetable, DAYS_OF_WEEK } from "@/hooks/useTimetable";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
+import { Box } from "@mui/material";
 
 export function TeacherTimetableTab() {
   const { profile, hasRole } = useAuth();
@@ -72,19 +73,19 @@ export function TeacherTimetableTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Teacher Info */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <PersonIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <PersonIcon sx={{ height: 20, width: 20 }} />
             {isAdmin ? 'Teacher Schedule' : 'My Teaching Schedule'}
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {isAdmin ? (
-              <div>
+              <Box>
                 <Label htmlFor="teacher-select">Select Teacher</Label>
                 <Select value={selectedTeacher} onValueChange={setSelectedTeacher}>
                   <SelectTrigger id="teacher-select">
@@ -98,25 +99,25 @@ export function TeacherTimetableTab() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
             ) : (
-              <div>
-                <p className="text-sm text-muted-foreground">Teacher</p>
-                <p className="font-medium">{profile?.full_name}</p>
-              </div>
+              <Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Teacher</Box>
+                <Box component="p" sx={{ fontWeight: 500 }}>{profile?.full_name}</Box>
+              </Box>
             )}
 
-            <div className="flex gap-2">
+            <Box sx={{ display: 'flex', gap: 1 }}>
               <Button variant="outline" onClick={handlePrint}>
-                <AccessTimeIcon className="mr-2 h-4 w-4" />
+                <AccessTimeIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Print Schedule
               </Button>
               <Button variant="outline" onClick={handleExport}>
-                <DownloadIcon className="mr-2 h-4 w-4" />
+                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Export PDF
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
@@ -129,22 +130,22 @@ export function TeacherTimetableTab() {
           {isLoading ? (
             <div>Loading schedule...</div>
           ) : !timetable || timetable.length === 0 ? (
-            <div className="text-center py-12 border-2 border-dashed rounded-lg">
-              <CalendarTodayIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 6, borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>
+              <CalendarTodayIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
+              <Box component="p" sx={{ color: 'text.secondary' }}>
                 No teaching schedule assigned yet.
-              </p>
-            </div>
+              </Box>
+            </Box>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
+            <Box sx={{ overflowX: 'auto' }}>
+              <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr>
-                    <th className="border p-2 bg-muted font-medium text-left min-w-[120px]">
+                    <th sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500, textAlign: 'left', minWidth: '120px' }}>
                       Time
                     </th>
                     {DAYS_OF_WEEK.map((day) => (
-                      <th key={day.value} className="border p-2 bg-muted font-medium">
+                      <th key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500 }}>
                         {day.label}
                       </th>
                     ))}
@@ -155,7 +156,7 @@ export function TeacherTimetableTab() {
                     const [start, end] = timeSlot.split("-");
                     return (
                       <tr key={timeSlot}>
-                        <td className="border p-2 text-sm text-muted-foreground font-medium">
+                        <td sx={{ border: 1, borderColor: 'divider', p: 1, fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>
                           {start} - {end}
                         </td>
                         {DAYS_OF_WEEK.map((day) => {
@@ -164,25 +165,25 @@ export function TeacherTimetableTab() {
                           );
 
                           return (
-                            <td key={day.value} className="border p-2">
+                            <td key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1 }}>
                               {slot ? (
-                                <div className="space-y-1">
-                                  <div className="font-medium text-sm">
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                  <Box sx={{ fontWeight: 500, fontSize: '0.875rem' }}>
                                     {slot.subjects?.name || "N/A"}
-                                  </div>
-                                  <div className="text-xs text-muted-foreground">
+                                  </Box>
+                                  <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                     {slot.classes?.name}
-                                  </div>
+                                  </Box>
                                   {slot.room && (
-                                    <div className="text-xs text-muted-foreground">
+                                    <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                       Room: {slot.room}
-                                    </div>
+                                    </Box>
                                   )}
-                                </div>
+                                </Box>
                               ) : (
-                                <div className="text-center text-muted-foreground text-sm">
+                                <Box sx={{ textAlign: 'center', color: 'text.secondary', fontSize: '0.875rem' }}>
                                   Free
-                                </div>
+                                </Box>
                               )}
                             </td>
                           );
@@ -191,8 +192,8 @@ export function TeacherTimetableTab() {
                     );
                   })}
                 </tbody>
-              </table>
-            </div>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -204,27 +205,27 @@ export function TeacherTimetableTab() {
             <CardTitle>Summary</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid md:grid-cols-3 gap-4">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Periods</p>
-                <p className="text-2xl font-bold">{timetable.length}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Classes</p>
-                <p className="text-2xl font-bold">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(3, 1fr)' }, gap: 2 }}>
+              <Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Periods</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{timetable.length}</Box>
+              </Box>
+              <Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Classes</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                   {new Set(timetable.map((s) => s.class_id)).size}
-                </p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Subjects</p>
-                <p className="text-2xl font-bold">
+                </Box>
+              </Box>
+              <Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Subjects</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                   {new Set(timetable.map((s) => s.subject_id)).size}
-                </p>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

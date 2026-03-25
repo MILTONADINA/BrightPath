@@ -9,18 +9,37 @@ import {
   Body,
   Res,
   UseGuards,
-  Request,
   UnauthorizedException,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Response } from 'express';
-import { CalendarService, CalendarEvent } from './calendar.service';
+import { CalendarService } from './calendar.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-// AuthenticatedRequest removed - not used
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  CreateCalendarEventDto,
+  UpdateCalendarEventDto,
+  CalendarEventsQueryDto,
+  UpcomingEventsQueryDto,
+  CreateAcademicYearCalendarDto,
+  CheckConflictsDto,
+  ExportCalendarQueryDto,
+} from './dto/calendar.dto';
 
+@ApiTags('Calendar')
+@ApiBearerAuth('supabase-jwt')
 @Controller('calendar')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, RolesGuard)
 export class CalendarController {
   constructor(
     private readonly calendarService: CalendarService,
@@ -38,164 +57,162 @@ export class CalendarController {
     return profile.tenant_id;
   }
 
+  // ============ EVENTS ============
+
   @Post('events')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
+  @ApiOperation({ summary: 'Create a calendar event' })
+  @ApiResponse({ status: 201, description: 'Event created' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   async createEvent(
-    @Body() event: Omit<CalendarEvent, 'id' | 'tenantId'>,
+    @Body() dto: CreateCalendarEventDto,
     @CurrentUser() user: { id: string; sub?: string },
   ) {
     const tenantId = await this.getTenantId(user.id);
-
-    // Add user ID from auth token
-    const eventWithUser = {
-      ...event,
+    return this.calendarService.createEvent({
+      title: dto.title,
+      description: dto.description,
+      startDate: new Date(dto.startDate),
+      endDate: new Date(dto.endDate),
+      type: dto.type || 'event',
+      location: dto.location,
       tenantId,
       metadata: {
-        ...event.metadata,
+        ...dto.metadata,
         created_by: user.sub || user.id,
       },
-    };
-    return this.calendarService.createEvent(eventWithUser);
+    });
   }
 
   @Get('events')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD, UserRole.PARENT, UserRole.STUDENT, UserRole.FINANCE, UserRole.EXAM_OFFICER, UserRole.OWNER)
+  @ApiOperation({ summary: 'List calendar events with optional date range and type filter' })
+  @ApiResponse({ status: 200, description: 'Event list' })
   async getEvents(
     @CurrentUser() user: { id: string },
-    @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string,
-    @Query('type') type?: CalendarEvent['type'],
+    @Query() query: CalendarEventsQueryDto,
   ) {
     const tenantId = await this.getTenantId(user.id);
 
-    // Default to current month if no dates provided
-    const start = startDate ? new Date(startDate) : new Date();
-    const end = endDate ? new Date(endDate) : new Date();
+    const start = query.startDate ? new Date(query.startDate) : new Date();
+    const end = query.endDate ? new Date(query.endDate) : new Date();
 
-    // If no dates, set to current month range
-    if (!startDate && !endDate) {
+    if (!query.startDate && !query.endDate) {
       start.setDate(1);
       end.setMonth(end.getMonth() + 1);
       end.setDate(0);
     }
 
     return this.calendarService.getEvents(tenantId, start, end, {
-      type,
-      userId: user.id, // Optional: filter by user if personal calendar is a thing?
-      // For now, let's assume we want to see all events for the tenant.
-      // But the original code passed `userId` query param.
-      // If we want to filter by user participation, we can add that logic.
-      // The service supports `userId` filter.
+      type: query.type as any,
+      userId: user.id,
     });
   }
 
   @Get('events/upcoming')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD, UserRole.PARENT, UserRole.STUDENT, UserRole.FINANCE, UserRole.EXAM_OFFICER, UserRole.OWNER)
+  @ApiOperation({ summary: 'Get upcoming events' })
+  @ApiResponse({ status: 200, description: 'List of upcoming events' })
   async getUpcomingEvents(
     @CurrentUser() user: { id: string },
-    @Query('limit') limit?: number,
+    @Query() query: UpcomingEventsQueryDto,
   ) {
     const tenantId = await this.getTenantId(user.id);
-    return this.calendarService.getUpcomingEvents(
-      tenantId,
-      user.id,
-      limit ? parseInt(limit.toString()) : undefined,
-    );
+    return this.calendarService.getUpcomingEvents(tenantId, user.id, query.limit);
   }
 
   @Put('events/:id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
+  @ApiOperation({ summary: 'Update a calendar event' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Event updated' })
+  @ApiResponse({ status: 404, description: 'Event not found' })
   async updateEvent(
-    @Param('id') id: string,
-    @Body() updates: Partial<CalendarEvent>,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateCalendarEventDto,
     @CurrentUser() user: { id: string },
   ) {
-    // Ideally we should check if the event belongs to the tenant.
-    // But for now, relying on Service/Supabase RLS or implied trust.
-    // Verify tenant access first?
-    const _tenantId = await this.getTenantId(user.id);
-    // TODO: Verify event ownership/tenant match
-    return this.calendarService.updateEvent(id, updates);
+    const tenantId = await this.getTenantId(user.id);
+    return this.calendarService.updateEvent(id, tenantId, dto as any);
   }
 
   @Delete('events/:id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Delete a calendar event' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Event deleted' })
   async deleteEvent(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: { id: string },
   ) {
-    const _tenantId = await this.getTenantId(user.id);
-    // TODO: Verify event ownership/tenant match
-    await this.calendarService.deleteEvent(id);
+    const tenantId = await this.getTenantId(user.id);
+    await this.calendarService.deleteEvent(id, tenantId);
     return { success: true };
   }
 
+  // ============ EXPORT ============
+
   @Get('export/ical')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD, UserRole.PARENT, UserRole.STUDENT, UserRole.OWNER)
+  @ApiOperation({ summary: 'Export calendar events as iCal (.ics) file' })
+  @ApiResponse({ status: 200, description: 'iCal file download' })
   async exportToICal(
     @CurrentUser() user: { id: string },
-    @Query('startDate') startDate: string,
-    @Query('endDate') endDate: string,
+    @Query() query: ExportCalendarQueryDto,
     @Res() res: Response,
   ) {
     const tenantId = await this.getTenantId(user.id);
     const events = await this.calendarService.getEvents(
       tenantId,
-      new Date(startDate),
-      new Date(endDate),
+      new Date(query.startDate),
+      new Date(query.endDate),
     );
-
     const ical = await this.calendarService.exportToICal(events);
-
     res.setHeader('Content-Type', 'text/calendar');
-    res.setHeader(
-      'Content-Disposition',
-      `attachment; filename=calendar-${Date.now()}.ics`,
-    );
-
+    res.setHeader('Content-Disposition', `attachment; filename=calendar-${Date.now()}.ics`);
     res.send(ical);
   }
 
+  // ============ ACADEMIC YEAR ============
+
   @Post('academic-year')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Create academic year calendar with terms' })
+  @ApiResponse({ status: 201, description: 'Academic year calendar created with term events' })
   async createAcademicYearCalendar(
-    @Body()
-    academicYear: {
-      name: string;
-      startDate: string;
-      endDate: string;
-      terms?: Array<{ name: string; startDate: string; endDate: string }>;
-    },
+    @Body() dto: CreateAcademicYearCalendarDto,
     @CurrentUser() user: { id: string },
   ) {
     const tenantId = await this.getTenantId(user.id);
-    // Transform string dates to Date objects as required by service
-    const transformedData = {
-      name: academicYear.name,
-      startDate: new Date(academicYear.startDate),
-      endDate: new Date(academicYear.endDate),
-      terms: (academicYear.terms || []).map((t) => ({
+    return this.calendarService.createAcademicYearCalendar(tenantId, {
+      name: dto.name,
+      startDate: new Date(dto.startDate),
+      endDate: new Date(dto.endDate),
+      terms: (dto.terms || []).map((t) => ({
         name: t.name,
         startDate: new Date(t.startDate),
         endDate: new Date(t.endDate),
       })),
-      holidays: [] as Array<{ name: string; startDate: Date; endDate: Date }>,
-    };
-    return this.calendarService.createAcademicYearCalendar(
-      tenantId,
-      transformedData,
-    );
+      holidays: [],
+    });
   }
 
+  // ============ CONFLICTS ============
+
   @Post('conflicts/check')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
+  @ApiOperation({ summary: 'Check for scheduling conflicts for given attendees and time range' })
+  @ApiResponse({ status: 200, description: 'Conflict check results' })
   async checkConflicts(
-    @Body()
-    body: {
-      startDate: string;
-      endDate: string;
-      attendees: string[];
-    },
+    @Body() dto: CheckConflictsDto,
     @CurrentUser() user: { id: string },
   ) {
     const tenantId = await this.getTenantId(user.id);
     return this.calendarService.checkConflicts(
       tenantId,
-      new Date(body.startDate),
-      new Date(body.endDate),
-      body.attendees,
+      new Date(dto.startDate),
+      new Date(dto.endDate),
+      dto.attendees,
     );
   }
 }

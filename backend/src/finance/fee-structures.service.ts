@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -16,7 +16,7 @@ export class FeeStructuresService {
     });
 
     if (!user?.tenant_id) {
-      throw new Error('User does not have a tenant assigned');
+      throw new ForbiddenException('User does not have a tenant assigned');
     }
 
     return this.prisma.fee_structures.create({
@@ -58,6 +58,7 @@ export class FeeStructuresService {
 
     return this.prisma.fee_structures.findMany({
       where,
+      take: 100,
       orderBy: { created_at: 'desc' },
       include: {
         grade_levels: true,
@@ -94,7 +95,7 @@ export class FeeStructuresService {
     });
 
     if (!user?.tenant_id) {
-      throw new Error('User does not have a tenant assigned');
+      throw new ForbiddenException('User does not have a tenant assigned');
     }
 
     return this.prisma.fee_structures.update({
@@ -110,7 +111,7 @@ export class FeeStructuresService {
     });
 
     if (!user?.tenant_id) {
-      throw new Error('User does not have a tenant assigned');
+      throw new ForbiddenException('User does not have a tenant assigned');
     }
 
     return this.prisma.fee_structures.update({

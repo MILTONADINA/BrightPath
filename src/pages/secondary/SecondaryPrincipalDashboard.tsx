@@ -19,6 +19,7 @@ import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ErrorState } from "@/components/shared/ErrorState";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import Box from "@mui/material/Box";
 
 const SecondaryPrincipalDashboard: React.FC = () => {
   const { profile } = useAuth();
@@ -29,9 +30,9 @@ const SecondaryPrincipalDashboard: React.FC = () => {
   // Loading state
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
@@ -114,149 +115,147 @@ const SecondaryPrincipalDashboard: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <SchoolIcon className="h-8 w-8 text-primary" />
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <SchoolIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             Secondary School Dashboard
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Principal Overview • {format(new Date(), 'EEEE, MMMM d, yyyy')}
-          </p>
+          </Box>
         </div>
-        <div className="mt-4 md:mt-0 flex gap-2">
+        <Box sx={{ mt: { md: 0 } ,  mt: 2, display: 'flex', gap: 1 }}>
           <Button variant="outline" asChild>
             <Link to="/secondary/kcse">
-              <GpsFixedIcon className="mr-2 h-4 w-4" />
+              <GpsFixedIcon sx={{ mr: 1, height: 16, width: 16 }} />
               KCSE Prep
             </Link>
           </Button>
           <Button asChild>
             <Link to="/secondary/university">
-              <BusinessIcon className="mr-2 h-4 w-4" />
+              <BusinessIcon sx={{ mr: 1, height: 16, width: 16 }} />
               University Apps
             </Link>
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statsCards.map((stat) => (
           <Card key={stat.title}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.title}</CardTitle>
               <div className={`p-2 rounded-lg ${stat.bgColor}`}>
                 <stat.icon className={`h-4 w-4 ${stat.color}`} />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       <Tabs defaultValue="academic">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(3, 1fr)' }}>
           <TabsTrigger value="academic">Academic Overview</TabsTrigger>
           <TabsTrigger value="university">University Admissions</TabsTrigger>
           <TabsTrigger value="actions">Quick Actions</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="academic" className="space-y-4">
+        <TabsContent value="academic" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* Subject Combinations */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <MenuBookIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <MenuBookIcon sx={{ height: 20, width: 20 }} />
                 Subject Combinations
               </CardTitle>
               <CardDescription>Student distribution by subject stream</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 {subjectCombinations.map((combo) => (
-                  <div 
-                    key={combo.code} 
-                    className="p-4 rounded-lg border-2 hover:border-primary/50 transition-colors"
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="font-bold text-lg">{combo.name}</span>
+                  <Box 
+                    key={combo.code} className="border-2 hover:border-primary/50" sx={{  transition: 'color 150ms, background-color 150ms' ,  p: 2, borderRadius: '8px'  }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                      <Box component="span" sx={{ fontWeight: 700, fontSize: '1.125rem' }}>{combo.name}</Box>
                       <Badge>{combo.code}</Badge>
-                    </div>
-                    <p className="text-3xl font-bold">{combo.students}</p>
-                    <p className="text-sm text-muted-foreground mt-1">{combo.subjects}</p>
-                  </div>
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{combo.students}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>{combo.subjects}</Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
           {/* Form Performance */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUpIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <TrendingUpIcon sx={{ height: 20, width: 20 }} />
                 Form Performance
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {formRanking.map((form) => (
-                  <div key={form.form} className="flex items-center justify-between p-4 bg-muted rounded-lg">
-                    <div className="flex items-center gap-4">
-                      <div className="w-16 font-bold text-lg">{form.form}</div>
+                  <Box key={form.form} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box sx={{ width: '64px', fontWeight: 700, fontSize: '1.125rem' }}>{form.form}</Box>
                       <div>
-                        <p className="text-sm">Top Stream: {form.topStream}</p>
-                        <p className="text-sm text-green-600">↑ {form.improvement}</p>
+                        <Box component="p" sx={{ fontSize: '0.875rem' }}>Top Stream: {form.topStream}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'success.main' }}>↑ {form.improvement}</Box>
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-2xl font-bold">{form.meanScore}%</p>
-                      <p className="text-sm text-muted-foreground">Mean Score</p>
-                    </div>
-                  </div>
+                    </Box>
+                    <Box sx={{ textAlign: 'right' }}>
+                      <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{form.meanScore}%</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Mean Score</Box>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="university" className="space-y-4">
+        <TabsContent value="university" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* University Applications */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BusinessIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <BusinessIcon sx={{ height: 20, width: 20 }} />
                 University Application Tracker
               </CardTitle>
               <CardDescription>Form 4 students' university applications</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {universityStats.map((uni) => (
-                  <div key={uni.university} className="flex items-center justify-between p-4 bg-muted rounded-lg">
+                  <Box key={uni.university} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
                     <div>
-                      <p className="font-medium">{uni.university}</p>
-                      <p className="text-sm text-muted-foreground">
+                      <Box component="p" sx={{ fontWeight: 500 }}>{uni.university}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {uni.applications} applications
-                      </p>
+                      </Box>
                     </div>
-                    <div className="flex items-center gap-4">
-                      <div className="text-right">
-                        <p className="text-xl font-bold text-green-600">{uni.accepted}</p>
-                        <p className="text-sm text-muted-foreground">Accepted</p>
-                      </div>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Box component="p" sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'success.main' }}>{uni.accepted}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Accepted</Box>
+                      </Box>
                       <Badge variant="outline">
                         {Math.round((uni.accepted / uni.applications) * 100)}% success
                       </Badge>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
@@ -266,59 +265,59 @@ const SecondaryPrincipalDashboard: React.FC = () => {
               <CardTitle>KUCCPS/JAAB Summary</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-3 gap-4 text-center">
-                <div className="p-4 bg-green-50 rounded-lg">
-                  <p className="text-3xl font-bold text-green-600">156</p>
-                  <p className="text-sm text-muted-foreground">University Placements</p>
-                </div>
-                <div className="p-4 bg-blue-50 rounded-lg">
-                  <p className="text-3xl font-bold text-blue-600">42</p>
-                  <p className="text-sm text-muted-foreground">College Placements</p>
-                </div>
-                <div className="p-4 bg-purple-50 rounded-lg">
-                  <p className="text-3xl font-bold text-purple-600">18</p>
-                  <p className="text-sm text-muted-foreground">TVET Placements</p>
-                </div>
-              </div>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2, textAlign: 'center' }}>
+                <Box sx={{ p: 2, bgcolor: 'green.50', borderRadius: '8px' }}>
+                  <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'success.main' }}>156</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>University Placements</Box>
+                </Box>
+                <Box sx={{ p: 2, bgcolor: 'blue.50', borderRadius: '8px' }}>
+                  <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'primary.main' }}>42</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>College Placements</Box>
+                </Box>
+                <Box sx={{ p: 2, bgcolor: 'purple.50', borderRadius: '8px' }}>
+                  <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'secondary.main' }}>18</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>TVET Placements</Box>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="actions" className="space-y-4">
+        <TabsContent value="actions" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Quick Actions</CardTitle>
               <CardDescription>Common secondary school management tasks</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                 {quickActions.map((action) => (
                   <Button 
                     key={action.href} 
                     variant="outline" 
-                    className="h-auto py-6 flex flex-col gap-2"
+                    sx={{ height: 'auto', py: 3, display: 'flex', flexDirection: 'column', gap: 1 }}
                     asChild
                   >
                     <Link to={action.href}>
-                      <action.icon className="h-6 w-6" />
-                      <span className="text-sm">{action.label}</span>
+                      <action.icon sx={{ height: 24, width: 24 }} />
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>{action.label}</Box>
                     </Link>
                   </Button>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
           {/* Upcoming Events */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CalendarTodayIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
                 Upcoming Events
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {[
                   { event: 'KCSE Registration Deadline', date: 'Jan 15', type: 'deadline' },
                   { event: 'Form 4 Mock Exams', date: 'Jan 20-31', type: 'exam' },
@@ -326,10 +325,10 @@ const SecondaryPrincipalDashboard: React.FC = () => {
                   { event: 'University Fair', date: 'Feb 12', type: 'event' },
                   { event: 'Parent-Teacher Meeting', date: 'Feb 20', type: 'meeting' }
                 ].map((event) => (
-                  <div key={event.event} className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                  <Box key={event.event} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'action.hover', borderRadius: '8px' }}>
                     <div>
-                      <p className="font-medium">{event.event}</p>
-                      <p className="text-sm text-muted-foreground">{event.date}</p>
+                      <Box component="p" sx={{ fontWeight: 500 }}>{event.event}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{event.date}</Box>
                     </div>
                     <Badge variant={
                       event.type === 'deadline' ? 'destructive' :
@@ -337,14 +336,14 @@ const SecondaryPrincipalDashboard: React.FC = () => {
                     }>
                       {event.type}
                     </Badge>
-                  </div>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 };
 

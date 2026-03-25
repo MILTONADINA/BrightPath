@@ -8,157 +8,158 @@ import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import Box from "@mui/material/Box";
 
 export default function Security() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
-      <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-4xl">
+    <Box sx={{ minHeight: '100vh' }}>
+      <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '56rem', mx: 'auto', px: 3, py: 5 }}>
         <Button
           variant="ghost"
-          className="mb-10 sm:mb-6 touch-manipulation min-h-[56px] sm:min-h-[44px]"
+          sx={{ mb: { sm: 3 }, minHeight: { sm: '44px' } }}
           asChild
         >
           <Link to="/">
-            <ArrowBackIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
-            <span className="text-lg sm:text-base">Back to Home</span>
+            <ArrowBackIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
+            <Box component="span" sx={{ fontSize: { sm: '1rem' } }}>Back to Home</Box>
           </Link>
         </Button>
 
-        <div className="space-y-10 sm:space-y-8">
-          <div className="text-center space-y-5 sm:space-y-4">
-            <h1 className="text-6xl sm:text-4xl font-bold tracking-tight">Security Overview</h1>
-            <p className="text-2xl sm:text-xl text-muted-foreground">
+        <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 4 } ,  display: 'flex', flexDirection: 'column', gap: 5 }}>
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } ,  textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+            <Box component="h1" sx={{ fontSize: { sm: '2.25rem' }, fontWeight: 700 }}>Security Overview</Box>
+            <Box component="p" sx={{ fontSize: { sm: '1.25rem' }, color: 'text.secondary' }}>
               How we protect your data and ensure platform security
-            </p>
-          </div>
+            </Box>
+          </Box>
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <SecurityIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <SecurityIcon sx={{ height: 20, width: 20 }} />
                 Our Security Commitment
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-muted-foreground">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="p" sx={{ color: 'text.secondary' }}>
                 At SchoolHub, security is not an afterthought—it's built into every layer of our platform.
                 We employ industry-leading security practices to protect your sensitive educational data.
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
-          <div className="grid md:grid-cols-2 gap-6">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
             <Card>
               <CardHeader>
-                <LockIcon className="h-8 w-8 mb-2 text-primary" />
+                <LockIcon sx={{ height: 32, width: 32, mb: 1, color: 'primary.main' }} />
                 <CardTitle>Data Encryption</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <p className="text-sm text-muted-foreground">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   All data is encrypted both in transit (TLS 1.3) and at rest (AES-256).
                   Sensitive fields receive additional encryption layers.
-                </p>
+                </Box>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <VpnKeyIcon className="h-8 w-8 mb-2 text-primary" />
+                <VpnKeyIcon sx={{ height: 32, width: 32, mb: 1, color: 'primary.main' }} />
                 <CardTitle>Access Control</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <p className="text-sm text-muted-foreground">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Role-Based Access Control (RBAC) ensures users only access data they're authorized to see.
                   Multi-factor authentication available for all accounts.
-                </p>
+                </Box>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <StorageIcon className="h-8 w-8 mb-2 text-primary" />
+                <StorageIcon sx={{ height: 32, width: 32, mb: 1, color: 'primary.main' }} />
                 <CardTitle>Multi-Tenant Isolation</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <p className="text-sm text-muted-foreground">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Complete data isolation between institutions using Row-Level Security (RLS).
                   Your school's data is never accessible to other tenants.
-                </p>
+                </Box>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <VisibilityIcon className="h-8 w-8 mb-2 text-primary" />
+                <VisibilityIcon sx={{ height: 32, width: 32, mb: 1, color: 'primary.main' }} />
                 <CardTitle>Audit Logging</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <p className="text-sm text-muted-foreground">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Comprehensive audit trails track all data access and modifications.
                   Sensitive operations require explicit approval and are logged.
-                </p>
+                </Box>
               </CardContent>
             </Card>
-          </div>
+          </Box>
 
           <Card>
             <CardHeader>
               <CardTitle>Security Features</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid md:grid-cols-2 gap-4">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
                 <div>
-                  <h3 className="font-semibold mb-3">Infrastructure Security</h3>
-                  <ul className="space-y-2 text-sm text-muted-foreground">
-                    <li className="flex items-start gap-2">
-                      <span className="text-primary mt-1">✓</span>
+                  <Box component="h3" sx={{ fontWeight: 600, mb: 1.5 }}>Infrastructure Security</Box>
+                  <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                      <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>✓</Box>
                       <span>Regular security audits and penetration testing</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-primary mt-1">✓</span>
+                    </Box>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                      <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>✓</Box>
                       <span>DDoS protection and rate limiting</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-primary mt-1">✓</span>
+                    </Box>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                      <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>✓</Box>
                       <span>Secure data centers with 24/7 monitoring</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-primary mt-1">✓</span>
+                    </Box>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                      <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>✓</Box>
                       <span>Automated security updates and patches</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-primary mt-1">✓</span>
+                    </Box>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                      <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>✓</Box>
                       <span>Intrusion detection and prevention systems</span>
-                    </li>
-                  </ul>
+                    </Box>
+                  </Box>
                 </div>
 
                 <div>
-                  <h3 className="font-semibold mb-3">Application Security</h3>
-                  <ul className="space-y-2 text-sm text-muted-foreground">
-                    <li className="flex items-start gap-2">
-                      <span className="text-primary mt-1">✓</span>
+                  <Box component="h3" sx={{ fontWeight: 600, mb: 1.5 }}>Application Security</Box>
+                  <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                      <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>✓</Box>
                       <span>Content Security Policy (CSP) enforcement</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-primary mt-1">✓</span>
+                    </Box>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                      <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>✓</Box>
                       <span>SQL injection and XSS protection</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-primary mt-1">✓</span>
+                    </Box>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                      <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>✓</Box>
                       <span>CSRF token validation</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-primary mt-1">✓</span>
+                    </Box>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                      <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>✓</Box>
                       <span>Input validation and sanitization</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <span className="text-primary mt-1">✓</span>
+                    </Box>
+                    <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                      <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>✓</Box>
                       <span>Secure session management</span>
-                    </li>
-                  </ul>
+                    </Box>
+                  </Box>
                 </div>
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
@@ -166,28 +167,28 @@ export default function Security() {
             <CardHeader>
               <CardTitle>Compliance & Standards</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 SchoolHub adheres to international security standards and educational data protection regulations:
-              </p>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+              </Box>
+              <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span><strong>GDPR Compliant:</strong> Full compliance with European data protection regulations</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span><strong>FERPA Ready:</strong> Designed to support U.S. educational privacy requirements</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span><strong>ISO 27001:</strong> Information security management practices</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span><strong>SOC 2 Type II:</strong> Third-party security and availability audits</span>
-                </li>
-              </ul>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
 
@@ -195,51 +196,51 @@ export default function Security() {
             <CardHeader>
               <CardTitle>Data Backup & Recovery</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>Automated daily backups with point-in-time recovery</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>Geographically distributed backup storage</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>Regular disaster recovery testing</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
+                </Box>
+                <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <Box component="span" sx={{ color: 'primary.main', mt: 0.5 }}>•</Box>
                   <span>99.9% uptime SLA with redundant infrastructure</span>
-                </li>
-              </ul>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
 
           <Card className="border-destructive/50">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-destructive">
-                <WarningIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
+                <WarningIcon sx={{ height: 20, width: 20 }} />
                 Report a Security Issue
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 If you discover a security vulnerability, please report it responsibly. We appreciate the security community's efforts
                 to help keep SchoolHub secure.
-              </p>
-              <div className="bg-muted/50 p-4 rounded-lg">
-                <p className="text-sm font-medium mb-2">Contact our security team:</p>
-                <p className="text-sm">security@schoolhub.example.com</p>
-                <p className="text-xs text-muted-foreground mt-2">
+              </Box>
+              <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'action.hover' }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>Contact our security team:</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>security@schoolhub.example.com</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
                   Please include detailed steps to reproduce the issue. We aim to respond within 24 hours.
-                </p>
-              </div>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

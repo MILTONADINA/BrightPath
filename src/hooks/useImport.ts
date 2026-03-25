@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import * as studentsApi from "@/lib/api/students";
 import * as gradesApi from "@/lib/api/grades";
 import Papa from "papaparse";
+import { prodConsole } from "@/lib/production-logger";
 
 // Re-export types from API
 export type { StudentImportRecord } from "@/lib/api/students";
@@ -21,7 +22,7 @@ export function useImport() {
     });
 
     if (parsed.errors.length > 0) {
-      console.error("CSV parsing errors:", parsed.errors);
+      prodConsole.error("CSV parsing errors:", parsed.errors);
       toast.error(`CSV parsing errors: ${parsed.errors.map(e => e.message).join(", ")}`);
     }
 

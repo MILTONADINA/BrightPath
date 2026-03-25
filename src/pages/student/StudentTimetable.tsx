@@ -21,7 +21,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useStudentTimetable } from "@/hooks/useTimetable";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
+import Box from "@mui/material/Box";
 
 interface TimetableSlot {
   id: string;
@@ -123,70 +123,70 @@ const StudentTimetable = () => {
   }, [slotsByDay, currentDayOfWeek, currentTime]);
 
   const isLoading = studentLoading || timetableLoading;
-  const className = studentData?.enrollments?.[0]?.classes?.name;
+  const className = studentData?.student_enrollments?.[0]?.class_sections?.name;
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-64" />
-      </div>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Skeleton sx={{ height: 32, width: 256 }} />
+        <Skeleton sx={{ height: 256 }} />
+      </Box>
     );
   }
 
   if (!studentData) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader
           title="My Timetable"
           description="Your day and week schedule"
         />
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             Student profile not found. Please contact your administrator.
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="My Timetable"
         description={`Your schedule${className ? ` - ${className}` : ""}`}
       />
 
       {/* Current/Next Class Banner */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {currentPeriod && (
-          <Card className="border-2 border-primary bg-primary/5">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <AccessTimeIcon className="h-4 w-4 text-primary" />
+          <Card className="border-2 bg-primary/5" sx={{ borderColor: 'primary.main' }}>
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AccessTimeIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
                 Now
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-lg font-semibold">{currentPeriod.courses?.name || "Class"}</p>
-              <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <AccessTimeIcon className="h-3 w-3" />
+              <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>{currentPeriod.courses?.name || "Class"}</Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <AccessTimeIcon sx={{ height: 12, width: 12 }} />
                   {currentPeriod.start_time} - {currentPeriod.end_time}
-                </span>
+                </Box>
                 {currentPeriod.room_number && (
-                  <span className="flex items-center gap-1">
-                    <PlaceIcon className="h-3 w-3" />
+                  <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <PlaceIcon sx={{ height: 12, width: 12 }} />
                     Room {currentPeriod.room_number}
-                  </span>
+                  </Box>
                 )}
-              </div>
+              </Box>
               {currentPeriod.profiles?.full_name && (
-                <p className="text-sm text-muted-foreground mt-1 flex items-center gap-1">
-                  <PersonIcon className="h-3 w-3" />
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <PersonIcon sx={{ height: 12, width: 12 }} />
                   {currentPeriod.profiles.full_name}
-                </p>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -194,67 +194,64 @@ const StudentTimetable = () => {
 
         {nextPeriod && !currentPeriod && (
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <AccessTimeIcon className="h-4 w-4" />
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AccessTimeIcon sx={{ height: 16, width: 16 }} />
                 Next Class
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-lg font-semibold">{nextPeriod.courses?.name || "Class"}</p>
-              <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-                <span className="flex items-center gap-1">
-                  <AccessTimeIcon className="h-3 w-3" />
+              <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>{nextPeriod.courses?.name || "Class"}</Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <AccessTimeIcon sx={{ height: 12, width: 12 }} />
                   {nextPeriod.start_time} - {nextPeriod.end_time}
-                </span>
+                </Box>
                 {nextPeriod.room_number && (
-                  <span className="flex items-center gap-1">
-                    <PlaceIcon className="h-3 w-3" />
+                  <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <PlaceIcon sx={{ height: 12, width: 12 }} />
                     Room {nextPeriod.room_number}
-                  </span>
+                  </Box>
                 )}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         )}
 
         {!currentPeriod && !nextPeriod && (
           <Card>
-            <CardContent className="py-6 text-center">
-              <p className="text-muted-foreground">No more classes today</p>
+            <CardContent sx={{ py: 3, textAlign: 'center' }}>
+              <Box component="p" sx={{ color: 'text.secondary' }}>No more classes today</Box>
             </CardContent>
           </Card>
         )}
-      </div>
+      </Box>
 
       {/* Timetable Tabs */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CalendarTodayIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
             Weekly Schedule
           </CardTitle>
           <CardDescription>Classes, rooms, and teachers</CardDescription>
         </CardHeader>
         <CardContent>
           <Tabs value={String(selectedDay)} onValueChange={(v) => setSelectedDay(Number(v))}>
-            <TabsList className="grid grid-cols-5 md:grid-cols-7 mb-6">
+            <TabsList sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(7, 1fr)' }, mb: 3 }}>
               {DAYS_OF_WEEK.map((day) => (
                 <TabsTrigger
                   key={day.value}
                   value={String(day.value)}
-                  className={cn(
-                    day.value === currentDayOfWeek && "border-primary"
-                  )}
                 >
-                  <span className="hidden md:inline">{day.label}</span>
-                  <span className="md:hidden">{day.short}</span>
+                  <Box component="span" sx={{ display: { md: 'inline' } }}>{day.label}</Box>
+                  <Box component="span" sx={{ display: { md: 'none' } }}>{day.short}</Box>
                 </TabsTrigger>
               ))}
             </TabsList>
 
             {DAYS_OF_WEEK.map((day) => (
-              <TabsContent key={day.value} value={String(day.value)} className="space-y-4">
+              <TabsContent key={day.value} value={String(day.value)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {slotsByDay[day.value] && slotsByDay[day.value].length > 0 ? (
                   slotsByDay[day.value].map((slot) => {
                     const isCurrentSlot =
@@ -264,41 +261,37 @@ const StudentTimetable = () => {
                     return (
                       <div
                         key={slot.id}
-                        className={cn(
-                          "flex items-center justify-between p-4 border rounded-lg",
-                          isCurrentSlot && "bg-primary/5 border-primary"
-                        )}
                       >
-                        <div className="flex items-center gap-4">
-                          <div className="text-sm font-mono bg-muted px-3 py-2 rounded min-w-[110px] text-center">
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                          <Box sx={{  fontFamily: 'monospace' ,  fontSize: '0.875rem', bgcolor: 'action.hover', px: 1.5, py: 1, borderRadius: 1, minWidth: '110px', textAlign: 'center'  }}>
                             {slot.start_time} - {slot.end_time}
-                          </div>
+                          </Box>
                           <div>
-                            <p className="font-semibold flex items-center gap-2">
-                              <MenuBookIcon className="h-4 w-4 text-primary" />
+                            <Box component="p" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <MenuBookIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
                               {slot.courses?.name || "Class"}
                               {slot.courses?.code && (
-                                <Badge variant="outline" className="text-xs">
+                                <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                                   {slot.courses.code}
                                 </Badge>
                               )}
-                            </p>
-                            <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
+                            </Box>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 0.5, fontSize: '0.875rem', color: 'text.secondary' }}>
                               {slot.room_number && (
-                                <span className="flex items-center gap-1">
-                                  <PlaceIcon className="h-3 w-3" />
+                                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                  <PlaceIcon sx={{ height: 12, width: 12 }} />
                                   Room {slot.room_number}
-                                </span>
+                                </Box>
                               )}
                               {slot.profiles?.full_name && (
-                                <span className="flex items-center gap-1">
-                                  <PersonIcon className="h-3 w-3" />
+                                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                  <PersonIcon sx={{ height: 12, width: 12 }} />
                                   {slot.profiles.full_name}
-                                </span>
+                                </Box>
                               )}
-                            </div>
+                            </Box>
                           </div>
-                        </div>
+                        </Box>
                         {isCurrentSlot && (
                           <Badge variant="default">Current</Badge>
                         )}
@@ -306,17 +299,17 @@ const StudentTimetable = () => {
                     );
                   })
                 ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <CalendarTodayIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                    <CalendarTodayIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
                     <p>No classes scheduled for {day.label}</p>
-                  </div>
+                  </Box>
                 )}
               </TabsContent>
             ))}
           </Tabs>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 };
 

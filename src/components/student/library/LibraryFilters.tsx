@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Search as SearchIcon } from "@mui/icons-material";
+import { Box } from "@mui/material";
 
 interface LibraryFiltersProps {
   searchQuery: string;
@@ -34,21 +35,21 @@ export function LibraryFilters({
 }: LibraryFiltersProps) {
   return (
     <Card>
-      <CardContent className="pt-6">
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="relative flex-1">
-            <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <CardContent sx={{ pt: 3 }}>
+        <Box sx={{ display: 'flex', flexDirection: { md: 'row' }, gap: 2 }}>
+          <Box sx={{ position: 'relative', flex: 1 }}>
+            <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
             <Input
               placeholder={searchPlaceholder}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
+              sx={{ pl: 5 }}
             />
-          </div>
+          </Box>
           
           {categoryFilter !== undefined && setCategoryFilter && (
             <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-              <SelectTrigger className="w-full md:w-[200px]">
+              <SelectTrigger sx={{ width: { md: '200px' } }}>
                 <SelectValue placeholder="Category" />
               </SelectTrigger>
               <SelectContent>
@@ -64,7 +65,7 @@ export function LibraryFilters({
 
           {showResourceTypeFilter && resourceTypeFilter !== undefined && setResourceTypeFilter && (
             <Select value={resourceTypeFilter} onValueChange={setResourceTypeFilter}>
-              <SelectTrigger className="w-full md:w-[200px]">
+              <SelectTrigger sx={{ width: { md: '200px' } }}>
                 <SelectValue placeholder="Type" />
               </SelectTrigger>
               <SelectContent>
@@ -75,7 +76,7 @@ export function LibraryFilters({
               </SelectContent>
             </Select>
           )}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

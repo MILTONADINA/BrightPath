@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import Box from "@mui/material/Box";
 
 interface StaffProfile {
   avatar_url?: string | null;
@@ -52,70 +53,70 @@ export default function DepartmentStaff() {
 
   if (!department) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader title="Department Staff" />
         <Alert>
           <AlertDescription>No department assigned</AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title={`${department.name} Staff`}
         description={`${staff?.length || 0} staff members in this department`}
       />
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {staff?.map((member: DepartmentStaffMember) => (
           <Card key={member.staff.id}>
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-3">
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 <Avatar>
                   <AvatarImage src={member.staff.profile.avatar_url ?? undefined} />
                   <AvatarFallback>
                     {member.staff.profile.full_name?.split(' ').map((n: string) => n[0]).join('') ?? '?'}
                   </AvatarFallback>
                 </Avatar>
-                <div className="flex-1">
-                  <CardTitle className="text-base">{member.staff.profile.full_name ?? 'Unknown'}</CardTitle>
-                  <p className="text-xs text-muted-foreground">{member.staff.employee_number ?? '-'}</p>
-                </div>
+                <Box sx={{ flex: 1 }}>
+                  <CardTitle sx={{ fontSize: '1rem' }}>{member.staff.profile.full_name ?? 'Unknown'}</CardTitle>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{member.staff.employee_number ?? '-'}</Box>
+                </Box>
                 {member.is_primary && (
-                  <Badge variant="secondary" className="text-xs">
-                    <HowToRegIcon className="h-3 w-3 mr-1" />
+                  <Badge variant="secondary" sx={{ fontSize: '0.75rem' }}>
+                    <HowToRegIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                     Primary
                   </Badge>
                 )}
-              </div>
+              </Box>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
               {member.staff.profile.email && (
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <MailIcon className="h-4 w-4" />
-                  <span className="truncate">{member.staff.profile.email}</span>
-                </div>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
+                  <MailIcon sx={{ height: 16, width: 16 }} />
+                  <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{member.staff.profile.email}</Box>
+                </Box>
               )}
               {member.staff.profile.phone && (
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <PhoneIcon className="h-4 w-4" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
+                  <PhoneIcon sx={{ height: 16, width: 16 }} />
                   <span>{member.staff.profile.phone}</span>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
         ))}
 
         {(!staff || staff.length === 0) && (
-          <Card className="col-span-full">
-            <CardContent className="py-8 text-center text-muted-foreground">
+          <Card sx={{ gridColumn: '1 / -1' }}>
+            <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
               No staff members assigned to this department yet
             </CardContent>
           </Card>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

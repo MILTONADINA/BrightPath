@@ -35,9 +35,9 @@ export function LanguageSelector() {
           size="sm"
           disabled={isUpdating}
           aria-label={`Change language. Current language: ${currentLocaleName}`}
-          className="min-h-[44px] min-w-[44px] touch-manipulation"
+           sx={{ minHeight: '44px', minWidth: '44px' }}
         >
-          <PublicIcon className="h-4 w-4 mr-2" aria-hidden="true" />
+          <PublicIcon sx={{ height: 16, width: 16, mr: 1 }} aria-hidden="true" />
           <span className="sr-only md:not-sr-only">{currentLocaleName}</span>
         </Button>
       </DropdownMenuTrigger>
@@ -46,12 +46,12 @@ export function LanguageSelector() {
           <DropdownMenuItem
             key={locale.id}
             onClick={() => handleLocaleChange(locale.locale_code)}
-            className="flex items-center justify-between touch-target-sm"
+            className="touch-target-sm" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
             aria-selected={locale.locale_code === currentLocale}
           >
             <span>{locale.locale_name}</span>
             {locale.locale_code === currentLocale && (
-              <CheckIcon className="h-4 w-4 ml-2" aria-hidden="true" />
+              <CheckIcon sx={{ height: 16, width: 16, ml: 1 }} aria-hidden="true" />
             )}
           </DropdownMenuItem>
         ))}

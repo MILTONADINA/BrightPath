@@ -5,6 +5,7 @@ import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
 import PaymentsIcon from "@mui/icons-material/Payments";
 import PhoneIphoneIcon from "@mui/icons-material/PhoneIphone";
+import { Box } from "@mui/material";
 
 interface PaymentMethodSelectorProps {
   onSelect: (method: string) => void;
@@ -21,47 +22,47 @@ export function PaymentMethodSelector({
       name: "M-Pesa",
       description: "Pay with M-Pesa mobile money",
       icon: SmartphoneIcon,
-      color: "text-green-600",
+      color: "success.dark",
     },
     {
       id: "airtel_money",
       name: "Airtel Money",
       description: "Pay with Airtel Money",
       icon: PhoneIphoneIcon,
-      color: "text-red-600",
+      color: "error.main",
     },
     {
       id: "mtn_momo",
       name: "MTN Mobile Money",
       description: "Pay with MTN MoMo",
       icon: PaymentsIcon,
-      color: "text-yellow-600",
+      color: "warning.dark",
     },
     {
       id: "bank_transfer",
       name: "Bank Transfer",
       description: "Direct bank transfer",
       icon: BusinessIcon,
-      color: "text-blue-600",
+      color: "info.dark",
     },
     {
       id: "card",
       name: "Card Payment",
       description: "Credit or debit card",
       icon: CreditCardIcon,
-      color: "text-purple-600",
+      color: "secondary.main",
     },
     {
       id: "cash",
       name: "Cash",
       description: "Pay in person",
       icon: AccountBalanceWalletIcon,
-      color: "text-orange-600",
+      color: "warning.main",
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+    <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(3, 1fr)' }, gap: 2 }}>
       {paymentMethods.map((method) => {
         const Icon = method.icon;
         const isSelected = selectedMethod === method.id;
@@ -69,31 +70,25 @@ export function PaymentMethodSelector({
         return (
           <Card
             key={method.id}
-            className={`cursor-pointer transition-all ${
-              isSelected
-                ? "ring-2 ring-primary border-primary"
-                : "hover:border-primary/50"
-            }`}
             onClick={() => onSelect(method.id)}
+            sx={{ cursor: 'pointer', outline: isSelected ? '2px solid' : 'none', outlineColor: 'primary.main', borderColor: isSelected ? 'primary.main' : undefined, '&:hover': { borderColor: 'primary.light' } }}
           >
-            <CardContent className="p-6">
-              <div className="flex flex-col items-center text-center space-y-3">
-                <div
-                  className={`p-3 rounded-full bg-muted ${method.color}`}
-                >
-                  <Icon className="h-6 w-6" />
-                </div>
+            <CardContent sx={{ p: 3 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 1.5 }}>
+                <Box sx={{ p: 1.5, borderRadius: '50%', bgcolor: 'action.selected', color: method.color }}>
+                  <Icon sx={{ height: 24, width: 24 }} />
+                </Box>
                 <div>
-                  <h4 className="font-medium">{method.name}</h4>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="h4" sx={{ fontWeight: 500 }}>{method.name}</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {method.description}
-                  </p>
+                  </Box>
                 </div>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         );
       })}
-    </div>
+    </Box>
   );
 }

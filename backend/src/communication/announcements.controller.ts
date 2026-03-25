@@ -10,27 +10,32 @@ import {
   Query,
   Request,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { AnnouncementsService } from './announcements.service';
-import { Prisma } from '@prisma/client';
+import { CreateAnnouncementDto, UpdateAnnouncementDto } from './dto/announcement.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
+@ApiTags('Announcements')
+@ApiBearerAuth('supabase-jwt')
 @Controller('communication/announcements')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AnnouncementsController {
   constructor(private readonly announcementsService: AnnouncementsService) {}
 
   @Post()
+  @ApiOperation({ summary: 'Create an announcement' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   create(
-    @Body() data: Prisma.announcementsUncheckedCreateInput,
+    @Body() data: CreateAnnouncementDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.announcementsService.create(data, req.user.sub);
+    return this.announcementsService.create(data as any, req.user.sub);
   }
 
   @Get()
+  @ApiOperation({ summary: 'List all announcements' })
   findAll(
     @Request() req: { user: { sub: string } },
     @Query('target_audience') targetAudience?: string,
@@ -39,6 +44,7 @@ export class AnnouncementsController {
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Get an announcement by ID' })
   findOne(
     @Param('id') id: string,
     @Request() req: { user: { tenant_id?: string } },
@@ -47,16 +53,18 @@ export class AnnouncementsController {
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Update an announcement' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   update(
     @Param('id') id: string,
-    @Body() data: Prisma.announcementsUpdateInput,
+    @Body() data: UpdateAnnouncementDto,
     @Request() req: { user: { tenant_id?: string } },
   ) {
-    return this.announcementsService.update(id, data, req.user.tenant_id ?? '');
+    return this.announcementsService.update(id, data as any, req.user.tenant_id ?? '');
   }
 
   @Delete(':id')
+  @ApiOperation({ summary: 'Delete an announcement' })
   @Roles(UserRole.ADMIN)
   remove(
     @Param('id') id: string,

@@ -25,6 +25,7 @@ import { CreateInvoiceDialog } from "@/components/fees/InvoiceDialog";
 import { BulkInvoiceDialog } from "@/components/fees/BulkInvoiceDialog";
 import FinanceStats from "@/components/finance/FinanceStats";
 import { useStudents } from "@/hooks/useStudents";
+import Box from "@mui/material/Box";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,69 +40,69 @@ export default function InvoicesManagement() {
   const { data: students } = useStudents();
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Fee Management & Invoicing"
         description="Manage student fees, invoices, and payment records"
       />
 
-      <div className="flex items-center justify-between">
-        <div className="flex gap-2">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button onClick={() => setCreateDialogOpen(true)}>
-            <AddIcon className="mr-2 h-4 w-4" />
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Create Invoice
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline">
-                <PeopleIcon className="mr-2 h-4 w-4" />
+                <PeopleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Bulk Actions
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               <DropdownMenuItem onClick={() => setBulkDialogOpen(true)}>
-                <DescriptionIcon className="mr-2 h-4 w-4" />
+                <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Bulk Generate Invoices
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       <FinanceStats />
 
-      <Tabs defaultValue="invoices" className="space-y-4">
+      <Tabs defaultValue="invoices" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
-          <TabsTrigger value="invoices" className="gap-2">
-            <ReceiptIcon className="h-4 w-4" />
+          <TabsTrigger value="invoices" sx={{ gap: 1 }}>
+            <ReceiptIcon sx={{ height: 16, width: 16 }} />
             Invoices
           </TabsTrigger>
-          <TabsTrigger value="payments" className="gap-2">
-            <AttachMoneyIcon className="h-4 w-4" />
+          <TabsTrigger value="payments" sx={{ gap: 1 }}>
+            <AttachMoneyIcon sx={{ height: 16, width: 16 }} />
             Payments
           </TabsTrigger>
         </TabsList>
 
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <CardTitle>Search</CardTitle>
-            </div>
-            <div className="relative mt-4">
-              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            </Box>
+            <Box sx={{ position: 'relative', mt: 2 }}>
+              <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search by student name, invoice number..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 min-h-[44px]"
+                sx={{ pl: 5, minHeight: '44px' }}
               />
-            </div>
+            </Box>
           </CardHeader>
           <CardContent>
-            <TabsContent value="invoices" className="mt-0">
+            <TabsContent value="invoices" sx={{ mt: 0 }}>
               <InvoicesTable searchQuery={searchQuery} />
             </TabsContent>
-            <TabsContent value="payments" className="mt-0">
+            <TabsContent value="payments" sx={{ mt: 0 }}>
               <PaymentsTable searchQuery={searchQuery} />
             </TabsContent>
           </CardContent>
@@ -122,6 +123,6 @@ export default function InvoicesManagement() {
           students={students}
         />
       )}
-    </div>
+    </Box>
   );
 }

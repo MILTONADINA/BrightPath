@@ -3,7 +3,7 @@
  * Phase 2.2: Student placement with transfer/repeat tracking
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 
 export interface EnrollmentHistory {
   id: string;
@@ -43,17 +43,15 @@ export interface TransferStudentData {
  * Get current class for a student
  */
 export async function getCurrentClass(studentId: string): Promise<string | null> {
-  const { data, error } = await (supabase as Record<string, unknown>).rpc('get_current_class', {
-    p_student_id: studentId
-  });
-
-  if (error) {
+  try {
+    // TODO: Create backend endpoint GET /academic/enrollment/current-class/:studentId
+    const { data } = await backendApi.get<{ class_id: string | null }>(`/academic/enrollment/current-class/${studentId}`);
+    return data?.class_id ?? null;
+  } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Get current class error:', error);
     return null;
   }
-
-  return data;
 }
 
 /**
@@ -62,13 +60,8 @@ export async function getCurrentClass(studentId: string): Promise<string | null>
 export async function getStudentEnrollmentHistory(
   studentId: string
 ): Promise<EnrollmentHistory[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('enrollment_history')
-    .select('id, student_id, class_id, tenant_id, enrolled_at, exited_at, is_repeat, is_transfer, exit_reason, transfer_from_class_id, house, created_at, updated_at')
-    .eq('student_id', studentId)
-    .order('enrolled_at', { ascending: false });
-
-  if (error) throw error;
+  // TODO: Create backend endpoint GET /academic/enrollment/history/student/:studentId
+  const { data } = await backendApi.get<EnrollmentHistory[]>(`/academic/enrollment/history/student/${studentId}`);
   return data || [];
 }
 
@@ -78,19 +71,13 @@ export async function getStudentEnrollmentHistory(
 export async function getCurrentEnrollment(
   studentId: string
 ): Promise<EnrollmentHistory | null> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('enrollment_history')
-    .select('id, student_id, class_id, tenant_id, enrolled_at, exited_at, is_repeat, is_transfer, exit_reason, transfer_from_class_id, house, created_at, updated_at')
-    .eq('student_id', studentId)
-    .is('exited_at', null)
-    .single();
-
-  if (error) {
-    if (error.code === 'PGRST116') return null; // No rows
-    throw error;
+  try {
+    // TODO: Create backend endpoint GET /academic/enrollment/current/:studentId
+    const { data } = await backendApi.get<EnrollmentHistory | null>(`/academic/enrollment/current/${studentId}`);
+    return data ?? null;
+  } catch {
+    return null;
   }
-
-  return data;
 }
 
 /**
@@ -100,32 +87,8 @@ export async function createEnrollment(
   enrollmentData: CreateEnrollmentData
 ): Promise<{ success: boolean; enrollment?: EnrollmentHistory; error?: string }> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { success: false, error: 'Not authenticated' };
-    }
-
-    const { data: profile } = await (supabase as Record<string, unknown>)
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile) {
-      return { success: false, error: 'User profile not found' };
-    }
-
-    const { data, error } = await (supabase as Record<string, unknown>)
-      .from('enrollment_history')
-      .insert({
-        ...enrollmentData,
-        tenant_id: profile.tenant_id
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
+    // TODO: Create backend endpoint POST /academic/enrollment
+    const { data } = await backendApi.post<EnrollmentHistory>("/academic/enrollment", enrollmentData);
     return { success: true, enrollment: data };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -141,50 +104,8 @@ export async function transferStudent(
   transferData: TransferStudentData
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { success: false, error: 'Not authenticated' };
-    }
-
-    const { data: profile } = await (supabase as Record<string, unknown>)
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile) {
-      return { success: false, error: 'User profile not found' };
-    }
-
-    const transferDate = transferData.transfer_date || new Date().toISOString();
-
-    // Close current enrollment
-    const { error: closeError } = await (supabase as Record<string, unknown>)
-      .from('enrollment_history')
-      .update({
-        exited_at: transferDate,
-        exit_reason: transferData.exit_reason
-      })
-      .eq('student_id', transferData.student_id)
-      .eq('class_id', transferData.from_class_id)
-      .is('exited_at', null);
-
-    if (closeError) throw closeError;
-
-    // Create new enrollment
-    const { error: createError } = await (supabase as Record<string, unknown>)
-      .from('enrollment_history')
-      .insert({
-        student_id: transferData.student_id,
-        class_id: transferData.to_class_id,
-        tenant_id: profile.tenant_id,
-        enrolled_at: transferDate,
-        is_transfer: true,
-        transfer_from_class_id: transferData.from_class_id
-      });
-
-    if (createError) throw createError;
-
+    // TODO: Create backend endpoint POST /academic/enrollment/transfer
+    await backendApi.post("/academic/enrollment/transfer", transferData);
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -202,49 +123,12 @@ export async function markStudentRepeating(
   exitReason: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { success: false, error: 'Not authenticated' };
-    }
-
-    const { data: profile } = await (supabase as Record<string, unknown>)
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile) {
-      return { success: false, error: 'User profile not found' };
-    }
-
-    const now = new Date().toISOString();
-
-    // Close current enrollment
-    const { error: closeError } = await (supabase as Record<string, unknown>)
-      .from('enrollment_history')
-      .update({
-        exited_at: now,
-        exit_reason: exitReason
-      })
-      .eq('student_id', studentId)
-      .eq('class_id', currentClassId)
-      .is('exited_at', null);
-
-    if (closeError) throw closeError;
-
-    // Create new enrollment for repeat
-    const { error: createError } = await (supabase as Record<string, unknown>)
-      .from('enrollment_history')
-      .insert({
-        student_id: studentId,
-        class_id: currentClassId,
-        tenant_id: profile.tenant_id,
-        enrolled_at: now,
-        is_repeat: true
-      });
-
-    if (createError) throw createError;
-
+    // TODO: Create backend endpoint POST /academic/enrollment/repeat
+    await backendApi.post("/academic/enrollment/repeat", {
+      student_id: studentId,
+      class_id: currentClassId,
+      exit_reason: exitReason,
+    });
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -263,18 +147,13 @@ export async function exitStudent(
   exitDate?: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as Record<string, unknown>)
-      .from('enrollment_history')
-      .update({
-        exited_at: exitDate || new Date().toISOString(),
-        exit_reason: exitReason
-      })
-      .eq('student_id', studentId)
-      .eq('class_id', classId)
-      .is('exited_at', null);
-
-    if (error) throw error;
-
+    // TODO: Create backend endpoint POST /academic/enrollment/exit
+    await backendApi.post("/academic/enrollment/exit", {
+      student_id: studentId,
+      class_id: classId,
+      exit_reason: exitReason,
+      exit_date: exitDate,
+    });
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -289,13 +168,8 @@ export async function exitStudent(
 export async function getClassEnrollmentHistory(
   classId: string
 ): Promise<EnrollmentHistory[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('enrollment_history')
-    .select('id, student_id, class_id, tenant_id, enrolled_at, exited_at, is_repeat, is_transfer, exit_reason, transfer_from_class_id, house, created_at, updated_at')
-    .eq('class_id', classId)
-    .order('enrolled_at', { ascending: false });
-
-  if (error) throw error;
+  // TODO: Create backend endpoint GET /academic/enrollment/history/class/:classId
+  const { data } = await backendApi.get<EnrollmentHistory[]>(`/academic/enrollment/history/class/${classId}`);
   return data || [];
 }
 
@@ -305,13 +179,7 @@ export async function getClassEnrollmentHistory(
 export async function getCurrentClassEnrollments(
   classId: string
 ): Promise<EnrollmentHistory[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('enrollment_history')
-    .select('id, student_id, class_id, tenant_id, enrolled_at, exited_at, is_repeat, is_transfer, exit_reason, transfer_from_class_id, house, created_at, updated_at')
-    .eq('class_id', classId)
-    .is('exited_at', null)
-    .order('enrolled_at', { ascending: false });
-
-  if (error) throw error;
+  // TODO: Create backend endpoint GET /academic/enrollment/current-class-enrollments/:classId
+  const { data } = await backendApi.get<EnrollmentHistory[]>(`/academic/enrollment/current-class-enrollments/${classId}`);
   return data || [];
 }

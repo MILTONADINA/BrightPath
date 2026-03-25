@@ -3,7 +3,7 @@
  * Identifies data quality issues across the system
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 
 export interface HealthCheck {
   id: string;
@@ -14,143 +14,81 @@ export interface HealthCheck {
   query: () => Promise<number>;
 }
 
+interface HealthCheckResult {
+  id: string;
+  count: number;
+}
+
 /**
  * Run all data health checks
  */
 export async function runHealthChecks(tenantId: string): Promise<HealthCheck[]> {
-  const checks: Omit<HealthCheck, "count" | "status">[] = [
+  const checkDefinitions: Omit<HealthCheck, "count" | "status" | "query">[] = [
     {
       id: "students-no-guardian",
       title: "Students without guardians",
       description: "Students missing guardian contact information",
-      query: async () => {
-        const { count, error } = await supabase
-          .from("students")
-          .select("id", { count: "exact", head: true })
-          .is("guardian_name", null)
-          .or("guardian_phone.is.null");
-
-        if (error) throw error;
-        return count || 0;
-      },
     },
     {
       id: "staff-no-department",
       title: "Staff without departments",
       description: "Staff members not assigned to any department",
-      query: async () => {
-        const { data: staffIds, error: staffError } = await supabase
-          .from("staff")
-          .select("id");
-
-        if (staffError) throw staffError;
-
-        let count = 0;
-        for (const staff of staffIds || []) {
-          const { count: deptCount, error } = await supabase
-            .from("staff_departments")
-            .select("id", { count: "exact", head: true })
-            .eq("staff_id", staff.id);
-
-          if (!error && deptCount === 0) {
-            count++;
-          }
-        }
-
-        return count;
-      },
     },
     {
       id: "duplicate-emails",
       title: "Duplicate email addresses",
       description: "Multiple profiles with the same email",
-      query: async () => {
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("email")
-          .eq("tenant_id", tenantId)
-          .not("email", "is", null);
-
-        if (error) throw error;
-
-        const emails = data?.map(p => p.email) || [];
-        const duplicates = emails.filter((email, index) =>
-          emails.indexOf(email) !== index
-        );
-
-        return new Set(duplicates).size;
-      },
     },
     {
       id: "students-no-class",
       title: "Students not enrolled in any class",
       description: "Active students without class enrollment",
-      query: async () => {
-        const { data: students, error: studentsError } = await supabase
-          .from("students")
-          .select("id")
-          .eq("status", "active");
-
-        if (studentsError) throw studentsError;
-
-        let count = 0;
-        for (const student of students || []) {
-          const { count: enrollCount, error } = await supabase
-            .from("student_enrollments")
-            .select("id", { count: "exact", head: true })
-            .eq("student_id", student.id);
-
-          if (!error && enrollCount === 0) {
-            count++;
-          }
-        }
-
-        return count;
-      },
     },
     {
       id: "incomplete-profiles",
       title: "Incomplete user profiles",
       description: "Users missing essential contact information",
-      query: async () => {
-        const { count, error } = await supabase
-          .from("profiles")
-          .select("id", { count: "exact", head: true })
-          .eq("tenant_id", tenantId)
-          .or("email.is.null,phone.is.null");
-
-        if (error) throw error;
-        return count || 0;
-      },
     },
   ];
 
-  const results: HealthCheck[] = [];
+  try {
+    // TODO: Create backend endpoint GET /admin/data-health?tenantId=...
+    const { data } = await backendApi.get<HealthCheckResult[]>("/admin/data-health", {
+      params: { tenantId },
+    });
 
-  for (const check of checks) {
-    try {
-      const count = await check.query();
+    const serverResults = data || [];
+
+    return checkDefinitions.map((check) => {
+      const serverResult = serverResults.find((r) => r.id === check.id);
+      const count = serverResult?.count ?? -1;
       let status: "clean" | "warning" | "critical" = "clean";
 
-      if (count > 0) {
-        status = count > 10 ? "critical" : "warning";
+      if (count < 0) {
+        status = "warning";
+      } else if (count > 10) {
+        status = "critical";
+      } else if (count > 0) {
+        status = "warning";
       }
 
-      results.push({
+      return {
         ...check,
         count,
         status,
-      });
-    } catch (error) {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error(`Health check failed: ${check.id}`, error);
-      results.push({
-        ...check,
-        count: -1,
-        status: "warning",
-      });
-    }
-  }
+        query: async () => count,
+      };
+    });
+  } catch (error) {
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error("Data health check failed:", error);
 
-  return results;
+    // Return all checks as warning with count -1
+    return checkDefinitions.map((check) => ({
+      ...check,
+      count: -1,
+      status: "warning" as const,
+      query: async () => -1,
+    }));
+  }
 }

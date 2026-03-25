@@ -52,6 +52,7 @@ import {
 } from "@/hooks/useCourseMaterials";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const categoryColors: Record<string, string> = {
   notes: "bg-blue-100 text-blue-800",
@@ -159,88 +160,89 @@ export default function CourseMaterials() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <LoadingSpinner />
+      </Box>
     );
   }
 
-
-  // Error state
-  if (error) {
+  if (materialsError) {
     return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <ErrorState 
+          error={materialsError} 
+          title="Failed to load materials"
+          message="There was an error loading the course materials. Please try again."
+        />
+      </Box>
     );
   }
+
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Course Materials"
         description="Upload and manage learning materials for your courses"
       />
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Materials</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Materials</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{materials?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{materials?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Published</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Published</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {materials?.filter((m) => m.visibility === 'public').length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">Draft</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Draft</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-gray-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'gray.600' }}>
               {materials?.filter((m) => m.visibility !== 'public').length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-blue-600">Downloads</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'primary.main' }}>Downloads</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
               {0 /* Download count unavailable */}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Actions Bar */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-sm">
-          <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+        <Box sx={{ position: 'relative', flex: 1, maxWidth: '24rem' }}>
+          <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
           <Input
             placeholder="Search materials..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            sx={{ pl: 4.5 }}
           />
-        </div>
+        </Box>
         <Button onClick={() => setIsUploadDialogOpen(true)}>
-          <UploadFileIcon className="mr-2 h-4 w-4" />
+          <UploadFileIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Upload Material
         </Button>
-      </div>
+      </Box>
 
       {/* Materials Table */}
       <Card>
@@ -255,11 +257,11 @@ export default function CourseMaterials() {
                 <TableRow>
                   <TableHead>Title</TableHead>
                   <TableHead>Category</TableHead>
-                  <TableHead className="text-center">Size</TableHead>
-                  <TableHead className="text-center">Downloads</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Size</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Downloads</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
                   <TableHead>Uploaded</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -267,7 +269,7 @@ export default function CourseMaterials() {
                   <TableRow key={material.id}>
                     <TableCell>
                       <div>
-                        <p className="font-medium">{material.title}</p>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{material.title}</Box>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -275,11 +277,11 @@ export default function CourseMaterials() {
                         {categoryLabels[material.category]}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       {formatFileSize(material.file_size_bytes || 0)}
                     </TableCell>
-                    <TableCell className="text-center">{0 /* Download count not available in API */}</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>{0 /* Download count not available in API */}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Badge variant={material.visibility === 'public' ? "default" : "secondary"}>
                         {material.visibility === 'public' ? "Published" : "Draft"}
                       </Badge>
@@ -287,7 +289,7 @@ export default function CourseMaterials() {
                     <TableCell>
                       {format(new Date(material.created_at), "MMM d, yyyy")}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <Tooltip title={material.visibility === 'public' ? "Unpublish" : "Publish"}>
                         <IconButton
                           size="small"
@@ -295,9 +297,9 @@ export default function CourseMaterials() {
                           aria-label={material.visibility === 'public' ? "Unpublish material" : "Publish material"}
                         >
                           {material.visibility === 'public' ? (
-                            <VisibilityOffIcon className="h-5 w-5" />
+                            <VisibilityOffIcon sx={{ height: 20, width: 20 }} />
                           ) : (
-                            <VisibilityIcon className="h-5 w-5" />
+                            <VisibilityIcon sx={{ height: 20, width: 20 }} />
                           )}
                         </IconButton>
                       </Tooltip>
@@ -307,17 +309,17 @@ export default function CourseMaterials() {
                           onClick={() => handleDownload(material)}
                           aria-label={`Download ${material.title}`}
                         >
-                          <DownloadIcon className="h-5 w-5" />
+                          <DownloadIcon sx={{ height: 20, width: 20 }} />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Delete">
                         <IconButton
                           size="small"
-                          className="text-destructive"
+                          sx={{ color: 'error.main' }}
                           onClick={() => handleDelete(material)}
                           aria-label={`Delete ${material.title}`}
                         >
-                          <DeleteIcon className="h-5 w-5" />
+                          <DeleteIcon sx={{ height: 20, width: 20 }} />
                         </IconButton>
                       </Tooltip>
                     </TableCell>
@@ -326,40 +328,40 @@ export default function CourseMaterials() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <UploadFileIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <UploadFileIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No course materials yet</p>
               <Button
                 variant="outline"
-                className="mt-4"
+                sx={{ mt: 2 }}
                 onClick={() => setIsUploadDialogOpen(true)}
               >
                 Upload your first material
               </Button>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Upload Dialog */}
       <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
           <DialogHeader>
             <DialogTitle>Upload Course Material</DialogTitle>
             <DialogDescription>
               Add a new learning resource for your students
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="file">File *</Label>
               <Input
                 id="file"
                 type="file"
                 onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="title">Title *</Label>
               <Input
                 id="title"
@@ -367,8 +369,8 @@ export default function CourseMaterials() {
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -376,8 +378,8 @@ export default function CourseMaterials() {
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="category">Category</Label>
               <Select
                 value={formData.category}
@@ -396,8 +398,8 @@ export default function CourseMaterials() {
                   <SelectItem value="other">Other</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsUploadDialogOpen(false)}>
               Cancel
@@ -408,6 +410,6 @@ export default function CourseMaterials() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

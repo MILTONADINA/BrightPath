@@ -7,20 +7,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useUserSessions } from "@/hooks/useUserSessions";
 import { formatDistanceToNow } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Box } from "@mui/material";
 
 export function ActiveSessionsList() {
   const { sessions, isLoading, revokeSession, revokeAllSessions } = useUserSessions();
 
   const getDeviceIcon = (userAgent?: string) => {
-    if (!userAgent) return <DesktopWindowsIcon className="h-4 w-4" />;
-    if (userAgent.toLowerCase().includes("mobile")) return <SmartphoneIcon className="h-4 w-4" />;
-    return <LaptopIcon className="h-4 w-4" />;
+    if (!userAgent) return <DesktopWindowsIcon sx={{ height: 16, width: 16 }} />;
+    if (userAgent.toLowerCase().includes("mobile")) return <SmartphoneIcon sx={{ height: 16, width: 16 }} />;
+    return <LaptopIcon sx={{ height: 16, width: 16 }} />;
   };
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <CardTitle>Active Sessions</CardTitle>
             <CardDescription>
@@ -50,39 +51,39 @@ export function ActiveSessionsList() {
               </AlertDialogContent>
             </AlertDialog>
           )}
-        </div>
+        </Box>
       </CardHeader>
       <CardContent>
         {isLoading ? (
           <div>Loading sessions...</div>
         ) : (
-          <div className="space-y-3">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {sessions?.map((session) => (
-              <div key={session.id} className="flex items-start justify-between p-3 border rounded-lg">
-                <div className="flex gap-3">
+              <Box key={session.id} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                <Box sx={{ display: 'flex', gap: 1.5 }}>
                   {getDeviceIcon(session.user_agent)}
                   <div>
-                    <p className="font-medium">
+                    <Box component="p" sx={{ fontWeight: 500 }}>
                       {session.user_agent?.split(" ")[0] || "Unknown Device"}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {session.ip_address || "Unknown IP"}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       Last active {formatDistanceToNow(new Date(session.last_activity), { addSuffix: true })}
-                    </p>
+                    </Box>
                   </div>
-                </div>
+                </Box>
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => revokeSession(session.id)}
                 >
-                  <CloseIcon className="h-4 w-4" />
+                  <CloseIcon sx={{ height: 16, width: 16 }} />
                 </Button>
-              </div>
+              </Box>
             ))}
-          </div>
+          </Box>
         )}
       </CardContent>
     </Card>

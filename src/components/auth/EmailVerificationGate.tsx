@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { useState, useEffect } from "react";
 import MailIcon from "@mui/icons-material/Mail";
 import RefreshIcon from "@mui/icons-material/Refresh";
@@ -43,36 +44,36 @@ export function EmailVerificationGate() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-            <MailIcon className="h-6 w-6 text-primary" />
-          </div>
+    <Box sx={{  minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 ,  bgcolor: 'background.default'  }}>
+      <Card sx={{ width: '100%', maxWidth: 'md' }}>
+        <CardHeader sx={{ textAlign: 'center' }}>
+          <Box sx={{ mx: 'auto', mb: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', height: 48, width: 48, borderRadius: '50%', bgcolor: 'primary.main', opacity: 0.1 }}>
+            <MailIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
+          </Box>
           <CardTitle>Verify Your Email</CardTitle>
           <CardDescription>
             We've sent a verification link to <strong>{user?.email}</strong>
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="text-sm text-muted-foreground text-center space-y-2">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{  display: 'flex', flexDirection: 'column', gap: 1 ,  fontSize: '0.875rem', color: 'text.secondary', textAlign: 'center'  }}>
             <p>Please check your email and click the verification link to continue.</p>
             <p>After verifying, click the refresh button below.</p>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Button
               onClick={handleRefresh}
-              className="w-full"
+              sx={{ width: '100%' }}
               variant="default"
             >
-              <RefreshIcon className="mr-2 h-4 w-4" />
+              <RefreshIcon sx={{ mr: 1, height: 16, width: 16 }} />
               I've Verified - Refresh
             </Button>
 
             <Button
               onClick={handleResendEmail}
-              className="w-full"
+              sx={{ width: '100%' }}
               variant="outline"
               disabled={isResending || countdown > 0}
             >
@@ -84,13 +85,13 @@ export function EmailVerificationGate() {
                 "Resend Verification Email"
               )}
             </Button>
-          </div>
+          </Box>
 
-          <div className="text-xs text-muted-foreground text-center">
+          <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', textAlign: 'center' }}>
             Check your spam folder if you don't see the email.
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

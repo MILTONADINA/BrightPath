@@ -59,6 +59,7 @@ import {
 import { safeLogger } from "@/lib/pii-safe-logger";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { downloadBlob } from "@/lib/utils/download";
+import { Box } from "@mui/material";
 
 type Step = "upload" | "map-preview" | "validate";
 type EntityType = "students" | "staff";
@@ -471,7 +472,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
 
   return (
     <FeatureGate featureKey="bulk_operations">
-      <Card className="w-full">
+      <Card sx={{ width: '100%' }}>
         <CardHeader>
           <CardTitle>Bulk Import</CardTitle>
           <CardDescription>
@@ -479,14 +480,14 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
           </CardDescription>
           <Progress
             value={stepProgress[step] + (isProcessing ? 25 : 0)}
-            className="mt-4"
+            sx={{ mt: 2 }}
           />
         </CardHeader>
 
-        <CardContent className="space-y-6">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Step 1: Upload */}
           {step === "upload" && (
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div>
                 <Label>Entity Type</Label>
                 <Select
@@ -503,16 +504,16 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
                 </Select>
               </div>
 
-              <div className="border-2 border-dashed rounded-lg p-12 text-center">
-                <UploadIcon className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-                <p className="text-sm text-muted-foreground mb-4">
+              <Box sx={{ border: '2px dashed', borderColor: 'divider', borderRadius: 2, p: 6, textAlign: 'center' }}>
+                <UploadIcon sx={{ mx: 'auto', height: 48, width: 48, color: 'text.secondary', mb: 2 }} />
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
                   Upload CSV or Excel file
-                </p>
+                </Box>
                 <Input
                   type="file"
                   accept=".csv,.xlsx,.xls"
                   onChange={handleFileUpload}
-                  className="hidden"
+                  sx={{ display: 'none' }}
                   id="file-upload"
                 />
                 <label htmlFor="file-upload">
@@ -520,43 +521,43 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
                     <span>Choose file</span>
                   </Button>
                 </label>
-              </div>
+              </Box>
 
               <Button
                 variant="outline"
                 onClick={downloadTemplate}
-                className="w-full"
+                sx={{ width: '100%' }}
               >
-                <DownloadIcon className="mr-2 h-4 w-4" />
+                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Download Template
               </Button>
-            </div>
+            </Box>
           )}
 
           {/* Step 2: Map & Preview */}
           {step === "map-preview" && (
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <p className="text-sm font-medium">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                   Map columns ({rows.length} rows detected)
-                </p>
+                </Box>
                 {file && (
-                  <p className="text-xs text-muted-foreground">{file.name}</p>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{file.name}</Box>
                 )}
-              </div>
+              </Box>
 
-              <div className="space-y-3">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {requiredFields[entityType].map((field) => (
-                  <div key={field} className="flex items-center gap-4">
-                    <span className="text-sm font-medium w-40">{field} *</span>
-                    <ArrowForwardIcon className="h-4 w-4 text-muted-foreground" />
+                  <Box key={field} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, width: 160 }}>{field} *</Box>
+                    <ArrowForwardIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     <Select
                       value={mapping[field] || ""}
                       onValueChange={(v) =>
                         setMapping({ ...mapping, [field]: v })
                       }
                     >
-                      <SelectTrigger className="flex-1">
+                      <SelectTrigger sx={{ flex: 1 }}>
                         <SelectValue placeholder="-- Select column --" />
                       </SelectTrigger>
                       <SelectContent>
@@ -567,15 +568,15 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
+                  </Box>
                 ))}
-              </div>
+              </Box>
 
-              <div className="border rounded-lg p-4">
-                <p className="text-sm font-medium mb-2">
+              <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>
                   Preview (first 5 rows)
-                </p>
-                <ScrollArea className="h-48">
+                </Box>
+                <ScrollArea sx={{ height: 192 }}>
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -599,29 +600,29 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
                     </TableBody>
                   </Table>
                 </ScrollArea>
-              </div>
+              </Box>
 
-              <div className="flex gap-3">
+              <Box sx={{ display: 'flex', gap: 1.5 }}>
                 <Button variant="outline" onClick={() => setStep("upload")}>
                   Back
                 </Button>
                 <Button onClick={handleValidate} disabled={isProcessing}>
                   Next: Validate
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
 
           {/* Step 3: Validate */}
           {step === "validate" && validationResult && (
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                  <p className="font-medium">Validation results</p>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontWeight: 500 }}>Validation results</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {validationResult.validRows} valid,{" "}
                     {validationResult.invalidRows} errors
-                  </p>
+                  </Box>
                 </div>
                 {validationResult.errors.length > 0 && (
                   <Button
@@ -629,54 +630,54 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
                     size="sm"
                     onClick={downloadErrorsCSV}
                   >
-                    <DownloadIcon className="h-4 w-4 mr-2" />
+                    <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Download errors
                   </Button>
                 )}
-              </div>
+              </Box>
 
               {validationResult.valid ? (
-                <Alert className="border-success bg-success/10">
-                  <CheckCircleIcon className="h-4 w-4 text-success" />
+                <Alert sx={{ borderColor: 'success.main', bgcolor: 'success.light' }}>
+                  <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                   <AlertDescription>
                     All rows valid. Ready to import.
                   </AlertDescription>
                 </Alert>
               ) : (
-                <div className="space-y-2">
-                  <ScrollArea className="h-48 border rounded-lg p-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <ScrollArea sx={{ height: 192, border: 1, borderColor: 'divider', borderRadius: 2, p: 1 }}>
                     {validationResult.errors.slice(0, 20).map((err, idx) => (
-                      <div
+                      <Box
                         key={idx}
-                        className="flex items-start gap-2 py-1 text-sm"
+                        sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, py: 0.5, fontSize: '0.875rem' }}
                       >
-                        <CancelIcon className="h-4 w-4 text-destructive mt-0.5" />
+                        <CancelIcon sx={{ height: 16, width: 16, color: 'error.main', mt: 0.25 }} />
                         <span>
                           Row {err.row}: {err.field} - {err.message}
                         </span>
-                      </div>
+                      </Box>
                     ))}
                     {validationResult.errors.length > 20 && (
-                      <p className="text-xs text-muted-foreground mt-2">
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
                         ... and {validationResult.errors.length - 20} more
                         errors
-                      </p>
+                      </Box>
                     )}
                   </ScrollArea>
 
                   {validationResult.warnings.length > 0 && (
                     <Alert>
-                      <WarningIcon className="h-4 w-4" />
+                      <WarningIcon sx={{ height: 16, width: 16 }} />
                       <AlertDescription>
                         {validationResult.warnings.length} warnings (will update
                         existing records)
                       </AlertDescription>
                     </Alert>
                   )}
-                </div>
+                </Box>
               )}
 
-              <div className="flex gap-3">
+              <Box sx={{ display: 'flex', gap: 1.5 }}>
                 <Button
                   variant="outline"
                   onClick={() => setStep("map-preview")}
@@ -689,8 +690,8 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
                 >
                   Commit Import
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>

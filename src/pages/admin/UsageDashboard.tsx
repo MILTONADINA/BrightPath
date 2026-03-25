@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { useUsageTracking } from "@/hooks/useUsageTracking";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function UsageDashboard() {
   const { t } = useTranslation('pages');
@@ -22,9 +23,9 @@ export default function UsageDashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -52,134 +53,134 @@ export default function UsageDashboard() {
     Math.min(Math.round((current / limit) * 100), 100);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Usage Dashboard"
         description="Monitor your system usage and resource consumption"
       />
 
       {/* Usage Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {/* Seats/Students */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Students</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Students</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {currentUsage?.seats_used?.toLocaleString() || 0}
-            </div>
+            </Box>
             <Progress
               value={usagePercent(currentUsage?.seats_used || 0, limits.seats)}
-              className="mt-2"
+              sx={{ mt: 1 }}
             />
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               {currentUsage?.seats_used || 0} of {limits.seats.toLocaleString()} seats
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         {/* Staff Count */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Staff Members</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Staff Members</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {currentUsage?.staff_count?.toLocaleString() || 0}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Teachers, admins, and other staff
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         {/* SMS Usage */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">SMS Sent (Today)</CardTitle>
-            <SmsIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>SMS Sent (Today)</CardTitle>
+            <SmsIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {currentUsage?.sms_sent?.toLocaleString() || 0}
-            </div>
+            </Box>
             <Progress
               value={usagePercent(currentUsage?.sms_sent || 0, limits.sms)}
-              className="mt-2"
+              sx={{ mt: 1 }}
             />
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               {currentUsage?.sms_sent || 0} of {limits.sms.toLocaleString()} daily limit
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         {/* WhatsApp Usage */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">WhatsApp (Today)</CardTitle>
-            <WhatsAppIcon className="h-4 w-4 text-emerald-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>WhatsApp (Today)</CardTitle>
+            <WhatsAppIcon sx={{ height: 16, width: 16, color: '#10b981' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {currentUsage?.whatsapp_sent?.toLocaleString() || 0}
-            </div>
+            </Box>
             <Progress
               value={usagePercent(currentUsage?.whatsapp_sent || 0, limits.whatsapp)}
-              className="mt-2"
+              sx={{ mt: 1 }}
             />
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               {currentUsage?.whatsapp_sent || 0} of {limits.whatsapp.toLocaleString()} daily limit
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         {/* Storage */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Storage Used</CardTitle>
-            <StorageIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Storage Used</CardTitle>
+            <StorageIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {((currentUsage?.storage_used_mb || 0) / 1024).toFixed(1)} GB
-            </div>
+            </Box>
             <Progress
               value={usagePercent(
                 (currentUsage?.storage_used_mb || 0) / 1024,
                 limits.storage_gb
               )}
-              className="mt-2"
+              sx={{ mt: 1 }}
             />
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               {((currentUsage?.storage_used_mb || 0) / 1024).toFixed(1)} of{" "}
               {limits.storage_gb} GB
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         {/* API Calls */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">API Calls (Today)</CardTitle>
-            <ApiIcon className="h-4 w-4 text-indigo-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>API Calls (Today)</CardTitle>
+            <ApiIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {currentUsage?.api_calls?.toLocaleString() || 0}
-            </div>
+            </Box>
             <Progress
               value={usagePercent(currentUsage?.api_calls || 0, limits.api_calls)}
-              className="mt-2"
+              sx={{ mt: 1 }}
             />
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               {currentUsage?.api_calls || 0} of {limits.api_calls.toLocaleString()} daily limit
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Info Card */}
       <Card>
@@ -187,12 +188,12 @@ export default function UsageDashboard() {
           <CardTitle>Usage Information</CardTitle>
           <CardDescription>Understanding your resource consumption</CardDescription>
         </CardHeader>
-        <CardContent className="prose prose-sm dark:prose-invert">
+        <CardContent sx={{ fontSize: '0.875rem' }}>
           <p>
             This dashboard shows your current resource usage against your subscription limits.
             Usage metrics are updated periodically throughout the day.
           </p>
-          <ul className="space-y-1 mt-2 text-sm text-muted-foreground">
+          <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
             <li>
               <strong>Seats</strong>: Number of active students enrolled
             </li>
@@ -205,9 +206,9 @@ export default function UsageDashboard() {
             <li>
               <strong>API Calls</strong>: External API integrations usage
             </li>
-          </ul>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

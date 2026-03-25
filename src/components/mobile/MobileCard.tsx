@@ -1,7 +1,7 @@
-import { ReactNode } from "react";
+import React, { ReactNode } from "react";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface MobileCardProps {
   title: string;
@@ -12,7 +12,7 @@ interface MobileCardProps {
   className?: string;
 }
 
-export function MobileCard({
+export const MobileCard = React.memo(function MobileCard({
   title,
   icon,
   children,
@@ -22,23 +22,24 @@ export function MobileCard({
 }: MobileCardProps) {
   return (
     <Card
-      className={cn(
-        "transition-all",
-        onClick && "cursor-pointer hover:shadow-md active:scale-98",
-        className
-      )}
+      // TODO: migrate hover:shadow-md active:scale-98 to MUI sx when Card supports it
+      sx={{
+        transition: 'all 150ms',
+        ...(onClick && { cursor: 'pointer', '&:hover': { boxShadow: 4 } }),
+      }}
+      className={className}
       onClick={onClick}
     >
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center justify-between text-base">
-          <div className="flex items-center gap-2">
+      <CardHeader sx={{ pb: 1.5 }}>
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '1rem' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             {icon}
             {title}
-          </div>
-          {showArrow && <ChevronRightIcon className="h-5 w-5 text-muted-foreground" />}
+          </Box>
+          {showArrow && <ChevronRightIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />}
         </CardTitle>
       </CardHeader>
-      <CardContent className="pt-0">{children}</CardContent>
+      <CardContent sx={{ pt: 0 }}>{children}</CardContent>
     </Card>
   );
-}
+});

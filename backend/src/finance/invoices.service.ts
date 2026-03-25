@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -23,7 +23,7 @@ export class InvoicesService {
     });
 
     if (!user?.tenant_id) {
-      throw new Error('User does not have a tenant assigned');
+      throw new ForbiddenException('User does not have a tenant assigned');
     }
 
     const { items, academic_year_id, student_id, ...invoiceData } = data;
@@ -75,6 +75,7 @@ export class InvoicesService {
 
     return this.prisma.invoices.findMany({
       where,
+      take: 100,
       include: {
         students: {
           select: {
@@ -128,7 +129,7 @@ export class InvoicesService {
     });
 
     if (!user?.tenant_id) {
-      throw new Error('User does not have a tenant assigned');
+      throw new ForbiddenException('User does not have a tenant assigned');
     }
 
     return this.prisma.invoices.update({
@@ -169,6 +170,7 @@ export class InvoicesService {
         tenant_id: user.tenant_id,
         status: { in: ['pending', 'partial', 'overdue'] },
       },
+      take: 100,
       include: {
         students: {
           select: { first_name: true, last_name: true, admission_number: true },
@@ -248,6 +250,7 @@ export class InvoicesService {
         tenant_id: user.tenant_id,
         status: { in: ['paid', 'partial'] },
       },
+      take: 100,
       include: {
         students: {
           select: {

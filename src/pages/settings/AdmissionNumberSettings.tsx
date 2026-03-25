@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/useToast";
+import Box from "@mui/material/Box";
 
 export default function AdmissionNumberSettings() {
   const { profile } = useAuth();
@@ -63,19 +64,19 @@ export default function AdmissionNumberSettings() {
   });
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Admission Number Configuration</h1>
-        <p className="text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Admission Number Configuration</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Configure how admission numbers are generated
-        </p>
+        </Box>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Format Pattern</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
             <Label htmlFor="pattern">Pattern</Label>
             <Input
@@ -87,23 +88,23 @@ export default function AdmissionNumberSettings() {
               }}
               placeholder="{YEAR}-{LEVEL}-{COUNTER:4}"
             />
-            <p className="text-sm text-muted-foreground mt-1">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
               Available variables: {"{YEAR}"}, {"{LEVEL}"}, {"{COUNTER:digits}"}
-            </p>
+            </Box>
           </div>
 
           {preview && (
             <div>
               <Label>Preview</Label>
-              <div className="flex items-center gap-2 mt-1">
-                <Badge variant="secondary" className="text-lg px-4 py-2">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
+                <Badge variant="secondary" sx={{ fontSize: '1.125rem', px: 2, py: 1 }}>
                   {preview}
                 </Badge>
-              </div>
+              </Box>
             </div>
           )}
 
-          <div className="flex items-center gap-2">
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Button
               onClick={() => saveFormat.mutate()}
               disabled={saveFormat.isPending || !formatPattern}
@@ -117,7 +118,7 @@ export default function AdmissionNumberSettings() {
             >
               Generate Preview
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -126,22 +127,22 @@ export default function AdmissionNumberSettings() {
           <CardTitle>Level Prefixes</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between p-3 border rounded-lg">
-              <span className="font-medium">Primary</span>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+              <Box component="span" sx={{ fontWeight: 500 }}>Primary</Box>
               <Badge>P</Badge>
-            </div>
-            <div className="flex items-center justify-between p-3 border rounded-lg">
-              <span className="font-medium">Secondary</span>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+              <Box component="span" sx={{ fontWeight: 500 }}>Secondary</Box>
               <Badge>S</Badge>
-            </div>
-            <div className="flex items-center justify-between p-3 border rounded-lg">
-              <span className="font-medium">University</span>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+              <Box component="span" sx={{ fontWeight: 500 }}>University</Box>
               <Badge>U</Badge>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

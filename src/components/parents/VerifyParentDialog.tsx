@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import {
+import { Box } from "@mui/material";
   getCurrentParentUser,
   createOtpCode,
   verifyOtpCode,
@@ -106,25 +107,25 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
         </DialogHeader>
 
         {step === 'request' ? (
-          <div className="space-y-4">
-            <div className="flex gap-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
                 variant={method === 'phone' ? 'default' : 'outline'}
                 onClick={() => setMethod('phone')}
-                className="flex-1"
+                sx={{ flex: 1 }}
               >
                 Phone
               </Button>
               <Button
                 variant={method === 'email' ? 'default' : 'outline'}
                 onClick={() => setMethod('email')}
-                className="flex-1"
+                sx={{ flex: 1 }}
               >
                 Email
               </Button>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>{method === 'phone' ? 'Phone Number' : 'Email Address'}</Label>
               <Input
                 type={method === 'phone' ? 'tel' : 'email'}
@@ -132,16 +133,16 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
                 value={contact}
                 onChange={(e) => setContact(e.target.value)}
               />
-            </div>
+            </Box>
 
-            <Button onClick={requestOTP} disabled={loading} className="w-full">
-              {loading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+            <Button onClick={requestOTP} disabled={loading} sx={{ width: '100%' }}>
+              {loading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Send Verification Code
             </Button>
-          </div>
+          </Box>
         ) : (
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Enter 6-Digit Code</Label>
               <Input
                 type="text"
@@ -150,18 +151,18 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
               />
-            </div>
+            </Box>
 
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setStep('request')} className="flex-1">
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button variant="outline" onClick={() => setStep('request')} sx={{ flex: 1 }}>
                 Back
               </Button>
-              <Button onClick={verifyOTP} disabled={loading} className="flex-1">
-                {loading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              <Button onClick={verifyOTP} disabled={loading} sx={{ flex: 1 }}>
+                {loading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                 Verify
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
       </DialogContent>
     </Dialog>

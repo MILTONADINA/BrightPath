@@ -4,6 +4,7 @@
  */
 
 import { useState, useMemo } from "react";
+import Box from "@mui/material/Box";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -112,13 +113,13 @@ const StudentMaterials = () => {
   }, [materials, searchQuery, courseFilter]);
 
   const getFileIcon = (fileType: string) => {
-    if (fileType.includes("image")) return <ImageIcon className="h-5 w-5 text-green-600" />;
-    if (fileType.includes("video")) return <VideocamIcon className="h-5 w-5 text-purple-600" />;
-    if (fileType.includes("audio")) return <ImageIcon className="h-5 w-5 text-pink-600" />; // Fallback icon
-    if (fileType.includes("pdf")) return <DescriptionIcon className="h-5 w-5 text-red-600" />;
+    if (fileType.includes("image")) return <ImageIcon sx={{ height: 20, width: 20, color: "#388e3c" }} />;
+    if (fileType.includes("video")) return <VideocamIcon sx={{ height: 20, width: 20, color: "secondary.dark" }} />;
+    if (fileType.includes("audio")) return <ImageIcon sx={{ height: 20, width: 20, color: "#e91e63" }} />; // Fallback icon
+    if (fileType.includes("pdf")) return <DescriptionIcon sx={{ height: 20, width: 20, color: "error.main" }} />;
     if (fileType.includes("document") || fileType.includes("word"))
-      return <DescriptionIcon className="h-5 w-5 text-blue-600" />;
-    return <InsertDriveFileIcon className="h-5 w-5 text-muted-foreground" />;
+      return <DescriptionIcon sx={{ height: 20, width: 20, color: "primary.main" }} />;
+    return <InsertDriveFileIcon sx={{ height: 20, width: 20, color: "text.secondary" }} />;
   };
 
   const formatFileSize = (bytes: number): string => {
@@ -143,37 +144,37 @@ const StudentMaterials = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-12 w-full" />
-        <div className="space-y-4">
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
-          <Skeleton className="h-24" />
-        </div>
-      </div>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Skeleton sx={{ height: 32, width: 256 }} />
+        <Skeleton sx={{ height: 48, width: '100%' }} />
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Skeleton sx={{ height: 96 }} />
+          <Skeleton sx={{ height: 96 }} />
+          <Skeleton sx={{ height: 96 }} />
+        </Box>
+      </Box>
     );
   }
 
   if (!studentData) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader
           title="My Courses & Materials"
           description="View and download course resources"
         />
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             Student profile not found. Please contact your administrator.
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="My Courses & Materials"
         description="View and download course resources"
@@ -182,42 +183,42 @@ const StudentMaterials = () => {
       {/* Enrolled Courses Overview */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <MenuBookIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MenuBookIcon sx={{ height: 20, width: 20 }} />
             My Courses
           </CardTitle>
           <CardDescription>Courses you are enrolled in</CardDescription>
         </CardHeader>
         <CardContent>
           {enrolledCourses && enrolledCourses.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {enrolledCourses.map((course) => (
-                <Badge key={course.id} variant="outline" className="text-sm py-1 px-3">
+                <Badge key={course.id} variant="outline" className="text-sm" sx={{ py: 0.5, px: 1.5 }}>
                   {course.name} ({course.code})
                 </Badge>
               ))}
-            </div>
+            </Box>
           ) : (
-            <p className="text-sm text-muted-foreground">No enrolled courses found.</p>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No enrolled courses found.</Box>
           )}
         </CardContent>
       </Card>
 
       {/* Search and Filter */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="relative flex-1">
-              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
+            <Box sx={{ position: 'relative', flex: 1 }}>
+              <SearchIcon sx={{ height: 16, width: 16, color: "text.secondary" }} />
               <Input
                 placeholder="Search materials..."
                 value={searchQuery}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                sx={{ pl: 5 }}
               />
-            </div>
+            </Box>
             <Select value={courseFilter} onValueChange={setCourseFilter}>
-              <SelectTrigger className="w-full md:w-[200px]">
+              <SelectTrigger className="md:w-[200px]" sx={{ width: '100%' }}>
                 <SelectValue placeholder="All Courses" />
               </SelectTrigger>
               <SelectContent>
@@ -229,15 +230,15 @@ const StudentMaterials = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Materials List */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FolderOpenIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <FolderOpenIcon sx={{ height: 20, width: 20 }} />
             Course Materials
           </CardTitle>
           <CardDescription>
@@ -246,64 +247,64 @@ const StudentMaterials = () => {
         </CardHeader>
         <CardContent>
           {filteredMaterials && filteredMaterials.length > 0 ? (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {filteredMaterials.map((material) => (
-                <div
+                <Box
                   key={material.id}
-                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 transition-colors"
+                  sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2, '&:hover': { bgcolor: 'action.hover' }, transition: 'background-color 0.2s' }}
                 >
-                  <div className="flex items-center gap-4 flex-1 min-w-0">
-                    <div className="p-2 bg-muted rounded-lg">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, minWidth: 0 }}>
+                    <Box sx={{ p: 1, bgcolor: 'action.hover', borderRadius: 2 }}>
                       {getFileIcon(material.file_type)}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-medium truncate">{material.file_name}</h3>
+                    </Box>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Box component="h3" sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{material.file_name}</Box>
                       {material.description && (
-                        <p className="text-sm text-muted-foreground truncate">
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {material.description}
-                        </p>
+                        </Box>
                       )}
-                      <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 0.5, fontSize: '0.75rem', color: 'text.secondary' }}>
                         {material.course && (
                           <Badge variant="outline" className="text-xs">
                             {material.course.code}
                           </Badge>
                         )}
                         <span>{formatFileSize(material.file_size)}</span>
-                        <span className="flex items-center gap-1">
-                          <CalendarTodayIcon className="h-3 w-3" />
+                        <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
                           {format(new Date(material.created_at), "MMM d, yyyy")}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
+                        </Box>
+                      </Box>
+                    </Box>
+                  </Box>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => handleDownload(material)}
                   >
-                    <DownloadIcon className="h-4 w-4 mr-2" />
+                    <DownloadIcon sx={{ height: 16, width: 16, mr: 1.0 }} />
                     Download
                   </Button>
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <FolderOpenIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <FolderOpenIcon sx={{ height: 48, width: 48, mx: "auto", mb: 2, opacity: 0.5 }} />
               <p>
                 {searchQuery || courseFilter !== "all"
                   ? "No materials match your search"
                   : "No course materials available yet"}
               </p>
-              <p className="text-sm mt-2">
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>
                 Teachers will upload materials as they become available
-              </p>
-            </div>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 };
 

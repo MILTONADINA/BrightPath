@@ -10,6 +10,7 @@
  */
 
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import ChatIcon from "@mui/icons-material/Chat";
 import HowToRegIcon from "@mui/icons-material/HowToReg";
@@ -47,12 +48,6 @@ import {
   useHODAnnouncements,
   useCreateHODAnnouncement,
 } from "@/hooks/useHODCommunications";
-import {
-  useHODDepartmentInfo,
-  useDepartmentStaffCount,
-  useHODAnnouncements,
-  useCreateHODAnnouncement,
-} from "@/hooks/useHODCommunications";
 
 const DepartmentCommunications = () => {
   const [activeTab, setActiveTab] = useState("compose");
@@ -71,78 +66,78 @@ const DepartmentCommunications = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader
           title="Department Communications"
           description={`Communicate with ${hodDepartment?.name || "your department"} staff and guardians`}
         />
         <Button onClick={() => setComposeOpen(true)}>
-          <SendIcon className="mr-2 h-4 w-4" />
+          <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
           New Announcement
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Department Staff
             </CardTitle>
-            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{staffCount || 0}</div>
-            <p className="text-xs text-muted-foreground">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{staffCount || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               {hodDepartment?.name || "Department"}
-            </p>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Messages Sent
             </CardTitle>
-            <MailIcon className="h-4 w-4 text-muted-foreground" />
+            <MailIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{announcements?.length || 0}</div>
-            <p className="text-xs text-muted-foreground">This term</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{announcements?.length || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>This term</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Latest Audience
             </CardTitle>
-            <HowToRegIcon className="h-4 w-4 text-muted-foreground" />
+            <HowToRegIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold capitalize">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, textTransform: 'capitalize' }}>
               {announcements?.[0]?.target_audience || "-"}
-            </div>
-            <p className="text-xs text-muted-foreground">Last send</p>
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Last send</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
-          <TabsTrigger value="compose" className="gap-2">
-            <SendIcon className="h-4 w-4" />
+          <TabsTrigger value="compose" sx={{ gap: 1 }}>
+            <SendIcon sx={{ height: 16, width: 16 }} />
             Quick Compose
           </TabsTrigger>
-          <TabsTrigger value="history" className="gap-2">
-            <AccessTimeIcon className="h-4 w-4" />
+          <TabsTrigger value="history" sx={{ gap: 1 }}>
+            <AccessTimeIcon sx={{ height: 16, width: 16 }} />
             History
           </TabsTrigger>
         </TabsList>
@@ -150,16 +145,16 @@ const DepartmentCommunications = () => {
         <TabsContent value="compose">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ChatIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <ChatIcon sx={{ height: 20, width: 20 }} />
                 Quick Message
               </CardTitle>
               <CardDescription>
                 Send a quick announcement to your department
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="quick-title">Subject</Label>
                 <Input
                   id="quick-title"
@@ -167,8 +162,8 @@ const DepartmentCommunications = () => {
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder="Announcement subject"
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="quick-content">Message</Label>
                 <Textarea
                   id="quick-content"
@@ -177,8 +172,8 @@ const DepartmentCommunications = () => {
                   placeholder="Write your message here..."
                   rows={5}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="quick-target">Send To</Label>
                 <Select
                   value={formData.target}
@@ -195,11 +190,11 @@ const DepartmentCommunications = () => {
                     <SelectItem value="all">All (Staff + Guardians)</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
               <Button
                 onClick={() => sendMutation.mutate(formData)}
                 disabled={sendMutation.isPending || !formData.title || !formData.content}
-                className="w-full"
+                sx={{ width: '100%' }}
               >
                 {sendMutation.isPending ? "Sending..." : "Send Announcement"}
               </Button>
@@ -210,8 +205,8 @@ const DepartmentCommunications = () => {
         <TabsContent value="history">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <AccessTimeIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AccessTimeIcon sx={{ height: 20, width: 20 }} />
                 Communication History
               </CardTitle>
               <CardDescription>
@@ -220,38 +215,38 @@ const DepartmentCommunications = () => {
             </CardHeader>
             <CardContent>
               {announcements && announcements.length > 0 ? (
-                <div className="space-y-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {announcements.map((announcement) => (
-                    <div
+                    <Box
                       key={announcement.id}
-                      className="p-4 border rounded-lg"
+                      sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}
                     >
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <h4 className="font-medium">{announcement.title}</h4>
-                          <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+                      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                        <Box>
+                          <Box component="h4" sx={{ fontWeight: 500 }}>{announcement.title}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                             {announcement.content}
-                          </p>
-                        </div>
-                        <div className="flex gap-2">
-                          <Badge variant="outline" className="capitalize">
+                          </Box>
+                        </Box>
+                        <Box sx={{ display: 'flex', gap: 1 }}>
+                          <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>
                             {announcement.target_audience}
                           </Badge>
                           {announcement.is_published && (
                             <Badge variant="default">Sent</Badge>
                           )}
-                        </div>
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-2">
+                        </Box>
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
                         {format(new Date(announcement.created_at), "MMM d, yyyy 'at' h:mm a")}
-                      </p>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <p className="text-center py-8 text-muted-foreground">
+                <Box component="p" sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                   No announcements sent yet
-                </p>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -267,8 +262,8 @@ const DepartmentCommunications = () => {
               Send an announcement to your department
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="title">Subject</Label>
               <Input
                 id="title"
@@ -276,8 +271,8 @@ const DepartmentCommunications = () => {
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 placeholder="Announcement subject"
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="content">Message</Label>
               <Textarea
                 id="content"
@@ -286,8 +281,8 @@ const DepartmentCommunications = () => {
                 placeholder="Write your message here..."
                 rows={5}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="target">Recipients</Label>
               <Select
                 value={formData.target}
@@ -304,8 +299,8 @@ const DepartmentCommunications = () => {
                   <SelectItem value="all">All (Staff + Guardians)</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setComposeOpen(false)}>
               Cancel
@@ -319,7 +314,7 @@ const DepartmentCommunications = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

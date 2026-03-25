@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
 import { BillingInvoice, Organization } from "@/types/common";
+import { Box } from "@mui/material";
 
 interface InvoicePreviewDialogProps {
   invoice: BillingInvoice;
@@ -26,101 +27,101 @@ export function InvoicePreviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '3xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Invoice Preview</DialogTitle>
         </DialogHeader>
 
         {/* Invoice Document */}
-        <div className="bg-card text-card-foreground p-8 border rounded-lg">
+        <Box sx={{ p: 4, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper', color: 'text.primary' }}>
           {/* Header */}
-          <div className="flex justify-between items-start mb-8">
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 4 }}>
             <div>
-              <h1 className="text-3xl font-bold text-primary">INVOICE</h1>
-              <p className="text-sm text-gray-600 mt-1">
+              <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'primary.main' }}>INVOICE</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                 #{invoice.invoice_number}
-              </p>
+              </Box>
             </div>
-            <div className="text-right">
-              <div className="flex items-center gap-2 mb-2">
-                <BusinessIcon className="h-5 w-5" />
-                <h2 className="text-lg font-semibold">
+            <Box sx={{ textAlign: 'right' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                <BusinessIcon sx={{ height: 20, width: 20 }} />
+                <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>
                   {organization?.name || "Your Organization"}
-                </h2>
-              </div>
+                </Box>
+              </Box>
               {organization?.billing_contact_email && (
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <MailIcon className="h-4 w-4" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                  <MailIcon sx={{ height: 16, width: 16 }} />
                   {organization.billing_contact_email}
-                </div>
+                </Box>
               )}
               {organization?.billing_contact_phone && (
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <PhoneIcon className="h-4 w-4" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                  <PhoneIcon sx={{ height: 16, width: 16 }} />
                   {organization.billing_contact_phone}
-                </div>
+                </Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <Separator className="my-6" />
+          <Separator sx={{ my: 3 }} />
 
           {/* Invoice Details */}
-          <div className="grid grid-cols-2 gap-8 mb-8">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 4, mb: 4 }}>
             <div>
-              <h3 className="font-semibold mb-2">Bill To:</h3>
-              <p className="text-sm">
+              <Box component="h3" sx={{ fontWeight: 600, mb: 1 }}>Bill To:</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem' }}>
                 {invoice.tenant_name || "Client Name"}
-              </p>
+              </Box>
             </div>
             <div>
-              <div className="space-y-1 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Invoice Date:</span>
-                  <span className="font-medium">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Invoice Date:</Box>
+                  <Box component="span" sx={{ fontWeight: 500 }}>
                     {format(new Date(invoice.created_at || new Date()), "MMM d, yyyy")}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Due Date:</span>
-                  <span className="font-medium">
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Due Date:</Box>
+                  <Box component="span" sx={{ fontWeight: 500 }}>
                     {format(new Date(invoice.due_date || new Date()), "MMM d, yyyy")}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Billing Period:</span>
-                  <span className="font-medium">
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Billing Period:</Box>
+                  <Box component="span" sx={{ fontWeight: 500 }}>
                     {format(new Date(invoice.billing_period_start || new Date()), "MMM d")} -{" "}
                     {format(new Date(invoice.billing_period_end || new Date()), "MMM d, yyyy")}
-                  </span>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             </div>
-          </div>
+          </Box>
 
           {/* Line Items */}
-          <div className="mb-8">
-            <table className="w-full" role="table" aria-label="Invoice line items">
-              <caption className="sr-only">
+          <Box sx={{ mb: 4 }}>
+            <table sx={{ width: '100%' }} role="table" aria-label="Invoice line items">
+              <caption style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap' }}>
                 Invoice line items showing descriptions and amounts for {invoice.invoice_number}
               </caption>
-              <thead className="border-b-2">
+              <thead style={{ borderBottom: '2px solid' }}>
                 <tr>
-                  <th className="text-left py-2" scope="col" id="description-header">Description</th>
-                  <th className="text-right py-2" scope="col" id="amount-header">Amount</th>
+                  <th sx={{ textAlign: 'left', py: 1 }} scope="col" id="description-header">Description</th>
+                  <th sx={{ textAlign: 'right', py: 1 }} scope="col" id="amount-header">Amount</th>
                 </tr>
               </thead>
               <tbody>
-                <tr className="border-b">
-                  <th className="py-3 text-left font-normal" scope="row" headers="description-header" aria-label="Subscription plan item">
+                <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                  <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Subscription plan item">
                     <div>
-                      <p className="font-medium">
+                      <Box component="p" sx={{ fontWeight: 500 }}>
                         {invoice.plan_name || "Subscription Plan"}
-                      </p>
-                      <p className="text-sm text-gray-600">Monthly subscription</p>
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly subscription</Box>
                     </div>
                   </th>
-                  <td className="text-right py-3" headers="amount-header">
+                  <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
                     {new Intl.NumberFormat("en-KE", {
                       style: "currency",
                       currency: "KES",
@@ -129,16 +130,16 @@ export function InvoicePreviewDialog({
                 </tr>
 
                 {(invoice.usage_charges || 0) > 0 && (
-                  <tr className="border-b">
-                    <th className="py-3 text-left font-normal" scope="row" headers="description-header" aria-label="Usage charges item">
+                  <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                    <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Usage charges item">
                       <div>
-                        <p className="font-medium">Usage Charges</p>
-                        <p className="text-sm text-gray-600">
+                        <Box component="p" sx={{ fontWeight: 500 }}>Usage Charges</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Overage fees for additional resources
-                        </p>
+                        </Box>
                       </div>
                     </th>
-                    <td className="text-right py-3" headers="amount-header">
+                    <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
                     {new Intl.NumberFormat("en-KE", {
                       style: "currency",
                       currency: "KES",
@@ -148,16 +149,16 @@ export function InvoicePreviewDialog({
                 )}
 
                 {(invoice.addon_charges || 0) > 0 && (
-                  <tr className="border-b">
-                    <th className="py-3 text-left font-normal" scope="row" headers="description-header" aria-label="Add-on services item">
+                  <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                    <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Add-on services item">
                       <div>
-                        <p className="font-medium">Add-on Services</p>
-                        <p className="text-sm text-gray-600">
+                        <Box component="p" sx={{ fontWeight: 500 }}>Add-on Services</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Additional features and services
-                        </p>
+                        </Box>
                       </div>
                     </th>
-                    <td className="text-right py-3" headers="amount-header">
+                    <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
                     {new Intl.NumberFormat("en-KE", {
                       style: "currency",
                       currency: "KES",
@@ -167,14 +168,14 @@ export function InvoicePreviewDialog({
                 )}
 
                 {(invoice.discount_amount || 0) > 0 && (
-                  <tr className="border-b text-green-600">
-                    <th className="py-3 text-left font-normal" scope="row" headers="description-header" aria-label="Discount item">
+                  <tr sx={{ borderBottom: 1, borderColor: 'divider', color: 'success.main' }}>
+                    <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Discount item">
                       <div>
-                        <p className="font-medium">Discount</p>
-                        <p className="text-sm">Promotional discount applied</p>
+                        <Box component="p" sx={{ fontWeight: 500 }}>Discount</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem' }}>Promotional discount applied</Box>
                       </div>
                     </th>
-                    <td className="text-right py-3" headers="amount-header">
+                    <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
                       -
                       {new Intl.NumberFormat("en-KE", {
                         style: "currency",
@@ -185,11 +186,11 @@ export function InvoicePreviewDialog({
                 )}
 
                 {(invoice.tax_amount || 0) > 0 && (
-                  <tr className="border-b">
-                    <td className="py-3">
-                      <p className="font-medium">VAT (16%)</p>
+                  <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                    <td sx={{ py: 1.5 }}>
+                      <Box component="p" sx={{ fontWeight: 500 }}>VAT (16%)</Box>
                     </td>
-                    <td className="text-right py-3">
+                    <td sx={{ textAlign: 'right', py: 1.5 }}>
                       {new Intl.NumberFormat("en-KE", {
                         style: "currency",
                         currency: "KES",
@@ -198,12 +199,12 @@ export function InvoicePreviewDialog({
                   </tr>
                 )}
               </tbody>
-              <tfoot className="border-t-2">
+              <tfoot style={{ borderTop: '2px solid' }}>
                 <tr>
-                  <td className="py-4 text-right font-semibold text-lg">
+                  <td sx={{ py: 2, textAlign: 'right', fontWeight: 600, fontSize: '1.125rem' }}>
                     Total Amount Due:
                   </td>
-                  <td className="py-4 text-right font-bold text-2xl text-primary">
+                  <td sx={{ py: 2, textAlign: 'right', fontWeight: 700, fontSize: '1.5rem', color: 'primary.main' }}>
                     {new Intl.NumberFormat("en-KE", {
                       style: "currency",
                       currency: "KES",
@@ -212,28 +213,28 @@ export function InvoicePreviewDialog({
                 </tr>
               </tfoot>
             </table>
-          </div>
+          </Box>
 
           {/* Payment Instructions */}
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <h4 className="font-semibold mb-2">Payment Instructions</h4>
-            <p className="text-sm text-gray-600">
+          <Box sx={{ bgcolor: 'grey.50', p: 2, borderRadius: 2 }}>
+            <Box component="h4" sx={{ fontWeight: 600, mb: 1 }}>Payment Instructions</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Please make payment within the due date to avoid service interruption.
               Payment can be made via M-Pesa, bank transfer, or credit card.
-            </p>
-          </div>
+            </Box>
+          </Box>
 
           {/* Footer */}
-          <div className="mt-8 pt-4 border-t text-center text-sm text-gray-600">
+          <Box sx={{ mt: 4, pt: 2, borderTop: 1, borderColor: 'divider', textAlign: 'center', fontSize: '0.875rem', color: 'text.secondary' }}>
             <p>Thank you for your business!</p>
-            <p className="mt-1">
+            <Box component="p" sx={{ mt: 0.5 }}>
               For questions about this invoice, please contact our billing team.
-            </p>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         {/* Actions */}
-        <div className="flex gap-2 justify-end">
+        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close Preview
           </Button>
@@ -242,7 +243,7 @@ export function InvoicePreviewDialog({
               Confirm & Generate Invoice
             </Button>
           )}
-        </div>
+        </Box>
       </DialogContent>
     </Dialog>
   );

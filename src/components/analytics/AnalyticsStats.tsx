@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import Box from "@mui/material/Box";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
@@ -26,44 +27,44 @@ export default function AnalyticsStats() {
       title: "Total Students",
       value: stats?.totalStudents || 0,
       icon: PeopleIcon,
-      color: "text-blue-500",
+      color: "primary.main",
     },
     {
       title: "Pass Rate",
       value: `${stats?.passRate || 0}%`,
       icon: SchoolIcon,
-      color: "text-green-500",
+      color: "success.main",
     },
     {
       title: "Revenue",
       value: `$${stats?.revenue.toLocaleString() || 0}`,
       icon: AttachMoneyIcon,
-      color: "text-yellow-500",
+      color: "warning.main",
     },
     {
       title: "Attendance Rate",
       value: `${stats?.attendanceRate || 0}%`,
       icon: TrendingUpIcon,
-      color: "text-purple-500",
+      color: "secondary.main",
     },
   ];
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' } }}>
       {statCards.map((stat) => {
         const Icon = stat.icon;
         return (
           <Card key={stat.title}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-              <Icon className={`h-4 w-4 ${stat.color}`} />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.title}</CardTitle>
+              <Icon sx={{ height: 16, width: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
             </CardContent>
           </Card>
         );
       })}
-    </div>
+    </Box>
   );
 }

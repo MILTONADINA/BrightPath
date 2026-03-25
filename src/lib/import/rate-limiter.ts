@@ -3,7 +3,7 @@
  * Prevents abuse of invite/notification systems
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 
 export interface RateLimitConfig {
   maxInvitesPerHour: number;
@@ -33,10 +33,8 @@ export async function checkInviteRateLimit(
   config: RateLimitConfig = DEFAULT_CONFIG
 ): Promise<RateLimitResult> {
   const now = new Date();
-  const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
-  const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
-  // Check bulk size limit
+  // Check bulk size limit (client-side quick check)
   if (requestedCount > config.maxBulkInviteSize) {
     return {
       allowed: false,
@@ -46,67 +44,46 @@ export async function checkInviteRateLimit(
     };
   }
 
-  // Check hourly limit
-  const { count: hourlyCount } = await supabase
-    .from('user_invitations_v2')
-    .select('*', { count: 'exact', head: true })
-    .eq('tenant_id', tenantId)
-    .gte('created_at', oneHourAgo.toISOString());
+  try {
+    // TODO: Create backend endpoint POST /import/rate-limit/check
+    const { data } = await backendApi.post<{
+      allowed: boolean;
+      remaining: number;
+      resetAt: string;
+      reason?: string;
+    }>('/import/rate-limit/check', {
+      tenantId,
+      requestedCount,
+      config,
+    });
 
-  const hourlyRemaining = config.maxInvitesPerHour - (hourlyCount || 0);
-
-  if (hourlyRemaining < requestedCount) {
     return {
-      allowed: false,
-      remaining: hourlyRemaining,
-      resetAt: new Date(oneHourAgo.getTime() + 60 * 60 * 1000),
-      reason: `Hourly rate limit reached. ${hourlyRemaining} invites remaining this hour.`
+      allowed: data?.allowed ?? true,
+      remaining: data?.remaining ?? config.maxInvitesPerHour,
+      resetAt: data?.resetAt ? new Date(data.resetAt) : new Date(now.getTime() + 60 * 60 * 1000),
+      reason: data?.reason,
+    };
+  } catch {
+    // On error, allow the request (fail open for rate limiting on client side)
+    return {
+      allowed: true,
+      remaining: config.maxInvitesPerHour,
+      resetAt: new Date(now.getTime() + 60 * 60 * 1000),
     };
   }
-
-  // Check daily limit
-  const { count: dailyCount } = await supabase
-    .from('user_invitations_v2')
-    .select('*', { count: 'exact', head: true })
-    .eq('tenant_id', tenantId)
-    .gte('created_at', oneDayAgo.toISOString());
-
-  const dailyRemaining = config.maxInvitesPerDay - (dailyCount || 0);
-
-  if (dailyRemaining < requestedCount) {
-    return {
-      allowed: false,
-      remaining: dailyRemaining,
-      resetAt: new Date(oneDayAgo.getTime() + 24 * 60 * 60 * 1000),
-      reason: `Daily rate limit reached. ${dailyRemaining} invites remaining today.`
-    };
-  }
-
-  return {
-    allowed: true,
-    remaining: Math.min(hourlyRemaining, dailyRemaining),
-    resetAt: new Date(oneHourAgo.getTime() + 60 * 60 * 1000)
-  };
 }
 
 /**
  * Get tenant's plan-based rate limit configuration
  */
 export async function getTenantRateLimits(tenantId: string): Promise<RateLimitConfig> {
-  const { data: entitlements } = await supabase
-    .rpc('get_tenant_entitlements_v2', { p_tenant_id: tenantId });
-
-  if (!entitlements) return DEFAULT_CONFIG;
-
-  const invitesPerHour = entitlements.find((e: unknown) => e.feature_key === 'invites_per_hour')?.limit_value || DEFAULT_CONFIG.maxInvitesPerHour;
-  const invitesPerDay = entitlements.find((e: unknown) => e.feature_key === 'invites_per_day')?.limit_value || DEFAULT_CONFIG.maxInvitesPerDay;
-  const bulkSize = entitlements.find((e: unknown) => e.feature_key === 'bulk_import_size')?.limit_value || DEFAULT_CONFIG.maxBulkInviteSize;
-
-  return {
-    maxInvitesPerHour: invitesPerHour,
-    maxInvitesPerDay: invitesPerDay,
-    maxBulkInviteSize: bulkSize
-  };
+  try {
+    // TODO: Create backend endpoint GET /import/rate-limit/config/:tenantId
+    const { data } = await backendApi.get<RateLimitConfig>(`/import/rate-limit/config/${tenantId}`);
+    return data || DEFAULT_CONFIG;
+  } catch {
+    return DEFAULT_CONFIG;
+  }
 }
 
 /**

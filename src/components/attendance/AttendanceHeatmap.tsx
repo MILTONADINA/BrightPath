@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import {
   Card,
   CardContent,
@@ -5,7 +6,6 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CircularProgress from "@mui/material/CircularProgress";
 import {
@@ -96,18 +96,18 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
     return data;
   }, [attendanceRecords, studentId]);
 
-  const getColorClass = (status: string) => {
+  const getColorSx = (status: string) => {
     switch (status) {
       case ATTENDANCE_STATUS_VALUES.PRESENT:
-        return "bg-success hover:bg-success/80";
+        return { bgcolor: 'success.main', '&:hover': { bgcolor: 'success.dark' } };
       case ATTENDANCE_STATUS_VALUES.ABSENT:
-        return "bg-destructive hover:bg-destructive/80";
+        return { bgcolor: 'error.main', '&:hover': { bgcolor: 'error.dark' } };
       case ATTENDANCE_STATUS_VALUES.LATE:
-        return "bg-warning hover:bg-warning/80";
+        return { bgcolor: 'warning.main', '&:hover': { bgcolor: 'warning.dark' } };
       case "none":
-        return "bg-muted hover:bg-muted/80";
+        return { bgcolor: 'action.hover', '&:hover': { bgcolor: 'action.selected' } };
       default:
-        return "bg-secondary hover:bg-secondary/80";
+        return { bgcolor: 'grey.300', '&:hover': { bgcolor: 'grey.400' } };
     }
   };
 
@@ -116,8 +116,8 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <CalendarTodayIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
           Attendance Heatmap
         </CardTitle>
         <CardDescription>
@@ -126,67 +126,64 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <div className="flex items-center justify-center py-8">
-            <CircularProgress className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
+            <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'text.secondary' }} />
+          </Box>
         ) : (
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {/* Legend */}
-            <div className="flex items-center gap-4 text-xs">
-              <div className="flex items-center gap-2">
-                <div className="h-3 w-3 bg-green-500 rounded" />
-                <span>Present</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="h-3 w-3 bg-yellow-500 rounded" />
-                <span>Late</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="h-3 w-3 bg-red-500 rounded" />
-                <span>Absent</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="h-3 w-3 bg-gray-200 dark:bg-gray-700 rounded" />
-                <span>No Data</span>
-              </div>
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.75rem' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ height: 12, width: 12, bgcolor: 'success.main', borderRadius: 0.5 }} />
+                <Box component="span">Present</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ height: 12, width: 12, bgcolor: 'warning.main', borderRadius: 0.5 }} />
+                <Box component="span">Late</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ height: 12, width: 12, bgcolor: 'error.main', borderRadius: 0.5 }} />
+                <Box component="span">Absent</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ height: 12, width: 12, bgcolor: 'grey.300', borderRadius: 0.5 }} />
+                <Box component="span">No Data</Box>
+              </Box>
+            </Box>
 
             {/* Heatmap Grid */}
-            <div className="overflow-x-auto">
-            <div className="inline-block min-w-full">
-              <div className="flex gap-1">
+            <Box sx={{ overflowX: 'auto' }}>
+            <Box sx={{ display: 'inline-block', minWidth: '100%' }}>
+              <Box sx={{ display: 'flex', gap: 0.5 }}>
                 {/* Day labels */}
-                <div className="flex flex-col gap-1 mr-2">
-                  <div className="h-4" /> {/* Spacer for week labels */}
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mr: 1 }}>
+                  <Box sx={{ height: 16 }} /> {/* Spacer for week labels */}
                   {days.map((day) => (
-                    <div
+                    <Box
                       key={day}
-                      className="h-4 text-xs text-muted-foreground flex items-center"
+                      sx={{ height: 16, fontSize: '0.75rem', color: 'text.secondary', display: 'flex', alignItems: 'center' }}
                     >
                       {day}
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
 
                 {/* Weeks */}
                 {Array.from({ length: weeks }).map((_, weekIndex) => (
-                  <div key={weekIndex} className="flex flex-col gap-1">
+                  <Box key={weekIndex} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                     {/* Week number */}
-                    <div className="h-4 text-xs text-muted-foreground text-center">
+                    <Box sx={{ height: 16, fontSize: '0.75rem', color: 'text.secondary', textAlign: 'center' }}>
                       W{weeks - weekIndex}
-                    </div>
+                    </Box>
                     {/* Days */}
                     {Array.from({ length: daysPerWeek }).map((_, dayIndex) => {
                       const dataPoint = attendanceData.find(
                         (d) => d.week === weekIndex && d.day === dayIndex
                       );
                       return (
-                        <div
+                        <Box
                           key={`week-${weekIndex}-day-${dayIndex}`}
-                          className={cn(
-                            "h-4 w-4 rounded-sm cursor-pointer transition-all",
-                            getColorClass(dataPoint?.status || "none")
-                          )}
+                          sx={{ height: 16, width: 16, borderRadius: 0.5, cursor: 'pointer', transition: 'background-color 0.2s', ...getColorSx(dataPoint?.status || "none") }}
                           title={
                             dataPoint
                               ? `${dataPoint.date.toLocaleDateString()}: ${
@@ -197,17 +194,17 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
                         />
                       );
                     })}
-                  </div>
+                  </Box>
                 ))}
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
           {attendanceData.length === 0 && !isLoading && (
-            <p className="text-sm text-muted-foreground text-center py-4">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', textAlign: 'center', py: 2 }}>
               No attendance data available for the selected period.
-            </p>
+            </Box>
           )}
-        </div>
+        </Box>
         )}
       </CardContent>
     </Card>

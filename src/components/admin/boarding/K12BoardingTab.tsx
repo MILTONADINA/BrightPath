@@ -5,6 +5,7 @@
 
 import { useState } from 'react';
 import AddIcon from "@mui/icons-material/Add";
+import Box from "@mui/material/Box";
 import BusinessIcon from "@mui/icons-material/Business";
 import CheckIcon from "@mui/icons-material/Check";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -126,65 +127,65 @@ export function K12BoardingTab() {
     };
 
     return (
-        <div className="grid gap-6">
+        <Box sx={{ display: 'grid', gap: 3 }}>
             {/* Stats Cards */}
-            <div className="grid gap-4 md:grid-cols-3">
-                <Card className="p-6">
-                    <div className="flex items-center gap-4">
-                        <div className="p-3 bg-primary/10 rounded-full">
-                            <BusinessIcon className="h-6 w-6 text-primary" />
-                        </div>
-                        <div>
-                            <h3 className="text-sm font-medium text-muted-foreground">Total Dormitories</h3>
-                            <p className="text-2xl font-bold">{dormitories?.length || 0}</p>
-                        </div>
-                    </div>
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
+                <Card sx={{ p: 3 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box sx={{ p: 1.5, bgcolor: 'primary.main', opacity: 0.1, borderRadius: '50%' }}>
+                            <BusinessIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
+                        </Box>
+                        <Box>
+                            <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Dormitories</Box>
+                            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{dormitories?.length || 0}</Box>
+                        </Box>
+                    </Box>
                 </Card>
-                <Card className="p-6">
-                    <div className="flex items-center gap-4">
-                        <div className="p-3 bg-green-500/10 rounded-full">
-                            <PeopleIcon className="h-6 w-6 text-green-600" />
-                        </div>
-                        <div>
-                            <h3 className="text-sm font-medium text-muted-foreground">Occupied Beds</h3>
-                            <p className="text-2xl font-bold">{allocations?.length || 0}</p>
-                        </div>
-                    </div>
+                <Card sx={{ p: 3 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box sx={{ p: 1.5, bgcolor: 'success.main', opacity: 0.1, borderRadius: '50%' }}>
+                            <PeopleIcon sx={{ height: 24, width: 24, color: 'success.main' }} />
+                        </Box>
+                        <Box>
+                            <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Occupied Beds</Box>
+                            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{allocations?.length || 0}</Box>
+                        </Box>
+                    </Box>
                 </Card>
-                <Card className="p-6">
-                    <div className="flex items-center gap-4">
-                        <div className="p-3 bg-yellow-500/10 rounded-full">
-                            <DescriptionIcon className="h-6 w-6 text-yellow-600" />
-                        </div>
-                        <div>
-                            <h3 className="text-sm font-medium text-muted-foreground">Pending Exeat Requests</h3>
-                            <p className="text-2xl font-bold">{exeatRequests?.length || 0}</p>
-                        </div>
-                    </div>
+                <Card sx={{ p: 3 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box sx={{ p: 1.5, bgcolor: 'warning.main', opacity: 0.1, borderRadius: '50%' }}>
+                            <DescriptionIcon sx={{ height: 24, width: 24, color: 'warning.main' }} />
+                        </Box>
+                        <Box>
+                            <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Pending Exeat Requests</Box>
+                            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{exeatRequests?.length || 0}</Box>
+                        </Box>
+                    </Box>
                 </Card>
-            </div>
+            </Box>
 
             {/* Dormitories List */}
-            <Card className="p-6">
-                <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-lg font-semibold">Dormitories</h2>
+            <Card sx={{ p: 3 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                    <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Dormitories</Box>
                     <Button onClick={() => setAddDormitoryOpen(true)}>
-                        <AddIcon className="h-4 w-4 mr-2" />
+                        <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Add Dormitory
                     </Button>
-                </div>
+                </Box>
 
                 {dormitoriesLoading ? (
                     <LoadingSpinner />
                 ) : dormitories?.length === 0 ? (
-                    <div className="text-center py-8 text-muted-foreground">
-                        <BusinessIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                        <p className="mb-4">No dormitories created yet</p>
+                    <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                        <BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                        <Box component="p" sx={{ mb: 2 }}>No dormitories created yet</Box>
                         <Button variant="outline" onClick={() => setAddDormitoryOpen(true)}>
-                            <AddIcon className="h-4 w-4 mr-2" />
+                            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                             Create First Dormitory
                         </Button>
-                    </div>
+                    </Box>
                 ) : (
                     <Table>
                         <TableHeader>
@@ -194,7 +195,7 @@ export function K12BoardingTab() {
                                 <TableHead>Capacity</TableHead>
                                 <TableHead>Occupied</TableHead>
                                 <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
+                                <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -205,7 +206,7 @@ export function K12BoardingTab() {
                                 
                                 return (
                                     <TableRow key={dorm.id}>
-                                        <TableCell className="font-medium">{dorm.name}</TableCell>
+                                        <TableCell sx={{ fontWeight: 500 }}>{dorm.name}</TableCell>
                                         <TableCell>
                                             <Badge variant="outline">
                                                 {dorm.gender === 'male' ? 'Boys' :
@@ -224,7 +225,7 @@ export function K12BoardingTab() {
                                                 {dorm.is_active ? 'Active' : 'Inactive'}
                                             </Badge>
                                         </TableCell>
-                                        <TableCell className="text-right">
+                                        <TableCell sx={{ textAlign: 'right' }}>
                                             <Button
                                                 variant="outline"
                                                 size="sm"
@@ -242,16 +243,16 @@ export function K12BoardingTab() {
             </Card>
 
             {/* Pending Exeat Requests */}
-            <Card className="p-6">
-                <h2 className="text-lg font-semibold mb-4">Pending Exeat Requests</h2>
+            <Card sx={{ p: 3 }}>
+                <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 2 }}>Pending Exeat Requests</Box>
 
                 {exeatsLoading ? (
                     <LoadingSpinner />
                 ) : exeatRequests?.length === 0 ? (
-                    <div className="text-center py-8 text-muted-foreground">
-                        <DescriptionIcon className="h-10 w-10 mx-auto mb-2 opacity-50" />
-                        <p>No pending exeat requests</p>
-                    </div>
+                    <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                        <DescriptionIcon sx={{ height: 40, width: 40, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                        <Box component="p">No pending exeat requests</Box>
+                    </Box>
                 ) : (
                     <Table>
                         <TableHeader>
@@ -260,7 +261,7 @@ export function K12BoardingTab() {
                                 <TableHead>From</TableHead>
                                 <TableHead>To</TableHead>
                                 <TableHead>Reason</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
+                                <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -272,12 +273,12 @@ export function K12BoardingTab() {
                                 return (
                                     <TableRow key={request.id}>
                                         <TableCell>
-                                            <div>
-                                                <p className="font-medium">{studentName}</p>
-                                                <p className="text-sm text-muted-foreground">
+                                            <Box>
+                                                <Box component="p" sx={{ fontWeight: 500 }}>{studentName}</Box>
+                                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                                     {request.student?.admission_number}
-                                                </p>
-                                            </div>
+                                                </Box>
+                                            </Box>
                                         </TableCell>
                                         <TableCell>
                                             {format(new Date(request.start_date), 'MMM dd, yyyy')}
@@ -285,11 +286,11 @@ export function K12BoardingTab() {
                                         <TableCell>
                                             {format(new Date(request.end_date), 'MMM dd, yyyy')}
                                         </TableCell>
-                                        <TableCell className="max-w-xs truncate">
+                                        <TableCell sx={{ maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                             {request.reason}
                                         </TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex justify-end gap-2">
+                                        <TableCell sx={{ textAlign: 'right' }}>
+                                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                                                 <Button
                                                     size="sm"
                                                     variant="default"
@@ -297,10 +298,10 @@ export function K12BoardingTab() {
                                                     disabled={approveMutation.isPending}
                                                 >
                                                     {approveMutation.isPending ? (
-                                                        <CircularProgress className="h-4 w-4 animate-spin" />
+                                                        <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                                                     ) : (
                                                         <>
-                                                            <CheckIcon className="h-4 w-4 mr-1" />
+                                                            <CheckIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                                                             Approve
                                                         </>
                                                     )}
@@ -311,10 +312,10 @@ export function K12BoardingTab() {
                                                     onClick={() => handleOpenRejectDialog(request)}
                                                     disabled={rejectMutation.isPending}
                                                 >
-                                                    <CloseIcon className="h-4 w-4 mr-1" />
+                                                    <CloseIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                                                     Deny
                                                 </Button>
-                                            </div>
+                                            </Box>
                                         </TableCell>
                                     </TableRow>
                                 );
@@ -340,7 +341,7 @@ export function K12BoardingTab() {
                             Please provide a reason for rejecting this exeat request.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
-                    <div className="py-4">
+                    <Box sx={{ py: 2 }}>
                         <Label htmlFor="rejection-reason">Reason for Rejection *</Label>
                         <Textarea
                             id="rejection-reason"
@@ -348,21 +349,21 @@ export function K12BoardingTab() {
                             value={rejectionReason}
                             onChange={(e) => setRejectionReason(e.target.value)}
                             rows={3}
-                            className="mt-2"
+                            sx={{ mt: 1 }}
                         />
-                    </div>
+                    </Box>
                     <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={handleConfirmReject}
                             disabled={!rejectionReason.trim() || rejectMutation.isPending}
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
                         >
                             {rejectMutation.isPending ? 'Rejecting...' : 'Reject Request'}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </div>
+        </Box>
     );
 }

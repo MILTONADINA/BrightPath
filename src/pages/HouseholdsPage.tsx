@@ -4,11 +4,12 @@
  */
 
 import { HouseholdManagement } from "@/components/finance/HouseholdManagement";
+import Box from "@mui/material/Box";
 
 export default function HouseholdsPage() {
   return (
-    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-7xl">
+    <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
       <HouseholdManagement />
-    </div>
+    </Box>
   );
 }

@@ -21,6 +21,7 @@ import { format } from 'date-fns';
 
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 const JSSPrincipalDashboard: React.FC = () => {
   const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
@@ -87,77 +88,77 @@ const JSSPrincipalDashboard: React.FC = () => {
 
   return (
     <>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+        <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <SchoolIcon className="h-8 w-8 text-indigo-500" />
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <SchoolIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
               Junior Secondary Dashboard
-            </h1>
-            <p className="text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Principal Overview • {format(new Date(), 'EEEE, MMMM d, yyyy')}
-            </p>
+            </Box>
           </div>
-          <div className="mt-4 md:mt-0 flex gap-2">
+          <Box sx={{ mt: { md: 0 } ,  mt: 2, display: 'flex', gap: 1 }}>
             <Button variant="outline" asChild>
               <Link to="/admin/announcements">Announcements</Link>
             </Button>
             <Button asChild>
               <Link to="/jss/bece">
-                <EmojiEventsIcon className="mr-2 h-4 w-4" />
+                <EmojiEventsIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 BECE Prep
               </Link>
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Stats Cards */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           {statsCards.map((stat) => (
             <Card key={stat.title}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.title}</CardTitle>
                 <div className={`p-2 rounded-lg ${stat.bgColor}`}>
                   <stat.icon className={`h-4 w-4 ${stat.color}`} />
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stat.value}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
 
         {/* Main Content */}
-        <div className="grid gap-6 lg:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
           {/* Form Performance */}
-          <Card className="lg:col-span-2">
+          <Card sx={{ gridColumn: { lg: 'span 2' } }}>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUpIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <TrendingUpIcon sx={{ height: 20, width: 20 }} />
                 Form Performance
               </CardTitle>
               <CardDescription>Academic overview by form</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {formPerformance.map((form) => (
-                  <div key={form.form} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-                    <div className="flex items-center gap-4">
-                      <div className="w-16 font-bold text-lg">{form.form}</div>
+                  <Box key={form.form} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: 'gray.50', borderRadius: '8px' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box sx={{ width: '64px', fontWeight: 700, fontSize: '1.125rem' }}>{form.form}</Box>
                       <div>
-                        <p className="text-sm text-muted-foreground">{form.students} students</p>
-                        <p className="text-sm">Top: {form.topStudent}</p>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{form.students} students</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem' }}>Top: {form.topStudent}</Box>
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-2xl font-bold">{form.avgScore}%</p>
-                      <p className="text-sm text-muted-foreground">Avg. Score</p>
-                    </div>
-                  </div>
+                    </Box>
+                    <Box sx={{ textAlign: 'right' }}>
+                      <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{form.avgScore}%</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Avg. Score</Box>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
@@ -167,66 +168,64 @@ const JSSPrincipalDashboard: React.FC = () => {
               <CardTitle>Quick Actions</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 gap-3">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5 }}>
                 {quickActions.map((action) => (
                   <Button 
                     key={action.label} 
                     variant="outline" 
-                    className="h-auto py-4 flex flex-col gap-2"
+                    sx={{ height: 'auto', py: 2, display: 'flex', flexDirection: 'column', gap: 1 }}
                     asChild
                   >
                     <Link to={action.href}>
-                      <action.icon className="h-5 w-5" />
-                      <span className="text-xs text-center">{action.label}</span>
+                      <action.icon sx={{ height: 20, width: 20 }} />
+                      <Box component="span" sx={{ fontSize: '0.75rem', textAlign: 'center' }}>{action.label}</Box>
                     </Link>
                   </Button>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Subject Pathways */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <MenuBookIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <MenuBookIcon sx={{ height: 20, width: 20 }} />
               Subject Pathway Distribution
             </CardTitle>
             <CardDescription>Student distribution across academic tracks</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               {pathways.map((pathway) => (
-                <div 
-                  key={pathway.name} 
-                  className="p-4 rounded-lg border-2 border-gray-100 hover:border-primary/50 transition-colors"
-                >
-                  <h4 className="font-medium">{pathway.name}</h4>
-                  <p className="text-3xl font-bold mt-2">{pathway.students}</p>
-                  <p className="text-sm text-muted-foreground">{pathway.percentage}% of students</p>
-                  <div className="mt-2 h-2 bg-gray-200 rounded-full">
-                    <div 
-                      className="h-2 bg-primary rounded-full" 
+                <Box 
+                  key={pathway.name} sx={{ transition: 'color 150ms, background-color 150ms', p: 2, borderRadius: '8px', border: 2, borderColor: 'grey.100', '&:hover': { borderColor: 'primary.light' } }}>
+                  <Box component="h4" sx={{ fontWeight: 500 }}>{pathway.name}</Box>
+                  <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, mt: 1 }}>{pathway.students}</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{pathway.percentage}% of students</Box>
+                  <Box sx={{ mt: 1, height: '8px', bgcolor: 'gray.200', borderRadius: '9999px' }}>
+                    <Box
+                      sx={{ height: 8, bgcolor: 'primary.main', borderRadius: '50%' }}
                       style={{ width: `${pathway.percentage}%` }}
                     />
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         {/* Clubs & Activities */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <PersonAddIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PersonAddIcon sx={{ height: 20, width: 20 }} />
               Popular Clubs & Societies
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               {[
                 { name: 'Science Club', members: 45, category: 'academic' },
                 { name: 'Debate Society', members: 38, category: 'academic' },
@@ -237,16 +236,16 @@ const JSSPrincipalDashboard: React.FC = () => {
                 { name: 'Sports Council', members: 24, category: 'sports' },
                 { name: 'Young Entrepreneurs', members: 35, category: 'service' }
               ].map((club) => (
-                <div key={club.name} className="p-3 bg-gray-50 rounded-lg">
-                  <p className="font-medium">{club.name}</p>
-                  <p className="text-sm text-muted-foreground">{club.members} members</p>
-                  <Badge variant="outline" className="mt-2">{club.category}</Badge>
-                </div>
+                <Box key={club.name} sx={{ p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{club.name}</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{club.members} members</Box>
+                  <Badge variant="outline" sx={{ mt: 1 }}>{club.category}</Badge>
+                </Box>
               ))}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </>
   );
 };

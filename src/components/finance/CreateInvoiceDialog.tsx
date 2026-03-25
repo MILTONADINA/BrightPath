@@ -33,6 +33,7 @@ import { useToast } from "@/hooks/useToast";
 import { Textarea } from "@/components/ui/textarea";
 import { useInvoices } from "@/hooks/useFees";
 import { useAuth } from "@/contexts/AuthContext";
+import { Box } from "@mui/material";
 
 const invoiceSchema = z.object({
   student_id: z.string().min(1, "Student is required"),
@@ -104,18 +105,18 @@ export default function CreateInvoiceDialog() {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Invoice
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
           <DialogTitle>Create New Invoice</DialogTitle>
         </DialogHeader>
         <Form {...form}>
-          <form
+          <Box component="form"
             onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-4"
+            sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
           >
             <FormField
               control={form.control}
@@ -167,7 +168,7 @@ export default function CreateInvoiceDialog() {
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <FormField
                 control={form.control}
                 name="total_amount"
@@ -195,7 +196,7 @@ export default function CreateInvoiceDialog() {
                   </FormItem>
                 )}
               />
-            </div>
+            </Box>
 
             <FormField
               control={form.control}
@@ -214,15 +215,15 @@ export default function CreateInvoiceDialog() {
               )}
             />
 
-            <div className="flex justify-end gap-2 pt-4">
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, pt: 2 }}>
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
               <Button type="submit" disabled={isCreating}>
                 {isCreating ? "Creating..." : "Create Invoice"}
               </Button>
-            </div>
-          </form>
+            </Box>
+          </Box>
         </Form>
       </DialogContent>
     </Dialog>

@@ -15,6 +15,7 @@ import SchoolIcon from "@mui/icons-material/School";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Box } from "@mui/material";
 
 const getMenuItems = (): Array<{
   title: string;
@@ -105,10 +106,27 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
 
   return (
     <TooltipProvider delayDuration={0}>
-      <aside
-        className={`fixed left-0 top-14 sm:top-16 bottom-0 bg-sidebar border-r border-border z-40 flex flex-col py-6 sm:py-5 md:py-4 lg:py-3 gap-3.5 sm:gap-3 md:gap-2.5 lg:gap-2 overflow-y-auto transition-all duration-300 ${
-          isExpanded ? 'w-80 sm:w-72 md:w-64 lg:w-60' : 'w-20 sm:w-18 md:w-16 lg:w-14'
-        } ${isExpanded ? 'items-start px-6 sm:px-5 md:px-4 lg:px-3' : 'items-center'}`}
+      <Box
+        component="aside"
+        sx={{
+          position: 'fixed',
+          left: 0,
+          top: { xs: '56px', sm: '64px' },
+          bottom: 0,
+          bgcolor: 'background.paper',
+          borderRight: 1,
+          borderColor: 'divider',
+          zIndex: 40,
+          display: 'flex',
+          flexDirection: 'column',
+          py: { xs: 3, sm: 2.5, md: 2, lg: 1.5 },
+          gap: { xs: 1.75, sm: 1.5, md: 1.25, lg: 1 },
+          overflowY: 'auto',
+          transition: 'all 300ms',
+          width: isExpanded ? { xs: '20rem', sm: '18rem', md: '16rem', lg: '15rem' } : { xs: '5rem', sm: '4.5rem', md: '4rem', lg: '3.5rem' },
+          alignItems: isExpanded ? 'flex-start' : 'center',
+          px: isExpanded ? { xs: 3, sm: 2.5, md: 2, lg: 1.5 } : 0,
+        }}
       >
         {visibleMenuItems.map((item) => {
           const Icon = item.icon;
@@ -116,23 +134,32 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
 
           if (item.isLogout) {
             const logoutButton = (
-              <button
+              <Box
+                component="button"
                 onClick={handleLogout}
-                className={`
-                  group/icon flex items-center rounded-lg
-                  transition-all duration-200 hover-scale-sm touch-manipulation
-                  text-destructive hover:bg-destructive/10
-                  ${isExpanded ? 'w-full h-16 sm:h-14 md:h-12 lg:h-11 px-6 sm:px-5 md:px-4 lg:px-3 gap-6 sm:gap-5 md:gap-4 lg:gap-3' : 'w-16 h-16 sm:w-14 sm:h-14 md:w-12 md:h-12 lg:w-11 lg:h-11 min-h-[64px] sm:min-h-[56px] md:min-h-[48px] lg:min-h-[44px] min-w-[64px] sm:min-w-[56px] md:min-w-[48px] lg:min-w-[44px] justify-center'}
-                `}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  borderRadius: 2,
+                  transition: 'all 200ms',
+                  color: 'error.main',
+                  border: 'none',
+                  background: 'none',
+                  cursor: 'pointer',
+                  '&:hover': { bgcolor: 'error.light' },
+                  ...(isExpanded
+                    ? { width: '100%', height: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, px: { xs: 3, sm: 2.5, md: 2, lg: 1.5 }, gap: { xs: 3, sm: 2.5, md: 2, lg: 1.5 } }
+                    : { width: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, height: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, minHeight: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, minWidth: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, justifyContent: 'center' }),
+                }}
                 aria-label={item.title}
               >
-                <Icon className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5 shrink-0 transition-transform duration-200 group-hover/icon:scale-110" />
-                {isExpanded && <span className="text-xl sm:text-lg md:text-base lg:text-sm font-medium truncate">{item.title}</span>}
-              </button>
+                <Icon sx={{ height: { lg: 20 }, width: { lg: 20 }, flexShrink: 0 }} />
+                {isExpanded && <Box component="span" sx={{ fontSize: { lg: '0.875rem' }, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</Box>}
+              </Box>
             );
 
             if (isExpanded) {
-              return <div key={item.title}>{logoutButton}</div>;
+              return <Box key={item.title}>{logoutButton}</Box>;
             }
 
             return (
@@ -140,7 +167,7 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
                 <TooltipTrigger asChild>
                   {logoutButton}
                 </TooltipTrigger>
-                <TooltipContent side="right" className="font-medium">
+                <TooltipContent side="right" sx={{ fontWeight: 500 }}>
                   {item.title}
                 </TooltipContent>
               </Tooltip>
@@ -150,24 +177,35 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
           const navLink = (
             <NavLink
               to={item.url}
-              className={`
-                group/icon flex items-center rounded-lg
-                transition-all duration-200 hover-scale-sm touch-manipulation
-                ${isExpanded ? 'w-full h-16 sm:h-14 md:h-12 lg:h-11 px-6 sm:px-5 md:px-4 lg:px-3 gap-6 sm:gap-5 md:gap-4 lg:gap-3' : 'w-16 h-16 sm:w-14 sm:h-14 md:w-12 md:h-12 lg:w-11 lg:h-11 min-h-[64px] sm:min-h-[56px] md:min-h-[48px] lg:min-h-[44px] min-w-[64px] sm:min-w-[56px] md:min-w-[48px] lg:min-w-[44px] justify-center'}
-                ${active
-                  ? "bg-muted text-foreground shadow-sm"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }
-              `}
+              style={{ textDecoration: 'none' }}
               aria-label={item.title}
             >
-              <Icon className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5 shrink-0 transition-transform duration-200 group-hover/icon:scale-110" />
-              {isExpanded && <span className="text-xl sm:text-lg md:text-base lg:text-sm font-medium truncate">{item.title}</span>}
+            {({ isActive: navActive }) => (
+            <Box
+              component="span"
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                borderRadius: 2,
+                transition: 'all 200ms',
+                color: active ? 'text.primary' : 'text.secondary',
+                bgcolor: active ? 'action.selected' : 'transparent',
+                boxShadow: active ? 1 : 0,
+                '&:hover': { bgcolor: 'action.hover', color: 'text.primary' },
+                ...(isExpanded
+                  ? { width: '100%', height: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, px: { xs: 3, sm: 2.5, md: 2, lg: 1.5 }, gap: { xs: 3, sm: 2.5, md: 2, lg: 1.5 } }
+                  : { width: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, height: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, minHeight: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, minWidth: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, justifyContent: 'center' }),
+              }}
+            >
+              <Icon sx={{ height: { lg: 20 }, width: { lg: 20 }, flexShrink: 0 }} />
+              {isExpanded && <Box component="span" sx={{ fontSize: { lg: '0.875rem' }, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</Box>}
+            </Box>
+            )}
             </NavLink>
           );
 
           if (isExpanded) {
-            return <div key={item.title}>{navLink}</div>;
+            return <Box key={item.title}>{navLink}</Box>;
           }
 
           return (
@@ -175,13 +213,13 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
               <TooltipTrigger asChild>
                 {navLink}
               </TooltipTrigger>
-              <TooltipContent side="right" className="font-medium">
+              <TooltipContent side="right" sx={{ fontWeight: 500 }}>
                 {item.title}
               </TooltipContent>
             </Tooltip>
           );
         })}
-      </aside>
+      </Box>
     </TooltipProvider>
   );
 }

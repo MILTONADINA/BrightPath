@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { QueuedOperation } from "@/lib/offlineQueue";
+import { Box } from "@mui/material";
 
 interface ConflictResolutionDialogProps {
   operation: QueuedOperation;
@@ -49,10 +50,10 @@ export function ConflictResolutionDialog({
 
   return (
     <Dialog open={true} onOpenChange={() => onCancel?.()}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <WarningIcon className="h-5 w-5 text-warning" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
             Data Conflict Detected
           </DialogTitle>
           <DialogDescription>
@@ -61,9 +62,9 @@ export function ConflictResolutionDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert>
-            <WarningIcon className="h-4 w-4" />
+            <WarningIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               <strong>Operation:</strong> {operationType} {entityType}
               <br />
@@ -71,79 +72,79 @@ export function ConflictResolutionDialog({
             </AlertDescription>
           </Alert>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: 2 }}>
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <CancelIcon className="h-4 w-4 text-muted-foreground" />
+                <CardTitle sx={{ fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <CancelIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                   Your Version (Offline)
                 </CardTitle>
                 <CardDescription>Changes you made while offline</CardDescription>
               </CardHeader>
               <CardContent>
-                <pre className="text-xs bg-muted p-2 rounded overflow-auto max-h-32">
+                <Box component="pre" sx={{ maxHeight: 128 }} sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', p: 1, borderRadius: 1, overflow: 'auto' }}>
                   {JSON.stringify(operation.data, null, 2)}
-                </pre>
+                </Box>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <CheckCircleIcon className="h-4 w-4 text-primary" />
+                <CardTitle sx={{ fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <CheckCircleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
                   Server Version (Current)
                 </CardTitle>
                 <CardDescription>Current data on the server</CardDescription>
               </CardHeader>
               <CardContent>
-                <pre className="text-xs bg-muted p-2 rounded overflow-auto max-h-32">
+                <Box component="pre" sx={{ maxHeight: 128 }} sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', p: 1, borderRadius: 1, overflow: 'auto' }}>
                   {JSON.stringify(serverData, null, 2)}
-                </pre>
+                </Box>
               </CardContent>
             </Card>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Choose resolution:</p>
-            <div className="grid grid-cols-1 gap-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Choose resolution:</Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(1, 1fr)', gap: 1 }}>
               <Button
                 variant="outline"
                 onClick={() => handleResolve("client")}
                 disabled={isResolving}
-                className="justify-start"
+                sx={{ justifyContent: 'flex-start' }}
               >
                 Use My Version
-                <span className="text-xs text-muted-foreground ml-2">
+                <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary', ml: 1 }}>
                   (Overwrite server with your offline changes)
-                </span>
+                </Box>
               </Button>
               <Button
                 variant="outline"
                 onClick={() => handleResolve("server")}
                 disabled={isResolving}
-                className="justify-start"
+                sx={{ justifyContent: 'flex-start' }}
               >
                 Use Server Version
-                <span className="text-xs text-muted-foreground ml-2">
+                <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary', ml: 1 }}>
                   (Discard your offline changes)
-                </span>
+                </Box>
               </Button>
               {operation.type === "update" && (
                 <Button
                   variant="outline"
                   onClick={() => handleResolve("merge")}
                   disabled={isResolving}
-                  className="justify-start"
+                  sx={{ justifyContent: 'flex-start' }}
                 >
                   Merge Changes
-                  <span className="text-xs text-muted-foreground ml-2">
+                  <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary', ml: 1 }}>
                     (Combine both versions - may require manual review)
-                  </span>
+                  </Box>
                 </Button>
               )}
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         <DialogFooter>
           {onCancel && (

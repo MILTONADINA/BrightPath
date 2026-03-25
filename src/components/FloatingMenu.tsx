@@ -19,6 +19,7 @@ import { useCapabilities } from "@/hooks/useCapabilities";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Box } from "@mui/material";
 
 const getMenuItems = (): Array<{
   title: string;
@@ -113,30 +114,30 @@ export function FloatingMenu() {
         variant="ghost"
         size="icon"
         onClick={() => setOpen(true)}
-        className="h-14 w-14 sm:h-12 sm:w-12 md:h-11 md:w-11 lg:h-10 lg:w-10 min-h-[56px] sm:min-h-[48px] md:min-h-[44px] lg:min-h-[40px] min-w-[56px] sm:min-w-[48px] md:min-w-[44px] lg:min-w-[40px] touch-manipulation"
+        sx={{ height: { lg: 40 }, width: { lg: 40 }, minHeight: { lg: '40px' }, minWidth: { lg: '40px' } }}
         aria-label="Open menu"
       >
-        <MenuIcon className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" aria-hidden="true" />
+        <MenuIcon sx={{ height: { lg: 20 }, width: { lg: 20 } }} aria-hidden="true" />
       </Button>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-[85vw] max-w-[380px] sm:max-w-[360px] md:max-w-[340px] lg:max-w-[320px] sm:w-[360px] md:w-[340px] lg:w-[320px] p-0">
-          <SheetHeader className="border-b p-7 sm:p-6 md:p-5 lg:p-4">
-            <div className="flex items-center gap-6 sm:gap-5 md:gap-4 lg:gap-3">
-              <div className="flex h-16 w-16 sm:h-14 sm:w-14 md:h-12 md:w-12 lg:h-10 lg:w-10 items-center justify-center rounded-md bg-foreground shrink-0">
-                <SchoolIcon className="h-9 w-9 sm:h-8 sm:w-8 md:h-7 md:w-7 lg:h-6 lg:w-6 text-background" />
-              </div>
-              <div className="flex flex-col min-w-0">
-                <SheetTitle className="text-2xl sm:text-xl md:text-lg lg:text-base font-bold truncate">SchoolHub</SheetTitle>
-                <span className="text-lg sm:text-base md:text-sm lg:text-xs text-muted-foreground truncate">
+        <SheetContent side="left" sx={{ width: { lg: '320px' }, maxWidth: { lg: '320px' }, p: 0 }}>
+          <SheetHeader sx={{ borderBottom: 1, borderColor: 'divider', p: { lg: 2 } }}>
+            <Box sx={{ gap: { lg: 1.5 } ,  display: 'flex', alignItems: 'center', gap: 3 }}>
+              <Box sx={{ height: { lg: 40 }, width: { lg: 40 } , bgcolor: 'text.primary', display: 'flex', height: '64px', width: '64px', alignItems: 'center', justifyContent: 'center', borderRadius: '6px', flexShrink: 0 }}>
+                <SchoolIcon sx={{ height: { lg: 24 }, width: { lg: 24 }, color: 'background.paper' }} />
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <SheetTitle sx={{ fontSize: { lg: '1rem' }, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>SchoolHub</SheetTitle>
+                <Box component="span" sx={{ fontSize: { lg: '0.75rem' }, color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   Management Portal
-                </span>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           </SheetHeader>
 
-          <ScrollArea className="h-[calc(100vh-120px)] sm:h-[calc(100vh-112px)] md:h-[calc(100vh-104px)] lg:h-[calc(100vh-96px)]">
-            <div className="flex flex-col gap-2.5 sm:gap-2 md:gap-1.5 lg:gap-1 p-6 sm:p-5 md:p-4 lg:p-3">
+          <ScrollArea sx={{ height: { lg: 'calc(100vh-96px)' } }}>
+            <Box sx={{ gap: { lg: 0.5 }, p: { lg: 1.5 } ,  display: 'flex', flexDirection: 'column', gap: 1.25, p: 3 }}>
               {filteredItems.map((item) => {
                 const Icon = item.icon;
                 const isActive = location.pathname === item.url;
@@ -145,15 +146,15 @@ export function FloatingMenu() {
                   <Button
                     key={item.title}
                     variant={isActive ? "secondary" : "ghost"}
-                    className="w-full justify-start gap-6 sm:gap-5 md:gap-4 lg:gap-3 h-18 sm:h-16 md:h-14 lg:h-12 min-h-[72px] sm:min-h-[64px] md:min-h-[56px] lg:min-h-[48px] btn-interactive text-xl sm:text-lg md:text-base lg:text-sm touch-manipulation"
+                    sx={{ width: '100%', justifyContent: 'flex-start', gap: { lg: 1.5 }, height: { lg: 48 }, minHeight: { lg: '48px' }, fontSize: { lg: '0.875rem' } }}
                     onClick={() => handleItemClick(item)}
                   >
-                    <Icon className="h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5 shrink-0 icon-pulse" />
-                    <span className="truncate">{item.title}</span>
+                    <Icon sx={{ height: { lg: 20 }, width: { lg: 20 }, flexShrink: 0 }} />
+                    <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</Box>
                   </Button>
                 );
               })}
-            </div>
+            </Box>
           </ScrollArea>
         </SheetContent>
       </Sheet>

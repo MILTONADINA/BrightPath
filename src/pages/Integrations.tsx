@@ -8,6 +8,7 @@ import { PaymentGatewayCard } from "@/components/integrations/PaymentGatewayCard
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchTenantCountryPreset } from "@/lib/api/settings";
+import Box from "@mui/material/Box";
 
 const Integrations = () => {
   const { profile } = useAuth();
@@ -32,30 +33,30 @@ const Integrations = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <SettingsIcon className="h-8 w-8" />
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <SettingsIcon sx={{ height: 32, width: 32 }} />
             Integrations
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Connect external services to enhance your school management system
-          </p>
+          </Box>
         </div>
 
         {/* Payment Gateways Section */}
         {paymentGateways.length > 0 && (
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
-              <h2 className="text-2xl font-semibold flex items-center gap-2">
-                <CreditCardIcon className="h-6 w-6" />
+              <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CreditCardIcon sx={{ height: 24, width: 24 }} />
                 Payment Gateways
-              </h2>
-              <p className="text-sm text-muted-foreground">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Available payment methods for {countryData?.name}
-              </p>
+              </Box>
             </div>
-            <div className="grid gap-6 md:grid-cols-2">
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
               {paymentGateways.map((gateway) => (
                 <PaymentGatewayCard
                   key={gateway.provider}
@@ -63,19 +64,19 @@ const Integrations = () => {
                   countryCode={countryData?.id || ""}
                 />
               ))}
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
         {/* Legacy M-Pesa Card (for backward compatibility) */}
-        <div className="space-y-4">
-          <h2 className="text-2xl font-semibold">Communication Channels</h2>
-          <div className="grid gap-6 md:grid-cols-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 600 }}>Communication Channels</Box>
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
             <SMSIntegrationCard />
             <WhatsAppIntegrationCard />
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
     </DashboardLayout>
   );
 };

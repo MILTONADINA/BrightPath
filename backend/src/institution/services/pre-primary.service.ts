@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import {
@@ -18,7 +18,7 @@ export class PrePrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const where: Prisma.activity_assessmentsWhereInput = {
       tenant_id: profile.tenant_id,
@@ -34,6 +34,7 @@ export class PrePrimaryService {
         profiles: true, // Assessed by
       },
       orderBy: { assessment_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -41,7 +42,7 @@ export class PrePrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.activity_assessments.create({
       data: {
@@ -63,7 +64,7 @@ export class PrePrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     // Aggregate logic
     // Count assessments, calculate averages, etc.
@@ -93,7 +94,7 @@ export class PrePrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.students.findMany({
       where: {
@@ -103,6 +104,7 @@ export class PrePrimaryService {
       include: {
         profiles: true,
       },
+      take: 100,
     });
   }
 
@@ -114,7 +116,7 @@ export class PrePrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.developmental_milestones.findMany({
       where: {
@@ -122,6 +124,7 @@ export class PrePrimaryService {
         domain: domain || undefined,
       },
       orderBy: { age_range_months_min: 'asc' },
+      take: 100,
     });
   }
 
@@ -129,7 +132,7 @@ export class PrePrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.child_milestone_progress.findMany({
       where: {
@@ -140,6 +143,7 @@ export class PrePrimaryService {
         developmental_milestones: true,
       },
       orderBy: { observed_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -150,7 +154,7 @@ export class PrePrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     // Resolve staff ID
     const staff = await this.prisma.staff.findFirst({
@@ -205,7 +209,7 @@ export class PrePrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.daily_activity_reports.findMany({
       where: {
@@ -214,6 +218,7 @@ export class PrePrimaryService {
         report_date: date ? new Date(date) : undefined,
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -221,7 +226,7 @@ export class PrePrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     // Resolve staff ID for created_by
     const staff = await this.prisma.staff.findFirst({
@@ -260,7 +265,7 @@ export class PrePrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
@@ -283,11 +288,12 @@ export class PrePrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     return this.prisma.feeding_logs.findMany({
       where: { tenant_id: profile.tenant_id, student_id: studentId },
       orderBy: { log_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -295,7 +301,7 @@ export class PrePrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
@@ -324,7 +330,7 @@ export class PrePrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const staff = await this.prisma.staff.findFirst({
       where: { user_id: userId },
@@ -355,7 +361,7 @@ export class PrePrimaryService {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
-    if (!profile?.tenant_id) throw new Error('Tenant not found');
+    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const dateFilter: Prisma.DateTimeFilter = {};
     if (startDate) dateFilter.gte = new Date(startDate);
@@ -368,6 +374,7 @@ export class PrePrimaryService {
         log_date: startDate || endDate ? dateFilter : undefined,
       },
       orderBy: { log_time: 'desc' },
+      take: 100,
     });
   }
 }

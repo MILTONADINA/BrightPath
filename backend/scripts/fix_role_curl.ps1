@@ -3,7 +3,7 @@ $ErrorActionPreference = "Stop"
 
 # Configuration
 $SupabaseUrl = "https://goyccjlekcczyyjipcqx.supabase.co"
-$ServiceKey = "***REMOVED-SECRET***"
+$ServiceKey = "process.env.SUPABASE_SERVICE_ROLE_KEY"
 
 $Headers = @{
     "apikey" = $ServiceKey

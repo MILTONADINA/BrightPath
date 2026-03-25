@@ -61,6 +61,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import Box from "@mui/material/Box";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -249,94 +250,94 @@ const ResearchProjects = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-10 w-64" />
-        <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Skeleton sx={{ height: 40, width: 256 }} />
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
           {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-24" />
+            <Skeleton key={i} sx={{ height: 96 }} />
           ))}
-        </div>
-        <Skeleton className="h-96" />
-      </div>
+        </Box>
+        <Skeleton sx={{ height: 384 }} />
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader
           title="Research Projects"
           description="Manage theses, dissertations, and research projects"
         />
         <Button onClick={() => { resetForm(); setDialogOpen(true); }}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Add Project
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
-              <ScienceIcon className="h-4 w-4" />
+          <CardHeader sx={{ pb: 1 }}>
+            <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ScienceIcon sx={{ height: 16, width: 16 }} />
               Total Projects
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold">{stats.total}</p>
+            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{stats.total}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
-              <PendingIcon className="h-4 w-4 text-primary" />
+          <CardHeader sx={{ pb: 1 }}>
+            <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PendingIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
               Ongoing
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold text-primary">{stats.ongoing}</p>
+            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'primary.main' }}>{stats.ongoing}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
-              <ArticleIcon className="h-4 w-4 text-warning" />
+          <CardHeader sx={{ pb: 1 }}>
+            <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ArticleIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
               Under Review
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold text-warning">{stats.underReview}</p>
+            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'warning.main' }}>{stats.underReview}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
-              <CheckCircleIcon className="h-4 w-4 text-success" />
+          <CardHeader sx={{ pb: 1 }}>
+            <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               Completed
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold text-success">{stats.completed}</p>
+            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'success.main' }}>{stats.completed}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Search and Filter */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="relative flex-1">
-              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ position: 'relative', flex: 1 }}>
+              <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search projects..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                sx={{ pl: 5 }}
               />
-            </div>
+            </Box>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full md:w-[180px]">
+              <SelectTrigger sx={{ width: { md: '180px' } }}>
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
               <SelectContent>
@@ -349,7 +350,7 @@ const ResearchProjects = () => {
               </SelectContent>
             </Select>
             <Select value={typeFilter} onValueChange={setTypeFilter}>
-              <SelectTrigger className="w-full md:w-[180px]">
+              <SelectTrigger sx={{ width: { md: '180px' } }}>
                 <SelectValue placeholder="Type" />
               </SelectTrigger>
               <SelectContent>
@@ -361,15 +362,15 @@ const ResearchProjects = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Projects Table */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ScienceIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ScienceIcon sx={{ height: 20, width: 20 }} />
             Research Projects
           </CardTitle>
           <CardDescription>
@@ -386,31 +387,31 @@ const ResearchProjects = () => {
                   <TableHead>Type</TableHead>
                   <TableHead>Supervisor</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredProjects.map((project) => (
                   <TableRow key={project.id}>
                     <TableCell>
-                      <div className="max-w-xs">
-                        <p className="font-medium truncate">{project.title}</p>
+                      <Box sx={{ maxWidth: '20rem' }}>
+                        <Box component="p" sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{project.title}</Box>
                         {project.proposal_date && (
-                          <p className="text-xs text-muted-foreground flex items-center gap-1">
-                            <CalendarTodayIcon className="h-3 w-3" />
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
                             Started: {format(new Date(project.proposal_date), "MMM yyyy")}
-                          </p>
+                          </Box>
                         )}
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-1">
-                        <PersonIcon className="h-4 w-4 text-muted-foreground" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                         <span>
                           {project.student_program_enrollments?.students?.profiles?.full_name ||
                             project.student_program_enrollments?.registration_number}
                         </span>
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">
@@ -419,58 +420,58 @@ const ResearchProjects = () => {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-1">
-                        <SupervisorAccountIcon className="h-4 w-4 text-muted-foreground" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <SupervisorAccountIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                         <span>{project.supervisor?.profiles?.full_name || "N/A"}</span>
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>{getStatusBadge(project.status)}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-2">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
                         <Button
                           size="sm"
                           variant="ghost"
                           onClick={() => openEditDialog(project)}
                         >
-                          <EditIcon className="h-4 w-4" />
+                          <EditIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="text-destructive hover:text-destructive"
+                          sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}
                           onClick={() => {
                             setSelectedProject(project);
                             setDeleteDialogOpen(true);
                           }}
                         >
-                          <DeleteIcon className="h-4 w-4" />
+                          <DeleteIcon sx={{ height: 16, width: 16 }} />
                         </Button>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <ScienceIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <ScienceIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
               <p>No research projects found</p>
               <Button
                 variant="outline"
-                className="mt-4"
+                sx={{ mt: 2 }}
                 onClick={() => { resetForm(); setDialogOpen(true); }}
               >
-                <AddIcon className="mr-2 h-4 w-4" />
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Add Your First Project
               </Button>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent sx={{ maxWidth: 'lg', maxHeight: '90vh', overflowY: 'auto' }}>
           <DialogHeader>
             <DialogTitle>
               {selectedProject ? "Edit Research Project" : "Add Research Project"}
@@ -481,8 +482,8 @@ const ResearchProjects = () => {
                 : "Add a new research project"}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="title">Title *</Label>
               <Input
                 id="title"
@@ -490,10 +491,10 @@ const ResearchProjects = () => {
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               />
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="research_type">Type *</Label>
                 <Select
                   value={formData.research_type}
@@ -510,8 +511,8 @@ const ResearchProjects = () => {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="status">Status</Label>
                 <Select
                   value={formData.status}
@@ -528,10 +529,10 @@ const ResearchProjects = () => {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="student">Student *</Label>
               <Select
                 value={formData.student_program_enrollment_id}
@@ -551,10 +552,10 @@ const ResearchProjects = () => {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="supervisor">Supervisor *</Label>
                 <Select
                   value={formData.supervisor_id}
@@ -571,8 +572,8 @@ const ResearchProjects = () => {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="co_supervisor">Co-Supervisor</Label>
                 <Select
                   value={formData.co_supervisor_id}
@@ -590,11 +591,11 @@ const ResearchProjects = () => {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="proposal_date">Proposal Date</Label>
                 <Input
                   id="proposal_date"
@@ -602,8 +603,8 @@ const ResearchProjects = () => {
                   value={formData.proposal_date}
                   onChange={(e) => setFormData({ ...formData, proposal_date: e.target.value })}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="keywords">Keywords</Label>
                 <Input
                   id="keywords"
@@ -611,10 +612,10 @@ const ResearchProjects = () => {
                   value={formData.keywords}
                   onChange={(e) => setFormData({ ...formData, keywords: e.target.value })}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="abstract">Abstract</Label>
               <Textarea
                 id="abstract"
@@ -623,8 +624,8 @@ const ResearchProjects = () => {
                 onChange={(e) => setFormData({ ...formData, abstract: e.target.value })}
                 rows={4}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
               Cancel
@@ -661,7 +662,7 @@ const ResearchProjects = () => {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
               onClick={() => selectedProject && deleteMutation.mutate(selectedProject.id)}
             >
               Delete
@@ -669,7 +670,7 @@ const ResearchProjects = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 };
 

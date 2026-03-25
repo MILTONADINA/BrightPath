@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -132,36 +133,36 @@ const ScheduleCreator = () => {
 
   if (!activeTimetable) {
     return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Schedule Creator</h1>
-          <p className="text-muted-foreground">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Schedule Creator</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Create and manage class schedule entries
-          </p>
-        </div>
+          </Box>
+        </Box>
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             No active timetable found. Please create and activate a timetable first.
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Schedule Creator</h1>
-          <p className="text-muted-foreground">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Schedule Creator</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             {activeTimetable.name} - Create class schedule entries
-          </p>
-        </div>
+          </Box>
+        </Box>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>
-              <AddIcon className="mr-2 h-4 w-4" />
+              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Add Entry
             </Button>
           </DialogTrigger>
@@ -173,8 +174,8 @@ const ScheduleCreator = () => {
                   Add a new timetable entry for {activeTimetable.name}
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid gap-2">
+              <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+                <Box sx={{ display: 'grid', gap: 1 }}>
                   <Label>Class *</Label>
                   <Select
                     value={formData.class_id}
@@ -192,9 +193,9 @@ const ScheduleCreator = () => {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
 
-                <div className="grid gap-2">
+                <Box sx={{ display: 'grid', gap: 1 }}>
                   <Label>Subject *</Label>
                   <Select
                     value={formData.subject_id}
@@ -212,9 +213,9 @@ const ScheduleCreator = () => {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
 
-                <div className="grid gap-2">
+                <Box sx={{ display: 'grid', gap: 1 }}>
                   <Label>Teacher</Label>
                   <Select
                     value={formData.teacher_id}
@@ -231,9 +232,9 @@ const ScheduleCreator = () => {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
 
-                <div className="grid gap-2">
+                <Box sx={{ display: 'grid', gap: 1 }}>
                   <Label>Day *</Label>
                   <Select
                     value={formData.day_of_week}
@@ -251,9 +252,9 @@ const ScheduleCreator = () => {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
 
-                <div className="grid gap-2">
+                <Box sx={{ display: 'grid', gap: 1 }}>
                   <Label>Time Slot *</Label>
                   <Select
                     value={`${formData.start_time}-${formData.end_time}-${formData.period_number}`}
@@ -279,8 +280,8 @@ const ScheduleCreator = () => {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
-              </div>
+                </Box>
+              </Box>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                   Cancel
@@ -292,18 +293,18 @@ const ScheduleCreator = () => {
             </form>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
 
       {/* Summary Card */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <CalendarTodayIcon className="h-5 w-5" />
+        <CardHeader className="space-y-0" sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+          <Box>
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
               Schedule Overview
             </CardTitle>
             <CardDescription>{activeTimetable.name}</CardDescription>
-          </div>
+          </Box>
           <Badge variant="secondary" className="text-lg">
             {entries?.length || 0} entries
           </Badge>
@@ -312,18 +313,18 @@ const ScheduleCreator = () => {
 
       {/* Entries List by Day */}
       {isLoading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-32 w-full" />
-        </div>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Skeleton sx={{ height: 128, width: '100%' }} />
+        </Box>
       ) : !entries || entries.length === 0 ? (
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             No schedule entries created yet. Click "Add Entry" to create your first entry.
           </AlertDescription>
         </Alert>
       ) : (
-        <div className="grid gap-4">
+        <Box sx={{ display: 'grid', gap: 2 }}>
           {DAYS_OF_WEEK.map((day) => {
             const dayEntries = entries.filter((e: ScheduleCreatorEntry) =>
               e.day_of_week?.toLowerCase() === day.value.toLowerCase()
@@ -337,21 +338,21 @@ const ScheduleCreator = () => {
                   <CardDescription>{dayEntries.length} entries</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     {dayEntries.map((entry: ScheduleCreatorEntry) => (
-                      <div
+                      <Box
                         key={entry.id}
-                        className="flex items-center justify-between p-3 border rounded-lg"
+                        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}
                       >
-                        <div>
-                          <div className="font-medium">
+                        <Box>
+                          <Box sx={{ fontWeight: 500 }}>
                             {entry.subjects?.code} - {entry.subjects?.name}
-                          </div>
-                          <div className="text-sm text-muted-foreground">
+                          </Box>
+                          <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             {entry.classes?.name} • {entry.staff?.profiles?.full_name || "Unassigned"}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
+                          </Box>
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           {entry.room && (
                             <Badge variant="outline" className="text-xs">
                               {entry.room}
@@ -360,17 +361,17 @@ const ScheduleCreator = () => {
                           <Badge variant="outline">
                             P{entry.period_number}: {entry.start_time?.slice(0, 5)} - {entry.end_time?.slice(0, 5)}
                           </Badge>
-                        </div>
-                      </div>
+                        </Box>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
             );
           })}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 };
 

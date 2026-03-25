@@ -6,6 +6,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { Progress } from "@/components/ui/progress";
 import { useQuery } from "@tanstack/react-query";
 import { fetchStudentAttendanceStats } from "@/lib/api/parent";
+import { Box } from "@mui/material";
 
 interface AttendanceOverviewProps {
   studentId: string;
@@ -24,26 +25,26 @@ export function AttendanceOverview({ studentId }: AttendanceOverviewProps) {
       label: "Present",
       value: stats.present,
       icon: CheckCircleIcon,
-      color: "text-green-500",
+      color: "success.main",
     },
     {
       label: "Absent",
       value: stats.absent,
       icon: CancelIcon,
-      color: "text-red-500",
+      color: "error.main",
     },
     {
       label: "Late",
       value: stats.late,
       icon: AccessTimeIcon,
-      color: "text-yellow-500",
+      color: "warning.main",
     },
   ];
 
   if (isLoading) {
     return (
        <Card>
-         <CardContent className="p-4 text-center">Loading attendance...</CardContent>
+         <CardContent sx={{ p: 2, textAlign: 'center' }}>Loading attendance...</CardContent>
        </Card>
     );
   }
@@ -51,35 +52,35 @@ export function AttendanceOverview({ studentId }: AttendanceOverviewProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <CalendarTodayIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
           Attendance Overview
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="p-4 bg-muted rounded-lg">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-sm text-muted-foreground">Attendance Rate</p>
-            <p className="text-2xl font-bold">{stats.rate}%</p>
-          </div>
-          <Progress value={stats.rate} className="h-2" />
-          <p className="text-xs text-muted-foreground mt-2">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Attendance Rate</Box>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.rate}%</Box>
+          </Box>
+          <Progress value={stats.rate} sx={{ height: 8 }} />
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
             {stats.present} out of {stats.total} days
-          </p>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="grid grid-cols-3 gap-3">
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1.5 }}>
           {statItems.map((stat) => {
             const Icon = stat.icon;
             return (
-              <div key={stat.label} className="text-center p-3 border rounded-lg">
-                <Icon className={`h-5 w-5 mx-auto mb-2 ${stat.color}`} />
-                <p className="text-2xl font-bold">{stat.value}</p>
-                <p className="text-xs text-muted-foreground">{stat.label}</p>
-              </div>
+              <Box key={stat.label} sx={{ textAlign: 'center', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                <Icon sx={{ height: 20, width: 20, mx: 'auto', mb: 1, display: 'block', color: stat.color }} />
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{stat.label}</Box>
+              </Box>
             );
           })}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 // Configuration
 const SUPABASE_URL = 'https://goyccjlekcczyyjipcqx.supabase.co';
 const SERVICE_ROLE_KEY =
-  '***REMOVED-SECRET***';
+  'process.env.SUPABASE_SERVICE_ROLE_KEY';
 
 if (!SERVICE_ROLE_KEY) {
   console.error('Error: SUPABASE_SERVICE_ROLE_KEY missing');

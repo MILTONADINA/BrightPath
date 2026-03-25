@@ -9,6 +9,7 @@ import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { useFeatureLimit } from "@/hooks/usePlanGating";
+import { Box } from "@mui/material";
 
 interface UsageMeterProps {
   featureKey: string;
@@ -31,10 +32,10 @@ export function UsageMeter({
 
   if (isUnlimited) {
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <CheckIcon className="h-4 w-4 text-green-500" />
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+        <CheckIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
         <span>{label || "Unlimited"}</span>
-      </div>
+      </Box>
     );
   }
 
@@ -42,11 +43,11 @@ export function UsageMeter({
   const isAtLimit = !canUse;
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between text-sm">
-        <span className="font-medium">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+        <Box component="span" sx={{ fontWeight: 500 }}>
           {label || "Usage"}: {used} / {limit}
-        </span>
+        </Box>
         {remaining !== null && (
           <span
             className={`text-xs ${
@@ -60,25 +61,25 @@ export function UsageMeter({
             {remaining} remaining
           </span>
         )}
-      </div>
+      </Box>
       <Progress
         value={percentUsed}
         className={`h-2 ${isAtLimit ? "bg-destructive/20" : isNearLimit ? "bg-yellow-500/20" : ""}`}
       />
       {isAtLimit && showUpgrade && (
-        <div className="flex items-center gap-2 p-2 rounded-md bg-destructive/10 text-destructive">
-          <WarningIcon className="h-4 w-4 flex-shrink-0" />
-          <span className="text-xs flex-1">Limit reached</span>
+        <Box className="bg-destructive/10" sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1, borderRadius: 1, color: 'error.main' }}>
+          <WarningIcon sx={{ height: 16, width: 16, flexShrink: 0 }} />
+          <Box component="span" sx={{ fontSize: '0.75rem', flex: 1 }}>Limit reached</Box>
           <Button
             size="sm"
             variant="outline"
             onClick={() => navigate("/settings/subscription")}
-            className="h-7 text-xs"
+            sx={{ height: 28, fontSize: '0.75rem' }}
           >
             Upgrade
           </Button>
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

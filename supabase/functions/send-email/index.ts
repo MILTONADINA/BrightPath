@@ -1,11 +1,6 @@
 // Edge Function: Send Email
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { corsHeaders, handleCors } from "../_shared/cors.ts";
 
 interface SendEmailRequest {
   to: string | string[];
@@ -17,9 +12,8 @@ interface SendEmailRequest {
 }
 
 serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  const corsResponse = handleCors(req);
+  if (corsResponse) return corsResponse;
 
   try {
     const authHeader = req.headers.get("Authorization");
@@ -28,7 +22,7 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Missing authorization header" }),
         {
           status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
         }
       );
     }
@@ -43,7 +37,7 @@ serve(async (req: Request) => {
         }),
         {
           status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
         }
       );
     }
@@ -70,7 +64,7 @@ serve(async (req: Request) => {
         }),
         {
           status: 200,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
         }
       );
     }
@@ -99,7 +93,7 @@ serve(async (req: Request) => {
 
       return new Response(JSON.stringify({ success: true, id: data.id }), {
         status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
       });
     }
 
@@ -130,7 +124,7 @@ serve(async (req: Request) => {
 
       return new Response(JSON.stringify({ success: true }), {
         status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
       });
     }
   } catch (error) {
@@ -139,7 +133,7 @@ serve(async (req: Request) => {
       JSON.stringify({ error: "Failed to send email", details: error.message }),
       {
         status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
       }
     );
   }

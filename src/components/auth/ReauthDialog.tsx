@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Box } from "@mui/material";
 
 interface ReauthDialogProps {
   open: boolean;
@@ -58,31 +59,31 @@ export function ReauthDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent sx={{ maxWidth: { sm: 'md' } }}>
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <LockIcon className="h-5 w-5 text-warning" />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <LockIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
             <DialogTitle>Verify Your Identity</DialogTitle>
-          </div>
+          </Box>
           <DialogDescription>
             This action requires verification. Please enter your password to continue.
             {entityType && (
-              <span className="block mt-2 text-sm text-muted-foreground">
-                Accessing: <span className="font-medium">{entityType.replace(/_/g, ' ')}</span>
-              </span>
+              <Box component="span" sx={{ display: 'block', mt: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                Accessing: <Box component="span" sx={{ fontWeight: 500 }}>{entityType.replace(/_/g, ' ')}</Box>
+              </Box>
             )}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
           {error && (
             <Alert variant="destructive">
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="reauth-password">Password</Label>
             <Input
               id="reauth-password"
@@ -94,9 +95,9 @@ export function ReauthDialog({
               required
               disabled={isSubmitting}
             />
-          </div>
+          </Box>
 
-          <div className="flex justify-end gap-2">
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
             <Button
               type="button"
               variant="outline"
@@ -108,15 +109,15 @@ export function ReauthDialog({
             <Button type="submit" disabled={isSubmitting || !password}>
               {isSubmitting ? "Verifying..." : "Verify"}
             </Button>
-          </div>
-        </form>
+          </Box>
+        </Box>
 
-        <div className="text-xs text-muted-foreground mt-4 p-3 bg-muted rounded-md">
-          <p className="flex items-center gap-2">
-            <LockIcon className="h-3 w-3" />
+        <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 2, p: 1.5, bgcolor: 'grey.100', borderRadius: 1 }}>
+          <Box component="p" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <LockIcon sx={{ height: 12, width: 12 }} />
             Your session will remain verified for 15 minutes
-          </p>
-        </div>
+          </Box>
+        </Box>
       </DialogContent>
     </Dialog>
   );

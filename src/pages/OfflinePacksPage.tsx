@@ -9,6 +9,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import { useOfflinePacks } from "@/hooks/useOfflinePacks";
 import { OfflinePackCard } from "@/components/offline/OfflinePackCard";
 import { Input } from "@/components/ui/input";
+import Box from "@mui/material/Box";
 
 export default function OfflinePacksPage() {
   const { packs, isLoading, downloadPack, isDownloading } = useOfflinePacks();
@@ -37,47 +38,47 @@ export default function OfflinePacksPage() {
   };
 
   return (
-    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-7xl">
-      <div className="mb-8 sm:mb-6">
-        <h1 className="text-5xl sm:text-3xl font-bold flex items-center gap-4 sm:gap-3">
-          <DownloadIcon className="h-12 w-12 sm:h-8 sm:w-8 text-primary" />
+    <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
+      <Box sx={{ mb: { sm: 3 } ,  mb: 4 }}>
+        <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, display: 'flex', alignItems: 'center', gap: { sm: 1.5 } }}>
+          <DownloadIcon sx={{ height: { sm: 32 }, width: { sm: 32 }, color: 'primary.main' }} />
           Offline Content Packs
-        </h1>
-        <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
+        </Box>
+        <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
           Download course materials for offline access – perfect for low-bandwidth areas
-        </p>
-      </div>
+        </Box>
+      </Box>
 
       {/* Search */}
-      <div className="mb-8 sm:mb-6">
-        <div className="relative max-w-2xl sm:max-w-md">
-          <SearchIcon className="absolute left-4 sm:left-3 top-5 sm:top-3 h-6 w-6 sm:h-4 sm:w-4 text-muted-foreground" />
+      <Box sx={{ mb: { sm: 3 } ,  mb: 4 }}>
+        <Box sx={{ maxWidth: { sm: 'md' } ,  position: 'relative', maxWidth: '42rem' }}>
+          <SearchIcon sx={{ position: 'absolute', left: { sm: 12 }, top: { sm: 12 }, height: { sm: 16 }, width: { sm: 16 }, color: 'text.secondary' }} />
           <Input
             placeholder="Search packs..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-14 sm:pl-9 min-h-[56px] sm:min-h-[44px] text-lg sm:text-base"
+            sx={{ pl: { sm: 4.5 }, minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}
           />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Packs Grid */}
       {isLoading ? (
-        <div className="text-center py-16 sm:py-12 text-xl sm:text-base text-muted-foreground">Loading packs...</div>
+        <Box sx={{ py: { sm: 6 }, fontSize: { sm: '1rem' } ,  textAlign: 'center', py: 8, fontSize: '1.25rem', color: 'text.secondary' }}>Loading packs...</Box>
       ) : filteredPacks.length === 0 ? (
-        <div className="text-center py-16 sm:py-12">
-          <DownloadIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-6 sm:mb-4" />
-          <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">
+        <Box sx={{ py: { sm: 6 } ,  textAlign: 'center', py: 8 }}>
+          <DownloadIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mx: 'auto', mb: { sm: 2 } }} />
+          <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>
             {searchQuery ? "No packs found" : "No offline packs available"}
-          </h3>
-          <p className="text-lg sm:text-base text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary' }}>
             {searchQuery
               ? "Try adjusting your search"
               : "Check back later for new content"}
-          </p>
-        </div>
+          </Box>
+        </Box>
       ) : (
-        <div className="grid gap-8 sm:gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <Box sx={{ gap: { sm: 3 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 4 }}>
           {filteredPacks.map((pack) => (
             <OfflinePackCard
               key={pack.id}
@@ -86,19 +87,19 @@ export default function OfflinePacksPage() {
               isDownloading={downloadingPackId === pack.id}
             />
           ))}
-        </div>
+        </Box>
       )}
 
       {/* Info Footer */}
-      <div className="mt-16 sm:mt-12 p-8 sm:p-6 bg-muted rounded-lg">
-        <h3 className="text-2xl sm:text-lg font-semibold mb-4 sm:mb-2">About Offline Packs</h3>
-        <ul className="space-y-2 sm:space-y-1 text-lg sm:text-sm text-muted-foreground">
+      <Box sx={{ mt: { sm: 6 }, p: { sm: 3 } ,  mt: 8, p: 4, bgcolor: 'action.hover', borderRadius: '8px' }}>
+        <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>About Offline Packs</Box>
+        <Box component="ul" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.5 }, fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
           <li>• Download once and access content without internet</li>
           <li>• Perfect for areas with limited or expensive data connectivity</li>
           <li>• Packs include PDFs, videos, and reading materials</li>
           <li>• Check for updates regularly to get the latest content</li>
-        </ul>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

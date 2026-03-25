@@ -6,6 +6,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useNavigate } from "react-router-dom";
+import { Box } from "@mui/material";
 
 interface TourStep {
   title: string;
@@ -84,16 +85,16 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
 
   return (
     <>
-      {/* Overlay */}
-      <div
-        className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50"
+      {/* Overlay — TODO: backdrop-blur-sm requires CSS backdrop-filter support; use a plain semi-transparent overlay as fallback */}
+      <Box
+        sx={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, bgcolor: 'background.paper', opacity: 0.8 }}
         onClick={handleSkip}
         aria-label="Feature tour overlay"
       />
 
       {/* Tour Card */}
       <Card
-        className="fixed z-50 w-full max-w-md shadow-lg"
+        sx={{ position: 'fixed', zIndex: 50, width: '100%', maxWidth: 'md', boxShadow: 3 }}
         style={{
           top: highlightedElement
             ? `${highlightedElement.getBoundingClientRect().bottom + 20}px`
@@ -107,8 +108,8 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
         aria-describedby="tour-step-content"
       >
         <CardHeader>
-          <div className="flex items-start justify-between">
-            <CardTitle id="tour-step-title" className="text-lg">
+          <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+            <CardTitle id="tour-step-title" sx={{ fontSize: '1.125rem' }}>
               {step.title}
             </CardTitle>
             <Button
@@ -117,29 +118,29 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
               onClick={handleSkip}
               aria-label="Close tour"
             >
-              <CloseIcon className="h-4 w-4" />
+              <CloseIcon sx={{ height: 16, width: 16 }} />
             </Button>
-          </div>
+          </Box>
         </CardHeader>
 
         <CardContent>
-          <p id="tour-step-content" className="text-sm text-muted-foreground">
+          <Box component="p" id="tour-step-content" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
             {step.content}
-          </p>
+          </Box>
 
           {step.action && (
             <Button
               variant="outline"
               onClick={step.action.onClick}
-              className="mt-4 w-full"
+              sx={{ mt: 2, width: '100%' }}
             >
               {step.action.label}
             </Button>
           )}
         </CardContent>
 
-        <CardFooter className="flex items-center justify-between">
-          <div className="flex gap-2">
+        <CardFooter sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Button
               variant="outline"
               size="sm"
@@ -147,7 +148,7 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
               disabled={currentStep === 0}
               aria-label="Previous step"
             >
-              <ChevronLeftIcon className="h-4 w-4 mr-1" />
+              <ChevronLeftIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
               Back
             </Button>
             <Button
@@ -156,13 +157,13 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
               aria-label={currentStep === steps.length - 1 ? "Finish tour" : "Next step"}
             >
               {currentStep === steps.length - 1 ? "Finish" : "Next"}
-              {currentStep < steps.length - 1 && <ChevronRightIcon className="h-4 w-4 ml-1" />}
+              {currentStep < steps.length - 1 && <ChevronRightIcon sx={{ height: 16, width: 16, ml: 0.5 }} />}
             </Button>
-          </div>
+          </Box>
 
-          <div className="text-sm text-muted-foreground">
+          <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
             {currentStep + 1} / {steps.length}
-          </div>
+          </Box>
         </CardFooter>
       </Card>
     </>

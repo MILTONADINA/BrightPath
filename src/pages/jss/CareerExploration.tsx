@@ -31,6 +31,7 @@ import {
   type CareerExplorationActivity
 } from '@/lib/api/institution';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const CareerExploration: React.FC = () => {
   const { profile, error: authError } = useAuth();
@@ -115,61 +116,61 @@ const CareerExploration: React.FC = () => {
   });
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <ExploreIcon className="h-8 w-8 text-indigo-500" />
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ExploreIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             Career Exploration
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Discover career pathways aligned with CBC system
-          </p>
+          </Box>
         </div>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Schedule Activity
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Activities</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Activities</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{activities?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{activities?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Upcoming</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Upcoming</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{upcomingActivities?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{upcomingActivities?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Career Clusters</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Career Clusters</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">{careerClusters.length}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{careerClusters.length}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Completed</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completed</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {activities?.filter(a => a.is_completed).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Career Clusters */}
       <Card>
@@ -178,65 +179,65 @@ const CareerExploration: React.FC = () => {
           <CardDescription>Explore different career pathways</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <Box sx={{ gridTemplateColumns: { lg: 'repeat(6, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
             {careerClusters.map((cluster) => (
-              <div key={cluster.id} className="text-center p-4 border rounded-lg hover:border-primary transition-colors cursor-pointer">
+              <Box key={cluster.id} sx={{ transition: 'color 150ms, background-color 150ms', textAlign: 'center', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', '&:hover': { borderColor: 'primary.main' } }}>
                 <div className={`w-12 h-12 mx-auto rounded-full ${cluster.color} flex items-center justify-center mb-2`}>
-                  <cluster.icon className="h-6 w-6 text-white" />
+                  <cluster.icon sx={{ height: 24, width: 24, color: 'common.white' }} />
                 </div>
-                <p className="text-sm font-medium">{cluster.name}</p>
-              </div>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{cluster.name}</Box>
+              </Box>
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       <Tabs defaultValue="activities">
         <TabsList>
           <TabsTrigger value="activities">
-            <CalendarTodayIcon className="h-4 w-4 mr-2" />
+            <CalendarTodayIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Activities
           </TabsTrigger>
           <TabsTrigger value="upcoming">
-            <PeopleIcon className="h-4 w-4 mr-2" />
+            <PeopleIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Upcoming
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="activities" className="space-y-4">
+        <TabsContent value="activities" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {isLoading ? (
-            <div className="text-center py-8">Loading activities...</div>
+            <Box sx={{ textAlign: 'center', py: 4 }}>Loading activities...</Box>
           ) : activities?.length === 0 ? (
             <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
+              <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
                 No activities scheduled yet. Create one to get started.
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
               {activities?.map((activity) => (
                 <Card key={activity.id}>
-                  <CardHeader className="pb-2">
-                    <div className="flex items-start justify-between">
+                  <CardHeader sx={{ pb: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                       <div>
-                        <Badge variant="outline" className="mb-2">
+                        <Badge variant="outline" sx={{ mb: 1 }}>
                           {activityTypes.find(t => t.value === activity.activity_type)?.label}
                         </Badge>
-                        <CardTitle className="text-lg">{activity.title}</CardTitle>
+                        <CardTitle sx={{ fontSize: '1.125rem' }}>{activity.title}</CardTitle>
                       </div>
                       <Badge variant={activity.is_completed ? 'default' : 'secondary'}>
                         {activity.is_completed ? 'Completed' : 'Scheduled'}
                       </Badge>
-                    </div>
+                    </Box>
                     <CardDescription>
                       {format(new Date(activity.date), 'EEEE, MMMM d, yyyy')}
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
                     {activity.description && (
-                      <p className="text-sm text-muted-foreground mb-3">{activity.description}</p>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1.5 }}>{activity.description}</Box>
                     )}
-                    <div className="flex flex-wrap gap-2">
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                       {activity.career_cluster && (
                         <Badge variant="secondary">{activity.career_cluster}</Badge>
                       )}
@@ -246,56 +247,56 @@ const CareerExploration: React.FC = () => {
                       {activity.max_participants && (
                         <Badge variant="outline">Max: {activity.max_participants}</Badge>
                       )}
-                    </div>
+                    </Box>
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </Box>
           )}
         </TabsContent>
 
-        <TabsContent value="upcoming" className="space-y-4">
+        <TabsContent value="upcoming" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {upcomingActivities?.length === 0 ? (
             <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
+              <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
                 No upcoming activities scheduled.
               </CardContent>
             </Card>
           ) : (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {upcomingActivities?.map((activity) => (
                 <Card key={activity.id}>
-                  <CardContent className="py-4 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <div className="text-center">
-                        <div className="text-2xl font-bold">{format(new Date(activity.date), 'd')}</div>
-                        <div className="text-sm text-muted-foreground">{format(new Date(activity.date), 'MMM')}</div>
-                      </div>
+                  <CardContent sx={{ py: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box sx={{ textAlign: 'center' }}>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{format(new Date(activity.date), 'd')}</Box>
+                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{format(new Date(activity.date), 'MMM')}</Box>
+                      </Box>
                       <div>
-                        <h4 className="font-medium">{activity.title}</h4>
-                        <p className="text-sm text-muted-foreground">{activity.career_cluster}</p>
+                        <Box component="h4" sx={{ fontWeight: 500 }}>{activity.title}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{activity.career_cluster}</Box>
                       </div>
-                    </div>
+                    </Box>
                     <Button variant="outline" size="sm">View Details</Button>
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </Box>
           )}
         </TabsContent>
       </Tabs>
 
       {/* Create Activity Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent sx={{ maxWidth: 'lg' }}>
           <DialogHeader>
             <DialogTitle>Schedule Career Activity</DialogTitle>
             <DialogDescription>
               Create a new career exploration activity for students
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               <div>
                 <Label>Activity Type</Label>
                 <Select value={newActivity.activity_type} onValueChange={(v) => setNewActivity(prev => ({ ...prev, activity_type: v as CareerExplorationActivity['activity_type'] }))}>
@@ -322,7 +323,7 @@ const CareerExploration: React.FC = () => {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
+            </Box>
             <div>
               <Label>Activity Title</Label>
               <Input 
@@ -331,7 +332,7 @@ const CareerExploration: React.FC = () => {
                 onChange={(e) => setNewActivity(prev => ({ ...prev, title: e.target.value }))}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               <div>
                 <Label>Date</Label>
                 <Input 
@@ -348,7 +349,7 @@ const CareerExploration: React.FC = () => {
                   onChange={(e) => setNewActivity(prev => ({ ...prev, max_participants: Number(e.target.value) }))}
                 />
               </div>
-            </div>
+            </Box>
             <div>
               <Label>Facilitator</Label>
               <Input 
@@ -366,7 +367,7 @@ const CareerExploration: React.FC = () => {
                 onChange={(e) => setNewActivity(prev => ({ ...prev, description: e.target.value }))}
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
@@ -380,7 +381,7 @@ const CareerExploration: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

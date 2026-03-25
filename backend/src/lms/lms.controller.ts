@@ -1,4 +1,5 @@
 import { Controller, Get, UseGuards, Req, Logger } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
@@ -27,6 +28,8 @@ interface CourseMaterialWithDetails {
   };
 }
 
+@ApiTags('LMS')
+@ApiBearerAuth('supabase-jwt')
 @Controller('lms')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LmsController {
@@ -40,6 +43,7 @@ export class LmsController {
    * For now returns empty array - to be implemented with actual data
    */
   @Get('materials/detailed')
+  @ApiOperation({ summary: 'Get course materials with details' })
   async getMaterialsDetailed(
     @Req() req: AuthenticatedRequest,
   ): Promise<CourseMaterialWithDetails[]> {

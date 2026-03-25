@@ -3,7 +3,8 @@
  * Common patterns for authorization and audit logging
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"; // auth only
+import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
@@ -18,14 +19,12 @@ export interface MutationContext {
  * Get mutation context from authenticated user
  */
 export async function getMutationContext(): Promise<MutationContext> {
+  // auth call - allowed
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("tenant_id, id")
-    .eq("id", user.id)
-    .maybeSingle();
+  // TODO: Create backend endpoint GET /auth/profile/context (returns tenant_id, id)
+  const { data: profile } = await backendApi.get<{ tenant_id: string; id: string }>("/auth/profile/context");
 
   if (!profile?.tenant_id) {
     throw new Error("User profile is not fully loaded");

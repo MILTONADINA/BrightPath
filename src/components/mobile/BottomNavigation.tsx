@@ -12,6 +12,8 @@ import PeopleIcon from "@mui/icons-material/People";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 interface NavItem {
   id: string;
@@ -78,14 +80,15 @@ export function BottomNavigation() {
   };
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 md:hidden">
-      <div className="grid h-16 grid-cols-5">
+    <Box component="nav" className="bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60" sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50, borderTop: 1, borderColor: 'divider', display: { md: 'none' } }}>
+      <Box sx={{ display: 'grid', height: 64, gridTemplateColumns: 'repeat(5, 1fr)' }}>
         {visibleItems.slice(0, 5).map((item) => {
           const Icon = item.icon;
           const active = isActive(item.path);
 
           return (
-            <button
+            <Box
+              component="button"
               key={item.id}
               onClick={() => {
                 try {
@@ -98,32 +101,27 @@ export function BottomNavigation() {
                         error
                       );
                     })
-                    .catch(() =>
-                      console.error(
-                        "[BottomNavigation] Logger import failed, error:",
-                        error
-                      )
-                    );
+                    .catch(() => {});
                 }
               }}
-              className={cn(
-                "flex flex-col items-center justify-center gap-1 transition-colors",
-                "touch-manipulation min-h-[64px] min-w-[64px]",
-                active
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
+              sx={{
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.5,
+                transition: 'color 150ms', touchAction: 'manipulation', minHeight: 64, minWidth: 64,
+                color: active ? 'primary.main' : 'text.secondary',
+                '&:hover': { color: 'text.primary' },
+                bgcolor: 'transparent', border: 'none', cursor: 'pointer', position: 'relative',
+              }}
               aria-label={item.label}
             >
-              <Icon className="h-5 w-5" />
-              <span className="text-xs font-medium">{item.label}</span>
+              <Icon sx={{ height: 20, width: 20 }} />
+              <Box component="span" sx={{ fontSize: '0.75rem', fontWeight: 500 }}>{item.label}</Box>
               {active && (
-                <div className="absolute bottom-0 left-1/2 h-1 w-8 -translate-x-1/2 rounded-t-full bg-primary" />
+                <Box sx={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', height: 4, width: 32, bgcolor: 'primary.main', borderRadius: '4px 4px 0 0' }} />
               )}
-            </button>
+            </Box>
           );
         })}
-      </div>
-    </nav>
+      </Box>
+    </Box>
   );
 }

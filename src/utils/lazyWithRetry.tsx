@@ -38,7 +38,7 @@ export function lazyWithRetry<T extends ComponentType<Record<string, unknown>>>(
               error
             );
           })
-          .catch(() => console.warn("[lazyWithRetry] Logger import failed"));
+          .catch(() => {});
         window.sessionStorage.setItem("page-has-been-force-refreshed", "true");
         window.location.reload();
         // Return a never-resolving promise to prevent React from rendering
@@ -55,7 +55,7 @@ export function lazyWithRetry<T extends ComponentType<Record<string, unknown>>>(
             error
           );
         })
-        .catch(() => console.warn("[lazyWithRetry] Logger import failed"));
+        .catch(() => {});
 
       for (let i = 0; i < MAX_RETRIES; i++) {
         try {
@@ -71,7 +71,7 @@ export function lazyWithRetry<T extends ComponentType<Record<string, unknown>>>(
                 retryError
               );
             })
-            .catch(() => console.warn("[lazyWithRetry] Logger import failed"));
+            .catch(() => {});
         }
       }
 

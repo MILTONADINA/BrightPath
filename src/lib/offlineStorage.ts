@@ -1,6 +1,12 @@
 /**
  * Offline Storage using IndexedDB
  * Provides persistent offline storage for application data
+ *
+ * NOTE: This is the PWA-layer offline storage for the admin portal.
+ * The canonical offline module for the full offline-first implementation
+ * lives in src/lib/offline/ (indexedDB.ts, sync-service.ts, syncQueue.ts,
+ * background-sync.ts, cache-strategy.ts). Use those modules for new offline
+ * features. This file is kept for existing consumers (useOfflineQuery hook).
  */
 
 import { prodConsole } from "@/lib/production-logger";

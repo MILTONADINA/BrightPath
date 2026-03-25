@@ -28,6 +28,7 @@ import {
 } from "@/hooks/useActivityFeed";
 import { formatDistanceToNow } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const activityTypes = [
   { value: "all", label: "All Activities" },
@@ -55,9 +56,9 @@ export default function ActivityFeed() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -73,7 +74,7 @@ export default function ActivityFeed() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Activity Feed"
         description="Monitor system-wide activities and actions"
@@ -82,14 +83,14 @@ export default function ActivityFeed() {
       {/* Filters */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <FilterListIcon className="h-4 w-4" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '1rem' }}>
+            <FilterListIcon sx={{ height: 16, width: 16 }} />
             Filters
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-wrap gap-4">
-            <div className="w-[200px]">
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+            <Box sx={{ width: '200px' }}>
               <Select value={activityType} onValueChange={setActivityType}>
                 <SelectTrigger>
                   <SelectValue placeholder="Filter by type" />
@@ -102,8 +103,8 @@ export default function ActivityFeed() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="w-[120px]">
+            </Box>
+            <Box sx={{ width: '120px' }}>
               <Select value={limit.toString()} onValueChange={(v) => setLimit(parseInt(v))}>
                 <SelectTrigger>
                   <SelectValue placeholder="Limit" />
@@ -114,8 +115,8 @@ export default function ActivityFeed() {
                   <SelectItem value="100">100 items</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
@@ -129,53 +130,51 @@ export default function ActivityFeed() {
         </CardHeader>
         <CardContent>
           {activities && activities.length > 0 ? (
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {activities.map((activity: ActivityWithDetails) => (
-                <div
-                  key={activity.id}
-                  className="flex items-start gap-4 p-4 rounded-lg border bg-card hover:bg-muted/50 transition-colors"
-                >
-                  <div className="text-2xl">{getActivityIcon(activity.type)}</div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
+                <Box
+                  key={activity.id} sx={{ transition: 'color 150ms, background-color 150ms', display: 'flex', alignItems: 'flex-start', gap: 2, p: 2, borderRadius: '8px', border: 1, borderColor: 'divider', bgcolor: 'background.paper', '&:hover': { bgcolor: 'action.hover' } }}>
+                  <Box sx={{ fontSize: '1.5rem' }}>{getActivityIcon(activity.type)}</Box>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <span className={`font-medium ${getActivityColor(activity.type)}`}>
                         {activity.action.replace(/_/g, " ")}
                       </span>
-                      <Badge variant="outline" className="text-xs">
+                      <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                         {activity.entity_type}
                       </Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground mt-1">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                       {activity.metadata?.description ||
                         formatActivityDescription(activity)}
-                    </p>
+                    </Box>
                     {activity.profiles?.full_name && (
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                         by {activity.profiles.full_name}
-                      </p>
+                      </Box>
                     )}
-                  </div>
-                  <div className="text-xs text-muted-foreground whitespace-nowrap">
+                  </Box>
+                  <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', whiteSpace: 'nowrap' }}>
                     {activity.created_at
                       ? formatDistanceToNow(new Date(activity.created_at), {
                           addSuffix: true,
                         })
                       : "-"}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <HistoryIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <HistoryIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No activities found</p>
-              <p className="text-sm mt-2">
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>
                 System activities will appear here as they occur
-              </p>
-            </div>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

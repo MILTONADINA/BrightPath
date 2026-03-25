@@ -3,6 +3,7 @@ import AddIcon from "@mui/icons-material/Add";
 import BoltIcon from "@mui/icons-material/Bolt";
 import DeleteIcon from "@mui/icons-material/Delete";
 import SettingsIcon from "@mui/icons-material/Settings";
+import Box from "@mui/material/Box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -13,46 +14,46 @@ export function AutomationWorkflowsTab() {
   const { workflows, isLoading, toggleWorkflow } = useAutomationWorkflows();
 
   return (
-    <div className="space-y-4">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box>
               <CardTitle>Automation Workflows</CardTitle>
               <CardDescription>
                 Set up automated actions based on triggers
               </CardDescription>
-            </div>
+            </Box>
             <Button>
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
               Create Workflow
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div>Loading workflows...</div>
+            <Box>Loading workflows...</Box>
           ) : workflows && workflows.length > 0 ? (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {workflows.map((workflow) => (
-                <div key={workflow.id} className="flex items-start justify-between p-4 border rounded-lg">
-                  <div className="flex gap-3 flex-1">
-                    <BoltIcon className="h-5 w-5 text-muted-foreground mt-1" />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <p className="font-medium">{workflow.name}</p>
+                <Box key={workflow.id} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  <Box sx={{ display: 'flex', gap: 1.5, flex: 1 }}>
+                    <BoltIcon sx={{ height: '1.25rem', width: '1.25rem', color: 'text.secondary', mt: 0.5 }} />
+                    <Box sx={{ flex: 1 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{workflow.name}</Box>
                         {workflow.is_active ? (
                           <Badge variant="secondary">Active</Badge>
                         ) : (
                           <Badge variant="outline">Inactive</Badge>
                         )}
-                      </div>
+                      </Box>
                       {workflow.description && (
-                        <p className="text-sm text-muted-foreground mb-2">
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                           {workflow.description}
-                        </p>
+                        </Box>
                       )}
-                      <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.75rem', color: 'text.secondary' }}>
                         <span>Trigger: {workflow.trigger_type}</span>
                         <span>•</span>
                         <span>Executed {workflow.execution_count} times</span>
@@ -64,10 +65,10 @@ export function AutomationWorkflowsTab() {
                             </span>
                           </>
                         )}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
+                      </Box>
+                    </Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                     <Switch
                       checked={workflow.is_active}
                       onCheckedChange={(checked) =>
@@ -75,24 +76,24 @@ export function AutomationWorkflowsTab() {
                       }
                     />
                     <Button size="sm" variant="outline">
-                      <SettingsIcon className="h-4 w-4" />
+                      <SettingsIcon sx={{ height: '1rem', width: '1rem' }} />
                     </Button>
                     <Button size="sm" variant="destructive">
-                      <DeleteIcon className="h-4 w-4" />
+                      <DeleteIcon sx={{ height: '1rem', width: '1rem' }} />
                     </Button>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <BoltIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <BoltIcon sx={{ height: '3rem', width: '3rem', mx: 'auto', mb: 1, opacity: 0.5 }} />
               <p>No automation workflows</p>
-              <p className="text-sm">Create workflows to automate repetitive tasks</p>
-            </div>
+              <Box component="p" sx={{ fontSize: '0.875rem' }}>Create workflows to automate repetitive tasks</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

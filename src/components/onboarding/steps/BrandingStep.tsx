@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import Box from "@mui/material/Box";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import PaletteIcon from "@mui/icons-material/Palette";
@@ -140,7 +141,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
   };
 
   return (
-    <Card className="max-w-2xl mx-auto">
+    <Card sx={{ maxWidth: '2xl', mx: 'auto' }}>
       <CardHeader>
         <CardTitle>Customize Your Branding</CardTitle>
         <CardDescription>
@@ -148,11 +149,11 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-3">
-            <div className="space-y-2">
+        <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
+          <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="primaryColor">Primary Color</Label>
-              <div className="flex gap-2">
+              <Box sx={{ display: 'flex', gap: 1 }}>
                 <Input
                   id="primaryColor"
                   type="color"
@@ -171,7 +172,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                       shouldValidate: true,
                     });
                   }}
-                  className="h-10 w-16 cursor-pointer"
+                  sx={{ height: 40, width: 64, cursor: 'pointer' }}
                 />
                 <Input
                   id="primaryColorText"
@@ -192,47 +193,47 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                     });
                   }}
                   placeholder="#0066cc"
-                  className="flex-1 font-mono text-sm"
+                  sx={{ flex: 1, fontFamily: 'monospace', fontSize: '0.875rem' }}
                   aria-label="Primary color hex value"
                 />
-              </div>
+              </Box>
               {activeFilled === "primary" && errors.primaryColor && (
-                <p className="text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   {errors.primaryColor.message}
-                </p>
+                </Box>
               )}
               {activeFilled === "secondary" && errors.secondaryColor && (
-                <p className="text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   {errors.secondaryColor.message}
-                </p>
+                </Box>
               )}
               {primaryContrast && (
-                <div className="mt-1">
+                <Box sx={{ mt: 0.5 }}>
                   {primaryContrast.passes ? (
-                    <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
-                      <CheckCircleIcon className="h-3 w-3" />
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'success.main', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <CheckCircleIcon sx={{ height: 12, width: 12 }} />
                       {primaryContrast.message}
-                    </p>
+                    </Box>
                   ) : (
-                    <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md">
-                      <WarningIcon className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 shrink-0" />
-                      <div className="text-xs text-amber-800 dark:text-amber-200">
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 1, bgcolor: 'warning.light', border: 1, borderColor: 'warning.main', borderRadius: 1 }}>
+                      <WarningIcon sx={{ height: 12, width: 12, color: 'warning.dark', mt: 0.25, flexShrink: 0 }} />
+                      <Box sx={{ fontSize: '0.75rem', color: 'warning.dark' }}>
                         {primaryContrast.message}
                         {primaryContrast.suggestion && (
-                          <span className="block mt-1 text-amber-700 dark:text-amber-300">
-                            💡 Tip: {primaryContrast.suggestion}
-                          </span>
+                          <Box component="span" sx={{ display: 'block', mt: 0.5 }}>
+                            Tip: {primaryContrast.suggestion}
+                          </Box>
                         )}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   )}
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="secondaryColor">Secondary Color</Label>
-              <div className="flex gap-2">
+              <Box sx={{ display: 'flex', gap: 1 }}>
                 <Input
                   id="secondaryColor"
                   type="color"
@@ -251,7 +252,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                       shouldValidate: true,
                     });
                   }}
-                  className="h-10 w-16 cursor-pointer"
+                  sx={{ height: 40, width: 64, cursor: 'pointer' }}
                 />
                 <Input
                   id="secondaryColorText"
@@ -272,47 +273,47 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                     });
                   }}
                   placeholder="#6366f1"
-                  className="flex-1 font-mono text-sm"
+                  sx={{ flex: 1, fontFamily: 'monospace', fontSize: '0.875rem' }}
                   aria-label="Secondary color hex value"
                 />
-              </div>
+              </Box>
               {activeFilled === "primary" && errors.secondaryColor && (
-                <p className="text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   {errors.secondaryColor.message}
-                </p>
+                </Box>
               )}
               {activeFilled === "secondary" && errors.primaryColor && (
-                <p className="text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   {errors.primaryColor.message}
-                </p>
+                </Box>
               )}
               {secondaryContrast && (
-                <div className="mt-1">
+                <Box sx={{ mt: 0.5 }}>
                   {secondaryContrast.passes ? (
-                    <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
-                      <CheckCircleIcon className="h-3 w-3" />
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'success.main', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <CheckCircleIcon sx={{ height: 12, width: 12 }} />
                       {secondaryContrast.message}
-                    </p>
+                    </Box>
                   ) : (
-                    <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md">
-                      <WarningIcon className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 shrink-0" />
-                      <div className="text-xs text-amber-800 dark:text-amber-200">
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 1, bgcolor: 'warning.light', border: 1, borderColor: 'warning.main', borderRadius: 1 }}>
+                      <WarningIcon sx={{ height: 12, width: 12, color: 'warning.dark', mt: 0.25, flexShrink: 0 }} />
+                      <Box sx={{ fontSize: '0.75rem', color: 'warning.dark' }}>
                         {secondaryContrast.message}
                         {secondaryContrast.suggestion && (
-                          <span className="block mt-1 text-amber-700 dark:text-amber-300">
-                            💡 Tip: {secondaryContrast.suggestion}
-                          </span>
+                          <Box component="span" sx={{ display: 'block', mt: 0.5 }}>
+                            Tip: {secondaryContrast.suggestion}
+                          </Box>
                         )}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   )}
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="accentColor">Accent Color</Label>
-              <div className="flex gap-2">
+              <Box sx={{ display: 'flex', gap: 1 }}>
                 <Input
                   id="accentColor"
                   type="color"
@@ -323,71 +324,71 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                       shouldValidate: true,
                     })
                   }
-                  className="h-10 w-16 cursor-pointer"
+                  sx={{ height: 40, width: 64, cursor: 'pointer' }}
                 />
                 <Input
                   id="accentColorText"
                   type="text"
                   {...register("accentColor")}
                   placeholder="#ec4899"
-                  className="flex-1 font-mono text-sm"
+                  sx={{ flex: 1, fontFamily: 'monospace', fontSize: '0.875rem' }}
                   aria-label="Accent color hex value"
                 />
-              </div>
+              </Box>
               {errors.accentColor && (
-                <p className="text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   {errors.accentColor.message}
-                </p>
+                </Box>
               )}
               {accentContrast && (
-                <div className="mt-1">
+                <Box sx={{ mt: 0.5 }}>
                   {accentContrast.passes ? (
-                    <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
-                      <CheckCircleIcon className="h-3 w-3" />
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'success.main', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <CheckCircleIcon sx={{ height: 12, width: 12 }} />
                       {accentContrast.message}
-                    </p>
+                    </Box>
                   ) : (
-                    <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md">
-                      <WarningIcon className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 shrink-0" />
-                      <div className="text-xs text-amber-800 dark:text-amber-200">
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 1, bgcolor: 'warning.light', border: 1, borderColor: 'warning.main', borderRadius: 1 }}>
+                      <WarningIcon sx={{ height: 12, width: 12, color: 'warning.dark', mt: 0.25, flexShrink: 0 }} />
+                      <Box sx={{ fontSize: '0.75rem', color: 'warning.dark' }}>
                         {accentContrast.message}
                         {accentContrast.suggestion && (
-                          <span className="block mt-1 text-amber-700 dark:text-amber-300">
-                            💡 Tip: {accentContrast.suggestion}
-                          </span>
+                          <Box component="span" sx={{ display: 'block', mt: 0.5 }}>
+                            Tip: {accentContrast.suggestion}
+                          </Box>
                         )}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   )}
-                </div>
+                </Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {hasContrastIssues && (
-            <div className="flex items-start gap-3 p-4 mb-4 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-              <WarningIcon className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
-              <div className="text-sm text-blue-900 dark:text-blue-100">
-                <p className="font-medium mb-1">💡 Accessibility Tip</p>
-                <p>
-                  Some colors you've chosen may be harder to read for people with visual differences. 
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 2, mb: 2, bgcolor: 'info.light', border: 1, borderColor: 'info.main', borderRadius: 2, mt: 3 }}>
+              <WarningIcon sx={{ height: 20, width: 20, color: 'info.dark', mt: 0.25, flexShrink: 0 }} />
+              <Box sx={{ fontSize: '0.875rem', color: 'info.dark' }}>
+                <Box component="p" sx={{ fontWeight: 500, mb: 0.5 }}>Accessibility Tip</Box>
+                <Box component="p">
+                  Some colors you've chosen may be harder to read for people with visual differences.
                   No worries! You can adjust them now or change them later in Settings.
-                </p>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           )}
 
-          <Card>
+          <Card sx={{ mt: 3 }}>
             <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
-                <PaletteIcon className="h-4 w-4" />
+              <CardTitle sx={{ fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PaletteIcon sx={{ height: 16, width: 16 }} />
                 Preview
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-3">
-                <div
-                  className="h-24 rounded-lg border"
+            <CardContent>
+              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' }, mb: 2 }}>
+                <Box
+                  sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider' }}
                   style={{
                     backgroundColor:
                       activeFilled === "primary"
@@ -395,12 +396,12 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                         : colors.secondaryColor,
                   }}
                 >
-                  <div className="h-full flex items-center justify-center text-primary-foreground font-medium">
+                  <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 500 }}>
                     Primary
-                  </div>
-                </div>
-                <div
-                  className="h-24 rounded-lg border"
+                  </Box>
+                </Box>
+                <Box
+                  sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider' }}
                   style={{
                     backgroundColor:
                       activeFilled === "primary"
@@ -408,22 +409,22 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                         : colors.primaryColor,
                   }}
                 >
-                  <div className="h-full flex items-center justify-center text-primary-foreground font-medium">
+                  <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 500 }}>
                     Secondary
-                  </div>
-                </div>
-                <div
-                  className="h-24 rounded-lg border"
+                  </Box>
+                </Box>
+                <Box
+                  sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider' }}
                   style={{ backgroundColor: colors.accentColor }}
                 >
-                  <div className="h-full flex items-center justify-center text-primary-foreground font-medium">
+                  <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 500 }}>
                     Accent
-                  </div>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
 
-              <div className="space-y-2">
-                <div className="flex gap-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', gap: 1 }}>
                   <Button
                     type="button"
                     onClick={() => setActiveFilled("primary")}
@@ -470,12 +471,12 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                   >
                     Secondary Button
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
 
-          <div className="flex gap-2 justify-end pt-4">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', pt: 2 }}>
             {onSkip && (
               <Button
                 type="button"
@@ -486,10 +487,10 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
               </Button>
             )}
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16 }} />}
               Save & Continue
             </Button>
-          </div>
+          </Box>
         </form>
       </CardContent>
     </Card>

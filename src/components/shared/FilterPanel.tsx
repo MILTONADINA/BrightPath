@@ -1,3 +1,5 @@
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Button } from "@/components/ui/button";
 import CloseIcon from "@mui/icons-material/Close";
 import { Input } from "@/components/ui/input";
@@ -36,18 +38,18 @@ export function FilterPanel({
   sortOptions = [],
 }: FilterPanelProps) {
   return (
-    <div className="space-y-4 p-4 border rounded-lg bg-card">
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold">Filters</h3>
+    <Box sx={{ '& > * + *': { mt: 2 }, p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography sx={{ fontWeight: 600 }}>Filters</Typography>
         <Button variant="ghost" size="sm" onClick={onReset}>
-          <CloseIcon className="h-4 w-4 mr-1" />
+          <CloseIcon sx={{ height: '1rem', width: '1rem', mr: 0.5 }} />
           Clear All
         </Button>
-      </div>
+      </Box>
 
-      <div className="space-y-3">
+      <Box sx={{ '& > * + *': { mt: 1.5 } }}>
         {/* Search */}
-        <div className="space-y-2">
+        <Box sx={{ '& > * + *': { mt: 1 } }}>
           <Label htmlFor="search">Search</Label>
           <Input
             id="search"
@@ -55,11 +57,11 @@ export function FilterPanel({
             value={filters.searchTerm || ""}
             onChange={(e) => onFilterChange("searchTerm", e.target.value)}
           />
-        </div>
+        </Box>
 
         {/* Status Filter */}
         {statusOptions.length > 0 && (
-          <div className="space-y-2">
+          <Box sx={{ '& > * + *': { mt: 1 } }}>
             <Label htmlFor="status">Status</Label>
             <Select
               value={filters.status?.[0] || "all"}
@@ -79,29 +81,26 @@ export function FilterPanel({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         )}
 
         {/* Date Range */}
-        <div className="space-y-2">
+        <Box sx={{ '& > * + *': { mt: 1 } }}>
           <Label>Date Range</Label>
-          <div className="flex gap-2">
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Popover>
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className={cn(
-                    "flex-1 justify-start text-left font-normal",
-                    !filters.dateRange?.start && "text-muted-foreground"
-                  )}
+                  sx={{ flex: 1, justifyContent: 'flex-start', textAlign: 'left', fontWeight: 'normal', color: !filters.dateRange?.start ? 'text.secondary' : 'text.primary' }}
                 >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  <CalendarIcon sx={{ mr: 1, height: '1rem', width: '1rem' }} />
                   {filters.dateRange?.start
                     ? format(filters.dateRange.start, "PPP")
                     : "Start date"}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0">
+              <PopoverContent sx={{ width: 'auto', p: 0 }}>
                 <Calendar
                   mode="single"
                   selected={filters.dateRange?.start || undefined}
@@ -119,18 +118,15 @@ export function FilterPanel({
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className={cn(
-                    "flex-1 justify-start text-left font-normal",
-                    !filters.dateRange?.end && "text-muted-foreground"
-                  )}
+                  sx={{ flex: 1, justifyContent: 'flex-start', textAlign: 'left', fontWeight: 'normal', color: !filters.dateRange?.end ? 'text.secondary' : 'text.primary' }}
                 >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  <CalendarIcon sx={{ mr: 1, height: '1rem', width: '1rem' }} />
                   {filters.dateRange?.end
                     ? format(filters.dateRange.end, "PPP")
                     : "End date"}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0">
+              <PopoverContent sx={{ width: 'auto', p: 0 }}>
                 <Calendar
                   mode="single"
                   selected={filters.dateRange?.end || undefined}
@@ -143,19 +139,19 @@ export function FilterPanel({
                 />
               </PopoverContent>
             </Popover>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Sort */}
         {sortOptions.length > 0 && (
-          <div className="space-y-2">
+          <Box sx={{ '& > * + *': { mt: 1 } }}>
             <Label htmlFor="sort">Sort By</Label>
-            <div className="flex gap-2">
+            <Box sx={{ display: 'flex', gap: 1 }}>
               <Select
                 value={filters.sortBy || ""}
                 onValueChange={(value) => onFilterChange("sortBy", value)}
               >
-                <SelectTrigger id="sort" className="flex-1">
+                <SelectTrigger id="sort" sx={{ flex: 1 }}>
                   <SelectValue placeholder="Sort by..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -173,7 +169,7 @@ export function FilterPanel({
                   onFilterChange("sortOrder", value)
                 }
               >
-                <SelectTrigger className="w-[100px]">
+                <SelectTrigger sx={{ width: '100px' }}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -181,10 +177,10 @@ export function FilterPanel({
                   <SelectItem value="desc">Descending</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

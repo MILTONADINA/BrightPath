@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 import { ErrorSummary } from "@/components/shared/ErrorSummary";
+import { Box } from "@mui/material";
 
 const usernameLoginSchema = z.object({
   identifier: z.string().min(1, "Username or email required"),
@@ -87,7 +88,7 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
   }, [errors]);
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <ErrorSummary errors={formErrors} />
       {error && (
         <Alert variant="destructive" role="alert">
@@ -95,9 +96,9 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
         </Alert>
       )}
 
-      <div className="space-y-2">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Label htmlFor="identifier">
-          <PersonIcon className="inline h-4 w-4 mr-2" />
+          <PersonIcon sx={{ display: 'inline', height: 16, width: 16, mr: 1 }} />
           Username or Email
         </Label>
         <Input
@@ -107,18 +108,18 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
           autoComplete="username"
           placeholder="john.doe or john@example.com"
           disabled={isSubmitting}
-          className="touch-target-sm"
+
           aria-invalid={!!errors.identifier}
           aria-describedby={errors.identifier ? "identifier-error" : undefined}
         />
         {errors.identifier && (
-          <p id="identifier-error" className="text-sm text-destructive" role="alert">
+          <Box component="p" id="identifier-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
             {errors.identifier.message}
-          </p>
+          </Box>
         )}
-      </div>
+      </Box>
 
-      <div className="space-y-2">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Label htmlFor="password">Password</Label>
         <Input
           id="password"
@@ -128,21 +129,21 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
           autoComplete="current-password"
           placeholder="Enter your password"
           disabled={isSubmitting}
-          className="touch-target-sm"
+
           aria-invalid={!!errors.password}
           aria-describedby={errors.password ? "password-error" : undefined}
         />
         {errors.password && (
-          <p id="password-error" className="text-sm text-destructive" role="alert">
+          <Box component="p" id="password-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
             {errors.password.message}
-          </p>
+          </Box>
         )}
-      </div>
+      </Box>
 
-      <Button type="submit" className="w-full" disabled={isSubmitting}>
-        {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+      <Button type="submit" sx={{ width: '100%' }} disabled={isSubmitting}>
+        {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
         Sign in
       </Button>
-    </form>
+    </Box>
   );
 }

@@ -8,7 +8,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import StorageIcon from "@mui/icons-material/Storage";
 import UploadIcon from "@mui/icons-material/Upload";
-import { FileCheck } from "lucide-react";
+import TaskAltIcon from "@mui/icons-material/TaskAlt";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -27,6 +27,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { bulkImportStaff, bulkImportStudents } from "@/lib/csvParser";
 import { prodConsole } from "@/lib/production-logger";
 import { ImportDetailsDialog } from "@/components/admin/ImportDetailsDialog";
+import Box from "@mui/material/Box";
 
 export default function DataTools() {
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -103,7 +104,7 @@ export default function DataTools() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Data Tools"
         description="CSV templates, import/export, and data management"
@@ -112,8 +113,8 @@ export default function DataTools() {
       {/* CSV Templates */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <DownloadIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <DownloadIcon sx={{ height: 20, width: 20 }} />
             CSV Templates
           </CardTitle>
           <CardDescription>
@@ -121,37 +122,35 @@ export default function DataTools() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-2">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
             {templates.map((template) => (
-              <div
-                key={template.type}
-                className="border rounded-lg p-4 hover:bg-accent/50 transition-colors"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="space-y-1 flex-1">
-                    <h4 className="font-medium">{template.name}</h4>
-                    <p className="text-sm text-muted-foreground">{template.description}</p>
-                  </div>
+              <Box
+                key={template.type} sx={{ transition: 'color 150ms, background-color 150ms', border: 1, borderColor: 'divider', borderRadius: '8px', p: 2, '&:hover': { bgcolor: 'action.hover' } }}>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, flex: 1 }}>
+                    <Box component="h4" sx={{ fontWeight: 500 }}>{template.name}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{template.description}</Box>
+                  </Box>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => handleTemplateDownload(template)}
-                    className="ml-2 shrink-0"
+                    sx={{ ml: 1, flexShrink: 0 }}
                   >
-                    <DownloadIcon className="h-4 w-4" />
+                    <DownloadIcon sx={{ height: 16, width: 16 }} />
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Bulk Import */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <UploadIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <UploadIcon sx={{ height: 20, width: 20 }} />
             Bulk Import
           </CardTitle>
           <CardDescription>
@@ -159,32 +158,32 @@ export default function DataTools() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-2">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
             {templates.map((template) => (
               <Button
                 key={template.type}
                 variant="outline"
-                className="h-auto p-4 flex flex-col items-start gap-2"
+                sx={{ height: 'auto', p: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}
                 onClick={() => openImportDialog(template.type)}
               >
-                <UploadIcon className="h-5 w-5 text-primary" />
-                <div className="text-left">
-                  <p className="font-medium">Import {template.name.replace(" Import", "")}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
+                <UploadIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+                <Box sx={{ textAlign: 'left' }}>
+                  <Box component="p" sx={{ fontWeight: 500 }}>Import {template.name.replace(" Import", "")}</Box>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                     Upload CSV or Excel file
-                  </p>
-                </div>
+                  </Box>
+                </Box>
               </Button>
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Import History */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileCheck className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <TaskAltIcon sx={{ height: 20, width: 20 }} />
             Recent Imports
           </CardTitle>
           <CardDescription>
@@ -193,15 +192,15 @@ export default function DataTools() {
         </CardHeader>
         <CardContent>
           {importsLoading ? (
-            <div className="text-center py-8 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               Loading import history...
-            </div>
+            </Box>
           ) : !recentImports || recentImports.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               No imports yet. Download a template and upload data to get started.
-            </div>
+            </Box>
           ) : (
-            <div className="rounded-md border">
+            <Box sx={{ borderRadius: '6px', border: 1, borderColor: 'divider' }}>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -216,14 +215,14 @@ export default function DataTools() {
                 <TableBody>
                   {recentImports.map((import_) => (
                     <TableRow key={import_.id}>
-                      <TableCell className="font-medium">{import_.file_name}</TableCell>
-                      <TableCell className="capitalize">{import_.import_type}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{import_.file_name}</TableCell>
+                      <TableCell sx={{ textTransform: 'capitalize' }}>{import_.import_type}</TableCell>
                       <TableCell>
                         {import_.records_success}/{import_.records_total}
                         {import_.records_failed > 0 && (
-                          <span className="text-destructive ml-1">
+                          <Box component="span" sx={{ color: 'error.main', ml: 0.5 }}>
                             ({import_.records_failed} failed)
-                          </span>
+                          </Box>
                         )}
                       </TableCell>
                       <TableCell>
@@ -250,7 +249,7 @@ export default function DataTools() {
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -258,10 +257,10 @@ export default function DataTools() {
       {/* Data Health */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
-              <CardTitle className="flex items-center gap-2">
-                <StorageIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <StorageIcon sx={{ height: 20, width: 20 }} />
                 Data Health Check
               </CardTitle>
               <CardDescription>
@@ -274,30 +273,28 @@ export default function DataTools() {
               onClick={() => refetchHealth()}
               disabled={healthLoading}
             >
-              <RefreshIcon className={`h-4 w-4 mr-2 ${healthLoading ? 'animate-spin' : ''}`} />
+              <RefreshIcon sx={{ height: 16, width: 16, mr: 1, animation: healthLoading ? 'spin 1s linear infinite' : 'none' }} />
               Refresh
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           {healthLoading ? (
-            <div className="text-center py-8 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               Running health checks...
-            </div>
+            </Box>
           ) : (
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {healthChecks?.map((check) => (
-                <div
-                  key={check.id}
-                  className="flex items-center justify-between p-4 border rounded-lg"
-                >
-                  <div className="flex-1">
-                    <h4 className="font-medium">{check.title}</h4>
-                    <p className="text-sm text-muted-foreground">{check.description}</p>
-                    <p className="text-sm font-semibold mt-1">
+                <Box
+                  key={check.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  <Box sx={{ flex: 1 }}>
+                    <Box component="h4" sx={{ fontWeight: 500 }}>{check.title}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{check.description}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 600, mt: 0.5 }}>
                       {check.count === -1 ? "Check failed" : `${check.count} records found`}
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                   <Badge
                     variant="outline"
                     className={getHealthStatusColor(check.status)}
@@ -306,16 +303,16 @@ export default function DataTools() {
                      check.status === "warning" ? "⚠ Warning" :
                      "✕ Critical"}
                   </Badge>
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Import Dialog - Staff */}
       <Dialog open={importDialogOpen && importType === "staff"} onOpenChange={setImportDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent sx={{ maxWidth: '4xl', maxHeight: '90vh', overflowY: 'auto' }}>
           <DialogHeader>
             <DialogTitle>Import Staff Members</DialogTitle>
             <DialogDescription>
@@ -360,7 +357,7 @@ export default function DataTools() {
 
       {/* Import Dialog - Students */}
       <Dialog open={importDialogOpen && importType === "students"} onOpenChange={setImportDialogOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent sx={{ maxWidth: '4xl', maxHeight: '90vh', overflowY: 'auto' }}>
           <DialogHeader>
             <DialogTitle>Import Students</DialogTitle>
             <DialogDescription>
@@ -424,14 +421,14 @@ export default function DataTools() {
               This import wizard is being configured. For now, please use the dedicated pages:
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            <p className="text-sm">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem' }}>
               • Classes: Go to <strong>Academic Structure</strong> page
-            </p>
-            <p className="text-sm">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.875rem' }}>
               • Fees: Go to <strong>Finance</strong> section
-            </p>
-          </div>
+            </Box>
+          </Box>
           <Button onClick={() => setImportDialogOpen(false)}>
             Got it
           </Button>
@@ -446,6 +443,6 @@ export default function DataTools() {
           onOpenChange={setDetailsDialogOpen}
         />
       )}
-    </div>
+    </Box>
   );
 }

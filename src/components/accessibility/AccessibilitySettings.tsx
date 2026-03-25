@@ -11,26 +11,27 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useAccessibility } from "@/hooks/useAccessibility";
+import { Box } from "@mui/material";
 
 export function AccessibilitySettings() {
   const { preferences, updatePreference, isUpdating } = useAccessibility();
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h2 className="text-2xl font-bold flex items-center gap-2">
-          <AccessibilityIcon className="h-6 w-6" />
+        <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <AccessibilityIcon sx={{ height: 24, width: 24 }} />
           Accessibility Settings
-        </h2>
-        <p className="text-muted-foreground">
+        </Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Customize the interface to meet your accessibility needs
-        </p>
+        </Box>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <VisibilityIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <VisibilityIcon sx={{ height: 20, width: 20 }} />
             High Contrast Mode
           </CardTitle>
           <CardDescription>
@@ -38,13 +39,13 @@ export function AccessibilitySettings() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
               <Label htmlFor="high-contrast">Enable High Contrast</Label>
-              <p className="text-sm text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Improves visibility by increasing color contrast throughout the interface
-              </p>
-            </div>
+              </Box>
+            </Box>
             <Switch
               id="high-contrast"
               checked={preferences.high_contrast}
@@ -53,14 +54,14 @@ export function AccessibilitySettings() {
               }
               disabled={isUpdating}
             />
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <TextFieldsIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <TextFieldsIcon sx={{ height: 20, width: 20 }} />
             Large Text
           </CardTitle>
           <CardDescription>
@@ -68,13 +69,13 @@ export function AccessibilitySettings() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
               <Label htmlFor="large-text">Enable Large Text</Label>
-              <p className="text-sm text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Increases text size throughout the interface for better readability
-              </p>
-            </div>
+              </Box>
+            </Box>
             <Switch
               id="large-text"
               checked={preferences.large_text}
@@ -83,14 +84,14 @@ export function AccessibilitySettings() {
               }
               disabled={isUpdating}
             />
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <OpenWithIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <OpenWithIcon sx={{ height: 20, width: 20 }} />
             Reduced Motion
           </CardTitle>
           <CardDescription>
@@ -98,13 +99,13 @@ export function AccessibilitySettings() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
               <Label htmlFor="reduced-motion">Enable Reduced Motion</Label>
-              <p className="text-sm text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Minimizes animations and transitions for users sensitive to motion
-              </p>
-            </div>
+              </Box>
+            </Box>
             <Switch
               id="reduced-motion"
               checked={preferences.reduce_motion}
@@ -113,10 +114,10 @@ export function AccessibilitySettings() {
               }
               disabled={isUpdating}
             />
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }
 

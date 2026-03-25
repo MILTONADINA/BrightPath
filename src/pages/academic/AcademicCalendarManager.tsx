@@ -18,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAcademicYears, useTerms } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface AcademicYear { id: string; name: string; start_date: string; end_date: string; is_current: boolean; }
 interface Term { id: string; name: string; start_date: string; end_date: string; is_current: boolean; academic_year_id: string; }
@@ -32,7 +33,7 @@ export default function AcademicCalendarManager() {
   const isLoading = yearsLoading || termsLoading;
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -52,41 +53,41 @@ export default function AcademicCalendarManager() {
   const currentTerm = typedTerms.find(t => t.is_current);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Academic Calendar" description="View and manage academic years and terms 🎉 Page #100!" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Academic Years</CardTitle>
-            <CalendarMonthIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Academic Years</CardTitle>
+            <CalendarMonthIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedYears.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedYears.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Terms</CardTitle>
-            <DateRangeIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Terms</CardTitle>
+            <DateRangeIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{typedTerms.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedTerms.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Current Year</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Current Year</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-xl font-bold text-purple-600 truncate">{currentYear?.name || "Not set"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'purple.600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentYear?.name || "Not set"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Current Term</CardTitle>
-            <ScheduleIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Current Term</CardTitle>
+            <ScheduleIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-xl font-bold text-orange-600 truncate">{currentTerm?.name || "Not set"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'orange.600', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentTerm?.name || "Not set"}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="years" className="space-y-4">
+      <Tabs defaultValue="years" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList><TabsTrigger value="years">Academic Years</TabsTrigger><TabsTrigger value="terms">Terms</TabsTrigger></TabsList>
 
         <TabsContent value="years">
@@ -95,14 +96,14 @@ export default function AcademicCalendarManager() {
             <CardContent>
               {typedYears.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Start Date</TableHead><TableHead>End Date</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Start Date</TableHead><TableHead>End Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedYears.map((year) => (
                       <TableRow key={year.id}>
-                        <TableCell className="font-medium">{year.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{year.name}</TableCell>
                         <TableCell>{format(new Date(year.start_date), "MMM d, yyyy")}</TableCell>
                         <TableCell>{format(new Date(year.end_date), "MMM d, yyyy")}</TableCell>
-                        <TableCell className="text-center">{year.is_current ? <Badge className="bg-green-100 text-green-800">Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{year.is_current ? <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -124,14 +125,14 @@ export default function AcademicCalendarManager() {
             <CardContent>
               {typedTerms.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Start Date</TableHead><TableHead>End Date</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Start Date</TableHead><TableHead>End Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedTerms.map((term) => (
                       <TableRow key={term.id}>
-                        <TableCell className="font-medium">{term.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{term.name}</TableCell>
                         <TableCell>{format(new Date(term.start_date), "MMM d, yyyy")}</TableCell>
                         <TableCell>{format(new Date(term.end_date), "MMM d, yyyy")}</TableCell>
-                        <TableCell className="text-center">{term.is_current ? <Badge className="bg-green-100 text-green-800">Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{term.is_current ? <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Current</Badge> : <Badge variant="outline">Past</Badge>}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -146,6 +147,6 @@ export default function AcademicCalendarManager() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

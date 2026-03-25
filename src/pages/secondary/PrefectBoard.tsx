@@ -30,6 +30,7 @@ import {
   type PrefectDutyAssignment
 } from '@/lib/api/institution';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const PrefectBoard: React.FC = () => {
   const { profile, error: authError } = useAuth();
@@ -158,69 +159,69 @@ const PrefectBoard: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Crown className="h-8 w-8 text-yellow-500" />
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Crown sx={{ height: 32, width: 32, color: 'warning.main' }} />
             Prefect Board
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage student leadership positions and duties
-          </p>
+          </Box>
         </div>
         <Button onClick={() => setIsAppointDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Appoint Prefect
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Prefects</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Prefects</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{prefects?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{prefects?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">School Prefects</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>School Prefects</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
               {prefects?.filter((p: PrefectBoardMember) => p.category === 'school').length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">House Prefects</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>House Prefects</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>
               {prefects?.filter((p: PrefectBoardMember) => p.category === 'house').length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Duties This Week</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Duties This Week</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{dutyRoster?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{dutyRoster?.length || 0}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Filter */}
       <Card>
-        <CardContent className="pt-6">
+        <CardContent sx={{ pt: 3 }}>
           <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-            <SelectTrigger className="w-[200px]">
+            <SelectTrigger sx={{ width: '200px' }}>
               <SelectValue placeholder="Filter by category" />
             </SelectTrigger>
             <SelectContent>
@@ -237,101 +238,101 @@ const PrefectBoard: React.FC = () => {
       <Tabs defaultValue="board">
         <TabsList>
           <TabsTrigger value="board">
-            <Crown className="h-4 w-4 mr-2" />
+            <Crown sx={{ height: 16, width: 16, mr: 1 }} />
             Prefect Board
           </TabsTrigger>
           <TabsTrigger value="duties">
-            <CalendarTodayIcon className="h-4 w-4 mr-2" />
+            <CalendarTodayIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Duty Roster
           </TabsTrigger>
           <TabsTrigger value="houses">
-            <HomeIcon className="h-4 w-4 mr-2" />
+            <HomeIcon sx={{ height: 16, width: 16, mr: 1 }} />
             House Prefects
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="board" className="space-y-4">
+        <TabsContent value="board" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {isLoading ? (
-            <div className="text-center py-8">Loading prefects...</div>
+            <Box sx={{ textAlign: 'center', py: 4 }}>Loading prefects...</Box>
           ) : prefects?.length === 0 ? (
             <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
+              <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
                 No prefects appointed yet. Click "Appoint Prefect" to add one.
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
               {prefects?.map((prefect: PrefectBoardMember) => {
                 const PositionIcon = getPositionIcon(prefect.position);
                 return (
-                  <Card key={prefect.id} className="overflow-hidden">
+                  <Card key={prefect.id} sx={{ overflow: 'hidden' }}>
                     <CardHeader>
-                      <div className="flex items-start gap-3">
-                        <Avatar className="h-12 w-12">
+                      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                        <Avatar sx={{ height: 48, width: 48 }}>
                           <AvatarImage src={prefect.student?.photo_url} />
                           <AvatarFallback>
                             {prefect.student?.first_name?.[0]}{prefect.student?.last_name?.[0]}
                           </AvatarFallback>
                         </Avatar>
-                        <div className="flex-1">
-                          <CardTitle className="text-lg">
+                        <Box sx={{ flex: 1 }}>
+                          <CardTitle sx={{ fontSize: '1.125rem' }}>
                             {prefect.student?.first_name} {prefect.student?.last_name}
                           </CardTitle>
-                          <CardDescription className="flex items-center gap-1">
-                            <PositionIcon className="h-3 w-3" />
+                          <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <PositionIcon sx={{ height: 12, width: 12 }} />
                             {prefect.position}
                           </CardDescription>
-                        </div>
-                      </div>
+                        </Box>
+                      </Box>
                     </CardHeader>
                     <CardContent>
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                           <Badge className={getCategoryColor(prefect.category)}>
                             {prefect.category}
                           </Badge>
                           {prefect.house_name && (
                             <Badge variant="outline">{prefect.house_name}</Badge>
                           )}
-                        </div>
+                        </Box>
                         {prefect.responsibilities?.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-2">
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
                             {prefect.responsibilities.slice(0, 2).map((resp: string) => (
-                              <Badge key={resp} variant="secondary" className="text-xs">{resp}</Badge>
+                              <Badge key={resp} variant="secondary" sx={{ fontSize: '0.75rem' }}>{resp}</Badge>
                             ))}
-                          </div>
+                          </Box>
                         )}
-                        <div className="text-xs text-muted-foreground mt-2">
+                        <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
                           Appointed: {format(new Date(prefect.appointed_date), 'MMM d, yyyy')}
-                        </div>
+                        </Box>
                         <Button 
                           variant="outline" 
                           size="sm" 
-                          className="w-full mt-2"
+                          sx={{ width: '100%', mt: 1 }}
                           onClick={() => removeMutation.mutate(prefect.id)}
                           disabled={removeMutation.isPending}
                         >
                           Remove
                         </Button>
-                      </div>
+                      </Box>
                     </CardContent>
                   </Card>
                 );
               })}
-            </div>
+            </Box>
           )}
         </TabsContent>
 
-        <TabsContent value="duties" className="space-y-4">
+        <TabsContent value="duties" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Duty Roster</CardTitle>
             </CardHeader>
             <CardContent>
               {dutyRoster?.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                   No duties scheduled yet.
-                </div>
+                </Box>
               ) : (
                 <Table>
                   <TableHeader>
@@ -362,60 +363,60 @@ const PrefectBoard: React.FC = () => {
           </Card>
         </TabsContent>
 
-        <TabsContent value="houses" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
+        <TabsContent value="houses" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
             {houses.map((house) => {
               const housePrefects = prefects?.filter((p: PrefectBoardMember) => p.house_name === house) || [];
               return (
                 <Card key={house}>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <HomeIcon className="h-5 w-5" />
+                    <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <HomeIcon sx={{ height: 20, width: 20 }} />
                       {house} House
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
                     {housePrefects.length === 0 ? (
-                      <p className="text-sm text-muted-foreground">No prefects assigned</p>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No prefects assigned</Box>
                     ) : (
-                      <div className="space-y-2">
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         {housePrefects.map((prefect: PrefectBoardMember) => (
-                          <div key={prefect.id} className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <Avatar className="h-8 w-8">
-                                <AvatarFallback className="text-xs">
+                          <Box key={prefect.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <Avatar sx={{ height: 32, width: 32 }}>
+                                <AvatarFallback sx={{ fontSize: '0.75rem' }}>
                                   {prefect.student?.first_name?.[0]}{prefect.student?.last_name?.[0]}
                                 </AvatarFallback>
                               </Avatar>
                               <div>
-                                <p className="text-sm font-medium">
+                                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                                   {prefect.student?.first_name} {prefect.student?.last_name}
-                                </p>
-                                <p className="text-xs text-muted-foreground">{prefect.position}</p>
+                                </Box>
+                                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{prefect.position}</Box>
                               </div>
-                            </div>
-                          </div>
+                            </Box>
+                          </Box>
                         ))}
-                      </div>
+                      </Box>
                     )}
                   </CardContent>
                 </Card>
               );
             })}
-          </div>
+          </Box>
         </TabsContent>
       </Tabs>
 
       {/* Appoint Dialog */}
       <Dialog open={isAppointDialogOpen} onOpenChange={setIsAppointDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent sx={{ maxWidth: 'lg' }}>
           <DialogHeader>
             <DialogTitle>Appoint Prefect</DialogTitle>
             <DialogDescription>
               Assign a student to a leadership position
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
               <Label>Student</Label>
               <Select value={newAppointment.student_id} onValueChange={(v) => setNewAppointment(prev => ({ ...prev, student_id: v }))}>
@@ -431,7 +432,7 @@ const PrefectBoard: React.FC = () => {
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               <div>
                 <Label>Category</Label>
                 <Select value={newAppointment.category} onValueChange={(v) => setNewAppointment(prev => ({ ...prev, category: v as PrefectBoardMember['category'] }))}>
@@ -459,7 +460,7 @@ const PrefectBoard: React.FC = () => {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
+            </Box>
             {newAppointment.category === 'house' && (
               <div>
                 <Label>House</Label>
@@ -491,7 +492,7 @@ const PrefectBoard: React.FC = () => {
                 onChange={(e) => setNewAppointment(prev => ({ ...prev, responsibilities: e.target.value }))}
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsAppointDialogOpen(false)}>
               Cancel
@@ -505,7 +506,7 @@ const PrefectBoard: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

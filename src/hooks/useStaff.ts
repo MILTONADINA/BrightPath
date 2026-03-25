@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { getStaffStatistics } from "@/lib/api/staff";
+import { prodConsole } from "@/lib/production-logger";
 
 export interface StaffStats {
   totalStaff: number;
@@ -33,7 +34,7 @@ export function useStaffStats() {
           support: 0
         };
       } catch (error) {
-        console.error("Error fetching staff stats:", error);
+        prodConsole.error("Error fetching staff stats:", error);
         return {
           totalStaff: 0,
           teachers: 0,

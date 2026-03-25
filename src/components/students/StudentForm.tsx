@@ -1,9 +1,10 @@
 /**
  * Student Form Component
- * 
+ *
  * Reusable form for creating/editing students
  */
 
+import Box from "@mui/material/Box";
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -73,12 +74,12 @@ export function StudentForm({
 
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+            <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 {/* Personal Information */}
-                <div className="space-y-4">
-                    <h3 className="text-lg font-semibold">Personal Information</h3>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Personal Information</Box>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
                         <FormField
                             control={form.control}
                             name="first_name"
@@ -120,9 +121,9 @@ export function StudentForm({
                                 </FormItem>
                             )}
                         />
-                    </div>
+                    </Box>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
                         <FormField
                             control={form.control}
                             name="preferred_name"
@@ -162,9 +163,9 @@ export function StudentForm({
                                 </FormItem>
                             )}
                         />
-                    </div>
+                    </Box>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
                         <FormField
                             control={form.control}
                             name="date_of_birth"
@@ -192,9 +193,9 @@ export function StudentForm({
                                 </FormItem>
                             )}
                         />
-                    </div>
+                    </Box>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
                         <FormField
                             control={form.control}
                             name="nationality"
@@ -230,12 +231,12 @@ export function StudentForm({
                                 </FormItem>
                             )}
                         />
-                    </div>
-                </div>
+                    </Box>
+                </Box>
 
                 {/* Additional Information */}
-                <div className="space-y-4">
-                    <h3 className="text-lg font-semibold">Additional Information</h3>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Additional Information</Box>
 
                     <FormField
                         control={form.control}
@@ -246,7 +247,7 @@ export function StudentForm({
                                 <FormControl>
                                     <Textarea
                                         placeholder="Any special needs, allergies, or accommodations required..."
-                                        className="resize-none"
+                                        sx={{ resize: 'none' }}
                                         rows={3}
                                         {...field}
                                     />
@@ -265,7 +266,7 @@ export function StudentForm({
                                 <FormControl>
                                     <Textarea
                                         placeholder="Additional notes about the student..."
-                                        className="resize-none"
+                                        sx={{ resize: 'none' }}
                                         rows={3}
                                         {...field}
                                     />
@@ -274,10 +275,10 @@ export function StudentForm({
                             </FormItem>
                         )}
                     />
-                </div>
+                </Box>
 
                 {/* Actions */}
-                <div className="flex justify-end space-x-4">
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
                     <Button
                         type="button"
                         variant="outline"
@@ -289,8 +290,8 @@ export function StudentForm({
                     <Button type="submit" disabled={isLoading}>
                         {isLoading ? 'Saving...' : 'Save Student'}
                     </Button>
-                </div>
-            </form>
+                </Box>
+            </Box>
         </Form>
     );
 }

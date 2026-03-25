@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStudentCertificates, useStudentAchievements, useCounselingSessions } from "@/hooks/useStudentServices";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Certificate { id: string; certificate_type?: string; issue_date?: string; student?: { first_name?: string; last_name?: string } }
 interface Achievement { id: string; title?: string; category?: string; achievement_date?: string; student?: { first_name?: string; last_name?: string } }
@@ -28,14 +29,15 @@ export default function StudentServicesPage() {
   const { data: achievements, isLoading: achievementsLoading, error: achievementsError } = useStudentAchievements();
   const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useCounselingSessions();
 
-  const isLoading = certLoading || achLoading || sessLoading;
+  const isLoading = certificatesLoading || achievementsLoading || sessionsLoading;
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
   // Error state
+  const error = certificatesError || achievementsError || sessionsError;
   if (error) {
     return (
       <ErrorState
@@ -52,34 +54,34 @@ export default function StudentServicesPage() {
   const statusColors: Record<string, string> = { scheduled: "bg-blue-100 text-blue-800", completed: "bg-green-100 text-green-800", cancelled: "bg-red-100 text-red-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Student Services" description="Certificates, achievements, and counseling" />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Certificates</CardTitle>
-            <CardMembershipIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Certificates</CardTitle>
+            <CardMembershipIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedCerts.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedCerts.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Achievements</CardTitle>
-            <EmojiEventsIcon className="h-4 w-4 text-yellow-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Achievements</CardTitle>
+            <EmojiEventsIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-yellow-600">{typedAch.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{typedAch.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Counseling Sessions</CardTitle>
-            <PsychologyIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Counseling Sessions</CardTitle>
+            <PsychologyIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{typedSess.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedSess.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="certificates" className="space-y-4">
+      <Tabs defaultValue="certificates" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList><TabsTrigger value="certificates">Certificates</TabsTrigger><TabsTrigger value="achievements">Achievements</TabsTrigger><TabsTrigger value="counseling">Counseling</TabsTrigger></TabsList>
 
         <TabsContent value="certificates">
@@ -92,14 +94,14 @@ export default function StudentServicesPage() {
                   <TableBody>
                     {typedCerts.slice(0, 15).map((c) => (
                       <TableRow key={c.id}>
-                        <TableCell className="font-medium">{c.student?.first_name} {c.student?.last_name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{c.student?.first_name} {c.student?.last_name}</TableCell>
                         <TableCell>{c.certificate_type || "-"}</TableCell>
                         <TableCell>{c.issue_date ? format(new Date(c.issue_date), "MMM d, yyyy") : "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-12 text-muted-foreground"><CardMembershipIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No certificates</p></div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><CardMembershipIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No certificates</p></Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -114,7 +116,7 @@ export default function StudentServicesPage() {
                   <TableBody>
                     {typedAch.slice(0, 15).map((a) => (
                       <TableRow key={a.id}>
-                        <TableCell className="font-medium">{a.student?.first_name} {a.student?.last_name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{a.student?.first_name} {a.student?.last_name}</TableCell>
                         <TableCell>{a.title || "-"}</TableCell>
                         <TableCell><Badge>{a.category || "-"}</Badge></TableCell>
                         <TableCell>{a.achievement_date ? format(new Date(a.achievement_date), "MMM d, yyyy") : "-"}</TableCell>
@@ -122,7 +124,7 @@ export default function StudentServicesPage() {
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-12 text-muted-foreground"><EmojiEventsIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No achievements</p></div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><EmojiEventsIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No achievements</p></Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -133,23 +135,23 @@ export default function StudentServicesPage() {
             <CardContent>
               {typedSess.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Type</TableHead><TableHead>Date</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Type</TableHead><TableHead>Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedSess.slice(0, 15).map((s) => (
                       <TableRow key={s.id}>
-                        <TableCell className="font-medium">{s.student?.first_name} {s.student?.last_name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{s.student?.first_name} {s.student?.last_name}</TableCell>
                         <TableCell>{s.session_type || "-"}</TableCell>
                         <TableCell>{s.session_date ? format(new Date(s.session_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell className="text-center"><Badge className={statusColors[s.status || ""] || ""}>{s.status || "-"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[s.status || ""] || ""}>{s.status || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-12 text-muted-foreground"><PsychologyIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No sessions</p></div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><PsychologyIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No sessions</p></Box>)}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

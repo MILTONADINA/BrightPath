@@ -8,6 +8,7 @@ import { useRecentAlerts } from "@/hooks/useDashboardData";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
+import { Box } from "@mui/material";
 
 export function AlertsWidget() {
   const { data: alerts, isLoading } = useRecentAlerts();
@@ -31,70 +32,61 @@ export function AlertsWidget() {
   if (isLoading) {
     return (
       <Card>
-        <CardHeader className="pb-5 sm:pb-4">
-          <CardTitle className="text-3xl sm:text-2xl md:text-xl font-bold">Alerts & Notifications</CardTitle>
-          <CardDescription className="text-xl sm:text-lg md:text-sm">Recent system alerts</CardDescription>
+        <CardHeader sx={{ pb: { sm: 2 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts & Notifications</CardTitle>
+          <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Recent system alerts</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-6 sm:space-y-5 md:space-y-3">
+          <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 1.5 } }}>
             {[1, 2].map((i) => (
-              <Skeleton key={i} className="h-32 sm:h-28 md:h-20 w-full" />
+              <Skeleton key={i} sx={{ height: { md: 80 }, width: '100%' }} />
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="flex flex-col h-full">
-      <CardHeader className="pb-5 sm:pb-4">
-        <div className="flex items-center justify-between gap-5 sm:gap-4 md:gap-2">
-          <div className="flex-1 min-w-0">
-            <CardTitle className="text-3xl sm:text-2xl md:text-xl font-bold">Alerts & Notifications</CardTitle>
-            <CardDescription className="text-xl sm:text-lg md:text-sm">Recent system alerts requiring attention</CardDescription>
-          </div>
+    <Card sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      <CardHeader sx={{ pb: { sm: 2 } }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { md: 1 } }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts & Notifications</CardTitle>
+            <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Recent system alerts requiring attention</CardDescription>
+          </Box>
           {alertCount > 0 && (
-            <Badge variant="destructive" className="shrink-0 text-lg sm:text-base md:text-xs px-4 sm:px-3 md:px-2 py-2 sm:py-1.5 md:py-0.5">
+            <Badge variant="destructive" sx={{ flexShrink: 0, fontSize: { md: '0.75rem' }, px: { md: 1 }, py: { md: 0.25 } }}>
               {alertCount}
             </Badge>
           )}
-        </div>
+        </Box>
       </CardHeader>
-      <CardContent className="flex-1 flex flex-col">
+      <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         {alertCount === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 sm:py-16 md:py-12 space-y-6 sm:space-y-5 md:space-y-4">
-            <div className="h-28 w-28 sm:h-24 sm:w-24 md:h-20 md:w-20 rounded-full bg-muted flex items-center justify-center">
-              <NotificationsIcon className="h-14 w-14 sm:h-12 sm:w-12 md:h-10 md:w-10 text-muted-foreground" />
-            </div>
-            <div className="text-center space-y-3 sm:space-y-2.5 md:space-y-1.5">
-              <p className="text-2xl sm:text-xl md:text-lg font-medium">All clear!</p>
-              <p className="text-xl sm:text-lg md:text-sm text-muted-foreground">No alerts at the moment</p>
-            </div>
-          </div>
+          <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, alignItems: 'center', justifyContent: 'center', py: { md: 6 }, gap: { md: 2 } }}>
+            <Box sx={{ height: { md: 80 }, width: { md: 80 }, borderRadius: '50%', bgcolor: 'grey.100', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <NotificationsIcon sx={{ height: { md: 40 }, width: { md: 40 }, color: 'text.secondary' }} />
+            </Box>
+            <Box sx={{ textAlign: 'center', display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 0.75 } }}>
+              <Box component="p" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 500 }}>All clear!</Box>
+              <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>No alerts at the moment</Box>
+            </Box>
+          </Box>
         ) : (
           <>
-            <div className={cn(
-              "overflow-auto",
-              getMaxHeight(),
-              alertCount > 2 && "pr-3 sm:pr-2" // Add padding for scrollbar
-            )}>
-              <div className="space-y-5 sm:space-y-4 md:space-y-3">
+            <Box sx={{ overflow: 'auto', maxHeight: alertCount <= 2 ? 'auto' : alertCount <= 4 ? { xs: 280, sm: 320 } : { xs: 320, sm: 400, lg: 450 }, pr: alertCount > 2 ? { xs: 1.5, sm: 1 } : 0 }}>
+              <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 1.5 } }}>
                 {alerts?.map((alert) => (
-                  <div
+                  <Box
                     key={alert.id}
                     onClick={() => handleAlertClick()}
-                    className="group flex items-start gap-6 sm:gap-5 md:gap-3 p-6 sm:p-5 md:p-4 border rounded-lg hover:bg-muted/50 hover:border-primary/50 hover:shadow-md transition-all duration-300 cursor-pointer hover:-translate-y-0.5 min-h-[96px] sm:min-h-[88px] md:min-h-[auto] touch-manipulation"
+                    sx={{ display: 'flex', alignItems: 'flex-start', gap: { md: 1.5 }, p: { md: 2 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'all 150ms', cursor: 'pointer', minHeight: { md: 'auto' }, '&:hover': { bgcolor: 'action.hover', borderColor: 'primary.main', boxShadow: 2, transform: 'translateY(-2px)' } }}
                   >
                     <ErrorIcon
-                      className={cn(
-                        "h-9 w-9 sm:h-7 sm:w-7 md:h-5 md:w-5 mt-1 sm:mt-0.5 shrink-0 transition-transform duration-300 group-hover:scale-110",
-                        alert.severity === "high" && "text-destructive",
-                        alert.severity === "medium" && "text-warning",
-                        alert.severity === "low" && "text-blue-500"
-                      )}
+                      sx={{ height: { xs: 36, sm: 28, md: 20 }, width: { xs: 36, sm: 28, md: 20 }, mt: { xs: 0.5, sm: 0.25 }, flexShrink: 0, transition: 'transform 300ms', color: alert.severity === 'high' ? 'error.main' : alert.severity === 'medium' ? 'warning.main' : 'info.main' }}
                     />
-                    <div className="flex-1 space-y-3 sm:space-y-2 md:space-y-1 min-w-0">
+                    <Box sx={{ flex: 1, display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 0.5 }, minWidth: 0 }}>
                       <Badge
                         variant={
                           alert.severity === "high"
@@ -103,24 +95,24 @@ export function AlertsWidget() {
                             ? "outline"
                             : "secondary"
                         }
-                        className="text-base sm:text-sm md:text-xs px-4 sm:px-3 md:px-2 py-2 sm:py-1.5 md:py-0.5"
+                        sx={{ fontSize: { md: '0.75rem' }, px: { md: 1 }, py: { md: 0.25 } }}
                       >
                         {alert.type.replace("_", " ").toUpperCase()}
                       </Badge>
-                      <p className="text-xl sm:text-lg md:text-sm leading-relaxed break-words">
+                      <Box component="p" sx={{ fontSize: { md: '0.875rem' }, wordBreak: 'break-word', lineHeight: 1.625 }}>
                         {alert.message}
-                      </p>
-                    </div>
-                    <ChevronRightIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0 mt-1" />
-                  </div>
+                      </Box>
+                    </Box>
+                    <ChevronRightIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary', transition: 'all 150ms', flexShrink: 0, mt: 0.5 }} />
+                  </Box>
                 ))}
-              </div>
-            </div>
+              </Box>
+            </Box>
             
             {alertCount > 0 && (
               <Button 
                 variant="outline" 
-                className="w-full mt-6 sm:mt-5 md:mt-4 text-xl sm:text-lg md:text-sm min-h-[56px] sm:min-h-[52px] md:min-h-[40px] touch-manipulation"
+                sx={{ width: '100%', mt: { md: 2 }, fontSize: { md: '0.875rem' }, minHeight: { md: '40px' } }}
                 onClick={() => navigate("/analytics")}
               >
                 View All Alerts ({alertCount})

@@ -3,30 +3,32 @@
  * Prevents layout shift during data loading
  */
 
+import React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Box } from "@mui/material";
 
 interface CardSkeletonProps {
   showHeader?: boolean;
   lines?: number;
 }
 
-export function CardSkeleton({ showHeader = true, lines = 3 }: CardSkeletonProps) {
+export const CardSkeleton = React.memo(function CardSkeleton({ showHeader = true, lines = 3 }: CardSkeletonProps) {
   return (
     <Card>
       {showHeader && (
-        <CardHeader className="pb-4 sm:pb-2">
-          <Skeleton className="h-8 sm:h-6 w-48 sm:w-36 mb-4 sm:mb-2" />
-          <Skeleton className="h-7 sm:h-5 w-64 sm:w-56" />
+        <CardHeader sx={{ pb: { sm: 1 } }}>
+          <Skeleton sx={{ height: { sm: 24 }, width: { sm: 144 }, mb: { sm: 1 } }} />
+          <Skeleton sx={{ height: { sm: 20 }, width: { sm: 224 } }} />
         </CardHeader>
       )}
       <CardContent className={showHeader ? "pt-0" : ""}>
-        <div className="space-y-5 sm:space-y-3.5">
+        <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.75 } }}>
           {Array.from({ length: lines }).map((_, i) => (
-            <Skeleton key={`skeleton-${i}`} className="h-7 sm:h-5 w-full" />
+            <Skeleton key={`skeleton-${i}`} sx={{ height: { sm: 20 }, width: '100%' }} />
           ))}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );
-}
+});

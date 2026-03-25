@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import DownloadIcon from "@mui/icons-material/Download";
 import { useQuery } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
@@ -91,7 +92,7 @@ export function AttendanceReports() {
   });
 
   if (isLoading) {
-    return <Skeleton className="h-96 w-full" />;
+    return <Skeleton sx={{ height: 384, width: '100%' }} />;
   }
 
   return (
@@ -103,9 +104,9 @@ export function AttendanceReports() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-5 sm:mb-6">
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1.5, sm: 2 }, mb: { xs: 2.5, sm: 3 } }}>
           <Select value={selectedClass} onValueChange={setSelectedClass}>
-            <SelectTrigger className="w-full sm:w-64 text-base sm:text-sm min-h-[48px] sm:touch-target-sm">
+            <SelectTrigger sx={{ width: { sm: 256 }, fontSize: { sm: '0.875rem' }, minHeight: '48px' }}>
               <SelectValue placeholder="Select class" />
             </SelectTrigger>
             <SelectContent>
@@ -119,7 +120,7 @@ export function AttendanceReports() {
           </Select>
 
           <Select value={reportType} onValueChange={setReportType}>
-            <SelectTrigger className="w-full sm:w-48 text-base sm:text-sm min-h-[48px] sm:touch-target-sm">
+            <SelectTrigger sx={{ width: { sm: 192 }, fontSize: { sm: '0.875rem' }, minHeight: '48px' }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -130,19 +131,19 @@ export function AttendanceReports() {
 
           <Button
             variant="outline"
-            className="w-full sm:w-auto sm:ml-auto text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
+            sx={{ width: { sm: 'auto' }, ml: { sm: 'auto' }, fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
           >
-            <DownloadIcon className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+            <DownloadIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
             Export
           </Button>
-        </div>
+        </Box>
 
         {!reportData || reportData.length === 0 ? (
-          <div className="text-center py-12 border rounded-lg">
-            <p className="text-muted-foreground">No attendance data found</p>
-          </div>
+          <Box sx={{ textAlign: 'center', py: 6, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+            <Box component="p" sx={{ color: 'text.secondary' }}>No attendance data found</Box>
+          </Box>
         ) : (
-          <div className="border rounded-lg">
+          <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -152,13 +153,13 @@ export function AttendanceReports() {
                   <TableHead>Absent</TableHead>
                   <TableHead>Late</TableHead>
                   <TableHead>Total Sessions</TableHead>
-                  <TableHead className="text-right">Attendance Rate</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Attendance Rate</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {reportData.map((student) => (
                   <TableRow key={student.student_id}>
-                    <TableCell className="font-medium">
+                    <TableCell sx={{ fontWeight: 500 }}>
                       {String(student.admission_number)}
                     </TableCell>
                     <TableCell>{String(student.name)}</TableCell>
@@ -166,14 +167,14 @@ export function AttendanceReports() {
                     <TableCell>{Number(student.absent)}</TableCell>
                     <TableCell>{Number(student.late)}</TableCell>
                     <TableCell>{Number(student.total)}</TableCell>
-                    <TableCell className="text-right font-medium">
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
                       {Number(student.attendanceRate)}%
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </Box>
         )}
       </CardContent>
     </Card>

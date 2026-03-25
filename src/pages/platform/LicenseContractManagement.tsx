@@ -29,6 +29,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Contract {
   id: string;
@@ -114,7 +115,7 @@ export default function LicenseContractManagement() {
   const getStatusBadge = (contract: Contract) => {
     const days = getDaysRemaining(contract.end_date);
     if (days < 0) return <Badge variant="destructive">Expired</Badge>;
-    if (days <= 30) return <Badge className="bg-yellow-100 text-yellow-800">Expiring ({days}d)</Badge>;
+    if (days <= 30) return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Expiring ({days}d)</Badge>;
     return <Badge variant="default">Active</Badge>;
   };
 
@@ -128,9 +129,9 @@ export default function LicenseContractManagement() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -148,58 +149,58 @@ export default function LicenseContractManagement() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Contracts & Licenses</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Contracts & Licenses</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Track enterprise contracts and renewals
-            </p>
+            </Box>
           </div>
           <Button onClick={handleNew}>
-            <AddIcon className="h-4 w-4 mr-2" />
+            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             New Contract
           </Button>
-        </div>
+        </Box>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Contracts</CardTitle>
-              <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Contracts</CardTitle>
+              <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{contracts?.length || 0}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{contracts?.length || 0}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Active</CardTitle>
-              <CheckCircleIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">{activeCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{activeCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Expiring Soon</CardTitle>
-              <WarningIcon className="h-4 w-4 text-yellow-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Expiring Soon</CardTitle>
+              <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-yellow-600">{expiringCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{expiringCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Value</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Value</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">KES {(totalValue / 1000000).toFixed(1)}M</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {(totalValue / 1000000).toFixed(1)}M</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Contracts Table */}
         <Card>
@@ -217,27 +218,27 @@ export default function LicenseContractManagement() {
                   <TableHead>Value</TableHead>
                   <TableHead>SLA</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {contracts?.map((contract) => (
                   <TableRow key={contract.id}>
-                    <TableCell className="font-mono">{contract.contract_number}</TableCell>
-                    <TableCell className="font-medium">{contract.tenant_name}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace' }}>{contract.contract_number}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{contract.tenant_name}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="capitalize">{contract.type}</Badge>
+                      <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>{contract.type}</Badge>
                     </TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell sx={{ fontSize: '0.875rem' }}>
                       <div>{format(new Date(contract.start_date), "MMM d, yyyy")}</div>
-                      <div className="text-muted-foreground">to {format(new Date(contract.end_date), "MMM d, yyyy")}</div>
+                      <Box sx={{ color: 'text.secondary' }}>to {format(new Date(contract.end_date), "MMM d, yyyy")}</Box>
                     </TableCell>
                     <TableCell>KES {contract.value.toLocaleString()}</TableCell>
                     <TableCell>
-                      <Badge variant="secondary" className="capitalize">{contract.sla_level}</Badge>
+                      <Badge variant="secondary" sx={{ textTransform: 'capitalize' }}>{contract.sla_level}</Badge>
                     </TableCell>
                     <TableCell>{getStatusBadge(contract)}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <Tooltip title="Edit Contract">
                         <IconButton
                           size="small"
@@ -256,30 +257,30 @@ export default function LicenseContractManagement() {
 
         {/* Edit Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent sx={{ maxWidth: '2xl' }}>
             <DialogHeader>
               <DialogTitle>{editing?.id.startsWith("contract-") ? "New" : "Edit"} Contract</DialogTitle>
             </DialogHeader>
             {editing && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Tenant Name</Label>
                     <Input
                       value={editing.tenant_name}
                       onChange={(e) => setEditing({ ...editing, tenant_name: e.target.value })}
                     />
-                  </div>
-                  <div className="space-y-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Contract Number</Label>
                     <Input
                       value={editing.contract_number}
                       onChange={(e) => setEditing({ ...editing, contract_number: e.target.value })}
                     />
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="space-y-2">
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Type</Label>
                     <Select value={editing.type} onValueChange={(v) => setEditing({ ...editing, type: v as Contract["type"] })}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
@@ -289,26 +290,26 @@ export default function LicenseContractManagement() {
                         <SelectItem value="custom">Custom</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
-                  <div className="space-y-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Start Date</Label>
                     <Input type="date" value={editing.start_date} onChange={(e) => setEditing({ ...editing, start_date: e.target.value })} />
-                  </div>
-                  <div className="space-y-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>End Date</Label>
                     <Input type="date" value={editing.end_date} onChange={(e) => setEditing({ ...editing, end_date: e.target.value })} />
-                  </div>
-                </div>
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="space-y-2">
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Value (KES)</Label>
                     <Input type="number" value={editing.value} onChange={(e) => setEditing({ ...editing, value: parseInt(e.target.value) || 0 })} />
-                  </div>
-                  <div className="space-y-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Payment Terms</Label>
                     <Input value={editing.payment_terms} onChange={(e) => setEditing({ ...editing, payment_terms: e.target.value })} />
-                  </div>
-                  <div className="space-y-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>SLA Level</Label>
                     <Select value={editing.sla_level} onValueChange={(v) => setEditing({ ...editing, sla_level: v as Contract["sla_level"] })}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
@@ -318,13 +319,13 @@ export default function LicenseContractManagement() {
                         <SelectItem value="enterprise">Enterprise</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
-                </div>
-                <div className="space-y-2">
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Notes</Label>
                   <Textarea value={editing.notes || ""} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} />
-                </div>
-              </div>
+                </Box>
+              </Box>
             )}
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
@@ -332,7 +333,7 @@ export default function LicenseContractManagement() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

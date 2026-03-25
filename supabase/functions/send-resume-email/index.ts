@@ -1,10 +1,24 @@
 // Edge Function: Send Resume Signup Email
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+const ALLOWED_ORIGINS = [
+  "https://app.brightpath.school",
+  "https://brightpath.school",
+  "http://localhost:8080",
+  "http://localhost:3000",
+];
+
+const corsHeaders = (origin?: string | null) => {
+  const allowed =
+    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
+      ? origin
+      : ALLOWED_ORIGINS[0];
+  return {
+    "Access-Control-Allow-Origin": allowed,
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
+    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
+  };
 };
 
 interface ResumeEmailRequest {
@@ -15,7 +29,7 @@ interface ResumeEmailRequest {
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: corsHeaders(req.headers.get("origin")) });
   }
 
   try {
@@ -27,7 +41,7 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Missing required fields" }),
         {
           status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
     }
@@ -72,7 +86,7 @@ serve(async (req: Request) => {
       console.warn("SIMULATED RESUME EMAIL:", { to: email, resumeUrl });
       return new Response(JSON.stringify({ success: true, simulation: true }), {
         status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       });
     }
 
@@ -93,7 +107,7 @@ serve(async (req: Request) => {
     const data = await response.json();
     return new Response(JSON.stringify({ success: response.ok, id: data.id }), {
       status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
     });
   } catch (error) {
     console.error("Resume email error:", error);
@@ -101,7 +115,7 @@ serve(async (req: Request) => {
       JSON.stringify({ error: "Failed to send email", details: error.message }),
       {
         status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       }
     );
   }

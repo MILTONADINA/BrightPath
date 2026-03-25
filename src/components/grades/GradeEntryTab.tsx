@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useAssessments } from "@/hooks/useGrades";
 import { useNavigate } from "react-router-dom";
 import { ASSESSMENT_TYPES } from "@/lib/constants/grades";
+import { Box } from "@mui/material";
 
 export function GradeEntryTab() {
   const [selectedAssessment, setSelectedAssessment] = useState<string>("");
@@ -32,22 +33,22 @@ export function GradeEntryTab() {
 
   return (
     <Card>
-      <CardHeader className="p-6 sm:p-5 md:p-6">
-        <CardTitle className="text-2xl sm:text-xl md:text-lg">
+      <CardHeader sx={{ p: { md: 3 } }}>
+        <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>
           Grade Entry
         </CardTitle>
-        <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1">
+        <CardDescription sx={{ fontSize: { md: '0.875rem' }, mt: { sm: 0.5 } }}>
           Select an assessment to enter or edit student grades
         </CardDescription>
       </CardHeader>
-      <CardContent className="p-6 sm:p-5 md:p-6">
-        <div className="space-y-6 sm:space-y-5">
-          <div className="flex flex-col sm:flex-row gap-4 sm:gap-3 md:gap-4">
+      <CardContent sx={{ p: { md: 3 } }}>
+        <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2.5 } }}>
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, gap: { md: 2 } }}>
             <Select
               value={selectedAssessment}
               onValueChange={setSelectedAssessment}
             >
-              <SelectTrigger className="flex-1 min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm">
+              <SelectTrigger sx={{ flex: 1, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}>
                 <SelectValue placeholder="Select assessment" />
               </SelectTrigger>
               <SelectContent>
@@ -55,15 +56,15 @@ export function GradeEntryTab() {
                   <SelectItem
                     key={assessment.id}
                     value={assessment.id}
-                    className="text-lg sm:text-base md:text-sm py-4 sm:py-3 md:py-2"
+                    sx={{ fontSize: { md: '0.875rem' }, py: { md: 1 } }}
                   >
                     {assessment.name} - {assessment.class_sections?.name}
                     {assessment.courses && ` (${assessment.courses.code})`}
-                    <span className="ml-2 text-muted-foreground text-xs">
+                    <Box component="span" sx={{ ml: 1, color: 'text.secondary', fontSize: '0.75rem' }}>
                       {ASSESSMENT_TYPES.find(
                         (t) => t.value === assessment.assessment_type
                       )?.label || assessment.assessment_type}
-                    </span>
+                    </Box>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -71,37 +72,37 @@ export function GradeEntryTab() {
             <Button
               onClick={handleEnterGrades}
               disabled={!selectedAssessment}
-              className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
+  sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
             >
-              <TableChartIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+              <TableChartIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
               Enter Grades
             </Button>
-          </div>
+          </Box>
 
           {!assessments || assessments.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 sm:py-14 md:py-12 text-center border-2 border-dashed rounded-lg">
-              <TableChartIcon className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 text-muted-foreground mb-6 sm:mb-5 md:mb-4" />
-              <h3 className="text-2xl sm:text-xl md:text-lg font-semibold mb-3 sm:mb-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { md: 6 }, textAlign: 'center', borderRadius: 2, border: '2px dashed', borderColor: 'divider' }}>
+              <TableChartIcon sx={{ height: { md: 48 }, width: { md: 48 }, color: 'text.secondary', mb: { md: 2 } }} />
+              <Box component="h3" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>
                 No Assessments Available
-              </h3>
-              <p className="text-base sm:text-sm md:text-sm text-muted-foreground mb-4 max-w-md">
+              </Box>
+              <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary', mb: 2, maxWidth: 'md' }}>
                 Create an assessment first in the Assessments tab
-              </p>
-            </div>
+              </Box>
+            </Box>
           ) : selectedAssessment ? (
-            <div className="rounded-lg border bg-muted/50 p-8 sm:p-7 md:p-6 text-center">
-              <p className="text-base sm:text-sm md:text-sm text-muted-foreground">
+            <Box sx={{ borderRadius: 2, border: 1, borderColor: 'divider', p: { md: 3 }, textAlign: 'center', bgcolor: 'action.hover' }}>
+              <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>
                 Click "Enter Grades" to open the grade entry interface
-              </p>
-            </div>
+              </Box>
+            </Box>
           ) : (
-            <div className="rounded-lg border bg-muted/50 p-8 sm:p-7 md:p-6 text-center">
-              <p className="text-base sm:text-sm md:text-sm text-muted-foreground">
+            <Box sx={{ borderRadius: 2, border: 1, borderColor: 'divider', p: { md: 3 }, textAlign: 'center', bgcolor: 'action.hover' }}>
+              <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>
                 Select an assessment to begin entering grades
-              </p>
-            </div>
+              </Box>
+            </Box>
           )}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

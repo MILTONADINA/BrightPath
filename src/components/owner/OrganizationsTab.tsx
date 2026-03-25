@@ -5,6 +5,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import SchoolIcon from "@mui/icons-material/School";
 import { useQuery } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
+import { Box } from "@mui/material";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -81,15 +82,15 @@ export function OrganizationsTab() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box>
             <CardTitle>Organizations</CardTitle>
             <CardDescription>Manage customer organizations and their schools</CardDescription>
-          </div>
+          </Box>
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger asChild>
               <Button>
-                <AddIcon className="mr-2 h-4 w-4" />
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Create Organization
               </Button>
             </DialogTrigger>
@@ -101,8 +102,8 @@ export function OrganizationsTab() {
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-4">
-                <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="org-name">Organization Name</Label>
                   <Input
                     id="org-name"
@@ -110,9 +111,9 @@ export function OrganizationsTab() {
                     value={newOrgName}
                     onChange={(e) => setNewOrgName(e.target.value)}
                   />
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="org-email">Billing Contact Email</Label>
                   <Input
                     id="org-email"
@@ -121,9 +122,9 @@ export function OrganizationsTab() {
                     value={newOrgEmail}
                     onChange={(e) => setNewOrgEmail(e.target.value)}
                   />
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="org-phone">Billing Contact Phone</Label>
                   <Input
                     id="org-phone"
@@ -132,9 +133,9 @@ export function OrganizationsTab() {
                     value={newOrgPhone}
                     onChange={(e) => setNewOrgPhone(e.target.value)}
                   />
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="org-currency">Currency</Label>
                   <Input
                     id="org-currency"
@@ -142,15 +143,15 @@ export function OrganizationsTab() {
                     value={newOrgCurrency}
                     onChange={(e) => setNewOrgCurrency(e.target.value)}
                   />
-                </div>
+                </Box>
 
-                <Button onClick={handleCreateOrg} className="w-full">
+                <Button onClick={handleCreateOrg} sx={{ width: '100%' }}>
                   Create Organization
                 </Button>
-              </div>
+              </Box>
             </DialogContent>
           </Dialog>
-        </div>
+        </Box>
       </CardHeader>
 
       <CardContent>
@@ -169,32 +170,32 @@ export function OrganizationsTab() {
             {organizations?.map((org: unknown) => (
               <TableRow key={org.id}>
                 <TableCell>
-                  <div className="flex items-center gap-2">
-                    <BusinessIcon className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-medium">{org.name}</span>
-                  </div>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <BusinessIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                    <Box component="span" sx={{ fontWeight: 500 }}>{org.name}</Box>
+                  </Box>
                 </TableCell>
                 <TableCell>
-                  <div className="text-sm">
-                    <div>{org.billing_contact_email}</div>
-                    <div className="text-muted-foreground">{org.billing_contact_phone}</div>
-                  </div>
+                  <Box sx={{ fontSize: '0.875rem' }}>
+                    <Box>{org.billing_contact_email}</Box>
+                    <Box sx={{ color: 'text.secondary' }}>{org.billing_contact_phone}</Box>
+                  </Box>
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline">{org.currency}</Badge>
                 </TableCell>
                 <TableCell>
-                  <div className="flex items-center gap-1">
-                    <SchoolIcon className="h-4 w-4 text-muted-foreground" />
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <SchoolIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     <span>{org.tenants?.length || org.tenants?.[0]?.count || 0}</span>
-                  </div>
+                  </Box>
                 </TableCell>
-                <TableCell className="text-sm text-muted-foreground">
+                <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {new Date(org.created_at).toLocaleDateString()}
                 </TableCell>
                 <TableCell>
                   <Button variant="ghost" size="sm" aria-label={`Edit organization ${org.name}`}>
-                    <EditIcon className="h-4 w-4" aria-hidden="true" />
+                    <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                   </Button>
                 </TableCell>
               </TableRow>

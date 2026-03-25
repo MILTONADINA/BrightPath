@@ -82,8 +82,21 @@ export function SheetTrigger({ children, asChild, className }: SheetTriggerProps
     });
   }
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleClick();
+    }
+  };
+
   return (
-    <div onClick={handleClick} className={className}>
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={handleClick}
+      onKeyDown={handleKeyDown}
+      className={className}
+    >
       {children}
     </div>
   );

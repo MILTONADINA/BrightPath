@@ -1,5 +1,5 @@
 // Edge Function: Stripe Webhook Handler
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
 
@@ -54,8 +54,12 @@ serve(async (req: Request) => {
         });
       }
     } else {
-      // No signature verification (development mode)
-      event = JSON.parse(body);
+      // SECURITY: Reject if no webhook secret configured (Fix #5)
+      console.error("STRIPE_WEBHOOK_SECRET not configured — rejecting unverified webhook");
+      return new Response(JSON.stringify({ error: "Webhook secret not configured" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;

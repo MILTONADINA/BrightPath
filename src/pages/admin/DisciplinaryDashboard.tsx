@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIncidents, useHearings, useSanctions, useDisciplinaryStats } from "@/hooks/useDisciplinary";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Incident { id: string; student_id: string; incident_date: string; category?: string; severity?: string; status?: string; description?: string; students?: { first_name: string; last_name: string } }
 interface Hearing { id: string; hearing_date: string; status?: string; outcome?: string; }
@@ -32,7 +33,7 @@ export default function DisciplinaryDashboard() {
   const isLoading = incidentsLoading || hearingsLoading || sanctionsLoading;
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -54,41 +55,41 @@ export default function DisciplinaryDashboard() {
   const statusColors: Record<string, string> = { open: "bg-blue-100 text-blue-800", under_review: "bg-yellow-100 text-yellow-800", resolved: "bg-green-100 text-green-800", dismissed: "bg-gray-100 text-gray-800", active: "bg-red-100 text-red-800", completed: "bg-green-100 text-green-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Disciplinary Dashboard" description="View and manage disciplinary incidents, hearings, and sanctions" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Incidents</CardTitle>
-            <ReportProblemIcon className="h-4 w-4 text-red-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Incidents</CardTitle>
+            <ReportProblemIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{stats?.totalIncidents || typedIncidents.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalIncidents || typedIncidents.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Sanctions</CardTitle>
-            <WarningIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Sanctions</CardTitle>
+            <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{stats?.activeSanctions || typedSanctions.filter(s => s.status === "active").length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats?.activeSanctions || typedSanctions.filter(s => s.status === "active").length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Hearings</CardTitle>
-            <GavelIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Hearings</CardTitle>
+            <GavelIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{stats?.pendingHearings || typedHearings.filter(h => h.status === "scheduled").length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{stats?.pendingHearings || typedHearings.filter(h => h.status === "scheduled").length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Sanctions</CardTitle>
-            <TimelineIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Sanctions</CardTitle>
+            <TimelineIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-blue-600">{typedSanctions.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{typedSanctions.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="incidents" className="space-y-4">
+      <Tabs defaultValue="incidents" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList><TabsTrigger value="incidents">Incidents</TabsTrigger><TabsTrigger value="hearings">Hearings</TabsTrigger><TabsTrigger value="sanctions">Sanctions</TabsTrigger></TabsList>
 
         <TabsContent value="incidents">
@@ -97,20 +98,20 @@ export default function DisciplinaryDashboard() {
             <CardContent>
               {typedIncidents.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Student</TableHead><TableHead>Category</TableHead><TableHead>Severity</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Student</TableHead><TableHead>Category</TableHead><TableHead>Severity</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedIncidents.slice(0, 15).map((i) => (
                       <TableRow key={i.id}>
                         <TableCell>{format(new Date(i.incident_date), "MMM d, yyyy")}</TableCell>
-                        <TableCell className="font-medium">{i.students ? `${i.students.first_name} ${i.students.last_name}` : "-"}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{i.students ? `${i.students.first_name} ${i.students.last_name}` : "-"}</TableCell>
                         <TableCell>{i.category || "-"}</TableCell>
                         <TableCell><Badge className={severityColors[i.severity || ""] || ""}>{i.severity || "minor"}</Badge></TableCell>
-                        <TableCell className="text-center"><Badge className={statusColors[i.status || ""] || ""}>{i.status || "open"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[i.status || ""] || ""}>{i.status || "open"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-8 text-green-600">✓ No incidents</div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'green.600' }}>✓ No incidents</Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -132,7 +133,7 @@ export default function DisciplinaryDashboard() {
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-8 text-muted-foreground">No hearings</div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No hearings</Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -143,23 +144,23 @@ export default function DisciplinaryDashboard() {
             <CardContent>
               {typedSanctions.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead>Start</TableHead><TableHead>End</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead>Start</TableHead><TableHead>End</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedSanctions.slice(0, 15).map((s) => (
                       <TableRow key={s.id}>
-                        <TableCell className="font-medium">{s.sanction_type || "-"}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{s.sanction_type || "-"}</TableCell>
                         <TableCell>{s.start_date ? format(new Date(s.start_date), "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell>{s.end_date ? format(new Date(s.end_date), "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell className="text-center"><Badge className={statusColors[s.status || ""] || ""}>{s.status || "active"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[s.status || ""] || ""}>{s.status || "active"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-8 text-muted-foreground">No sanctions</div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No sanctions</Box>)}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

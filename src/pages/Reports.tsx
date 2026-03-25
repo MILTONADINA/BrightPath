@@ -25,6 +25,7 @@ import { fetchStudentsBasicList } from "@/lib/api/students";
 import { fetchAcademicYears } from "@/lib/api/settings";
 import { useAuth } from "@/contexts/AuthContext";
 import type { StudentWithProfile } from "@/types/database";
+import Box from "@mui/material/Box";
 
 const Reports = () => {
   const { profile } = useAuth();
@@ -57,49 +58,49 @@ const Reports = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-4xl sm:text-3xl md:text-4xl font-bold">Reports</h1>
-          <p className="text-lg sm:text-base text-muted-foreground mt-2 sm:mt-1">
+          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Reports</Box>
+          <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
             Generate and view comprehensive academic and administrative reports
-          </p>
+          </Box>
         </div>
 
-        <Tabs defaultValue="student" className="space-y-6 sm:space-y-5 md:space-y-6">
-          <TabsList className="w-full sm:w-auto flex-wrap h-auto gap-2 sm:gap-1 p-2 sm:p-1.5 md:p-1">
-            <TabsTrigger value="student" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
-              <span className="hidden sm:inline">Student Reports</span>
-              <span className="sm:hidden">Student</span>
+        <Tabs defaultValue="student" sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>
+          <TabsList sx={{ width: { sm: 'auto' }, flexWrap: 'wrap', height: 'auto', gap: { sm: 0.5 }, p: { md: 0.5 } }}>
+            <TabsTrigger value="student" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Student Reports</Box>
+              <Box component="span" sx={{ display: { sm: 'none' } }}>Student</Box>
             </TabsTrigger>
-            <TabsTrigger value="class" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
-              <span className="hidden sm:inline">Class Reports</span>
-              <span className="sm:hidden">Class</span>
+            <TabsTrigger value="class" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Class Reports</Box>
+              <Box component="span" sx={{ display: { sm: 'none' } }}>Class</Box>
             </TabsTrigger>
-            <TabsTrigger value="bulk" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
-              <span className="hidden sm:inline">Bulk Reports</span>
-              <span className="sm:hidden">Bulk</span>
+            <TabsTrigger value="bulk" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Bulk Reports</Box>
+              <Box component="span" sx={{ display: { sm: 'none' } }}>Bulk</Box>
             </TabsTrigger>
-            <TabsTrigger value="financial" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
-              <span className="hidden sm:inline">Financial Reports</span>
-              <span className="sm:hidden">Financial</span>
+            <TabsTrigger value="financial" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Financial Reports</Box>
+              <Box component="span" sx={{ display: { sm: 'none' } }}>Financial</Box>
             </TabsTrigger>
-            <TabsTrigger value="attendance" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
-              <span className="hidden sm:inline">Attendance Reports</span>
-              <span className="sm:hidden">Attendance</span>
+            <TabsTrigger value="attendance" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Attendance Reports</Box>
+              <Box component="span" sx={{ display: { sm: 'none' } }}>Attendance</Box>
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="student" className="space-y-5 sm:space-y-4">
+          <TabsContent value="student" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
             <Card>
-              <CardHeader className="p-6 sm:p-5 md:p-6">
-                <CardTitle className="text-2xl sm:text-xl md:text-lg">Generate Student Report</CardTitle>
-                <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1.5 md:mt-1">
+              <CardHeader sx={{ p: { md: 3 } }}>
+                <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Generate Student Report</CardTitle>
+                <CardDescription sx={{ fontSize: { md: '0.875rem' }, mt: { md: 0.5 } }}>
                   Select a student and term to generate a comprehensive report card
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-5 sm:space-y-4 p-6 sm:p-5 md:p-6">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
+              <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, p: { md: 3 } }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label htmlFor="student">Student</Label>
                     <Select value={selectedStudent} onValueChange={setSelectedStudent}>
                       <SelectTrigger id="student">
@@ -116,9 +117,9 @@ const Reports = () => {
                         })}
                       </SelectContent>
                     </Select>
-                  </div>
+                  </Box>
 
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label htmlFor="term">Term</Label>
                     <Select value={selectedTerm} onValueChange={setSelectedTerm}>
                       <SelectTrigger id="term">
@@ -132,11 +133,11 @@ const Reports = () => {
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
                 <Button disabled={!selectedStudent}>
-                  <DescriptionIcon className="mr-2 h-4 w-4" />
+                  <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Generate Report
                 </Button>
               </CardContent>
@@ -163,7 +164,7 @@ const Reports = () => {
             <AttendanceReportCard />
           </TabsContent>
         </Tabs>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 };

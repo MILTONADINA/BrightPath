@@ -15,89 +15,90 @@ import { AttendanceAlertsCard } from "@/components/analytics/AttendanceAlertsCar
 import { PerformanceTrendsCard } from "@/components/analytics/PerformanceTrendsCard";
 import { FeeCollectionCard } from "@/components/analytics/FeeCollectionCard";
 import { FeatureGate } from "@/components/ui/FeatureGate";
+import { Box } from "@mui/material";
 
 const Analytics = () => {
   return (
-    <div className="space-y-6 sm:space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
         <div>
-          <h1 className="text-4xl sm:text-3xl md:text-4xl font-bold">Analytics & Reports</h1>
-          <p className="text-lg sm:text-base text-muted-foreground mt-2 sm:mt-1">
+          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Analytics & Reports</Box>
+          <Box component="p" sx={{ fontSize: '1rem', color: 'text.secondary', mt: 0.5 }}>
             Comprehensive insights into your school's performance and operations
-          </p>
+          </Box>
         </div>
 
         {/* Quick Stats */}
-        <div className="grid gap-6 sm:gap-5 md:gap-4 grid-cols-2 md:grid-cols-2 lg:grid-cols-4">
+        <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>
           <Card>
-            <CardHeader className="pb-4 sm:pb-3 p-6 sm:p-5 md:p-6">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <PeopleIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-primary" />
-                <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Students</p>
-              </div>
+            <CardHeader sx={{ pb: 1.5, p: { md: 3 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <PeopleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Students</Box>
+              </Box>
             </CardHeader>
-            <CardContent className="p-6 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0">
-              <p className="text-3xl sm:text-2xl md:text-2xl font-bold">Analytics</p>
+            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Analytics</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-4 sm:pb-3 p-6 sm:p-5 md:p-6">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <MenuBookIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-success" />
-                <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Academic</p>
-              </div>
+            <CardHeader sx={{ pb: 1.5, p: { md: 3 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <MenuBookIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Academic</Box>
+              </Box>
             </CardHeader>
-            <CardContent className="p-6 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0">
-              <p className="text-3xl sm:text-2xl md:text-2xl font-bold">Performance</p>
+            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Performance</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-4 sm:pb-3 p-6 sm:p-5 md:p-6">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <CreditCardIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-warning" />
-                <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Financial</p>
-              </div>
+            <CardHeader sx={{ pb: 1.5, p: { md: 3 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <CreditCardIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Financial</Box>
+              </Box>
             </CardHeader>
-            <CardContent className="p-6 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0">
-              <p className="text-3xl sm:text-2xl md:text-2xl font-bold">Reports</p>
+            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Reports</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-4 sm:pb-3 p-6 sm:p-5 md:p-6">
-              <div className="flex items-center gap-3 sm:gap-2">
-                <CalendarTodayIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-blue-500" />
-                <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Attendance</p>
-              </div>
+            <CardHeader sx={{ pb: 1.5, p: { md: 3 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Attendance</Box>
+              </Box>
             </CardHeader>
-            <CardContent className="p-6 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0">
-              <p className="text-3xl sm:text-2xl md:text-2xl font-bold">Tracking</p>
+            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Tracking</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Tabs */}
-        <Tabs defaultValue="overview" className="space-y-6 sm:space-y-5 md:space-y-6">
-          <TabsList className="w-full sm:w-auto overflow-x-auto flex-wrap gap-2 sm:gap-1 p-2 sm:p-1.5 md:p-1 h-auto md:h-10">
-            <TabsTrigger value="overview" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 flex-1 sm:flex-initial touch-manipulation">Overview</TabsTrigger>
-            <TabsTrigger value="students" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 flex-1 sm:flex-initial touch-manipulation">Students</TabsTrigger>
-            <TabsTrigger value="academic" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 flex-1 sm:flex-initial touch-manipulation">Academic</TabsTrigger>
-            <TabsTrigger value="financial" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 flex-1 sm:flex-initial touch-manipulation">Financial</TabsTrigger>
-            <TabsTrigger value="attendance" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 flex-1 sm:flex-initial touch-manipulation">Attendance</TabsTrigger>
+        <Tabs defaultValue="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <TabsList sx={{ overflowX: 'auto', flexWrap: 'wrap', gap: 0.5, p: { md: 0.5 }, height: { md: 40 } }}>
+            <TabsTrigger value="overview" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Overview</TabsTrigger>
+            <TabsTrigger value="students" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Students</TabsTrigger>
+            <TabsTrigger value="academic" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Academic</TabsTrigger>
+            <TabsTrigger value="financial" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Financial</TabsTrigger>
+            <TabsTrigger value="attendance" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Attendance</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="overview" className="space-y-5 sm:space-y-4">
+          <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <AnalyticsOverview />
-            <div className="grid gap-5 sm:gap-4 grid-cols-1 md:grid-cols-2">
+            <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
               <AttendanceAlertsCard />
               <FeeCollectionCard />
-            </div>
+            </Box>
           </TabsContent>
 
           <TabsContent value="students">
             <StudentAnalytics />
           </TabsContent>
 
-          <TabsContent value="academic" className="space-y-5 sm:space-y-4">
+          <TabsContent value="academic" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <AcademicAnalytics />
             <FeatureGate featureKey="custom_reports">
               <PerformanceTrendsCard />
@@ -112,7 +113,7 @@ const Analytics = () => {
             <AttendanceAnalytics />
           </TabsContent>
         </Tabs>
-    </div>
+    </Box>
   );
 };
 

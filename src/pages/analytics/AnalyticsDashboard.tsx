@@ -9,42 +9,43 @@ import AttendanceChart from "@/components/analytics/AttendanceChart";
 import FinancialChart from "@/components/analytics/FinancialChart";
 import EnrollmentChart from "@/components/analytics/EnrollmentChart";
 import AnalyticsStats from "@/components/analytics/AnalyticsStats";
+import Box from "@mui/material/Box";
 
 export default function AnalyticsDashboard() {
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Analytics Dashboard</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Analytics Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Comprehensive insights into school performance and metrics
-          </p>
+          </Box>
         </div>
-      </div>
+      </Box>
 
       <AnalyticsStats />
 
-      <Tabs defaultValue="performance" className="space-y-4">
+      <Tabs defaultValue="performance" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
-          <TabsTrigger value="performance" className="gap-2">
-            <BarChartIcon className="h-4 w-4" />
+          <TabsTrigger value="performance" sx={{ gap: 1 }}>
+            <BarChartIcon sx={{ height: 16, width: 16 }} />
             Performance
           </TabsTrigger>
-          <TabsTrigger value="attendance" className="gap-2">
-            <PeopleIcon className="h-4 w-4" />
+          <TabsTrigger value="attendance" sx={{ gap: 1 }}>
+            <PeopleIcon sx={{ height: 16, width: 16 }} />
             Attendance
           </TabsTrigger>
-          <TabsTrigger value="financial" className="gap-2">
-            <TrendingUpIcon className="h-4 w-4" />
+          <TabsTrigger value="financial" sx={{ gap: 1 }}>
+            <TrendingUpIcon sx={{ height: 16, width: 16 }} />
             Financial
           </TabsTrigger>
-          <TabsTrigger value="enrollment" className="gap-2">
-            <SchoolIcon className="h-4 w-4" />
+          <TabsTrigger value="enrollment" sx={{ gap: 1 }}>
+            <SchoolIcon sx={{ height: 16, width: 16 }} />
             Enrollment
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="performance" className="space-y-4">
+        <TabsContent value="performance" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Student Performance Trends</CardTitle>
@@ -55,7 +56,7 @@ export default function AnalyticsDashboard() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="attendance" className="space-y-4">
+        <TabsContent value="attendance" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Attendance Analytics</CardTitle>
@@ -66,7 +67,7 @@ export default function AnalyticsDashboard() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="financial" className="space-y-4">
+        <TabsContent value="financial" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Financial Overview</CardTitle>
@@ -77,7 +78,7 @@ export default function AnalyticsDashboard() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="enrollment" className="space-y-4">
+        <TabsContent value="enrollment" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Enrollment Trends</CardTitle>
@@ -88,6 +89,6 @@ export default function AnalyticsDashboard() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

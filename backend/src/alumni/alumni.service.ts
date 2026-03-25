@@ -40,6 +40,7 @@ export class AlumniService {
         alumni_employment: { orderBy: { start_date: 'desc' }, take: 1 },
       },
       orderBy: { graduation_year: 'desc' },
+      take: 100,
     });
   }
 
@@ -108,21 +109,37 @@ export class AlumniService {
   }
 
   // ========== EMPLOYMENT ==========
-  async addEmployment(data: Prisma.alumni_employmentUncheckedCreateInput) {
+  async addEmployment(tenantId: string, data: Prisma.alumni_employmentUncheckedCreateInput) {
+    // Verify the parent alumni record belongs to this tenant
+    const alumni = await this.prisma.alumni.findFirst({
+      where: { id: data.alumni_id, tenant_id: tenantId },
+    });
+    if (!alumni) throw new NotFoundException('Alumni not found');
     return this.prisma.alumni_employment.create({ data });
   }
 
   async updateEmployment(
     id: string,
+    tenantId: string,
     data: Prisma.alumni_employmentUncheckedUpdateInput,
   ) {
+    // Verify ownership via parent alumni's tenant_id
+    const employment = await this.prisma.alumni_employment.findFirst({
+      where: { id, alumni: { tenant_id: tenantId } },
+    });
+    if (!employment) throw new NotFoundException('Employment record not found');
     return this.prisma.alumni_employment.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
     });
   }
 
-  async deleteEmployment(id: string) {
+  async deleteEmployment(id: string, tenantId: string) {
+    // Verify ownership via parent alumni's tenant_id
+    const employment = await this.prisma.alumni_employment.findFirst({
+      where: { id, alumni: { tenant_id: tenantId } },
+    });
+    if (!employment) throw new NotFoundException('Employment record not found');
     return this.prisma.alumni_employment.delete({ where: { id } });
   }
 
@@ -156,6 +173,7 @@ export class AlumniService {
       where,
       include: { alumni: true },
       orderBy: { contribution_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -181,6 +199,7 @@ export class AlumniService {
       where,
       include: { _count: { select: { alumni_event_registrations: true } } },
       orderBy: { event_date: 'asc' },
+      take: 100,
     });
   }
 
@@ -213,7 +232,19 @@ export class AlumniService {
   }
 
   // ========== EVENT REGISTRATIONS ==========
-  async registerForEvent(alumniId: string, eventId: string) {
+  async registerForEvent(alumniId: string, eventId: string, tenantId: string) {
+    // Verify the alumni belongs to this tenant
+    const alumni = await this.prisma.alumni.findFirst({
+      where: { id: alumniId, tenant_id: tenantId },
+    });
+    if (!alumni) throw new NotFoundException('Alumni not found');
+
+    // Verify the event belongs to this tenant
+    const event = await this.prisma.alumni_events.findFirst({
+      where: { id: eventId, tenant_id: tenantId },
+    });
+    if (!event) throw new NotFoundException('Event not found');
+
     // Check if already registered
     const existing = await this.prisma.alumni_event_registrations.findFirst({
       where: { alumni_id: alumniId, event_id: eventId },
@@ -230,14 +261,24 @@ export class AlumniService {
     });
   }
 
-  async cancelEventRegistration(registrationId: string) {
+  async cancelEventRegistration(registrationId: string, tenantId: string) {
+    // Verify ownership via parent alumni's tenant_id
+    const registration = await this.prisma.alumni_event_registrations.findFirst({
+      where: { id: registrationId, alumni: { tenant_id: tenantId } },
+    });
+    if (!registration) throw new NotFoundException('Registration not found');
     return this.prisma.alumni_event_registrations.update({
       where: { id: registrationId },
       data: { attendance_status: 'cancelled' },
     });
   }
 
-  async markAttendance(registrationId: string) {
+  async markAttendance(registrationId: string, tenantId: string) {
+    // Verify ownership via parent alumni's tenant_id
+    const registration = await this.prisma.alumni_event_registrations.findFirst({
+      where: { id: registrationId, alumni: { tenant_id: tenantId } },
+    });
+    if (!registration) throw new NotFoundException('Registration not found');
     return this.prisma.alumni_event_registrations.update({
       where: { id: registrationId },
       data: { attendance_status: 'attended' },

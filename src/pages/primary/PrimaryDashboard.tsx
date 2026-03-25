@@ -20,6 +20,7 @@ import { format } from 'date-fns';
 
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 const PrimaryDashboard: React.FC = () => {
   const { user, tenantId } = useAuth();
 
@@ -88,84 +89,84 @@ const PrimaryDashboard: React.FC = () => {
 
   return (
     <>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+        <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <SchoolIcon className="h-8 w-8 text-primary" />
+            <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+              <SchoolIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
               Primary School Dashboard
-            </h1>
-            <p className="text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Headteacher Overview • {format(new Date(), 'EEEE, MMMM d, yyyy')}
-            </p>
+            </Box>
           </div>
-          <div className="mt-4 md:mt-0 flex gap-2">
+          <Box sx={{ mt: { md: 0 } ,  mt: 2, display: 'flex', gap: 1 }}>
             <Button variant="outline" asChild>
               <Link to="/admin/announcements">
-                <NotificationsIcon className="mr-2 h-4 w-4" />
+                <NotificationsIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 New Announcement
               </Link>
             </Button>
             <Button asChild>
               <Link to="/reports">
-                <BarChartIcon className="mr-2 h-4 w-4" />
+                <BarChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 View Reports
               </Link>
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Stats Cards */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           {statsCards.map((stat) => (
             <Card key={stat.title}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.title}</CardTitle>
                 <div className={`p-2 rounded-lg ${stat.bgColor}`}>
                   <stat.icon className={`h-4 w-4 ${stat.color}`} />
                 </div>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stat.value}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
                 {stat.change && (
-                  <p className="text-xs text-muted-foreground">{stat.change}</p>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{stat.change}</Box>
                 )}
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
 
         {/* Main Content */}
-        <div className="grid gap-6 lg:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
           {/* Grade Level Overview */}
-          <Card className="lg:col-span-2">
+          <Card sx={{ gridColumn: { lg: 'span 2' } }}>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUpIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <TrendingUpIcon sx={{ height: 20, width: 20 }} />
                 Grade Level Overview
               </CardTitle>
               <CardDescription>Student distribution and attendance by grade</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {gradeLevels.map((level) => (
-                  <div key={level.grade} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                    <div className="flex items-center gap-4">
-                      <div className="w-20 font-medium">{level.grade}</div>
-                      <div className="text-sm text-muted-foreground">
+                  <Box key={level.grade} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box sx={{ width: '80px', fontWeight: 500 }}>{level.grade}</Box>
+                      <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {level.students} students • {level.classes} classes
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm">Attendance:</span>
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>Attendance:</Box>
                       <Badge variant={level.avgAttendance >= 95 ? 'default' : 'secondary'}>
                         {level.avgAttendance}%
                       </Badge>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
@@ -176,48 +177,48 @@ const PrimaryDashboard: React.FC = () => {
               <CardDescription>Common primary school tasks</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 gap-3">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5 }}>
                 {quickActions.map((action) => (
                   <Button 
                     key={action.href} 
                     variant="outline" 
-                    className="h-auto py-4 flex flex-col gap-2"
+                    sx={{ height: 'auto', py: 2, display: 'flex', flexDirection: 'column', gap: 1 }}
                     asChild
                   >
                     <Link to={action.href}>
-                      <action.icon className="h-5 w-5" />
-                      <span className="text-xs text-center">{action.label}</span>
+                      <action.icon sx={{ height: 20, width: 20 }} />
+                      <Box component="span" sx={{ fontSize: '0.75rem', textAlign: 'center' }}>{action.label}</Box>
                     </Link>
                   </Button>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Lower Section */}
-        <div className="grid gap-6 lg:grid-cols-2">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
           {/* Recent Announcements */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <NotificationsIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <NotificationsIcon sx={{ height: 20, width: 20 }} />
                 Recent Announcements
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {announcements.map((item) => (
-                  <div key={item.title} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
-                    <div className="flex-1">
-                      <p className="font-medium">{item.title}</p>
-                      <p className="text-sm text-muted-foreground">{item.date}</p>
-                    </div>
+                  <Box key={item.title} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
+                    <Box sx={{ flex: 1 }}>
+                      <Box component="p" sx={{ fontWeight: 500 }}>{item.title}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{item.date}</Box>
+                    </Box>
                     <Badge variant="outline">{item.type}</Badge>
-                  </div>
+                  </Box>
                 ))}
-              </div>
-              <Button variant="link" className="mt-4 w-full" asChild>
+              </Box>
+              <Button variant="link" sx={{ mt: 2, width: '100%' }} asChild>
                 <Link to="/admin/announcements">View All Announcements</Link>
               </Button>
             </CardContent>
@@ -226,23 +227,23 @@ const PrimaryDashboard: React.FC = () => {
           {/* Upcoming Events */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CalendarTodayIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
                 Upcoming Events
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {[
                   { event: 'KCPE Mock Exams', date: 'Mon, Jan 6', type: 'exam' },
                   { event: 'Parent-Teacher Meeting', date: 'Thu, Jan 9', type: 'meeting' },
                   { event: 'Sports Day', date: 'Sat, Jan 11', type: 'event' },
                   { event: 'Term 1 Midterm Break', date: 'Jan 13-17', type: 'holiday' }
                 ].map((event) => (
-                  <div key={event.event} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                  <Box key={event.event} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
                     <div>
-                      <p className="font-medium">{event.event}</p>
-                      <p className="text-sm text-muted-foreground">{event.date}</p>
+                      <Box component="p" sx={{ fontWeight: 500 }}>{event.event}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{event.date}</Box>
                     </div>
                     <Badge variant={
                       event.type === 'exam' ? 'destructive' :
@@ -250,16 +251,16 @@ const PrimaryDashboard: React.FC = () => {
                     }>
                       {event.type}
                     </Badge>
-                  </div>
+                  </Box>
                 ))}
-              </div>
-              <Button variant="link" className="mt-4 w-full" asChild>
+              </Box>
+              <Button variant="link" sx={{ mt: 2, width: '100%' }} asChild>
                 <Link to="/calendar">View Full Calendar</Link>
               </Button>
             </CardContent>
           </Card>
-        </div>
-      </div>
+        </Box>
+      </Box>
     </>
   );
 };

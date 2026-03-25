@@ -6,6 +6,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { fetchFinanceSummaryStats } from "@/lib/api/financial";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Box } from "@mui/material";
 
 export function FinanceSummaryCards() {
   const { data: summary, isLoading } = useQuery({
@@ -23,11 +24,11 @@ export function FinanceSummaryCards() {
 
   if (isLoading) {
     return (
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
         {[...Array(4)].map((_, i) => (
-          <Skeleton key={i} className="h-32" />
+          <Skeleton key={i} sx={{ height: 128 }} />
         ))}
-      </div>
+      </Box>
     );
   }
 
@@ -59,19 +60,19 @@ export function FinanceSummaryCards() {
   ];
 
   return (
-    <div className="grid gap-4 sm:gap-4 md:grid-cols-4">
+    <Box sx={{ display: 'grid', gap: { sm: 2 }, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
       {cards.map((card) => (
         <Card key={card.title}>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm sm:text-base font-medium">{card.title}</CardTitle>
-            <card.icon className="h-5 w-5 sm:h-5 sm:w-5 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: { sm: '1rem' }, fontWeight: 500 }}>{card.title}</CardTitle>
+            <card.icon sx={{ height: { sm: 20 }, width: { sm: 20 }, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl sm:text-3xl font-bold">{card.value}</div>
-            <p className="text-xs sm:text-sm text-muted-foreground">{card.description}</p>
+            <Box sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>{card.value}</Box>
+            <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>{card.description}</Box>
           </CardContent>
         </Card>
       ))}
-    </div>
+    </Box>
   );
 }

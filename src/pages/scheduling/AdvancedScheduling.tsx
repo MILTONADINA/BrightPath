@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchAllTimetableEntries, type ScheduleCreatorEntry } from "@/lib/api/scheduling";
+import Box from "@mui/material/Box";
 
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const dayNames = ["monday", "tuesday", "wednesday", "thursday", "friday"];
@@ -50,13 +51,13 @@ export default function AdvancedScheduling() {
   };
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          <CalendarTodayIcon className="h-8 w-8" />
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <CalendarTodayIcon sx={{ height: 32, width: 32 }} />
           Advanced Scheduling
-        </h1>
-        <p className="text-muted-foreground">View and manage class schedules with conflict detection</p>
+        </Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>View and manage class schedules with conflict detection</Box>
       </div>
 
       <Card>
@@ -66,17 +67,17 @@ export default function AdvancedScheduling() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="text-center py-8">Loading schedule...</div>
+            <Box sx={{ textAlign: 'center', py: 4 }}>Loading schedule...</Box>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
+            <Box sx={{ overflowX: 'auto' }}>
+              <table className="border-collapse" sx={{ width: '100%' }}>
                 <thead>
                   <tr>
-                    <th className="border p-2 bg-muted">
-                      <AccessTimeIcon className="h-4 w-4 mx-auto" />
+                    <th sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100' }}>
+                      <AccessTimeIcon sx={{ height: 16, width: 16, mx: 'auto' }} />
                     </th>
                     {days.map((day) => (
-                      <th key={day} className="border p-2 bg-muted font-medium">
+                      <th key={day} sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500 }}>
                         {day}
                       </th>
                     ))}
@@ -85,28 +86,26 @@ export default function AdvancedScheduling() {
                 <tbody>
                   {timeSlots.map((slot) => (
                     <tr key={slot}>
-                      <td className="border p-2 bg-muted text-sm font-medium">{slot}</td>
+                      <td sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontSize: '0.875rem', fontWeight: 500 }}>{slot}</td>
                       {days.map((day, dayIdx) => {
                         const daySchedules = getScheduleForSlot(dayIdx, slot);
                         return (
-                          <td key={`${day}-${slot}`} className="border p-2 min-w-[150px]">
+                          <td key={`${day}-${slot}`} sx={{ border: 1, borderColor: 'divider', p: 1, minWidth: '150px' }}>
                             {daySchedules.map((schedule) => (
-                              <div
-                                key={schedule.id}
-                                className="mb-2 p-2 rounded bg-primary/10 text-sm"
-                              >
-                                <div className="font-medium">
+                              <Box
+                                key={schedule.id} className="bg-primary/10" sx={{ mb: 1, p: 1, borderRadius: 1, fontSize: '0.875rem' }}>
+                                <Box sx={{ fontWeight: 500 }}>
                                   {schedule.subjects?.code}
-                                </div>
-                                <div className="text-xs text-muted-foreground">
+                                </Box>
+                                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                   {schedule.classes?.name}
-                                </div>
+                                </Box>
                                 {schedule.room && (
-                                  <Badge variant="secondary" className="mt-1 text-xs">
+                                  <Badge variant="secondary" sx={{ mt: 0.5, fontSize: '0.75rem' }}>
                                     {schedule.room}
                                   </Badge>
                                 )}
-                              </div>
+                              </Box>
                             ))}
                           </td>
                         );
@@ -115,10 +114,10 @@ export default function AdvancedScheduling() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

@@ -34,6 +34,7 @@ import {
 } from '@/lib/api/bank-transfer';
 import { useToast } from '@/hooks/useToast';
 import { formatCurrency } from '@/lib/utils';
+import { Box } from "@mui/material";
 
 export function BankTransferVerification() {
   const [requests, setRequests] = useState<BankTransferRequest[]>([]);
@@ -110,8 +111,8 @@ export function BankTransferVerification() {
     const Icon = config.icon;
 
     return (
-      <Badge variant={config.variant} className="flex items-center gap-1">
-        <Icon className="h-3 w-3" />
+      <Badge variant={config.variant} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+        <Icon sx={{ height: 12, width: 12 }} />
         {status.replace('_', ' ')}
       </Badge>
     );
@@ -124,27 +125,27 @@ export function BankTransferVerification() {
   );
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Card>
         <CardHeader>
           <CardTitle>Bank Transfer Verification</CardTitle>
           <CardDescription>Review and verify bank transfer payment requests</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex gap-4">
-            <div className="flex-1">
-              <div className="relative">
-                <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', gap: 2 }}>
+            <Box sx={{ flex: 1 }}>
+              <Box sx={{ position: 'relative' }}>
+                <SearchIcon sx={{ position: 'absolute', top: '50%', transform: 'translateY(-50%)', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
                 <Input
                   placeholder="Search by reference or account name..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-8"
+                  sx={{ pl: 4 }}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
             <Select value={filter} onValueChange={setFilter}>
-              <SelectTrigger className="w-[200px]">
+              <SelectTrigger sx={{ width: '200px' }}>
                 <SelectValue placeholder="Filter by status" />
               </SelectTrigger>
               <SelectContent>
@@ -156,14 +157,14 @@ export function BankTransferVerification() {
                 <SelectItem value="rejected">Rejected</SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {isLoading ? (
-            <div className="flex justify-center p-8">
-              <CircularProgress className="h-6 w-6 animate-spin" />
-            </div>
+            <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+              <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite' }} />
+            </Box>
           ) : (
-            <div className="rounded-md border">
+            <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -179,14 +180,14 @@ export function BankTransferVerification() {
                 <TableBody>
                   {filteredRequests.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={7} className="text-center text-muted-foreground">
+                      <TableCell colSpan={7} sx={{ textAlign: 'center', color: 'text.secondary' }}>
                         No bank transfer requests found
                       </TableCell>
                     </TableRow>
                   ) : (
                     filteredRequests.map((request) => (
                       <TableRow key={request.id}>
-                        <TableCell className="font-mono text-sm">{request.reference_number}</TableCell>
+                        <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{request.reference_number}</TableCell>
                         <TableCell>{formatCurrency(request.amount)}</TableCell>
                         <TableCell>{request.user_account_name}</TableCell>
                         <TableCell>{request.user_bank_name}</TableCell>
@@ -201,7 +202,7 @@ export function BankTransferVerification() {
                               setVerificationNotes(request.verification_notes || '');
                             }}
                           >
-                            <DescriptionIcon className="h-4 w-4 mr-1" />
+                            <DescriptionIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                             Review
                           </Button>
                         </TableCell>
@@ -210,7 +211,7 @@ export function BankTransferVerification() {
                   )}
                 </TableBody>
               </Table>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -221,42 +222,42 @@ export function BankTransferVerification() {
             <CardTitle>Review Transfer - {selectedRequest.reference_number}</CardTitle>
             <CardDescription>Verify the bank transfer details and approve or reject</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <div>
-                <h4 className="font-semibold mb-2">Customer Details</h4>
-                <div className="space-y-2 text-sm">
+                <Box component="h4" sx={{ fontWeight: 600, mb: 1 }}>Customer Details</Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
                   <div>
-                    <span className="text-muted-foreground">Bank:</span> {selectedRequest.user_bank_name}
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Bank:</Box> {selectedRequest.user_bank_name}
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Account Name:</span> {selectedRequest.user_account_name}
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Account Name:</Box> {selectedRequest.user_account_name}
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Account Number:</span> {selectedRequest.user_account_number}
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Account Number:</Box> {selectedRequest.user_account_number}
                   </div>
-                </div>
+                </Box>
               </div>
               <div>
-                <h4 className="font-semibold mb-2">Payment Details</h4>
-                <div className="space-y-2 text-sm">
+                <Box component="h4" sx={{ fontWeight: 600, mb: 1 }}>Payment Details</Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
                   <div>
-                    <span className="text-muted-foreground">Amount:</span> {formatCurrency(selectedRequest.amount)}
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Amount:</Box> {formatCurrency(selectedRequest.amount)}
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Reference:</span>{' '}
-                    <span className="font-mono">{selectedRequest.reference_number}</span>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Reference:</Box>{' '}
+                    <Box component="span" sx={{ fontFamily: 'monospace' }}>{selectedRequest.reference_number}</Box>
                   </div>
                   <div>
-                    <span className="text-muted-foreground">Created:</span>{' '}
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Created:</Box>{' '}
                     {new Date(selectedRequest.created_at).toLocaleString()}
                   </div>
-                </div>
+                </Box>
               </div>
-            </div>
+            </Box>
 
             <div>
-              <label className="text-sm font-medium mb-2 block">Verification Notes</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1, display: 'block' }}>Verification Notes</label>
               <Textarea
                 placeholder="Add notes about this verification..."
                 value={verificationNotes}
@@ -271,7 +272,7 @@ export function BankTransferVerification() {
               </AlertDescription>
             </Alert>
 
-            <div className="flex justify-end gap-2">
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
               <Button variant="outline" onClick={() => setSelectedRequest(null)} disabled={isVerifying}>
                 Cancel
               </Button>
@@ -280,21 +281,21 @@ export function BankTransferVerification() {
                 onClick={() => handleVerify(selectedRequest.id, 'reject')}
                 disabled={isVerifying}
               >
-                {isVerifying ? <CircularProgress className="h-4 w-4 animate-spin mr-2" /> : <CancelIcon className="h-4 w-4 mr-2" />}
+                {isVerifying ? <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite', mr: 1 }} /> : <CancelIcon sx={{ height: 16, width: 16, mr: 1 }} />}
                 Reject
               </Button>
               <Button onClick={() => handleVerify(selectedRequest.id, 'verify')} disabled={isVerifying}>
                 {isVerifying ? (
-                  <CircularProgress className="h-4 w-4 animate-spin mr-2" />
+                  <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite', mr: 1 }} />
                 ) : (
-                  <CheckCircleIcon className="h-4 w-4 mr-2" />
+                  <CheckCircleIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 )}
                 Approve & Activate
               </Button>
-            </div>
+            </Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

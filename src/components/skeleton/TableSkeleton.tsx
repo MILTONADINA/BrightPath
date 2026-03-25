@@ -5,6 +5,7 @@
 
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+import { Box } from "@mui/material";
   Table,
   TableBody,
   TableCell,
@@ -20,13 +21,13 @@ interface TableSkeletonProps {
 
 export function TableSkeleton({ columns = 5, rows = 10 }: TableSkeletonProps) {
   return (
-    <div className="border rounded-lg overflow-x-auto">
+    <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflowX: 'auto' }}>
       <Table>
         <TableHeader>
           <TableRow>
             {Array.from({ length: columns }).map((_, i) => (
-              <TableHead key={i} className="py-4 sm:py-3">
-                <Skeleton className="h-5 sm:h-4 w-28 sm:w-24" />
+              <TableHead key={i} sx={{ py: { sm: 1.5 } }}>
+                <Skeleton sx={{ height: { sm: 16 }, width: { sm: 96 } }} />
               </TableHead>
             ))}
           </TableRow>
@@ -35,14 +36,14 @@ export function TableSkeleton({ columns = 5, rows = 10 }: TableSkeletonProps) {
           {Array.from({ length: rows }).map((_, rowIndex) => (
             <TableRow key={rowIndex}>
               {Array.from({ length: columns }).map((_, colIndex) => (
-                <TableCell key={colIndex} className="py-4 sm:py-3">
-                  <Skeleton className="h-5 sm:h-4 w-full" />
+                <TableCell key={colIndex} sx={{ py: { sm: 1.5 } }}>
+                  <Skeleton sx={{ height: { sm: 16 }, width: '100%' }} />
                 </TableCell>
               ))}
             </TableRow>
           ))}
         </TableBody>
       </Table>
-    </div>
+    </Box>
   );
 }

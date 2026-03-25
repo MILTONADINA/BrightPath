@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { getFeature } from "@/lib/features/featureRegistry";
 import { getPlan } from "@/lib/features/planMatrix";
+import { Box } from "@mui/material";
 
 interface UpgradeCTAProps {
   featureKey: string;
@@ -50,39 +51,39 @@ export function UpgradeCTA({ featureKey, compact = false }: UpgradeCTAProps) {
 
   if (compact) {
     return (
-      <div className="flex items-center gap-3 p-3 border border-dashed rounded-lg bg-muted/50">
-        <LockIcon className="h-5 w-5 text-muted-foreground" />
-        <div className="flex-1">
-          <p className="text-sm font-medium">{featureInfo.name}</p>
-          <p className="text-xs text-muted-foreground">Requires {featureInfo.plan} plan</p>
-        </div>
+      <Box className="border-dashed bg-muted/50" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+        <LockIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+        <Box sx={{ flex: 1 }}>
+          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{featureInfo.name}</Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Requires {featureInfo.plan} plan</Box>
+        </Box>
         <Button size="sm" onClick={() => navigate("/settings/subscription")}>
           Upgrade
         </Button>
-      </div>
+      </Box>
     );
   }
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center gap-3">
-          <div className="p-3 rounded-full bg-primary/10">
-            <LockIcon className="h-6 w-6 text-primary" />
-          </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+          <Box className="bg-primary/10" sx={{ p: 1.5, borderRadius: '50%' }}>
+            <LockIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
+          </Box>
           <div>
-            <CardTitle className="flex items-center gap-2">
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               {featureInfo.name}
-              <AutoAwesomeIcon className="h-4 w-4 text-primary" />
+              <AutoAwesomeIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
             </CardTitle>
             <CardDescription>Available on {featureInfo.plan} plan and higher</CardDescription>
           </div>
-        </div>
+        </Box>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">{featureInfo.description}</p>
-        <Button onClick={() => navigate("/settings/subscription")} className="w-full">
-          <AutoAwesomeIcon className="mr-2 h-4 w-4" />
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{featureInfo.description}</Box>
+        <Button onClick={() => navigate("/settings/subscription")} sx={{ width: '100%' }}>
+          <AutoAwesomeIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Upgrade Now
         </Button>
       </CardContent>

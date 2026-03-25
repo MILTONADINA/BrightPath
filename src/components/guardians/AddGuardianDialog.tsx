@@ -20,6 +20,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { useCreateGuardian, useUpdateGuardian, type Guardian } from '@/hooks/useGuardians';
+import { Box } from "@mui/material";
 
 const guardianSchema = z.object({
     title: z.enum(['Mr', 'Mrs', 'Ms', 'Dr', 'Prof', 'Rev']).optional(),
@@ -79,14 +80,14 @@ export function AddGuardianDialog({ open, onOpenChange, guardian }: AddGuardianD
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
                 <DialogHeader>
                     <DialogTitle>{guardian ? 'Edit Guardian' : 'Add New Guardian'}</DialogTitle>
                 </DialogHeader>
 
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
+                <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="title">Title</Label>
                             <Select
                                 value={form.watch('title')}
@@ -104,9 +105,9 @@ export function AddGuardianDialog({ open, onOpenChange, guardian }: AddGuardianD
                                     <SelectItem value="Rev">Rev</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="first_name">First Name *</Label>
                             <Input
                                 id="first_name"
@@ -114,11 +115,11 @@ export function AddGuardianDialog({ open, onOpenChange, guardian }: AddGuardianD
                                 placeholder="Enter first name"
                             />
                             {form.formState.errors.first_name && (
-                                <p className="text-sm text-red-600">{form.formState.errors.first_name.message}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.first_name.message}</Box>
                             )}
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="last_name">Last Name *</Label>
                             <Input
                                 id="last_name"
@@ -126,11 +127,11 @@ export function AddGuardianDialog({ open, onOpenChange, guardian }: AddGuardianD
                                 placeholder="Enter last name"
                             />
                             {form.formState.errors.last_name && (
-                                <p className="text-sm text-red-600">{form.formState.errors.last_name.message}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.last_name.message}</Box>
                             )}
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="phone_primary">Primary Phone *</Label>
                             <Input
                                 id="phone_primary"
@@ -138,20 +139,20 @@ export function AddGuardianDialog({ open, onOpenChange, guardian }: AddGuardianD
                                 placeholder="+254712345678"
                             />
                             {form.formState.errors.phone_primary && (
-                                <p className="text-sm text-red-600">{form.formState.errors.phone_primary.message}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.phone_primary.message}</Box>
                             )}
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="phone_secondary">Secondary Phone</Label>
                             <Input
                                 id="phone_secondary"
                                 {...form.register('phone_secondary')}
                                 placeholder="+254712345678"
                             />
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="email">Email</Label>
                             <Input
                                 id="email"
@@ -160,50 +161,50 @@ export function AddGuardianDialog({ open, onOpenChange, guardian }: AddGuardianD
                                 placeholder="guardian@example.com"
                             />
                             {form.formState.errors.email && (
-                                <p className="text-sm text-red-600">{form.formState.errors.email.message}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.email.message}</Box>
                             )}
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2 col-span-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, gridColumn: 'span 2' }}>
                             <Label htmlFor="address">Address</Label>
                             <Input
                                 id="address"
                                 {...form.register('address')}
                                 placeholder="Street address"
                             />
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="city">City</Label>
                             <Input id="city" {...form.register('city')} placeholder="City" />
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="postal_code">Postal Code</Label>
                             <Input id="postal_code" {...form.register('postal_code')} placeholder="00100" />
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="occupation">Occupation</Label>
                             <Input id="occupation" {...form.register('occupation')} placeholder="Occupation" />
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="employer">Employer</Label>
                             <Input id="employer" {...form.register('employer')} placeholder="Employer name" />
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="work_phone">Work Phone</Label>
                             <Input id="work_phone" {...form.register('work_phone')} placeholder="+254..." />
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="national_id">National ID</Label>
                             <Input id="national_id" {...form.register('national_id')} placeholder="ID number" />
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="preferred_contact_method">Preferred Contact Method</Label>
                             <Select
                                 value={form.watch('preferred_contact_method')}
@@ -220,8 +221,8 @@ export function AddGuardianDialog({ open, onOpenChange, guardian }: AddGuardianD
                                     <SelectItem value="in_app">In-App</SelectItem>
                                 </SelectContent>
                             </Select>
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
 
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -235,7 +236,7 @@ export function AddGuardianDialog({ open, onOpenChange, guardian }: AddGuardianD
                                     : 'Create Guardian'}
                         </Button>
                     </DialogFooter>
-                </form>
+                </Box>
             </DialogContent>
         </Dialog>
     );

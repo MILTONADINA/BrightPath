@@ -3,6 +3,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -88,42 +89,42 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
   const renderConfigFields = () => {
     if (gateway.key === 'bank_transfer') {
       return (
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert>
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ height: '1rem', width: '1rem' }} />
             <AlertDescription>
               Bank transfer payments are manually verified. Staff will need to verify bank receipts uploaded by payers.
             </AlertDescription>
           </Alert>
-          <div className="rounded-lg bg-muted p-4">
-            <p className="font-medium mb-2">Supported Banks:</p>
-            <ul className="grid grid-cols-2 gap-1 text-sm text-muted-foreground">
+          <Box sx={{ borderRadius: '8px', bgcolor: 'action.hover', p: 2 }}>
+            <Box component="p" sx={{ fontWeight: 500, mb: 1 }}>Supported Banks:</Box>
+            <Box component="ul" sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 0.5, fontSize: '0.875rem', color: 'text.secondary' }}>
               {gateway.banks?.map(bank => (
-                <li key={bank}>• {bank}</li>
+                <li key={bank}>{bank}</li>
               ))}
-            </ul>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
       );
     }
 
     return (
-      <div className="space-y-4">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: '1rem', width: '1rem' }} />
           <AlertDescription>
             Configuration for {gateway.name}. {gateway.setup_url && (
               <>
                 Get credentials from{" "}
-                <a href={gateway.setup_url} target="_blank" rel="noopener noreferrer" className="underline inline-flex items-center gap-1">
-                  their dashboard <OpenInNewIcon className="h-3 w-3" />
-                </a>
+                <Box component="a" href={gateway.setup_url} target="_blank" rel="noopener noreferrer" sx={{ textDecoration: 'underline', display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
+                  their dashboard <OpenInNewIcon sx={{ height: '0.75rem', width: '0.75rem' }} />
+                </Box>
               </>
             )}
           </AlertDescription>
         </Alert>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>API Key</Label>
           <Input
             type="password"
@@ -131,9 +132,9 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
             onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
             placeholder="Enter API key"
           />
-        </div>
+        </Box>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>API Secret</Label>
           <Input
             type="password"
@@ -141,36 +142,36 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
             onChange={(e) => setFormData({ ...formData, api_secret: e.target.value })}
             placeholder="Enter API secret"
           />
-        </div>
+        </Box>
 
-        <div className="flex items-center space-x-2">
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Switch
             checked={(formData.is_sandbox as boolean) ?? true}
             onCheckedChange={(checked) => setFormData({ ...formData, is_sandbox: checked })}
           />
           <Label>Use Sandbox (Test Mode)</Label>
-        </div>
-      </div>
+        </Box>
+      </Box>
     );
   };
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box>
             <CardTitle>{gateway.name}</CardTitle>
-            <CardDescription className="capitalize">{gateway.type.replace('_', ' ')}</CardDescription>
-          </div>
-          <div className="flex items-center gap-2">
+            <CardDescription sx={{ textTransform: 'capitalize' }}>{gateway.type.replace('_', ' ')}</CardDescription>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             {isConfigured ? (
-              <Badge variant="default" className="gap-1">
-                <CheckCircleIcon className="h-3 w-3" />
+              <Badge variant="default" sx={{ gap: 0.5 }}>
+                <CheckCircleIcon sx={{ height: '0.75rem', width: '0.75rem' }} />
                 Configured
               </Badge>
             ) : (
-              <Badge variant="secondary" className="gap-1">
-                <ErrorIcon className="h-3 w-3" />
+              <Badge variant="secondary" sx={{ gap: 0.5 }}>
+                <ErrorIcon sx={{ height: '0.75rem', width: '0.75rem' }} />
                 Not Configured
               </Badge>
             )}
@@ -181,52 +182,52 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
                 disabled={!isConfigured || saveMutation.isPending}
               />
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {settings === undefined ? (
-          <div className="text-center py-8">
-            <RefreshIcon className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
-          </div>
+          <Box sx={{ textAlign: 'center', py: 4 }}>
+            <RefreshIcon sx={{  height: '1.5rem', width: '1.5rem', mx: 'auto', color: 'text.secondary' ,  animation: 'spin 1s linear infinite'  }} />
+          </Box>
         ) : (
           <>
             {!isConfiguring && gateway.key !== 'bank_transfer' ? (
-              <Button variant="outline" onClick={() => setIsConfiguring(true)} className="w-full">
+              <Button variant="outline" onClick={() => setIsConfiguring(true)} sx={{ width: '100%' }}>
                 {settings?.id ? "Update Configuration" : "Configure Gateway"}
               </Button>
             ) : (
               <>
                 {renderConfigFields()}
                 {gateway.key !== 'bank_transfer' && (
-                  <div className="flex gap-2">
+                  <Box sx={{ display: 'flex', gap: 1 }}>
                     <Button
                       variant="outline"
                       onClick={() => setIsConfiguring(false)}
-                      className="flex-1"
+                      sx={{ flex: 1 }}
                     >
                       Cancel
                     </Button>
                     <Button
                       onClick={handleSave}
                       disabled={saveMutation.isPending}
-                      className="flex-1"
+                      sx={{ flex: 1 }}
                     >
                       {saveMutation.isPending ? "Saving..." : "Save"}
                     </Button>
-                  </div>
+                  </Box>
                 )}
               </>
             )}
 
-            <div className="rounded-lg bg-muted p-4 text-sm">
-              <p className="font-medium mb-2">Features:</p>
-              <ul className="space-y-1 text-muted-foreground">
+            <Box sx={{ borderRadius: '8px', bgcolor: 'action.hover', p: 2, fontSize: '0.875rem' }}>
+              <Box component="p" sx={{ fontWeight: 500, mb: 1 }}>Features:</Box>
+              <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, color: 'text.secondary' }}>
                 {gateway.features.map(feature => (
-                  <li key={feature} className="capitalize">• {feature.replace('_', ' ')}</li>
+                  <Box component="li" key={feature} sx={{ textTransform: 'capitalize' }}>{feature.replace('_', ' ')}</Box>
                 ))}
-              </ul>
-            </div>
+              </Box>
+            </Box>
           </>
         )}
       </CardContent>

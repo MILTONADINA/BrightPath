@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WarningIcon from "@mui/icons-material/Warning";
@@ -56,10 +57,10 @@ export function PromoteStudentsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <TrendingUpIcon className="h-5 w-5" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <TrendingUpIcon sx={{ height: 20, width: 20 }} />
             Promote Students
           </DialogTitle>
           <DialogDescription>
@@ -68,30 +69,30 @@ export function PromoteStudentsDialog({
         </DialogHeader>
 
         <Alert>
-          <WarningIcon className="h-4 w-4" />
+          <WarningIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             This action will:
-            <ul className="list-disc list-inside mt-2 space-y-1 text-sm">
+            <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', mt: 1, display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem' }}>
               <li>Mark current enrollments as "completed"</li>
               <li>Create new enrollments in the selected class</li>
               <li>Preserve all historical records (grades, attendance, etc.)</li>
-            </ul>
+            </Box>
           </AlertDescription>
         </Alert>
 
-        <div className="space-y-4">
-          <div className="bg-muted p-4 rounded-lg space-y-2">
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Current Class:</span>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Current Class:</Box>
               <Badge variant="outline">{currentClassSection?.name}</Badge>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-muted-foreground">Students to Promote:</span>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Students to Promote:</Box>
               <Badge>{enrollments.length}</Badge>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>New Academic Year *</Label>
             <Select value={newAcademicYearId} onValueChange={setNewAcademicYearId}>
               <SelectTrigger>
@@ -106,9 +107,9 @@ export function PromoteStudentsDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>New Class</Label>
             <Select value={newClassSectionId} onValueChange={setNewClassSectionId}>
               <SelectTrigger>
@@ -124,20 +125,21 @@ export function PromoteStudentsDialog({
                   ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {newClassSectionId && newAcademicYearId && (
-            <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
-              <p className="font-semibold text-sm mb-2">Promotion Summary:</p>
-              <p className="text-sm">
+            {/* TODO: bg-primary/5 alpha color - approximated */}
+            <Box sx={{ border: 1, borderColor: 'primary.main', borderRadius: 2, p: 2, bgcolor: 'primary.light', opacity: 0.85 }}>
+              <Box component="p" sx={{ fontWeight: 600, fontSize: '0.875rem', mb: 1 }}>Promotion Summary:</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem' }}>
                 <strong>{enrollments.length} students</strong> will be promoted from{" "}
                 <strong>{currentClassSection?.name}</strong> to{" "}
                 <strong>{classSections?.find((c) => c.id === newClassSectionId)?.name}</strong> for{" "}
                 <strong>{academicYears?.find((y) => y.id === newAcademicYearId)?.name}</strong>
-              </p>
-            </div>
+              </Box>
+            </Box>
           )}
-        </div>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -149,7 +151,7 @@ export function PromoteStudentsDialog({
           >
             {promoteMutation.isPending ? (
               <>
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                 Promoting...
               </>
             ) : (

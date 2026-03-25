@@ -13,6 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { Badge } from "@/components/ui/badge";
+import Box from "@mui/material/Box";
 
 export default function FeatureFlagsManager() {
   const { toast } = useToast();
@@ -55,17 +56,17 @@ export default function FeatureFlagsManager() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Feature Flags</h1>
-        <p className="text-muted-foreground">Manage platform feature toggles</p>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Feature Flags</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>Manage platform feature toggles</Box>
       </div>
 
       <Card>
@@ -75,28 +76,26 @@ export default function FeatureFlagsManager() {
             Toggle features on or off across the platform. Changes take effect immediately.
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {flags?.map((flag) => {
             const isEnabled = typeof flag.value === "boolean"
               ? flag.value
               : Boolean(flag.value);
 
             return (
-              <div
-                key={flag.key}
-                className="flex items-center justify-between p-4 border rounded-lg"
-              >
-                <div className="flex-1 space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Label htmlFor={flag.key} className="text-base font-medium">
+              <Box
+                key={flag.key} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Label htmlFor={flag.key} sx={{ fontSize: '1rem', fontWeight: 500 }}>
                       {flag.key}
                     </Label>
-                    <Badge variant="outline" className="text-xs">
+                    <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                       {getPhase(flag.key)}
                     </Badge>
-                  </div>
-                  <p className="text-sm text-muted-foreground">{flag.description}</p>
-                </div>
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{flag.description}</Box>
+                </Box>
                 <Switch
                   id={flag.key}
                   checked={isEnabled}
@@ -105,7 +104,7 @@ export default function FeatureFlagsManager() {
                   }
                   disabled={toggleMutation.isPending}
                 />
-              </div>
+              </Box>
             );
           })}
         </CardContent>
@@ -114,11 +113,11 @@ export default function FeatureFlagsManager() {
       <Card>
         <CardHeader>
           <CardTitle>
-            <FlagIcon className="inline h-5 w-5 mr-2" />
+            <FlagIcon sx={{ display: 'inline', height: 20, width: 20, mr: 1 }} />
             About Feature Flags
           </CardTitle>
         </CardHeader>
-        <CardContent className="text-sm text-muted-foreground space-y-2">
+        <CardContent sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 1 }}>
           <p>
             Feature flags allow you to enable or disable features across the platform without deploying new code.
           </p>
@@ -131,11 +130,11 @@ export default function FeatureFlagsManager() {
           <p>
             <strong>Phase 3</strong> features include advanced analytics and multilingual support.
           </p>
-          <p className="text-amber-600 font-medium">
+          <Box component="p" sx={{ color: 'warning.dark', fontWeight: 500 }}>
             ⚠️ Changes take effect immediately. Use caution in production.
-          </p>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

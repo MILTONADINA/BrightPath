@@ -7,6 +7,14 @@ import { CreateAssessmentDto } from './dto/create-assessment.dto';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
 
+// Grade range entry from the grading_systems.grade_ranges JSON field
+interface GradeRange {
+  letter?: string;
+  grade?: string;
+  minScore?: number;
+  maxScore?: number;
+}
+
 // Internal interfaces for report card and transcript generation
 interface SubjectResult {
   subject: string | null;
@@ -146,6 +154,7 @@ export class GradesService {
         },
       },
       orderBy: [{ entered_at: 'desc' }, { created_at: 'desc' }],
+      take: 100,
     });
   }
 
@@ -165,6 +174,7 @@ export class GradesService {
         subjects: true,
       },
       orderBy: [{ entered_at: 'desc' }],
+      take: 100,
     });
   }
 
@@ -191,15 +201,20 @@ export class GradesService {
     let totalWeight = 0;
 
     grades.forEach((grade) => {
+      const maxMarks = Number(grade.max_marks);
+      if (maxMarks <= 0) return; // Guard against division by zero (Fix #3)
       const percentage =
-        (Number(grade.marks_obtained) / Number(grade.max_marks)) * 100;
+        (Number(grade.marks_obtained) / maxMarks) * 100;
       const weight = 1; // Weight field doesn't exist in schema yet
       weightedSum += percentage * weight;
       totalWeight += weight;
     });
 
     const average = totalWeight > 0 ? weightedSum / totalWeight : 0;
-    const letterGrade = this.calculateLetterGrade(average);
+
+    // Load configured grading system for the tenant
+    const gradeRanges = await this.loadGradeRanges(tenantId);
+    const letterGrade = this.calculateLetterGrade(average, gradeRanges);
 
     return {
       average: Math.round(average * 100) / 100,
@@ -279,37 +294,94 @@ export class GradesService {
   }
 
   async upsert(dto: CreateGradeDto, userId: string) {
-    // Find existing by student, assessment within tenant
-    const existing = await this.prisma.grades.findFirst({
-      where: {
-        student_id: dto.student_id,
-        assessment_id: dto.assessment_id,
-        tenant_id: dto.tenant_id,
-      },
-    });
-
-    if (existing) {
-      return this.prisma.grades.update({
-        where: { id: existing.id },
-        data: {
-          marks_obtained: dto.marks_obtained,
-          letter_grade: dto.letter_grade,
-          remarks: dto.remarks,
-          updated_at: new Date(),
-          entered_by: userId, // Or track modifier?
+    // Use serializable transaction to prevent TOCTOU race condition
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.grades.findFirst({
+        where: {
+          student_id: dto.student_id,
+          assessment_id: dto.assessment_id,
+          tenant_id: dto.tenant_id,
         },
       });
-    } else {
-      return this.create(dto, userId);
-    }
+
+      if (existing) {
+        return tx.grades.update({
+          where: { id: existing.id },
+          data: {
+            marks_obtained: dto.marks_obtained,
+            letter_grade: dto.letter_grade,
+            remarks: dto.remarks,
+            updated_at: new Date(),
+            entered_by: userId,
+          },
+        });
+      } else {
+        return tx.grades.create({
+          data: {
+            tenant_id: dto.tenant_id,
+            student_id: dto.student_id,
+            subject_id: dto.subject_id,
+            assessment_id: dto.assessment_id,
+            class_section_id: dto.class_id,
+            term_id: dto.term_id,
+            marks_obtained: dto.marks_obtained,
+            max_marks: dto.max_marks,
+            letter_grade: dto.letter_grade,
+            points: dto.points,
+            remarks: dto.remarks,
+            entered_by: userId,
+            entered_at: new Date(),
+          },
+        });
+      }
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   }
 
   async bulkUpsert(dtos: CreateGradeDto[], userId: string) {
-    const results: Awaited<ReturnType<typeof this.upsert>>[] = [];
-    for (const dto of dtos) {
-      results.push(await this.upsert(dto, userId));
-    }
-    return results;
+    return this.prisma.$transaction(async (tx) => {
+      const results: Awaited<ReturnType<typeof this.create>>[] = [];
+      for (const dto of dtos) {
+        const existing = await tx.grades.findFirst({
+          where: {
+            student_id: dto.student_id,
+            assessment_id: dto.assessment_id,
+            tenant_id: dto.tenant_id,
+          },
+        });
+
+        if (existing) {
+          results.push(await tx.grades.update({
+            where: { id: existing.id },
+            data: {
+              marks_obtained: dto.marks_obtained,
+              letter_grade: dto.letter_grade,
+              remarks: dto.remarks,
+              updated_at: new Date(),
+              entered_by: userId,
+            },
+          }));
+        } else {
+          results.push(await tx.grades.create({
+            data: {
+              tenant_id: dto.tenant_id,
+              student_id: dto.student_id,
+              subject_id: dto.subject_id,
+              assessment_id: dto.assessment_id,
+              class_section_id: dto.class_id,
+              term_id: dto.term_id,
+              marks_obtained: dto.marks_obtained,
+              max_marks: dto.max_marks,
+              letter_grade: dto.letter_grade,
+              points: dto.points,
+              remarks: dto.remarks,
+              entered_by: userId,
+              entered_at: new Date(),
+            },
+          }));
+        }
+      }
+      return results;
+    });
   }
 
   async getGradeStatistics(
@@ -335,7 +407,7 @@ export class GradesService {
 
     const total = grades.reduce((acc, g) => acc + Number(g.marks_obtained), 0);
     const passed = grades.filter(
-      (g) => Number(g.marks_obtained) / g.max_marks >= 0.5,
+      (g) => g.max_marks > 0 && Number(g.marks_obtained) / g.max_marks >= 0.5,
     ).length;
 
     return {
@@ -347,13 +419,71 @@ export class GradesService {
 
   // ... existing methods
 
-  private calculateLetterGrade(percentage: number): string {
+  /**
+   * Calculate letter grade from percentage using the tenant's configured grading system.
+   * Falls back to hardcoded defaults if no grading system is configured.
+   *
+   * The grading system's grade_ranges JSON field is expected to be an array of:
+   *   { letter: string, minScore: number, maxScore: number }
+   * sorted by minScore descending.
+   */
+  private calculateLetterGrade(percentage: number, gradeRanges?: GradeRange[] | null): string {
+    // Use configured grade ranges if available
+    if (gradeRanges && Array.isArray(gradeRanges) && gradeRanges.length > 0) {
+      // Sort by minScore descending so we match the highest applicable range first
+      const sorted = [...gradeRanges].sort(
+        (a, b) => (b.minScore ?? 0) - (a.minScore ?? 0),
+      );
+      for (const range of sorted) {
+        if (percentage >= (range.minScore ?? 0)) {
+          return range.letter ?? range.grade ?? 'N/A';
+        }
+      }
+      // If percentage is below all ranges, return the last (lowest) grade
+      const lowest = sorted[sorted.length - 1];
+      return lowest?.letter ?? lowest?.grade ?? 'F';
+    }
+
+    // Hardcoded fallback
     if (percentage >= 90) return 'A';
     if (percentage >= 80) return 'B';
     if (percentage >= 70) return 'C';
     if (percentage >= 60) return 'D';
     if (percentage >= 50) return 'E';
     return 'F';
+  }
+
+  /**
+   * Load the default grading system's grade_ranges for a tenant.
+   * Returns null if no grading system is configured, triggering hardcoded fallback.
+   */
+  private async loadGradeRanges(tenantId: string): Promise<GradeRange[] | null> {
+    // Try to find the default active grading system for this tenant
+    const gradingSystem = await this.prisma.grading_systems.findFirst({
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+        is_default: true,
+      },
+    });
+
+    // Fall back to any active grading system if no default
+    const system = gradingSystem ?? await this.prisma.grading_systems.findFirst({
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+      },
+    });
+
+    if (!system?.grade_ranges) return null;
+
+    // grade_ranges is stored as JSON — validate it's an array
+    const ranges = system.grade_ranges as unknown;
+    if (Array.isArray(ranges)) {
+      return ranges as GradeRange[];
+    }
+
+    return null;
   }
 
   // ===========================================
@@ -390,6 +520,7 @@ export class GradesService {
     return this.prisma.assessments.findMany({
       where,
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -490,6 +621,7 @@ export class GradesService {
         },
       },
       orderBy: { students: { last_name: 'asc' } },
+      take: 100,
     });
   }
 
@@ -569,6 +701,7 @@ export class GradesService {
     userId: string,
   ) {
     const assessment = await this.findAssessmentById(id, tenantId);
+    const gradeRanges = await this.loadGradeRanges(tenantId);
     let imported = 0;
     let errors = 0;
     const errorList = [];
@@ -587,6 +720,7 @@ export class GradesService {
             max_marks: Number(assessment.max_marks),
             letter_grade: this.calculateLetterGrade(
               (g.score / Number(assessment.max_marks)) * 100,
+              gradeRanges,
             ),
           },
           userId,
@@ -651,6 +785,7 @@ export class GradesService {
         },
       },
       orderBy: { subjects: { name: 'asc' } },
+      take: 1000, // Report generation - larger but still bounded
     });
 
     // 4. Aggregate by Subject
@@ -682,7 +817,10 @@ export class GradesService {
       entry.totalMaxMarks += Number(grade.max_marks);
     }
 
-    // 5. Calculate Subject Totals & Grades
+    // 5. Load configured grading system for this tenant
+    const gradeRanges = await this.loadGradeRanges(tenantId);
+
+    // 6. Calculate Subject Totals & Grades
     const reportCardSubjects = Array.from(subjectResults.values()).map(
       (subj) => {
         const percentage =
@@ -693,12 +831,12 @@ export class GradesService {
         return {
           ...subj,
           percentage: Math.round(percentage * 100) / 100,
-          grade: this.calculateLetterGrade(percentage),
+          grade: this.calculateLetterGrade(percentage, gradeRanges),
         };
       },
     );
 
-    // 6. Overall Stats
+    // 7. Overall Stats
     const totalPercentage = reportCardSubjects.reduce(
       (acc, s) => acc + s.percentage,
       0,
@@ -715,7 +853,7 @@ export class GradesService {
       subjects: reportCardSubjects,
       summary: {
         average: overallAverage,
-        grade: this.calculateLetterGrade(overallAverage),
+        grade: this.calculateLetterGrade(overallAverage, gradeRanges),
         subjectsCount: reportCardSubjects.length,
       },
     };
@@ -742,11 +880,12 @@ export class GradesService {
         assessments: true,
       },
       orderBy: { created_at: 'asc' },
+      take: 1000, // Transcript generation - larger but still bounded
     });
 
     const termIds = [...new Set(grades.map((g) => g.term_id).filter(Boolean))];
     const terms = await this.prisma.terms.findMany({
-      where: { id: { in: termIds } },
+      where: { id: { in: termIds }, tenant_id: tenantId },
     });
     const termMap = new Map(terms.map((t) => [t.id, t]));
 
@@ -790,6 +929,9 @@ export class GradesService {
       subjEntry.totalMax += Number(grade.max_marks);
     }
 
+    // Load configured grading system for this tenant
+    const gradeRanges = await this.loadGradeRanges(tenantId);
+
     const history = Array.from(transcript.entries()).map(
       ([termId, data]: [string, TranscriptTermEntry]) => {
         const subjects = Array.from(data.subjects.values()).map((s) => {
@@ -798,7 +940,7 @@ export class GradesService {
             subject: s.name,
             code: s.code,
             percentage: Math.round(pct * 100) / 100,
-            grade: this.calculateLetterGrade(pct),
+            grade: this.calculateLetterGrade(pct, gradeRanges),
           };
         });
 

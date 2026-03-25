@@ -47,9 +47,9 @@ export function ConfirmationDialog({
         aria-describedby="confirmation-description"
       >
         <DialogHeader>
-          <DialogTitle id="confirmation-title" className="flex items-center gap-2">
+          <DialogTitle id="confirmation-title" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             {variant === "destructive" && (
-              <WarningIcon className="h-5 w-5 text-destructive" aria-hidden="true" />
+              <WarningIcon sx={{ height: 20, width: 20, color: 'error.main' }} aria-hidden="true" />
             )}
             {title}
           </DialogTitle>

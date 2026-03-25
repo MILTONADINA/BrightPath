@@ -34,6 +34,7 @@ import type { PaymentMethod as DbPaymentMethod } from "@/types/supabase-helpers"
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
 import { DuplicatePaymentDetector } from "./DuplicatePaymentDetector";
+import { Box } from "@mui/material";
 
 interface RecordPaymentDialogProps {
   open: boolean;
@@ -191,7 +192,7 @@ export function RecordPaymentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Record Payment</DialogTitle>
           <DialogDescription>
@@ -199,47 +200,47 @@ export function RecordPaymentDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="space-y-6 py-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
             {/* Invoice Details */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Invoice Details</CardTitle>
+                <CardTitle sx={{ fontSize: '1.125rem' }}>Invoice Details</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Invoice Number:</span>
-                  <span className="font-medium">{invoice.invoice_number}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Total Amount:</span>
-                  <span className="font-medium">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Invoice Number:</Box>
+                  <Box component="span" sx={{ fontWeight: 500 }}>{invoice.invoice_number}</Box>
+                </Box>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Total Amount:</Box>
+                  <Box component="span" sx={{ fontWeight: 500 }}>
                     {formatCurrency(
                       invoice.total_amount,
                       profile?.currency || "KES"
                     )}
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Paid Amount:</span>
-                  <span className="font-medium">
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Paid Amount:</Box>
+                  <Box component="span" sx={{ fontWeight: 500 }}>
                     {formatCurrency(
                       invoice.paid_amount || 0,
                       profile?.currency || "KES"
                     )}
-                  </span>
-                </div>
+                  </Box>
+                </Box>
                 <Separator />
-                <div className="flex justify-between text-sm font-semibold">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', fontWeight: 600 }}>
                   <span>Balance Due:</span>
-                  <span className="text-primary">
+                  <Box component="span" sx={{ color: 'primary.main' }}>
                     {formatCurrency(balance, profile?.currency || "KES")}
-                  </span>
-                </div>
+                  </Box>
+                </Box>
               </CardContent>
             </Card>
 
             {/* Payment Amount */}
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="amount">Payment Amount *</Label>
               <Input
                 id="amount"
@@ -255,13 +256,13 @@ export function RecordPaymentDialog({
                   })
                 }
                 required
-                className="min-h-[44px]"
+                sx={{ minHeight: '44px' }}
               />
-              <div className="flex items-center justify-between text-sm">
-                <p className="text-muted-foreground">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                <Box component="p" sx={{ color: 'text.secondary' }}>
                   Balance due:{" "}
                   {formatCurrency(balance, profile?.currency || "KES")}
-                </p>
+                </Box>
                 {isPartialPayment && (
                   <Badge variant="secondary">
                     Partial payment -{" "}
@@ -272,19 +273,19 @@ export function RecordPaymentDialog({
                     remaining
                   </Badge>
                 )}
-              </div>
+              </Box>
               {formData.amount > 0 && formData.amount < balance && (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => setFormData({ ...formData, amount: balance })}
-                  className="w-full"
+                  sx={{ width: '100%' }}
                 >
                   Pay Full Amount
                 </Button>
               )}
-            </div>
+            </Box>
 
             {/* Payment Method */}
             <PaymentMethodSelector
@@ -296,7 +297,7 @@ export function RecordPaymentDialog({
             />
 
             {/* Transaction Reference */}
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="payment_reference">Transaction Reference</Label>
               <Input
                 id="payment_reference"
@@ -308,25 +309,25 @@ export function RecordPaymentDialog({
                     payment_reference: e.target.value,
                   })
                 }
-                className="min-h-[44px]"
+                sx={{ minHeight: '44px' }}
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Optional: Enter transaction reference, cheque number, or payment
                 code
-              </p>
+              </Box>
               {shouldCheckDuplicate && (
                 <DuplicatePaymentDetector
                   transactionId={formData.payment_reference}
                   paymentMethod={formData.method}
                 />
               )}
-            </div>
+            </Box>
 
             {/* Phone Number (for SMS receipt) */}
             {(formData.method === "mpesa" ||
               formData.method === "airtel" ||
               formData.method === "mtn") && (
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="phone_number">Phone Number</Label>
                 <Input
                   id="phone_number"
@@ -336,16 +337,16 @@ export function RecordPaymentDialog({
                   onChange={(e) =>
                     setFormData({ ...formData, phone_number: e.target.value })
                   }
-                  className="min-h-[44px]"
+                  sx={{ minHeight: '44px' }}
                 />
-              </div>
+              </Box>
             )}
 
             <Separator />
 
             {/* Receipt Options */}
-            <div className="space-y-4">
-              <div className="flex items-center space-x-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                 <Checkbox
                   id="generate_receipt"
                   checked={generateReceipt}
@@ -355,16 +356,16 @@ export function RecordPaymentDialog({
                 />
                 <Label
                   htmlFor="generate_receipt"
-                  className="font-medium cursor-pointer flex items-center gap-2"
+                  sx={{ fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 1 }}
                 >
-                  <DescriptionIcon className="h-4 w-4" />
+                  <DescriptionIcon sx={{ height: 16, width: 16 }} />
                   Generate Receipt
                 </Label>
-              </div>
+              </Box>
 
               {generateReceipt && (
-                <div className="ml-6 space-y-3">
-                  <div className="flex items-center space-x-2">
+                <Box sx={{ ml: 3, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                     <Checkbox
                       id="send_email_receipt"
                       checked={sendEmailReceipt}
@@ -374,13 +375,13 @@ export function RecordPaymentDialog({
                     />
                     <Label
                       htmlFor="send_email_receipt"
-                      className="text-sm cursor-pointer flex items-center gap-2"
+                      sx={{ fontSize: '0.875rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 1 }}
                     >
-                      <MailIcon className="h-4 w-4" />
+                      <MailIcon sx={{ height: 16, width: 16 }} />
                       Send Email Receipt
                     </Label>
-                  </div>
-                  <div className="flex items-center space-x-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                     <Checkbox
                       id="send_sms_receipt"
                       checked={sendSMSReceipt}
@@ -391,21 +392,21 @@ export function RecordPaymentDialog({
                     />
                     <Label
                       htmlFor="send_sms_receipt"
-                      className="text-sm cursor-pointer flex items-center gap-2"
+                      sx={{ fontSize: '0.875rem', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 1 }}
                     >
-                      <SmartphoneIcon className="h-4 w-4" />
+                      <SmartphoneIcon sx={{ height: 16, width: 16 }} />
                       Send SMS Receipt
                       {!formData.phone_number && (
-                        <span className="text-xs text-muted-foreground ml-2">
+                        <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary', ml: 1 }}>
                           (Enter phone number above)
-                        </span>
+                        </Box>
                       )}
                     </Label>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button
               type="button"

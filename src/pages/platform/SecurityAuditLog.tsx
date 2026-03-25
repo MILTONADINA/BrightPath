@@ -24,6 +24,7 @@ import { formatDistanceToNow, format } from "date-fns";
 
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 interface SecurityEvent {
   id: string;
   event_type: "login_success" | "login_failed" | "password_change" | "role_change" | "api_key_created" | "suspicious_activity" | "blocked_ip" | "admin_action";
@@ -96,18 +97,18 @@ export default function SecurityAuditLog() {
 
   const getEventIcon = (type: string) => {
     switch (type) {
-      case "login_success": return <LoginIcon className="h-4 w-4 text-green-600" />;
-      case "login_failed": return <WarningIcon className="h-4 w-4 text-yellow-600" />;
-      case "blocked_ip": return <BlockIcon className="h-4 w-4 text-red-600" />;
-      case "suspicious_activity": return <SecurityIcon className="h-4 w-4 text-red-600" />;
-      default: return <SecurityIcon className="h-4 w-4" />;
+      case "login_success": return <LoginIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
+      case "login_failed": return <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
+      case "blocked_ip": return <BlockIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
+      case "suspicious_activity": return <SecurityIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
+      default: return <SecurityIcon sx={{ height: 16, width: 16 }} />;
     }
   };
 
   const getSeverityBadge = (severity: string) => {
     switch (severity) {
       case "critical": return <Badge variant="destructive">Critical</Badge>;
-      case "warning": return <Badge className="bg-yellow-100 text-yellow-800">Warning</Badge>;
+      case "warning": return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Warning</Badge>;
       default: return <Badge variant="outline">Info</Badge>;
     }
   };
@@ -144,9 +145,9 @@ export default function SecurityAuditLog() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -164,24 +165,24 @@ export default function SecurityAuditLog() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Security Audit Log</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Security Audit Log</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Track logins, admin actions, and suspicious activity
-            </p>
+            </Box>
           </div>
           <Button onClick={exportLogs}>
-            <DownloadIcon className="h-4 w-4 mr-2" />
+            <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Export CSV
           </Button>
-        </div>
+        </Box>
 
         {/* Alerts */}
         {(data?.criticalCount || 0) > 0 && (
           <Alert variant="destructive">
-            <SecurityIcon className="h-4 w-4" />
+            <SecurityIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               <strong>{data?.criticalCount} critical security event(s)</strong> detected. Review immediately.
             </AlertDescription>
@@ -189,54 +190,54 @@ export default function SecurityAuditLog() {
         )}
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Critical Events</CardTitle>
-              <SecurityIcon className="h-4 w-4 text-red-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Critical Events</CardTitle>
+              <SecurityIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-600">{data?.criticalCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{data?.criticalCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Warnings</CardTitle>
-              <WarningIcon className="h-4 w-4 text-yellow-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Warnings</CardTitle>
+              <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-yellow-600">{data?.warningCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{data?.warningCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Failed Logins</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Failed Logins</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{data?.failedLogins}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data?.failedLogins}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Blocked IPs</CardTitle>
-              <BlockIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Blocked IPs</CardTitle>
+              <BlockIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{data?.blockedIPs}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data?.blockedIPs}</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Filters */}
-        <div className="flex gap-4">
+        <Box sx={{ display: 'flex', gap: 2 }}>
           <Input
             placeholder="Search by user, IP, or details..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="max-w-xs"
+            sx={{ maxWidth: 'xs' }}
           />
           <Select value={filterSeverity} onValueChange={setFilterSeverity}>
-            <SelectTrigger className="w-32">
+            <SelectTrigger sx={{ width: 128 }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -247,7 +248,7 @@ export default function SecurityAuditLog() {
             </SelectContent>
           </Select>
           <Select value={filterType} onValueChange={setFilterType}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger sx={{ width: 160 }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -260,7 +261,7 @@ export default function SecurityAuditLog() {
               <SelectItem value="api_key_created">API Key</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
         {/* Events Table */}
         <Card>
@@ -284,17 +285,17 @@ export default function SecurityAuditLog() {
                 {filteredEvents?.map((event) => (
                   <TableRow key={event.id} className={event.severity === "critical" ? "bg-red-50" : ""}>
                     <TableCell>
-                      <div className="flex items-center gap-2">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {getEventIcon(event.event_type)}
-                        <span className="capitalize">{event.event_type.replace(/_/g, " ")}</span>
-                      </div>
+                        <Box component="span" sx={{ textTransform: 'capitalize' }}>{event.event_type.replace(/_/g, " ")}</Box>
+                      </Box>
                     </TableCell>
                     <TableCell>{getSeverityBadge(event.severity)}</TableCell>
-                    <TableCell className="text-sm">{event.user_email || "-"}</TableCell>
-                    <TableCell className="font-mono text-sm">{event.ip_address}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{event.location || "-"}</TableCell>
-                    <TableCell className="text-sm max-w-xs truncate">{event.details}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell sx={{ fontSize: '0.875rem' }}>{event.user_email || "-"}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{event.ip_address}</TableCell>
+                    <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{event.location || "-"}</TableCell>
+                    <TableCell sx={{ fontSize: '0.875rem', maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{event.details}</TableCell>
+                    <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {formatDistanceToNow(new Date(event.created_at), { addSuffix: true })}
                     </TableCell>
                   </TableRow>
@@ -303,7 +304,7 @@ export default function SecurityAuditLog() {
             </Table>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

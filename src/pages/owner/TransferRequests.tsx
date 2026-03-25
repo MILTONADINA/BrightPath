@@ -4,45 +4,46 @@ import AddIcon from "@mui/icons-material/Add";
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import Box from "@mui/material/Box";
 
 const TransferRequests = () => {
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Principal Transfer Requests</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Principal Transfer Requests</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Create and track principal transfers between schools
-          </p>
+          </Box>
         </div>
         <Button>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Request
         </Button>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <SwapHorizIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <SwapHorizIcon sx={{ height: 20, width: 20 }} />
             Active Transfer Requests
           </CardTitle>
           <CardDescription>Requests awaiting platform approval</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex items-center justify-between p-4 border rounded-lg">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
             <div>
-              <h3 className="font-semibold">Principal Transfer: Dr. Wanjiku</h3>
-              <p className="text-sm text-muted-foreground">Nairobi Campus → Mombasa Branch</p>
+              <Box component="h3" sx={{ fontWeight: 600 }}>Principal Transfer: Dr. Wanjiku</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Nairobi Campus → Mombasa Branch</Box>
             </div>
-            <Badge variant="outline" className="gap-1">
-              <AccessTimeIcon className="h-3 w-3" />
+            <Badge variant="outline" sx={{ gap: 0.5 }}>
+              <AccessTimeIcon sx={{ height: 12, width: 12 }} />
               Pending
             </Badge>
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 };
 

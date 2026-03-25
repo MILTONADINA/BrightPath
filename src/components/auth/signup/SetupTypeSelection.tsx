@@ -6,7 +6,7 @@ import {
 } from "@/components/ui/card";
 import ApartmentIcon from "@mui/icons-material/Apartment";
 import BusinessIcon from "@mui/icons-material/Business";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface SetupTypeSelectionProps {
   onSelectType: (type: "standalone" | "group") => void;
@@ -16,73 +16,67 @@ export function SetupTypeSelection({ onSelectType }: SetupTypeSelectionProps) {
   const navigate = useNavigate();
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      <p className="text-sm sm:text-base text-muted-foreground text-center mb-4 sm:mb-6">
+    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2.5 } }}>
+      <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', textAlign: 'center', mb: { sm: 3 } }}>
         Choose how you want to set up your account
-      </p>
+      </Box>
 
-      <div className="grid gap-3 sm:gap-4">
+      <Box sx={{ display: 'grid', gap: { sm: 2 } }}>
         <Card
-          className={cn(
-            "cursor-pointer transition-all hover:border-primary hover:shadow-md touch-manipulation",
-            "border-2"
-          )}
+          sx={{ cursor: 'pointer', border: '2px solid', borderColor: 'divider', transition: 'all 150ms', '&:hover': { borderColor: 'primary.main', boxShadow: 3 } }}
           onClick={() => onSelectType("standalone")}
         >
-          <CardContent className="p-4 sm:p-6">
-            <div className="flex items-start gap-3 sm:gap-4">
-              <div className="p-2 sm:p-3 rounded-lg bg-primary/10 shrink-0">
-                <ApartmentIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">
+          <CardContent sx={{ p: { sm: 3 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { sm: 2 } }}>
+              <Box sx={{ p: { sm: 1.5 }, borderRadius: 2, flexShrink: 0, bgcolor: 'action.selected' }}>
+                <ApartmentIcon sx={{ height: { sm: 24 }, width: { sm: 24 }, color: 'primary.main' }} />
+              </Box>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1.125rem' }, mb: { sm: 1 } }}>
                   Standalone School
-                </h3>
-                <p className="text-xs sm:text-sm text-muted-foreground">
+                </Box>
+                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
                   Perfect for individual schools. Set up and manage a
                   single school with full administrative control.
-                </p>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           </CardContent>
         </Card>
 
         <Card
-          className={cn(
-            "cursor-pointer transition-all hover:border-primary hover:shadow-md touch-manipulation",
-            "border-2"
-          )}
+          sx={{ cursor: 'pointer', border: '2px solid', borderColor: 'divider', transition: 'all 150ms', '&:hover': { borderColor: 'primary.main', boxShadow: 3 } }}
           onClick={() => onSelectType("group")}
         >
-          <CardContent className="p-4 sm:p-6">
-            <div className="flex items-start gap-3 sm:gap-4">
-              <div className="p-2 sm:p-3 rounded-lg bg-primary/10 shrink-0">
-                <BusinessIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">
+          <CardContent sx={{ p: { sm: 3 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { sm: 2 } }}>
+              <Box sx={{ p: { sm: 1.5 }, borderRadius: 2, flexShrink: 0, bgcolor: 'action.selected' }}>
+                <BusinessIcon sx={{ height: { sm: 24 }, width: { sm: 24 }, color: 'primary.main' }} />
+              </Box>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1.125rem' }, mb: { sm: 1 } }}>
                   Group of Schools
-                </h3>
-                <p className="text-xs sm:text-sm text-muted-foreground">
+                </Box>
+                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
                   Ideal for managing multiple schools under one
                   organization with centralized oversight and reporting.
-                </p>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <div className="mt-4 sm:mt-6 text-center">
+      <Box sx={{ mt: { sm: 3 }, textAlign: 'center' }}>
         <Button
           type="button"
           variant="link"
-          className="text-sm sm:text-base touch-target-sm"
+          sx={{ fontSize: { sm: '1rem' } }}
           onClick={() => navigate("/auth")}
         >
           Already have an account? Sign in
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

@@ -55,6 +55,7 @@ export class LeaveService {
         },
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
   // Wait, I am removing original findAll implementation details.
@@ -96,6 +97,7 @@ export class LeaveService {
         },
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -119,6 +121,7 @@ export class LeaveService {
         tenant_id: tenantId,
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 

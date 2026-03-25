@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Box } from "@mui/material";
 
 const PAYMENT_METHODS = [
   {
@@ -86,38 +87,38 @@ export function PaymentMethodsCard() {
         <CardDescription>Manage accepted payment methods for subscriptions</CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {PAYMENT_METHODS.map((method) => {
           const Icon = method.icon;
           const isEnabled = enabledMethods[method.id];
           const isConfigured = !method.requiresSetup || configured[method.id];
 
           return (
-            <div
+            <Box
               key={method.id}
-              className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50"
+              sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2, '&:hover': { bgcolor: 'action.hover' } }}
             >
-              <div className="flex items-center gap-4">
-                <div className="p-2 bg-primary/10 rounded-lg">
-                  <Icon className="h-5 w-5 text-primary" />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <div className="font-medium">{method.name}</div>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <Box sx={{ p: 1, borderRadius: 2, bgcolor: 'action.selected' }}>
+                  <Icon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+                </Box>
+                <Box sx={{ flex: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Box sx={{ fontWeight: 500 }}>{method.name}</Box>
                     {isConfigured && (
-                      <CheckCircleIcon className="h-4 w-4 text-green-600" />
+                      <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                     )}
                     {!isConfigured && method.requiresSetup && (
                       <Badge variant="secondary">Setup Required</Badge>
                     )}
-                  </div>
-                  <div className="text-sm text-muted-foreground">
+                  </Box>
+                  <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {method.description}
-                  </div>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
 
-              <div className="flex items-center gap-3">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 {method.requiresSetup && (
                   <Button
                     variant="outline"
@@ -127,38 +128,38 @@ export function PaymentMethodsCard() {
                     {isConfigured ? "Reconfigure" : "Configure"}
                   </Button>
                 )}
-                <div className="flex items-center gap-2">
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Switch
                     checked={isEnabled}
                     onCheckedChange={() => toggleMethod(method.id)}
                     disabled={method.requiresSetup && !isConfigured}
                   />
-                  <Label className="text-sm cursor-pointer">
+                  <Label sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
                     {isEnabled ? "Enabled" : "Disabled"}
                   </Label>
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           );
         })}
 
-        <div className="pt-4 border-t">
-          <div className="text-sm font-medium mb-2">Payment Gateway Status</div>
-          <div className="space-y-2 text-sm text-muted-foreground">
-            <div className="flex items-center justify-between">
+        <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
+          <Box sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>Payment Gateway Status</Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span>M-Pesa Integration</span>
               <Badge variant={configured.mpesa ? "default" : "secondary"}>
                 {configured.mpesa ? "Active" : "Inactive"}
               </Badge>
-            </div>
-            <div className="flex items-center justify-between">
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span>Card Payments</span>
               <Badge variant={configured.card ? "default" : "secondary"}>
                 {configured.card ? "Active" : "Inactive"}
               </Badge>
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

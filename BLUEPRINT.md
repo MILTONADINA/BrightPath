@@ -1,10 +1,31 @@
 # BrightPath / SchoolHub Africa - Technical Blueprint
 
-**Version:** 1.0  
-**Last Updated:** 2025-12-16  
-**Purpose:** Complete technical blueprint for implementing a multi-tenant, offline-first school management platform for African schools
+**Version:** 2.0
+**Last Updated:** 2026-03-20
+**Purpose:** Complete technical blueprint for implementing a multi-tenant, offline-first, multi-surface school management platform for African schools
+
+> **Multi-Surface Platform (v2.0):** As of March 2026, BrightPath is a four-surface platform — not a single web app. See `docs/architecture/MULTI_SURFACE_BLUEPRINT.md` for the definitive architecture and `docs/architecture/ADR/ADR-001-MULTI-SURFACE-DELIVERY.md` for delivery decisions.
+>
+> **The four surfaces are:**
+> 1. **Marketing Website** — Next.js SSR/SSG (`apps/marketing/`) for public pages, SEO, pricing, lead capture
+> 2. **Web Admin/Customer Portal** — React 18 + Vite SPA (`apps/portal/`) for admin workflows, billing, configuration
+> 3. **Native Product Apps** — Flutter (Dart) truly native apps (`apps/flutter/`) for iOS, Android, Windows, macOS
+> 4. **Web/PWA Fallback** — Same SPA with service worker + manifest for universal access
+>
+> One shared backend (NestJS), one shared domain model (PostgreSQL/Supabase), one shared package (`@brightpath/shared`) for types, API client, roles, validation, offline primitives, and design tokens. See `CLAUDE.md` for contributor operating rules.
 
 ---
+
+## Related Architecture Documents
+
+> This blueprint covers the domain model, feature specifications, and technical foundation. For the multi-surface platform architecture, see:
+> - `CLAUDE.md` — Contributor operating rules and quick reference
+> - `docs/architecture/MULTI_SURFACE_BLUEPRINT.md` — Surface definitions, shared core, deployment topology
+> - `docs/architecture/ADR/ADR-001-MULTI-SURFACE-DELIVERY.md` — Platform delivery decisions with alternatives evaluated
+> - `docs/architecture/GAP_ANALYSIS.md` — Current-state vs target-state gap analysis
+> - `docs/architecture/MIGRATION_ROADMAP.md` — Phased migration plan (Phase 0-3)
+> - `docs/architecture/ROUTE_CLASSIFICATION.md` — Every route classified by surface and UX profile
+> - `docs/architecture/guardrails/SURFACE_GUARDRAILS.md` — Per-surface rules and constraints
 
 ## Table of Contents
 
@@ -39,15 +60,23 @@
 
 ## 1.1 Technology Stack
 
-### Frontend
+### Frontend — Multi-Surface
 
-- **Web App:** React 18+ with TypeScript
-- **Mobile:** Progressive Web App (PWA) with Workbox for offline support
-- **State Management:** Redux Toolkit + RTK Query for API caching
-- **UI Framework:** Material UI (MUI) v7+ implementing Material Design 3 (Material You) principles — the sole component library and design system. No alternative UI libraries (shadcn, Radix, Chakra, etc.) shall be used. Accessible, mobile-first.
-- **Forms:** React Hook Form + Zod validation
-- **Charts:** Recharts or Chart.js
-- **PDF Generation:** react-pdf or jsPDF
+- **Marketing Website:** Next.js (App Router) with SSR/SSG for SEO — in `apps/marketing/`
+- **Web Admin Portal:** React 18+ with TypeScript + Vite SPA — in `apps/portal/`
+- **Native Product Apps:** Flutter 3.x (Dart) — truly native rendering for iOS, Android, Windows, macOS — in `apps/flutter/`
+- **PWA Fallback:** Same SPA with service worker + manifest — supplemental, not primary
+- **Shared Packages:** `@brightpath/shared` (TypeScript) for web surfaces; `packages/dart-sdk` (Dart) for Flutter — both generated from backend OpenAPI spec
+- **Web State Management:** TanStack React Query (server state) + Redux (global client state)
+- **Native State Management:** Riverpod 2.x (Flutter)
+- **Web UI Framework:** Material UI (MUI) v7+ — sole component library for ALL web surfaces. No shadcn, Radix, Chakra, Tailwind.
+- **Native UI Framework:** Flutter Material 3 + Cupertino — platform-native widgets, NOT MUI
+- **Web Forms:** React Hook Form + Zod validation
+- **Native Forms:** Flutter form widgets + Dart validation
+- **Charts:** Recharts (web), fl_chart (Flutter)
+- **PDF Generation:** jsPDF + jspdf-autotable (web), pdf package (Flutter)
+- **Monorepo:** pnpm workspaces for web; Flutter managed separately via pub
+- **API Contract:** OpenAPI 3.0 spec auto-generated from NestJS — single source of truth for all clients
 
 ### Backend
 
@@ -82,14 +111,46 @@
 
 ### DevOps
 
-- **CI/CD:** GitHub Actions or GitLab CI
-- **Secrets:** Vault or AWS Secrets Manager
-- **IaC:** Terraform for infrastructure provisioning
-- **Testing:** Jest (unit), Playwright (e2e), k6 (load testing)
+- **CI/CD:** GitHub Actions (12 workflows — CI, deploy, security, performance, a11y, schema validation)
+- **Secrets:** Supabase Dashboard + Vercel environment variables
+- **Testing:** Vitest (frontend unit), Jest (backend unit), Playwright (E2E), axe (accessibility)
+- **Monitoring:** Sentry (errors), Grafana + Prometheus (metrics), Loki (logs)
 
 ## 1.2 Deployment Architecture
 
-### Multi-Region Strategy for Africa
+### Multi-Surface Deployment Topology
+
+```
+┌──────────────────┐     ┌──────────────────┐     ┌──────────────────┐
+│ brightpath.school │     │app.brightpath.   │     │ App Store / APK  │
+│ (Marketing)      │     │school (Portal+PWA)│     │ (Flutter Native)  │
+│ Vercel SSR       │     │ Vercel SPA       │     │ iOS / Android    │
+└────────┬─────────┘     └────────┬─────────┘     └────────┬─────────┘
+         │                        │                         │
+         │         ┌──────────────┴──────────────┐          │
+         │         │                             │          │
+         └────────►│  api.brightpath.school      │◄─────────┘
+                   │  NestJS Backend             │
+                   │  Docker / Cloud Run         │
+                   └──────────────┬──────────────┘
+                                  │
+                   ┌──────────────┴──────────────┐
+                   │  Supabase (PostgreSQL)       │
+                   │  Auth + DB + Edge Functions  │
+                   │  + RLS + Storage             │
+                   └─────────────────────────────┘
+```
+
+| Surface | Domain | Deployment | Framework |
+|---------|--------|-----------|-----------|
+| Marketing | `brightpath.school` | Vercel (Next.js SSR/SSG) | Next.js + MUI |
+| Portal + PWA | `app.brightpath.school` | Vercel (Vite SPA) | React 18 + MUI |
+| API | `api.brightpath.school` | Docker / Cloud Run | NestJS |
+| Native Apps | N/A (embedded API URL) | App Store / Play Store | Flutter (Dart) |
+
+### Future Multi-Region Strategy for Africa
+
+For scale, the backend can be deployed across multiple regions:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -2599,7 +2660,7 @@ The BrightPath database is organized into logical groupings:
 
 ---
 
-## 2.16b University Hostel/Accommodation Management
+## 2.16.1 University Hostel/Accommodation Management
 
 _University hostels differ from K-12 boarding in structure and operations. These tables support tertiary accommodation management._
 
@@ -6608,7 +6669,7 @@ interface StudentReportCard {
   totalPossiblePoints: number;
   totalEarnedPoints: number;
   principalComment?: string;
-  classTe acherComment?: string;
+  classTeacherComment?: string;
   conductGrade?: string; // Behavioral assessment
   attendanceDays: { present: number; total: number };
   publishedAt?: Date;
@@ -6872,8 +6933,6 @@ if (attendanceSummary.percentage < 75) {
 
 ---
 
-# 9. Finance & Payments
-
 # 7. Student Lifecycle Management
 
 _This section covers the complete student journey from initial inquiry through graduation and alumni tracking._
@@ -6921,9 +6980,7 @@ The student lifecycle in BrightPath encompasses all interactions from prospectiv
 
 - Within network: Transfer to another school in same tenant
 - External: Leaving to different school system
-- Transfer
-
-records maintained
+- Transfer records maintained
 
 **7. Withdrawn (Left Before Completion)**
 
@@ -10472,7 +10529,7 @@ Credit: Accounts Receivable       KES 20,000
 
 ---
 
-## 9.X Scholarship & Financial Aid Management
+## 9.13 Scholarship & Financial Aid Management
 
 _This subsection details the system for managing scholarships, bursaries, and financial aid for students._
 
@@ -11766,11 +11823,22 @@ African schools face unique internet connectivity issues:
 
 ---
 
-## 11.2 Progressive Web App (PWA) Architecture
+## 11.2 Multi-Surface Offline Architecture
 
-### PWA Fundamentals
+> **Important (v2.0):** BrightPath is now a multi-surface platform. Offline behavior differs by surface. See `docs/architecture/MULTI_SURFACE_BLUEPRINT.md` Section 7 for the canonical offline architecture.
 
-BrightPath built as Progressive Web App:
+### Offline Support by Surface
+
+| Surface | Offline Required | Implementation |
+|---------|-----------------|----------------|
+| Marketing Website | No | Static/SSR content, always online |
+| Web Admin Portal | Optional | Cache reports/exports for offline viewing |
+| Native Apps (Flutter) | **Yes — mandatory** | SQLite (Drift) + sync queue + conflict resolution |
+| PWA Fallback | **Yes — mandatory** | Service Worker + IndexedDB + background sync |
+
+### PWA Fundamentals (Web/PWA Fallback Surface)
+
+The PWA remains a **fallback** distribution channel alongside truly native Flutter apps:
 
 **Key PWA Features:**
 
@@ -11779,6 +11847,7 @@ BrightPath built as Progressive Web App:
 - Users can "install" to home screen (Android, iOS)
 - Launches like native app (no browser chrome)
 - No app store approval needed (instant updates)
+- Serves as fallback when app store distribution is impractical
 
 **2. Offline-Capable:**
 
@@ -11794,10 +11863,15 @@ BrightPath built as Progressive Web App:
 
 - Adapts to any screen size (phone, tablet, desktop)
 
-**5. Discoverable:**
+### Native App Offline (Flutter)
 
-- Still accessible via browser URL
-- SEO-friendly
+Flutter native apps implement offline-first using Dart-native packages (see `docs/architecture/NATIVE_APP_ARCHITECTURE.md` for full details):
+
+- **Storage:** Drift (type-safe SQLite ORM) for structured data persistence
+- **Network Detection:** `connectivity_plus` package (stream-based, reliable)
+- **Background Sync:** `workmanager` package (platform-native background tasks)
+- **Token Storage:** `flutter_secure_storage` (Keychain on iOS, Keystore on Android, DPAPI on Windows)
+- **Sync Protocol:** Same queue/retry/conflict-resolution protocol as web, reimplemented in Dart
 
 ### Service Worker Strategy
 
@@ -11881,7 +11955,7 @@ BrightPath built as Progressive Web App:
 - **Capacity:** Small (5-10MB)
 - **Use cases:**
   - User preferences (theme, language)
-  - Auth tokens (access token in memory, refresh token in httpOnly cookie actually, but settings here)
+  - Auth tokens (web: encrypted localStorage via Supabase client; native: flutter_secure_storage via platform Keychain/Keystore)
   - App state
 
 **3. Cache API (via Service Worker):**
@@ -12771,18 +12845,37 @@ Some schools use mobile money to pay:
 - Minimize data usage
 - Graceful degradation (core features work offline)
 
-### Progressive Web App (PWA) Architecture
+### Multi-Surface Distribution Architecture
 
-**Why PWA:**
+> **Updated (v2.0):** BrightPath distributes via multiple surfaces. Native Flutter apps are the primary installable experience. PWA remains as supplemental fallback.
+
+**Distribution Channels:**
+
+| Channel | Target Users | Offline | Update Model |
+|---------|-------------|---------|-------------|
+| **PWA (Web)** | All users, universal access | Service worker caching | Auto-update on reload |
+| **Android APK / Play Store** | Teachers, parents, students | Flutter + SQLite (Drift) | In-app update prompts |
+| **iOS App Store** | Teachers, parents, students | Flutter + SQLite (Drift) | App Store updates |
+| **Desktop (Phase 3)** | Finance, admin staff | Electron/Tauri wrapper | Auto-update |
+
+**PWA remains important because:**
 
 - Works offline (service worker caching)
 - Installable on mobile home screen (no app store needed, saves data)
 - Lightweight compared to native apps
 - Auto-updates (no manual updates consuming data)
+- Bypasses app store approval delays
+- Works on managed/locked-down devices
 
-**Service Worker Implementation:**
+**Native apps (Flutter) add:**
 
-**Caching Strategy:**
+- App store discoverability
+- Push notifications (FCM/APNs — more reliable than web push)
+- Secure token storage (Keychain/Keystore)
+- Native network detection
+- Camera, file system, biometric auth access
+
+**Caching Strategy (applies to both PWA and native):**
 
 - **Static assets (HTML, CSS, JS):** Cached on first load, served from cache on subsequent visits (no data used)
 - **API responses (student data, grades):** Cache-first, then background sync update
@@ -12792,6 +12885,7 @@ Some schools use mobile money to pay:
 
 - Parent can view cached data (last grades, fee balance) even offline
 - Actions (mark attendance, send message) queued, synced when online
+- Conflict resolution: last-write-wins (default), server-wins for financial data, manual for complex conflicts
 
 ### Data Usage Minimization
 
@@ -13555,6 +13649,8 @@ _This section defines the user interface and user experience design principles, 
 
 ## 13.1 Design Philosophy & Principles
 
+> **Multi-Surface Context (v2.0):** BrightPath's UI/UX must now consider four delivery surfaces. The design system (MUI v7) and design tokens are shared, but layout patterns and navigation differ by surface. See `docs/architecture/guardrails/SURFACE_GUARDRAILS.md` for per-surface rules.
+
 ### Core Design Principles
 
 **1. Simplicity & Clarity**
@@ -13568,8 +13664,9 @@ _This section defines the user interface and user experience design principles, 
 
 - Design for low-bandwidth (lightweight pages, optimized images)
 - Work on small screens (many African users access via budget smartphones)
-- Support offline use (service workers, local caching)
+- Support offline use (service workers for PWA, SQLite/Drift for Flutter native apps)
 - Multilingual from ground-up (not an afterthought)
+- Target devices: entry-level Android (Samsung Galaxy A03, 2GB RAM)
 
 **3. Accessibility**
 
@@ -13577,26 +13674,37 @@ _This section defines the user interface and user experience design principles, 
 - Keyboard navigation support
 - Screen reader compatible
 - High contrast mode for vision impairment
-- Touch-friendly (minimum 44x44px touch targets)
+- Touch-friendly (minimum 48x48px touch targets — MUI default)
 
-**4. Consistency**
+**4. Consistency Across Surfaces**
 
-- Unified design language across all portals (Admin, Teacher, Parent, Student)
+- Unified design language across all surfaces via shared design tokens (`@brightpath/shared/tokens`)
+- MUI v7 as sole component library for all web surfaces (marketing, portal, apps, PWA)
 - Reusable components (buttons, forms, cards)
-- Predictable navigation patterns
+- Predictable navigation patterns (surface-appropriate)
 
-**5. Mobile-First**
+**5. Surface-Appropriate Design**
 
-- Design for mobile screens first, then scale up to desktop
-- Responsive layouts (adapt to any screen size)
-- Touch-optimized interactions
+- **Marketing site:** Content-focused, minimal JS, fast LCP, SEO-optimized
+- **Admin portal:** Desktop-optimized with sidebar navigation, data-dense layouts, DataGrid tables
+- **Installable app / PWA:** Mobile-first with bottom navigation, single-column layouts, large touch targets
+- **Platform admin:** Desktop-only, maximum information density
+
+**6. Layout Strategy**
+
+| Surface | Layout | Navigation | Target Viewport |
+|---------|--------|-----------|----------------|
+| Marketing | Full-width content pages | Top navbar | Any |
+| Admin Portal | `PortalLayout` — sidebar + header | Side navigation (collapsible) | Desktop (1024px+) |
+| Installable App | `AppLayout` — bottom nav + compact header | MUI `BottomNavigation` | Mobile (375px+) |
+| Platform Admin | `PlatformLayout` — sidebar + header | Side navigation | Desktop (1280px+) |
 
 ---
 
 ## 13.2 Design System & Component Library
 
 ### Design Language
-**Material UI (MUI) v7+** is the sole UI framework for BrightPath, implementing **Material Design 3 (Material You)** principles. It is the single source of truth for all UI components, theming, and design tokens. No other component libraries (shadcn/ui, Radix UI, Chakra UI, etc.) shall be used alongside MUI.
+**Material UI (MUI) v7+** is the sole UI framework for BrightPath across ALL web surfaces (marketing, portal, apps, PWA), implementing **Material Design 3 (Material You)** principles. It is the single source of truth for all UI components, theming, and design tokens. No other component libraries (shadcn/ui, Radix UI, Chakra UI, etc.) shall be used alongside MUI.
 
 **Key principles:**
 - All components must use MUI primitives (`Button`, `TextField`, `Card`, `Dialog`, `DataGrid`, etc.)
@@ -13606,6 +13714,27 @@ _This section defines the user interface and user experience design principles, 
 - Typography, spacing, and elevation follow Material Design 3 specs
 - No Tailwind CSS utility classes for layout or styling — use MUI's `sx` prop, `styled()`, or theme tokens
 - Tailwind CSS may be retained only for one-off utility needs during migration, but the target state is pure MUI
+- Design tokens are defined in `packages/shared/src/tokens/` and consumed by all surfaces
+- Marketing site uses `@mui/material-nextjs` for SSR compatibility
+
+### Design Token Sharing (Multi-Surface)
+
+All surfaces derive their theme from shared tokens in `@brightpath/shared/tokens`:
+
+```
+packages/shared/src/tokens/
+├── colors.ts       # Brand palette, semantic colors
+├── typography.ts   # Font families, sizes, weights
+├── spacing.ts      # Spacing scale (4px base)
+├── breakpoints.ts  # Screen size breakpoints
+├── shadows.ts      # Elevation shadows
+└── index.ts        # Aggregated export
+```
+
+Each surface creates its MUI theme by consuming these tokens:
+- **Portal:** `apps/portal/src/theme/muiTheme.ts` → `createTheme({ palette: { primary: tokens.colors.primary } })`
+- **Marketing:** `apps/marketing/src/theme.ts` → Same tokens, SSR-compatible theme
+- **Native App (Flutter):** Flutter `ThemeData` derived from same shared design tokens — truly native Material 3 rendering, not WebView
 
 ### Design Tokens
 
@@ -14550,7 +14679,7 @@ For organizing related content:
 
 ---
 
-## 13.X Student Portal & Self-Service Features
+## 13.9 Student Portal & Self-Service Features
 
 **Student Dashboard Widgets:**
 
@@ -16023,7 +16152,7 @@ SELECT * FROM students WHERE name = ?
 
 ---
 
-## 15.5 Data Encryption
+## 15.4 Data Encryption
 
 ### Encryption at Rest
 
@@ -16066,7 +16195,7 @@ SELECT * FROM students WHERE name = ?
 
 ---
 
-## 15.6 Logging & Monitoring
+## 15.5 Logging & Monitoring
 
 ### Security Logging
 
@@ -16146,7 +16275,7 @@ SELECT * FROM students WHERE name = ?
 
 ---
 
-## 15.7 Vulnerability Management
+## 15.6 Vulnerability Management
 
 ### Dependency Scanning
 
@@ -16191,7 +16320,7 @@ SELECT * FROM students WHERE name = ?
 
 ---
 
-## 15.8 Data Protection & Privacy
+## 15.7 Data Protection & Privacy
 
 ### GDPR, POPIA, NDPR Compliance
 
@@ -16300,7 +16429,7 @@ SELECT * FROM students WHERE name = ?
 
 ---
 
-## 15.9 Secure Coding Practices
+## 15.8 Secure Coding Practices
 
 ### Code Review Checklist
 
@@ -16658,7 +16787,7 @@ _This section describes integrations with external systems and services that Bri
 
 ---
 
-## 16.X Tertiary Regulatory & Accreditation Bodies
+## 16.11 Tertiary Regulatory & Accreditation Bodies
 
 **Kenya Regulatory Bodies:**
 

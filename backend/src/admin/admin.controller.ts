@@ -1,0 +1,83 @@
+import { Controller, Get, Delete, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { PrismaService } from '../prisma/prisma.service';
+import { CurrentUser } from '../auth/current-user.decorator';
+
+/**
+ * Admin Controller
+ * Handles admin-specific operations: import history, test data management.
+ */
+@ApiTags('Admin')
+@ApiBearerAuth('supabase-jwt')
+@Controller('admin')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class AdminController {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Get import history for the current tenant.
+   * Used by admin dashboard to show import logs.
+   */
+  @Get('import-history')
+  @ApiOperation({ summary: 'Get import history for the current tenant' })
+  @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PLATFORM_ADMIN)
+  async getImportHistory(
+    @CurrentUser() user: { userId: string; tenantId?: string },
+    @Query('limit') limit?: string,
+  ) {
+    try {
+      const tenantId = user.tenantId || '';
+      const take = limit ? parseInt(limit, 10) : 10;
+
+      // Query import_logs or audit_logs for import events
+      const logs = await this.prisma.audit_logs.findMany({
+        where: {
+          tenant_id: tenantId,
+          action: { contains: 'import' },
+        },
+        take,
+        orderBy: { created_at: 'desc' },
+      });
+      return logs;
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * [DEV ONLY] Clean up test data for the current tenant.
+   * Only available in non-production environments.
+   */
+  @Delete('test-data/cleanup')
+  @ApiOperation({ summary: 'Clean up test data (non-production only)' })
+  @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
+  async cleanupTestData(
+    @CurrentUser() user: { userId: string; tenantId?: string },
+  ) {
+    if (process.env.NODE_ENV === 'production') {
+      return {
+        success: false,
+        error: 'Test data cleanup is not available in production',
+      };
+    }
+
+    const tenantId = user.tenantId || '';
+    try {
+      // Delete test data in reverse dependency order
+      await this.prisma.$transaction([
+        this.prisma.grades.deleteMany({ where: { tenant_id: tenantId } }),
+        this.prisma.attendance_entries.deleteMany({
+          where: { tenant_id: tenantId },
+        }),
+        this.prisma.invoices.deleteMany({ where: { tenant_id: tenantId } }),
+      ]);
+
+      return { success: true, message: 'Test data cleaned up' };
+    } catch (error) {
+      return { success: false, error: String(error) };
+    }
+  }
+}

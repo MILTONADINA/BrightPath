@@ -10,6 +10,7 @@
  */
 
 import { useState, useMemo } from "react";
+import Box from "@mui/material/Box";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -145,14 +146,14 @@ const CompletenessCheck = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Completeness Verification"
         description="Track grade entry status and identify missing grades"
@@ -160,8 +161,8 @@ const CompletenessCheck = () => {
 
       {/* Filters */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-wrap gap-4">
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
             <Select value={selectedTermId} onValueChange={setSelectedTermId}>
               <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Select term" />
@@ -201,63 +202,63 @@ const CompletenessCheck = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Combinations</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Total Combinations</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2">
-              <DescriptionIcon className="h-5 w-5 text-muted-foreground" />
-              <span className="text-2xl font-bold">{stats.total}</span>
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <DescriptionIcon className="text-muted-foreground" sx={{ height: 20, width: 20 }} />
+              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Complete</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Complete</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2">
-              <CheckCircleIcon className="h-5 w-5 text-green-600" />
-              <span className="text-2xl font-bold text-green-600">{stats.complete}</span>
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CheckCircleIcon className="text-green-600" sx={{ height: 20, width: 20 }} />
+              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{stats.complete}</Box>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Incomplete</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Incomplete</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2">
-              <WarningIcon className="h-5 w-5 text-orange-600" />
-              <span className="text-2xl font-bold text-orange-600">{stats.incomplete}</span>
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <WarningIcon className="text-orange-600" sx={{ height: 20, width: 20 }} />
+              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{stats.incomplete}</Box>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Average Completion</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Average Completion</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2">
-              <span className="text-2xl font-bold">{stats.avgRate}%</span>
-              <Progress value={stats.avgRate} className="h-2" />
-            </div>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.avgRate}%</Box>
+              <Progress value={stats.avgRate} sx={{ height: 8 }} />
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Completeness Table */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <PeopleIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <PeopleIcon sx={{ height: 20, width: 20 }} />
             Grade Entry Status
           </CardTitle>
           <CardDescription>
@@ -267,7 +268,7 @@ const CompletenessCheck = () => {
         <CardContent>
           {filteredData.length === 0 ? (
             <Alert>
-              <WarningIcon className="h-4 w-4" />
+              <WarningIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 No grade data found for the selected filters. Make sure assessments have been created and grades entered.
               </AlertDescription>
@@ -281,56 +282,56 @@ const CompletenessCheck = () => {
                   <TableHead>Subject</TableHead>
                   <TableHead>Progress</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredData.map((item, idx) => (
                   <TableRow key={idx}>
                     <TableCell>
-                      <div>
-                        <p className="font-medium">{item.assessment_name}</p>
-                        <Badge variant="outline" className="text-xs mt-1">
+                      <Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{item.assessment_name}</Box>
+                        <Badge variant="outline" className="text-xs" sx={{ mt: 0.5 }}>
                           {item.assessment_type}
                         </Badge>
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>{item.class_name}</TableCell>
                     <TableCell>{item.subject_name}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2 min-w-[150px]">
-                        <Progress value={item.completion_rate} className="h-2 flex-1" />
-                        <span className="text-sm text-muted-foreground w-20">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minWidth: 150 }}>
+                        <Progress value={item.completion_rate} sx={{ height: 8, flex: 1 }} />
+                        <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary', width: 80 }}>
                           {item.graded_students}/{item.total_students} ({item.completion_rate}%)
-                        </span>
-                      </div>
+                        </Box>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       {item.is_complete ? (
                         <Badge variant="default" className="bg-green-600">
-                          <CheckCircleIcon className="h-3 w-3 mr-1" />
+                          <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                           Complete
                         </Badge>
                       ) : item.completion_rate >= 50 ? (
                         <Badge variant="secondary">
-                          <WarningIcon className="h-3 w-3 mr-1" />
+                          <WarningIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                           Partial
                         </Badge>
                       ) : (
                         <Badge variant="destructive">
-                          <CancelIcon className="h-3 w-3 mr-1" />
+                          <CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                           Missing
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       {!item.is_complete && (
                         <Button
                           size="sm"
                           variant="outline"
                           onClick={() => handleViewMissing(item)}
                         >
-                          <VisibilityIcon className="mr-2 h-4 w-4" />
+                          <VisibilityIcon sx={{ mr: 1, height: 16, width: 16 }} />
                           View Missing
                         </Button>
                       )}
@@ -352,11 +353,11 @@ const CompletenessCheck = () => {
               {selectedAssessment?.assessment_name} - {selectedAssessment?.class_name} - {selectedAssessment?.subject_name}
             </DialogDescription>
           </DialogHeader>
-          <div className="max-h-[300px] overflow-y-auto">
+          <Box sx={{ maxHeight: 300, overflowY: 'auto' }}>
             {missingGrades.length === 0 ? (
-              <p className="text-center py-4 text-muted-foreground">
+              <Box component="p" sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>
                 All grades have been entered
-              </p>
+              </Box>
             ) : (
               <Table>
                 <TableHeader>
@@ -375,10 +376,10 @@ const CompletenessCheck = () => {
                 </TableBody>
               </Table>
             )}
-          </div>
+          </Box>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

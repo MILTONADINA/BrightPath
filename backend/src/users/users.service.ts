@@ -7,36 +7,66 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
-  async create(data: Prisma.profilesCreateInput) {
+  // ============================================
+  // TENANT OWNERSHIP VERIFICATION
+  // ============================================
+
+  private async verifyProfileOwnership(id: string, tenantId: string) {
+    const profile = await this.prisma.profiles.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!profile) {
+      throw new NotFoundException('Profile not found');
+    }
+    return profile;
+  }
+
+  // ============================================
+  // ADMIN USER MANAGEMENT (tenant-scoped)
+  // ============================================
+
+  async create(tenantId: string, data: Prisma.profilesUncheckedCreateInput) {
     return this.prisma.profiles.create({
-      data,
+      data: {
+        ...data,
+        tenant_id: tenantId,
+      },
     });
   }
 
-  async findAll() {
-    return this.prisma.profiles.findMany();
-  }
-
-  async findOne(id: string) {
-    return this.prisma.profiles.findUnique({
-      where: { id },
+  async findAll(tenantId: string) {
+    return this.prisma.profiles.findMany({
+      where: { tenant_id: tenantId },
+      take: 100,
     });
   }
 
-  async findByEmail(email: string) {
+  async findOne(tenantId: string, id: string) {
+    const profile = await this.prisma.profiles.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!profile) {
+      throw new NotFoundException('Profile not found');
+    }
+    return profile;
+  }
+
+  async findByEmail(tenantId: string, email: string) {
     return this.prisma.profiles.findFirst({
-      where: { email },
+      where: { email, tenant_id: tenantId },
     });
   }
 
-  async update(id: string, data: Prisma.profilesUpdateInput) {
+  async update(tenantId: string, id: string, data: Prisma.profilesUpdateInput) {
+    await this.verifyProfileOwnership(id, tenantId);
     return this.prisma.profiles.update({
       where: { id },
       data,
     });
   }
 
-  async remove(id: string) {
+  async remove(tenantId: string, id: string) {
+    await this.verifyProfileOwnership(id, tenantId);
     return this.prisma.profiles.delete({
       where: { id },
     });
@@ -199,6 +229,7 @@ export class UsersService {
       orderBy: {
         full_name: 'asc',
       },
+      take: 100,
     });
 
     // Fetch roles separately since relation is missing in Prisma schema

@@ -29,6 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { usePayments, useReconcilePayment } from "@/hooks/useFinance";
+import Box from "@mui/material/Box";
 
 const PaymentsReceipts = () => {
   const navigate = useNavigate();
@@ -94,33 +95,33 @@ const PaymentsReceipts = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Payments & Receipts</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Payments & Receipts</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Record payments and generate receipts
-          </p>
+          </Box>
         </div>
         <Button onClick={handleRecordPayment}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Record Payment
         </Button>
-      </div>
+      </Box>
 
       <section aria-labelledby="payment-options-heading">
         <h2 id="payment-options-heading" className="sr-only">Payment Options</h2>
-        <div className="grid gap-4 md:grid-cols-2">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ReceiptIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <ReceiptIcon sx={{ height: 20, width: 20 }} />
                 Manual Payment
               </CardTitle>
               <CardDescription>Record cash or bank payment</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button variant="outline" className="w-full" onClick={handleRecordPayment}>
+              <Button variant="outline" sx={{ width: '100%' }} onClick={handleRecordPayment}>
                 Record Payment
               </Button>
             </CardContent>
@@ -128,40 +129,40 @@ const PaymentsReceipts = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <SmartphoneIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <SmartphoneIcon sx={{ height: 20, width: 20 }} />
                 M-Pesa Reconciliation
               </CardTitle>
               <CardDescription>Match mobile money transactions</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button variant="outline" className="w-full" onClick={handleReconcileMpesa}>
+              <Button variant="outline" sx={{ width: '100%' }} onClick={handleReconcileMpesa}>
                 Reconcile M-Pesa
               </Button>
             </CardContent>
           </Card>
-        </div>
+        </Box>
       </section>
 
       {/* M-Pesa Reconciliation Dialog */}
       <Dialog open={showReconcileDialog} onOpenChange={setShowReconcileDialog}>
-        <DialogContent className="sm:max-w-[900px] max-h-[90vh] overflow-y-auto">
+        <DialogContent sx={{ maxWidth: { sm: '900px' }, maxHeight: '90vh', overflowY: 'auto' }}>
           <DialogHeader>
             <DialogTitle>M-Pesa Reconciliation</DialogTitle>
             <DialogDescription>
               Match M-Pesa transactions with pending payments. Enter M-Pesa receipt numbers to reconcile payments.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-6 py-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
             {/* Unmatched Payments */}
             <div>
-              <h3 className="font-medium mb-3">Pending M-Pesa Payments ({unmatchedPayments?.length || 0})</h3>
+              <Box component="h3" sx={{ fontWeight: 500, mb: 1.5 }}>Pending M-Pesa Payments ({unmatchedPayments?.length || 0})</Box>
               {isLoadingUnmatched ? (
-                <div className="flex items-center justify-center py-8">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
                   <LoadingSpinner />
-                </div>
+                </Box>
               ) : unmatchedPayments && unmatchedPayments.length > 0 ? (
-                <div className="border rounded-lg">
+                <Box sx={{ border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -186,15 +187,15 @@ const PaymentsReceipts = () => {
 
                         return (
                           <TableRow key={payment.id}>
-                            <TableCell className="font-mono text-sm">{displayRef}</TableCell>
+                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{displayRef}</TableCell>
                             <TableCell>
                               {studentName}
                               <br />
-                              <span className="text-xs text-muted-foreground">
+                              <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                 {admissionNumber}
-                              </span>
+                              </Box>
                             </TableCell>
-                            <TableCell className="font-mono text-sm">{invoiceNumber}</TableCell>
+                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{invoiceNumber}</TableCell>
                             <TableCell>KES {(payment.amount || 0).toLocaleString()}</TableCell>
                             <TableCell>
                               <Badge variant={payment.status === "pending" ? "secondary" : "default"}>
@@ -203,7 +204,7 @@ const PaymentsReceipts = () => {
                             </TableCell>
                             <TableCell>
                               {transactionRef ? (
-                                <span className="font-mono text-sm text-success">{transactionRef}</span>
+                                <Box component="span" sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: 'success.main' }}>{transactionRef}</Box>
                               ) : (
                                 <Input
                                   placeholder="Enter receipt #"
@@ -211,7 +212,7 @@ const PaymentsReceipts = () => {
                                   onChange={(e) =>
                                     setReceiptNumbers((prev) => ({ ...prev, [payment.id]: e.target.value }))
                                   }
-                                  className="w-32"
+                                  sx={{ width: 128 }}
                                   onKeyDown={(e) => {
                                     if (e.key === "Enter") {
                                       handleManualReconcile(payment.id);
@@ -222,8 +223,8 @@ const PaymentsReceipts = () => {
                             </TableCell>
                             <TableCell>
                               {transactionRef ? (
-                                <Badge variant="outline" className="text-success">
-                                  <CheckCircleIcon className="h-3 w-3 mr-1" />
+                                <Badge variant="outline" sx={{ color: 'success.main' }}>
+                                  <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                                   Reconciled
                                 </Badge>
                               ) : (
@@ -238,7 +239,7 @@ const PaymentsReceipts = () => {
                                 >
                                   {isReconciling || reconcileMutation.isPending ? (
                                     <>
-                                      <RefreshIcon className="h-3 w-3 mr-1 animate-spin" />
+                                      <RefreshIcon sx={{ height: 12, width: 12, mr: 0.5, animation: 'spin 1s linear infinite' }} />
                                       Reconciling...
                                     </>
                                   ) : (
@@ -252,20 +253,20 @@ const PaymentsReceipts = () => {
                       })}
                     </TableBody>
                   </Table>
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <CheckCircleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>All M-Pesa payments are reconciled</p>
-                </div>
+                </Box>
               )}
             </div>
 
             {/* Recent Reconciled Payments */}
             {recentPayments && recentPayments.length > 0 && (
               <div>
-                <h3 className="font-medium mb-3">Recently Reconciled</h3>
-                <div className="border rounded-lg">
+                <Box component="h3" sx={{ fontWeight: 500, mb: 1.5 }}>Recently Reconciled</Box>
+                <Box sx={{ border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -284,18 +285,18 @@ const PaymentsReceipts = () => {
 
                         return (
                           <TableRow key={payment.id}>
-                            <TableCell className="font-mono text-sm">{displayRef}</TableCell>
+                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{displayRef}</TableCell>
                             <TableCell>
                               {payment.students?.profiles?.full_name || "N/A"}
                               <br />
-                              <span className="text-xs text-muted-foreground">
+                              <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                 {payment.students?.admission_number || ""}
-                              </span>
+                              </Box>
                             </TableCell>
-                            <TableCell className="font-mono text-sm">{payment.invoices?.invoice_number || "N/A"}</TableCell>
+                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{payment.invoices?.invoice_number || "N/A"}</TableCell>
                             <TableCell>KES {(payment.amount || 0).toLocaleString()}</TableCell>
-                            <TableCell className="font-mono text-sm text-success">{mpesaRef}</TableCell>
-                            <TableCell className="text-sm">
+                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: 'success.main' }}>{mpesaRef}</TableCell>
+                            <TableCell sx={{ fontSize: '0.875rem' }}>
                               {payment.payment_date ? new Date(payment.payment_date).toLocaleDateString() : "N/A"}
                             </TableCell>
                           </TableRow>
@@ -303,10 +304,10 @@ const PaymentsReceipts = () => {
                       })}
                     </TableBody>
                   </Table>
-                </div>
+                </Box>
               </div>
             )}
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowReconcileDialog(false)}>
               Close
@@ -314,13 +315,13 @@ const PaymentsReceipts = () => {
             <Button
               onClick={handleRefresh}
             >
-              <RefreshIcon className="mr-2 h-4 w-4" />
+              <RefreshIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Refresh
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

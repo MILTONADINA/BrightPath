@@ -4,7 +4,7 @@
  */
 
 import { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import Box from "@mui/material/Box";
 
 interface NavBarProps {
   children: ReactNode;
@@ -14,18 +14,25 @@ interface NavBarProps {
 
 export function NavBar({ children, className, scrolled = false }: NavBarProps) {
   return (
-    <nav
-      className={cn(
-        "sticky top-0 z-50 border-b bg-background/80 backdrop-blur-sm supports-[backdrop-filter]:bg-background/60 transition-shadow duration-300",
-        scrolled && "shadow-md",
-        className
-      )}
+    <Box
+      component="nav"
+      sx={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+        borderBottom: 1,
+        borderColor: 'divider',
+        bgcolor: 'rgba(var(--background), 0.8)',
+        backdropFilter: 'blur(4px)',
+        transition: 'box-shadow 300ms',
+        ...(scrolled && { boxShadow: 2 }),
+      }}
+      className={className}
     >
       {children}
-    </nav>
+    </Box>
   );
 }
 
 // Export as namespace for future extensions
 export const NavBarGlass = NavBar;
-

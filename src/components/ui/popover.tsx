@@ -1,120 +1,143 @@
-/**
- * Popover Component
- * Migrated from Chakra UI to MUI
- */
-
 import MuiPopover from "@mui/material/Popover";
-import Box from "@mui/material/Box";
-import IconButton from "@mui/material/IconButton";
-import CloseIcon from "@mui/icons-material/Close";
+import Box, { BoxProps } from "@mui/material/Box";
 import * as React from "react";
+
+// ── Context ───────────────────────────────────────────────────────────────────
 
 interface PopoverContextType {
   anchorEl: HTMLElement | null;
   setAnchorEl: (el: HTMLElement | null) => void;
-  isOpen: boolean;
+  open: boolean;
   onClose: () => void;
 }
 
 const PopoverContext = React.createContext<PopoverContextType>({
   anchorEl: null,
   setAnchorEl: () => {},
-  isOpen: false,
+  open: false,
   onClose: () => {},
 });
 
+// ── Popover (root) ────────────────────────────────────────────────────────────
+
 export interface PopoverProps {
-  isOpen?: boolean;
-  onClose?: () => void;
   children: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  defaultOpen?: boolean;
 }
 
-export const Popover: React.FC<PopoverProps> = ({ children, isOpen, onClose, open, onOpenChange, ...props }) => {
+export const Popover: React.FC<PopoverProps> = ({
+  children,
+  open: controlledOpen,
+  onOpenChange,
+  defaultOpen = false,
+}) => {
   const [anchorEl, setAnchorEl] = React.useState<HTMLElement | null>(null);
-  const [internalOpen, setInternalOpen] = React.useState(false);
+  const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
 
-  const actualOpen = open !== undefined ? open : (isOpen !== undefined ? isOpen : internalOpen);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
 
-  const handleClose = () => {
+  const handleSetAnchorEl = React.useCallback(
+    (el: HTMLElement | null) => {
+      setAnchorEl(el);
+      const next = el !== null;
+      if (!isControlled) setInternalOpen(next);
+      onOpenChange?.(next);
+    },
+    [isControlled, onOpenChange]
+  );
+
+  const handleClose = React.useCallback(() => {
     setAnchorEl(null);
-    setInternalOpen(false);
-    onClose?.();
+    if (!isControlled) setInternalOpen(false);
     onOpenChange?.(false);
-  };
+  }, [isControlled, onOpenChange]);
 
   return (
-    <PopoverContext.Provider value={{ anchorEl, setAnchorEl, isOpen: actualOpen, onClose: handleClose }}>
+    <PopoverContext.Provider
+      value={{ anchorEl, setAnchorEl: handleSetAnchorEl, open, onClose: handleClose }}
+    >
       {children}
     </PopoverContext.Provider>
   );
 };
 
-export const PopoverTrigger = ({ children, asChild, ...props }: { children: React.ReactNode; asChild?: boolean }) => {
-  const { setAnchorEl } = React.useContext(PopoverContext);
+// ── PopoverTrigger ────────────────────────────────────────────────────────────
 
-  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorEl(event.currentTarget);
-  };
+export interface PopoverTriggerProps {
+  children: React.ReactNode;
+  asChild?: boolean;
+}
 
-  if (asChild && React.isValidElement(children)) {
-    return React.cloneElement(children as React.ReactElement<React.HTMLAttributes<HTMLElement>>, {
-      onClick: handleClick,
-    });
-  }
+export const PopoverTrigger = React.forwardRef<HTMLElement, PopoverTriggerProps>(
+  ({ children, asChild }, _ref) => {
+    const { setAnchorEl } = React.useContext(PopoverContext);
 
-  return (
-    <Box component="span" onClick={handleClick} {...props}>
-      {children}
-    </Box>
-  );
-};
+    const handleClick = (e: React.MouseEvent<HTMLElement>) => {
+      setAnchorEl(e.currentTarget);
+    };
 
-export const PopoverContent = ({ children, className, ...props }: { children: React.ReactNode; className?: string }) => {
-  const { anchorEl, isOpen, onClose } = React.useContext(PopoverContext);
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        setAnchorEl(e.currentTarget as HTMLElement);
+      }
+    };
 
-  return (
-    <MuiPopover
-      open={isOpen && !!anchorEl}
-      anchorEl={anchorEl}
-      onClose={onClose}
-      anchorOrigin={{
-        vertical: 'bottom',
-        horizontal: 'left',
-      }}
-      className={className}
-      {...props}
-    >
-      <Box p={2}>
+    if (asChild && React.isValidElement(children)) {
+      return React.cloneElement(
+        children as React.ReactElement<React.HTMLAttributes<HTMLElement>>,
+        { onClick: handleClick }
+      );
+    }
+
+    return (
+      <Box
+        component="span"
+        role="button"
+        tabIndex={0}
+        onClick={handleClick}
+        onKeyDown={handleKeyDown}
+        sx={{ cursor: "pointer" }}
+      >
         {children}
       </Box>
-    </MuiPopover>
-  );
-};
-
-export const PopoverBody = ({ children, ...props }: { children: React.ReactNode }) => (
-  <Box {...props}>{children}</Box>
+    );
+  }
 );
 
-export const PopoverHeader = ({ children, ...props }: { children: React.ReactNode }) => (
-  <Box fontWeight="bold" mb={1} {...props}>{children}</Box>
+PopoverTrigger.displayName = "PopoverTrigger";
+
+// ── PopoverContent ────────────────────────────────────────────────────────────
+
+export interface PopoverContentProps extends Omit<BoxProps, "ref"> {
+  children: React.ReactNode;
+  className?: string;
+  align?: "start" | "center" | "end";
+  sideOffset?: number;
+}
+
+export const PopoverContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
+  ({ children, className, align: _align, sideOffset: _sideOffset, sx, ...props }, ref) => {
+    const { anchorEl, open, onClose } = React.useContext(PopoverContext);
+
+    return (
+      <MuiPopover
+        open={open && !!anchorEl}
+        anchorEl={anchorEl}
+        onClose={onClose}
+        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        transformOrigin={{ vertical: "top", horizontal: "left" }}
+        className={className}
+      >
+        <Box ref={ref} p={2} sx={sx} {...props}>
+          {children}
+        </Box>
+      </MuiPopover>
+    );
+  }
 );
 
-export const PopoverFooter = ({ children, ...props }: { children: React.ReactNode }) => (
-  <Box mt={2} {...props}>{children}</Box>
-);
-
-export const PopoverArrow = () => null; // MUI handles arrow internally if needed
-
-export const PopoverCloseButton = ({ onClick, ...props }: { onClick?: () => void }) => {
-  const { onClose } = React.useContext(PopoverContext);
-  return (
-    <IconButton size="small" onClick={onClick || onClose} {...props}>
-      <CloseIcon fontSize="small" />
-    </IconButton>
-  );
-};
-
-export const PopoverClose = PopoverCloseButton;
-export const PopoverCloseTrigger = PopoverCloseButton;
+PopoverContent.displayName = "PopoverContent";

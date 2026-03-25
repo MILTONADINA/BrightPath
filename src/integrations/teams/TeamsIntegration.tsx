@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Box from "@mui/material/Box";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import PeopleIcon from "@mui/icons-material/People";
@@ -7,7 +8,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from '@/lib/api/backendApi';
 import { useToast } from '@/hooks/useToast';
 
 interface Team {
@@ -24,14 +25,15 @@ export function TeamsIntegration() {
     const { data: integration } = useQuery({
         queryKey: ['teams-integration'],
         queryFn: async () => {
-            const { data, error } = await supabase
-                .from('integrations')
-                .select('*')
-                .eq('provider', 'microsoft_teams')
-                .single();
-
-            if (error && error.code !== 'PGRST116') throw error;
-            return data;
+            try {
+                // TODO: Create backend endpoint GET /integrations/provider/microsoft_teams
+                const { data } = await backendApi.get('/integrations/provider/microsoft_teams');
+                return data;
+            } catch (err) {
+                const status = (err as { response?: { status?: number } })?.response?.status;
+                if (status === 404) return null;
+                throw err;
+            }
         },
     });
 
@@ -107,49 +109,49 @@ export function TeamsIntegration() {
                     <CardDescription>Collaborate with students and staff via Teams</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <div className="text-center py-8">
-                        <PeopleIcon className="h-16 w-16 mx-auto mb-4 text-[#6264A7]" />
-                        <p className="text-muted-foreground mb-4">
+                    <Box sx={{ textAlign: 'center', py: 4 }}>
+                        <PeopleIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, color: '#6264A7' }} />
+                        <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                             Connect Microsoft Teams to create class groups and sync members
-                        </p>
+                        </Box>
                         <Button onClick={connectTeams} className="gap-2">
                             <OpenInNewIcon className="h-4 w-4" />
                             Connect Microsoft Teams
                         </Button>
-                    </div>
+                    </Box>
                 </CardContent>
             </Card>
         );
     }
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Card>
                 <CardHeader>
-                    <div className="flex items-center justify-between">
-                        <div>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Box>
                             <CardTitle>Microsoft Teams</CardTitle>
                             <CardDescription>Connected and active</CardDescription>
-                        </div>
+                        </Box>
                         <Badge variant="default" className="gap-1">
                             <CheckCircleIcon className="h-3 w-3" />
                             Connected
                         </Badge>
-                    </div>
+                    </Box>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <div className="grid gap-4 md:grid-cols-2">
-                        <div className="p-4 border rounded-lg bg-muted/50">
-                            <p className="text-sm font-medium text-muted-foreground">Active Teams</p>
-                            <p className="text-3xl font-bold">{teams?.length || 0}</p>
-                        </div>
-                        <div className="p-4 border rounded-lg bg-muted/50">
-                            <p className="text-sm font-medium text-muted-foreground">Assigned Users</p>
-                            <p className="text-3xl font-bold">--</p>
-                        </div>
-                    </div>
+                    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+                        <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'action.hover' }}>
+                            <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Active Teams</Box>
+                            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{teams?.length || 0}</Box>
+                        </Box>
+                        <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'action.hover' }}>
+                            <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Assigned Users</Box>
+                            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>--</Box>
+                        </Box>
+                    </Box>
 
-                    <div className="flex justify-end">
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
                         <Button
                             variant="outline"
                             onClick={() => { }} // Placeholder for full sync
@@ -159,7 +161,7 @@ export function TeamsIntegration() {
                             <RefreshIcon className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
                             Sync Teams & Members
                         </Button>
-                    </div>
+                    </Box>
                 </CardContent>
             </Card>
 
@@ -170,20 +172,20 @@ export function TeamsIntegration() {
                         <CardDescription>Recently accessed class teams</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             {teams.slice(0, 5).map(team => (
-                                <div key={team.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors">
-                                    <div>
-                                        <p className="font-medium">{team.displayName}</p>
-                                        <p className="text-xs text-muted-foreground">{team.description || 'No description'}</p>
-                                    </div>
+                                <Box key={team.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2, '&:hover': { bgcolor: 'action.hover' }, transition: 'background-color 150ms' }}>
+                                    <Box>
+                                        <Box component="p" sx={{ fontWeight: 500 }}>{team.displayName}</Box>
+                                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{team.description || 'No description'}</Box>
+                                    </Box>
                                     <Badge variant="outline">Active</Badge>
-                                </div>
+                                </Box>
                             ))}
-                        </div>
+                        </Box>
                     </CardContent>
                 </Card>
             )}
-        </div>
+        </Box>
     );
 }

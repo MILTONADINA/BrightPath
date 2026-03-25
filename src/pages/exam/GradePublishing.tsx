@@ -50,8 +50,11 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { prodConsole } from "@/lib/production-logger";
+import { fetchTerms } from "@/lib/api/admin";
+import { fetchClassSections } from "@/lib/api/classes";
 import { useQuery } from "@tanstack/react-query";
+import Box from "@mui/material/Box";
 
 export default function GradePublishing() {
   const { profile } = useAuth();
@@ -69,34 +72,22 @@ export default function GradePublishing() {
 
   // Fetch terms for filter
   const { data: terms } = useQuery({
-    queryKey: ["terms", profile?.school_id],
+    queryKey: ["terms", profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
-      const { data, error } = await supabase
-        .from("terms")
-        .select("id, name, is_current")
-        .eq("school_id", profile.school_id)
-        .order("start_date", { ascending: false });
-      if (error) throw error;
-      return data || [];
+      if (!profile?.tenant_id) return [];
+      const data = await fetchTerms(profile.tenant_id);
+      // Map to match expected shape (id, name, is_current)
+      return data.map(t => ({ id: t.id, name: t.name, is_current: t.is_current }));
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.tenant_id,
   });
 
   // Fetch classes for filter
   const { data: classSections } = useQuery({
-    queryKey: ["class-sections", profile?.school_id],
+    queryKey: ["class-sections"],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
-      const { data, error } = await supabase
-        .from("class_sections")
-        .select("id, name")
-        .eq("school_id", profile.school_id)
-        .order("name");
-      if (error) throw error;
-      return data || [];
+      return fetchClassSections();
     },
-    enabled: !!profile?.school_id,
   });
 
   // Filter assessments - only show verified ones ready to publish
@@ -172,7 +163,7 @@ export default function GradePublishing() {
               className: assessment.classes?.name || "Unknown Class",
             });
           } catch (notifError) {
-            console.error("Notification error:", notifError);
+            prodConsole.error("Notification error:", notifError);
           }
         }
 
@@ -197,8 +188,8 @@ export default function GradePublishing() {
   const getStatusBadge = (status: string | null, releasedAt: string | null) => {
     if (releasedAt || status === "released") {
       return (
-        <Badge variant="default" className="bg-green-600">
-          <CheckCircleIcon className="h-3 w-3 mr-1" />
+        <Badge variant="default" sx={{ bgcolor: 'success.main' }}>
+          <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
           Released
         </Badge>
       );
@@ -206,14 +197,14 @@ export default function GradePublishing() {
     if (status === "verified") {
       return (
         <Badge variant="secondary">
-          <FactCheckIcon className="h-3 w-3 mr-1" />
+          <FactCheckIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
           Verified
         </Badge>
       );
     }
     return (
       <Badge variant="outline">
-        <AccessTimeIcon className="h-3 w-3 mr-1" />
+        <AccessTimeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
         {status || "draft"}
       </Badge>
     );
@@ -221,21 +212,21 @@ export default function GradePublishing() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Publish Grades"
         description="Release verified grades to students and parents"
         actions={
           selectedIds.size > 0 ? (
             <Button onClick={() => setPublishDialogOpen(true)}>
-              <SendIcon className="mr-2 h-4 w-4" />
+              <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Publish Selected ({selectedIds.size})
             </Button>
           ) : undefined
@@ -243,51 +234,51 @@ export default function GradePublishing() {
       />
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Ready to Publish
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>
               {stats.verified}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Published
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {stats.released}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Still Pending
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-muted-foreground">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'text.secondary' }}>
               {stats.pending}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Filters */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col md:flex-row gap-4">
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Select value={termFilter} onValueChange={setTermFilter}>
-              <SelectTrigger className="w-full md:w-[200px]">
+              <SelectTrigger sx={{ width: { md: '200px' } }}>
                 <SelectValue placeholder="All Terms" />
               </SelectTrigger>
               <SelectContent>
@@ -300,7 +291,7 @@ export default function GradePublishing() {
               </SelectContent>
             </Select>
             <Select value={classFilter} onValueChange={setClassFilter}>
-              <SelectTrigger className="w-full md:w-[200px]">
+              <SelectTrigger sx={{ width: { md: '200px' } }}>
                 <SelectValue placeholder="All Classes" />
               </SelectTrigger>
               <SelectContent>
@@ -312,14 +303,14 @@ export default function GradePublishing() {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Ready to Publish Table */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <CardTitle>Verified Assessments</CardTitle>
               <CardDescription>
@@ -333,14 +324,14 @@ export default function GradePublishing() {
                   : "Select All"}
               </Button>
             )}
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           {readyToPublish.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-12">
+                  <TableHead sx={{ width: 48 }}>
                     <Checkbox
                       checked={
                         selectedIds.size === readyToPublish.length &&
@@ -365,7 +356,7 @@ export default function GradePublishing() {
                         onCheckedChange={() => toggleSelect(assessment.id)}
                       />
                     </TableCell>
-                    <TableCell className="font-medium">
+                    <TableCell sx={{ fontWeight: 500 }}>
                       {assessment.name}
                     </TableCell>
                     <TableCell>{assessment.courses?.name || "N/A"}</TableCell>
@@ -385,15 +376,15 @@ export default function GradePublishing() {
               </TableBody>
             </Table>
           ) : (
-            <div className="py-12 text-center">
-              <FactCheckIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p className="text-muted-foreground">
+            <Box sx={{ py: 6, textAlign: 'center' }}>
+              <FactCheckIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+              <Box component="p" sx={{ color: 'text.secondary' }}>
                 No verified assessments ready to publish
-              </p>
-              <p className="text-sm text-muted-foreground mt-2">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
                 Assessments must be verified before they can be published
-              </p>
-            </div>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -402,31 +393,29 @@ export default function GradePublishing() {
       {published.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CheckCircleIcon className="h-5 w-5 text-green-600" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
               Recently Published
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               {published.slice(0, 5).map((assessment) => (
-                <div
-                  key={assessment.id}
-                  className="flex items-center justify-between p-3 border rounded-lg bg-green-50/50"
-                >
+                <Box
+                  key={assessment.id} className="bg-green-50/50" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                   <div>
-                    <p className="font-medium">{assessment.name}</p>
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {assessment.courses?.name} •{" "}
                       {assessment.classes?.name}
-                    </p>
+                    </Box>
                   </div>
-                  <div className="text-right text-sm text-muted-foreground">
+                  <Box sx={{ textAlign: 'right', fontSize: '0.875rem', color: 'text.secondary' }}>
                     {assessment.status === "released" && <span>Released</span>}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           </CardContent>
         </Card>
       )}
@@ -441,27 +430,27 @@ export default function GradePublishing() {
               will make grades visible to students and parents.
             </DialogDescription>
           </DialogHeader>
-          <div className="py-4">
-            <div className="flex items-center gap-4 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
-              <ErrorIcon className="h-6 w-6 text-yellow-600" />
+          <Box sx={{ py: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, bgcolor: 'yellow.50', borderRadius: '8px', border: 1, borderColor: 'yellow.200' }}>
+              <ErrorIcon sx={{ height: 24, width: 24, color: 'warning.main' }} />
               <div>
-                <p className="font-medium text-yellow-800">This action will:</p>
-                <ul className="text-sm text-yellow-700 list-disc list-inside mt-1">
+                <Box component="p" sx={{ fontWeight: 500, color: 'warning.main' }}>This action will:</Box>
+                <Box component="ul" sx={{ fontSize: '0.875rem', color: 'warning.main', listStyleType: 'disc', listStylePosition: 'inside', mt: 0.5 }}>
                   <li>Make grades visible to students and parents</li>
                   <li>Update the released_at timestamp</li>
                   <li>Parents and students will be notified</li>
-                </ul>
+                </Box>
               </div>
-            </div>
+            </Box>
             {isPublishing && (
-              <div className="mt-4">
-                <Progress value={publishProgress} className="h-2" />
-                <p className="text-sm text-muted-foreground mt-2 text-center">
+              <Box sx={{ mt: 2 }}>
+                <Progress value={publishProgress} sx={{ height: 8 }} />
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1, textAlign: 'center' }}>
                   Publishing... {Math.round(publishProgress)}%
-                </p>
-              </div>
+                </Box>
+              </Box>
             )}
-          </div>
+          </Box>
           <DialogFooter>
             <Button
               variant="outline"
@@ -478,6 +467,6 @@ export default function GradePublishing() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

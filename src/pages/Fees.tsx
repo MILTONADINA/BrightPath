@@ -7,92 +7,93 @@ import { PaymentsTab } from "@/components/fees/PaymentsTab";
 import { StudentFeesView } from "@/components/fees/StudentFeesView";
 import { StudentFeeSearch } from "@/components/fees/StudentFeeSearch";
 import { FeatureGate } from "@/components/ui/FeatureGate";
+import Box from "@mui/material/Box";
 
 const Fees = () => {
   const { data: stats } = useFeeStats();
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
         <div>
-          <h1 className="text-4xl sm:text-3xl md:text-4xl font-bold">Fee Management</h1>
-          <p className="text-lg sm:text-base text-muted-foreground mt-2 sm:mt-1">
+          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Fee Management</Box>
+          <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
             Manage fee profiles, invoices, and payments
-          </p>
+          </Box>
         </div>
 
         {/* Statistics Cards */}
-        <div className="grid gap-6 sm:gap-5 md:gap-4 grid-cols-2 md:grid-cols-4">
+        <Box sx={{ gap: { md: 2 }, gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 3, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
           <Card>
-            <CardHeader className="pb-4 sm:pb-3 md:pb-2 p-6 sm:p-5 md:p-6">
-              <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Total Invoiced</p>
+            <CardHeader sx={{ pb: { md: 1 }, p: { md: 3 } }}>
+              <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Total Invoiced</Box>
             </CardHeader>
-            <CardContent className="p-6 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0">
-              <p className="text-3xl sm:text-2xl md:text-2xl font-bold">
+            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
+              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>
                 KES {(stats?.totalInvoiced || 0).toLocaleString()}
-              </p>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-4 sm:pb-3 md:pb-2 p-6 sm:p-5 md:p-6">
-              <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Total Collected</p>
+            <CardHeader sx={{ pb: { md: 1 }, p: { md: 3 } }}>
+              <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Total Collected</Box>
             </CardHeader>
-            <CardContent className="p-6 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0">
-              <p className="text-3xl sm:text-2xl md:text-2xl font-bold text-success">
+            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
+              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, color: 'success.main' }}>
                 KES {(stats?.totalCollected || 0).toLocaleString()}
-              </p>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-4 sm:pb-3 md:pb-2 p-6 sm:p-5 md:p-6">
-              <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Pending</p>
+            <CardHeader sx={{ pb: { md: 1 }, p: { md: 3 } }}>
+              <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Pending</Box>
             </CardHeader>
-            <CardContent className="p-6 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0">
-              <p className="text-3xl sm:text-2xl md:text-2xl font-bold text-destructive">
+            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
+              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, color: 'error.main' }}>
                 KES {(stats?.totalPending || 0).toLocaleString()}
-              </p>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-4 sm:pb-3 md:pb-2 p-6 sm:p-5 md:p-6">
-              <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Invoices</p>
+            <CardHeader sx={{ pb: { md: 1 }, p: { md: 3 } }}>
+              <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Invoices</Box>
             </CardHeader>
-            <CardContent className="p-6 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0">
-              <p className="text-3xl sm:text-2xl md:text-2xl font-bold">
+            <CardContent sx={{ p: { md: 3 }, pt: { md: 0 } }}>
+              <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>
                 {stats?.totalInvoices || 0}
-              </p>
-              <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
+              </Box>
+              <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
                 {stats?.paidCount || 0} paid, {stats?.pendingCount || 0} pending
-              </p>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Tabs */}
-        <Tabs defaultValue="search" className="space-y-6 sm:space-y-5 md:space-y-6">
-          <TabsList className="w-full sm:w-auto flex-wrap h-auto gap-2 sm:gap-1 p-2 sm:p-1.5 md:p-1">
+        <Tabs defaultValue="search" sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>
+          <TabsList sx={{ width: { sm: 'auto' }, flexWrap: 'wrap', height: 'auto', gap: { sm: 0.5 }, p: { md: 0.5 } }}>
             <FeatureGate permission="view_financial_data">
-              <TabsTrigger value="search" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
-                <span className="hidden sm:inline">Search Student</span>
-                <span className="sm:hidden">Search</span>
+              <TabsTrigger value="search" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Search Student</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Search</Box>
               </TabsTrigger>
             </FeatureGate>
             <FeatureGate permission="view_financial_data">
-              <TabsTrigger value="invoices" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">Invoices</TabsTrigger>
+              <TabsTrigger value="invoices" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Invoices</TabsTrigger>
             </FeatureGate>
             <FeatureGate permission="view_financial_data">
-              <TabsTrigger value="payments" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">Payments</TabsTrigger>
+              <TabsTrigger value="payments" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>Payments</TabsTrigger>
             </FeatureGate>
             <FeatureGate permission="manage_fee_profiles">
-              <TabsTrigger value="fee-profiles" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
-                <span className="hidden sm:inline">Fee Profiles</span>
-                <span className="sm:hidden">Profiles</span>
+              <TabsTrigger value="fee-profiles" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Fee Profiles</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Profiles</Box>
               </TabsTrigger>
             </FeatureGate>
             <FeatureGate permission="view_own_fees">
-              <TabsTrigger value="my-fees" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-5 sm:px-4 md:px-3 touch-manipulation flex-1 sm:flex-initial">
-                <span className="hidden sm:inline">My Fees</span>
-                <span className="sm:hidden">Fees</span>
+              <TabsTrigger value="my-fees" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: 1 }}>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>My Fees</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Fees</Box>
               </TabsTrigger>
             </FeatureGate>
           </TabsList>
@@ -127,7 +128,7 @@ const Fees = () => {
             </TabsContent>
           </FeatureGate>
         </Tabs>
-    </div>
+    </Box>
   );
 };
 

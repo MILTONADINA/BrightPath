@@ -1,9 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import TimelineIcon from "@mui/icons-material/Timeline";
+import Box from "@mui/material/Box";
 
 export function IntegrationLogsTab() {
   return (
-    <div className="space-y-4">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Card>
         <CardHeader>
           <CardTitle>Integration Logs</CardTitle>
@@ -12,13 +13,13 @@ export function IntegrationLogsTab() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="text-center py-8 text-muted-foreground">
-            <TimelineIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+          <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+            <TimelineIcon sx={{ height: '3rem', width: '3rem', mx: 'auto', mb: 1, opacity: 0.5 }} />
             <p>No integration logs</p>
-            <p className="text-sm">Logs will appear here when integrations are active</p>
-          </div>
+            <Box component="p" sx={{ fontSize: '0.875rem' }}>Logs will appear here when integrations are active</Box>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

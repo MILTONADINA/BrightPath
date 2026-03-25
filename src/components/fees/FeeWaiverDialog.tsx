@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/useToast";
+import { Box } from "@mui/material";
 
 type WaiverType = "partial" | "full";
 
@@ -73,8 +74,8 @@ export function FeeWaiverDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <HandCoins className="h-5 w-5" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <HandCoins sx={{ height: 20, width: 20 }} />
             Apply Fee Waiver
           </DialogTitle>
           <DialogDescription>
@@ -82,8 +83,8 @@ export function FeeWaiverDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="waiver-type">Waiver Type</Label>
             <Select value={waiverType} onValueChange={(v) => setWaiverType(v as WaiverType)}>
               <SelectTrigger id="waiver-type">
@@ -94,10 +95,10 @@ export function FeeWaiverDialog({
                 <SelectItem value="full">Full Waiver</SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {waiverType === "partial" && (
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="amount">Waiver Amount</Label>
               <Input
                 id="amount"
@@ -107,13 +108,13 @@ export function FeeWaiverDialog({
                 onChange={(e) => setAmount(e.target.value)}
                 max={totalAmount}
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Maximum: KES {totalAmount.toLocaleString()}
-              </p>
-            </div>
+              </Box>
+            </Box>
           )}
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="reason">Reason for Waiver</Label>
             <Textarea
               id="reason"
@@ -122,47 +123,47 @@ export function FeeWaiverDialog({
               onChange={(e) => setReason(e.target.value)}
               rows={4}
             />
-          </div>
+          </Box>
 
-          <div className="p-3 bg-muted rounded-lg">
-            <p className="text-sm font-medium">Summary</p>
-            <div className="mt-2 space-y-1 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Original Amount:</span>
-                <span className="font-medium">KES {totalAmount.toLocaleString()}</span>
-              </div>
+          <Box sx={{ p: 1.5, bgcolor: 'grey.100', borderRadius: 2 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Summary</Box>
+            <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem' }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                <Box component="span" sx={{ color: 'text.secondary' }}>Original Amount:</Box>
+                <Box component="span" sx={{ fontWeight: 500 }}>KES {totalAmount.toLocaleString()}</Box>
+              </Box>
               {waiverType === "partial" && amount && (
                 <>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Waiver Amount:</span>
-                    <span className="font-medium text-destructive">
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Waiver Amount:</Box>
+                    <Box component="span" sx={{ fontWeight: 500, color: 'error.main' }}>
                       - KES {Number(amount).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="flex justify-between pt-2 border-t">
-                    <span className="font-semibold">New Amount:</span>
-                    <span className="font-bold">
+                    </Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 1, borderTop: 1, borderColor: 'divider' }}>
+                    <Box component="span" sx={{ fontWeight: 600 }}>New Amount:</Box>
+                    <Box component="span" sx={{ fontWeight: 700 }}>
                       KES {(totalAmount - Number(amount)).toLocaleString()}
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                 </>
               )}
               {waiverType === "full" && (
-                <div className="flex justify-between pt-2 border-t">
-                  <span className="font-semibold">New Amount:</span>
-                  <span className="font-bold">KES 0</span>
-                </div>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 1, borderTop: 1, borderColor: 'divider' }}>
+                  <Box component="span" sx={{ fontWeight: 600 }}>New Amount:</Box>
+                  <Box component="span" sx={{ fontWeight: 700 }}>KES 0</Box>
+                </Box>
               )}
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button onClick={handleSubmit}>
-            <SaveIcon className="mr-2 h-4 w-4" />
+            <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Apply Waiver
           </Button>
         </DialogFooter>

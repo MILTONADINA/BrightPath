@@ -1,8 +1,11 @@
 import { Controller, Get, Query, Res, Param, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Response } from 'express';
 import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
 
 /**
  * Type-safe string extraction from unknown types.
@@ -16,8 +19,11 @@ function asString(value: unknown, fallback = ''): string {
   return fallback;
 }
 
+@ApiTags('Export')
+@ApiBearerAuth('supabase-jwt')
 @Controller('export')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, RolesGuard)
+@Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
 export class ExportController {
   constructor(
     private readonly exportService: DataExportService,
@@ -28,6 +34,7 @@ export class ExportController {
    * Get students data as JSON (for frontend data fetching)
    */
   @Get('students/json')
+  @ApiOperation({ summary: 'Get students data as JSON' })
   async getStudentsJson(@Query('tenantId') tenantId: string) {
     const { data: students, error } = await this.supabase
       .getClient()
@@ -83,6 +90,7 @@ export class ExportController {
    * Get staff data as JSON (for frontend data fetching)
    */
   @Get('staff/json')
+  @ApiOperation({ summary: 'Get staff data as JSON' })
   async getStaffJson(@Query('tenantId') tenantId: string) {
     const { data: staff, error } = await this.supabase
       .getClient()
@@ -117,6 +125,7 @@ export class ExportController {
   }
 
   @Get('students/:format')
+  @ApiOperation({ summary: 'Export students in CSV, Excel, or PDF format' })
   async exportStudents(
     @Param('format') format: 'csv' | 'excel' | 'pdf',
     @Query('tenantId') tenantId: string,
@@ -189,6 +198,7 @@ export class ExportController {
   }
 
   @Get('grades/:format')
+  @ApiOperation({ summary: 'Export grades in CSV, Excel, or PDF format' })
   async exportGrades(
     @Param('format') format: 'csv' | 'excel' | 'pdf',
     @Query('studentId') studentId: string,

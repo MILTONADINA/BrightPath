@@ -16,13 +16,14 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useAccessibility, type AccessibilityPreferences } from "@/hooks/useAccessibility";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function AccessibilitySettings() {
   const { t } = useTranslation('pages');
   const { preferences, isLoading, updatePreference, isUpdating, error } = useAccessibility();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -41,100 +42,100 @@ export default function AccessibilitySettings() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Accessibility Settings" description="Customize your accessibility preferences" />
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TextIncreaseIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <TextIncreaseIcon sx={{ height: 20, width: 20 }} />
               Display
             </CardTitle>
             <CardDescription>Adjust visual display options</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label className="font-medium">Large Text</Label>
-                <p className="text-sm text-muted-foreground">Increase font size throughout the app</p>
-              </div>
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                <Label sx={{ fontWeight: 500 }}>Large Text</Label>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Increase font size throughout the app</Box>
+              </Box>
               <Switch checked={preferences.large_text} onCheckedChange={() => handleToggle("large_text")} disabled={isUpdating} />
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label className="font-medium">High Contrast</Label>
-                <p className="text-sm text-muted-foreground">Increase color contrast for better visibility</p>
-              </div>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                <Label sx={{ fontWeight: 500 }}>High Contrast</Label>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Increase color contrast for better visibility</Box>
+              </Box>
               <Switch checked={preferences.high_contrast} onCheckedChange={() => handleToggle("high_contrast")} disabled={isUpdating} />
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ContrastIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ContrastIcon sx={{ height: 20, width: 20 }} />
               Motion & Animation
             </CardTitle>
             <CardDescription>Control motion preferences</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label className="font-medium">Reduce Motion</Label>
-                <p className="text-sm text-muted-foreground">Minimize animations and transitions</p>
-              </div>
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                <Label sx={{ fontWeight: 500 }}>Reduce Motion</Label>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Minimize animations and transitions</Box>
+              </Box>
               <Switch checked={preferences.reduce_motion} onCheckedChange={() => handleToggle("reduce_motion")} disabled={isUpdating} />
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <KeyboardIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <KeyboardIcon sx={{ height: 20, width: 20 }} />
               Navigation
             </CardTitle>
             <CardDescription>Keyboard and focus options</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label className="font-medium">Focus Indicators</Label>
-                <p className="text-sm text-muted-foreground">Show visible focus outlines when navigating</p>
-              </div>
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                <Label sx={{ fontWeight: 500 }}>Focus Indicators</Label>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Show visible focus outlines when navigating</Box>
+              </Box>
               <Switch checked={preferences.focus_indicators} onCheckedChange={() => handleToggle("focus_indicators")} disabled={isUpdating} />
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label className="font-medium">Keyboard Navigation</Label>
-                <p className="text-sm text-muted-foreground">Enable enhanced keyboard navigation</p>
-              </div>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                <Label sx={{ fontWeight: 500 }}>Keyboard Navigation</Label>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Enable enhanced keyboard navigation</Box>
+              </Box>
               <Switch checked={preferences.keyboard_navigation} onCheckedChange={() => handleToggle("keyboard_navigation")} disabled={isUpdating} />
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TouchAppIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <TouchAppIcon sx={{ height: 20, width: 20 }} />
               Screen Reader
             </CardTitle>
             <CardDescription>Options for assistive technology</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
-                <Label className="font-medium">Screen Reader Optimized</Label>
-                <p className="text-sm text-muted-foreground">Optimize layout for screen readers</p>
-              </div>
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                <Label sx={{ fontWeight: 500 }}>Screen Reader Optimized</Label>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Optimize layout for screen readers</Box>
+              </Box>
               <Switch checked={preferences.screen_reader_optimized} onCheckedChange={() => handleToggle("screen_reader_optimized")} disabled={isUpdating} />
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

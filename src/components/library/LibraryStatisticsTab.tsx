@@ -5,6 +5,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchLibraryStatistics } from "@/lib/api/library";
+import { Box } from "@mui/material";
 
 export function LibraryStatisticsTab() {
   const { profile } = useAuth();
@@ -17,137 +18,137 @@ export function LibraryStatisticsTab() {
 
   if (isLoading) {
     return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">Loading statistics...</p>
-      </div>
+      <Box sx={{ textAlign: 'center', py: 6 }}>
+        <Box component="p" sx={{ color: 'text.secondary' }}>Loading statistics...</Box>
+      </Box>
     );
   }
 
   if (!stats) {
     return (
-      <div className="text-center py-12">
-        <p className="text-muted-foreground">No statistics available</p>
-      </div>
+      <Box sx={{ textAlign: 'center', py: 6 }}>
+        <Box component="p" sx={{ color: 'text.secondary' }}>No statistics available</Box>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h2 className="text-2xl font-bold">Library Statistics</h2>
-        <p className="text-muted-foreground">
+        <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Library Statistics</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Overview of library usage and performance metrics
-        </p>
+        </Box>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>
         <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium">Total Books</CardTitle>
-              <MenuBookIcon className="h-4 w-4 text-muted-foreground" />
-            </div>
+          <CardHeader sx={{ pb: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Books</CardTitle>
+              <MenuBookIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+            </Box>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalBooks}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.totalBooks}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               In collection
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium">Available Books</CardTitle>
-              <MenuBookIcon className="h-4 w-4 text-success" />
-            </div>
+          <CardHeader sx={{ pb: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Available Books</CardTitle>
+              <MenuBookIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+            </Box>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-success">{stats.availableBooks}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{stats.availableBooks}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Ready to borrow
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium">Currently Issued</CardTitle>
-              <MenuBookIcon className="h-4 w-4 text-primary" />
-            </div>
+          <CardHeader sx={{ pb: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Currently Issued</CardTitle>
+              <MenuBookIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+            </Box>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.issuedBooks}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.issuedBooks}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Out on loan
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-sm font-medium">Overdue Books</CardTitle>
-              <ErrorIcon className="h-4 w-4 text-destructive" />
-            </div>
+          <CardHeader sx={{ pb: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue Books</CardTitle>
+              <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
+            </Box>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">{stats.overdueBooks}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{stats.overdueBooks}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Need attention
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
         <Card>
           <CardHeader>
             <CardTitle>Transaction Metrics</CardTitle>
             <CardDescription>Library activity and usage patterns</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Total Transactions</span>
-              <span className="text-2xl font-bold">{stats.totalTransactions}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Active Issues</span>
-              <span className="text-2xl font-bold">{stats.activeIssues}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Circulation Rate</span>
-              <span className="text-2xl font-bold">{stats.circulationRate}</span>
-            </div>
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Transactions</Box>
+              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.totalTransactions}</Box>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Active Issues</Box>
+              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.activeIssues}</Box>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Circulation Rate</Box>
+              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.circulationRate}</Box>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <PeopleIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PeopleIcon sx={{ height: 20, width: 20 }} />
               Reader Engagement
             </CardTitle>
             <CardDescription>Student participation in library</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Active Borrowers</span>
-              <span className="text-2xl font-bold">{stats.uniqueBorrowers}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">Utilization Rate</span>
-              <span className="text-2xl font-bold">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Active Borrowers</Box>
+              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.uniqueBorrowers}</Box>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Utilization Rate</Box>
+              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {stats.totalBooks > 0
                   ? `${((stats.issuedBooks / stats.totalBooks) * 100).toFixed(1)}%`
                   : '0%'}
-              </span>
-            </div>
+              </Box>
+            </Box>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

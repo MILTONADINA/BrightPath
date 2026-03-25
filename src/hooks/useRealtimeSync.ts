@@ -28,9 +28,7 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
                   `[useRealtimeSync] Tenant mismatch detected for table ${table}`
                 );
               })
-              .catch(() =>
-                console.warn("[useRealtimeSync] Logger import failed")
-              );
+              .catch(() => {});
             return;
           }
 

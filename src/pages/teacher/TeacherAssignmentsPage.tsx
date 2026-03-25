@@ -57,6 +57,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { AssignmentStatus } from "@/types/database";
+import Box from "@mui/material/Box";
 
 export default function TeacherAssignments() {
   const navigate = useNavigate();
@@ -99,7 +100,7 @@ export default function TeacherAssignments() {
         return <Badge variant="outline">Draft</Badge>;
       case "published":
         return (
-          <Badge variant="default" className="bg-green-500">
+          <Badge variant="default" sx={{ bgcolor: 'success.main' }}>
             Published
           </Badge>
         );
@@ -129,75 +130,75 @@ export default function TeacherAssignments() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Assignments"
         description="Create and manage homework assignments for your classes"
         action={
           <Button onClick={() => navigate("/teacher/assignments/new")}>
-            <AddIcon className="h-4 w-4 mr-2" />
+            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Create Assignment
           </Button>
         }
       />
 
       {/* Stats Overview */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Total
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Drafts
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-muted-foreground">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'text.secondary' }}>
               {stats.draft}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Published
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {stats.published}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Closed
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.closed}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.closed}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-4 items-center">
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
         <Tabs
           value={statusFilter}
           onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}
@@ -211,7 +212,7 @@ export default function TeacherAssignments() {
         </Tabs>
 
         <Select value={courseFilter} onValueChange={setCourseFilter}>
-          <SelectTrigger className="w-[200px]">
+          <SelectTrigger sx={{ width: '200px' }}>
             <SelectValue placeholder="Filter by course" />
           </SelectTrigger>
           <SelectContent>
@@ -223,56 +224,56 @@ export default function TeacherAssignments() {
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </Box>
 
       {/* Assignments Table/List */}
       {assignments && assignments.length > 0 ? (
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {assignments.map((assignment) => (
             <Card
               key={assignment.id}
-              className="hover:bg-accent/30 transition-colors"
+              className="hover:bg-accent/30" sx={{ transition: 'color 150ms, background-color 150ms' }}
             >
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <DescriptionIcon className="h-4 w-4 text-primary shrink-0" />
-                      <h3 className="font-semibold truncate">
+              <CardContent sx={{ p: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                      <DescriptionIcon sx={{ height: 16, width: 16, color: 'primary.main', flexShrink: 0 }} />
+                      <Box component="h3" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {assignment.title}
-                      </h3>
+                      </Box>
                       {getStatusBadge(assignment.status)}
-                    </div>
+                    </Box>
 
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <MenuBookIcon className="h-3 w-3" />
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, fontSize: '0.875rem', color: 'text.secondary' }}>
+                      <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <MenuBookIcon sx={{ height: 12, width: 12 }} />
                         {assignment.course?.name}
-                      </span>
+                      </Box>
                       <span>{assignment.class_section?.name}</span>
-                      <span className="flex items-center gap-1">
-                        <CalendarTodayIcon className="h-3 w-3" />
+                      <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
                         Due:{" "}
                         {format(new Date(assignment.due_date), "MMM d, yyyy")}
-                      </span>
+                      </Box>
                       <span>{assignment.total_points} points</span>
-                    </div>
+                    </Box>
 
                     {assignment.submission_count !== undefined && (
-                      <div className="mt-2 flex items-center gap-4 text-sm">
-                        <span className="flex items-center gap-1">
-                          <PeopleIcon className="h-3 w-3" />
+                      <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.875rem' }}>
+                        <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <PeopleIcon sx={{ height: 12, width: 12 }} />
                           {assignment.submission_count} submissions
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <CheckCircleIcon className="h-3 w-3 text-green-500" />
+                        </Box>
+                        <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <CheckCircleIcon sx={{ height: 12, width: 12, color: 'success.main' }} />
                           {assignment.graded_count} graded
-                        </span>
-                      </div>
+                        </Box>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
                     <Button
                       size="sm"
                       variant="outline"
@@ -282,14 +283,14 @@ export default function TeacherAssignments() {
                         )
                       }
                     >
-                      <PeopleIcon className="h-4 w-4 mr-1" />
+                      <PeopleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                       Submissions
                     </Button>
 
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button size="sm" variant="ghost">
-                          <MoreVertIcon className="h-4 w-4" />
+                          <MoreVertIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
@@ -298,7 +299,7 @@ export default function TeacherAssignments() {
                             navigate(`/teacher/assignments/${assignment.id}`)
                           }
                         >
-                          <VisibilityIcon className="h-4 w-4 mr-2" />
+                          <VisibilityIcon sx={{ height: 16, width: 16, mr: 1 }} />
                           View Details
                         </DropdownMenuItem>
                         {assignment.status === "draft" && (
@@ -310,13 +311,13 @@ export default function TeacherAssignments() {
                                 )
                               }
                             >
-                              <EditIcon className="h-4 w-4 mr-2" />
+                              <EditIcon sx={{ height: 16, width: 16, mr: 1 }} />
                               Edit
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => handlePublish(assignment.id)}
                             >
-                              <SendIcon className="h-4 w-4 mr-2" />
+                              <SendIcon sx={{ height: 16, width: 16, mr: 1 }} />
                               Publish
                             </DropdownMenuItem>
                           </>
@@ -325,33 +326,33 @@ export default function TeacherAssignments() {
                           <DropdownMenuItem
                             onClick={() => handleClose(assignment.id)}
                           >
-                            <LockIcon className="h-4 w-4 mr-2" />
+                            <LockIcon sx={{ height: 16, width: 16, mr: 1 }} />
                             Close
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
-                          className="text-destructive"
+                          sx={{ color: 'error.main' }}
                           onClick={() => setDeleteId(assignment.id)}
                         >
-                          <DeleteIcon className="h-4 w-4 mr-2" />
+                          <DeleteIcon sx={{ height: 16, width: 16, mr: 1 }} />
                           Delete
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
       ) : (
         <Card>
-          <CardContent className="py-12 text-center">
-            <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p className="text-muted-foreground mb-4">No assignments found</p>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+            <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>No assignments found</Box>
             <Button onClick={() => navigate("/teacher/assignments/new")}>
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Create Your First Assignment
             </Button>
           </CardContent>
@@ -372,13 +373,13 @@ export default function TeacherAssignments() {
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-destructive text-destructive-foreground"
+              className="text-destructive-foreground" sx={{ bgcolor: 'error.main' }}
             >
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }

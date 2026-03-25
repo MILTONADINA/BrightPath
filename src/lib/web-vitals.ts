@@ -11,6 +11,7 @@
  */
 
 import { logger } from './logger';
+import { prodConsole } from "@/lib/production-logger";
 
 interface WebVitalMetric {
   name: string;
@@ -183,11 +184,11 @@ export async function initWebVitals() {
   } catch (error) {
     // If web-vitals library fails to load, just log and continue
     if (import.meta.env.DEV) {
-      console.warn('[Web Vitals] Failed to initialize:', error);
+      prodConsole.warn('[Web Vitals] Failed to initialize:', error);
     } else {
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.warn('[Web Vitals] Failed to initialize:', error);
-      }).catch((e) => { if (import.meta.env.DEV) console.warn('[Web Vitals] Logger import failed:', e); });
+      import("@/lib/production-logger").then(({ prodConsole: pc }) => {
+        pc.warn('[Web Vitals] Failed to initialize:', error);
+      }).catch(() => {});
     }
   }
 }
@@ -216,11 +217,9 @@ export function measureTiming(name: string, startMark: string, endMark?: string)
     reportCustomMetric(name, measure.duration);
   } catch (error) {
     if (import.meta.env.DEV) {
-      console.warn(`[Web Vitals] Failed to measure ${name}:`, error);
+      prodConsole.warn(`[Web Vitals] Failed to measure ${name}:`, error);
     } else {
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.warn(`[Web Vitals] Failed to measure ${name}:`, error);
-      }).catch((e) => { if (import.meta.env.DEV) console.warn('[Web Vitals] Logger import failed:', e); });
+      prodConsole.warn(`[Web Vitals] Failed to measure ${name}:`, error);
     }
   }
 }

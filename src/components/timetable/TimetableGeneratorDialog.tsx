@@ -29,6 +29,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTerms } from "@/hooks/useAcademicData";
 import { Badge } from "@/components/ui/badge";
 import { generateTimetable, saveTimetableToDatabase, type GenerationConfig, type GenerationResult } from "@/lib/timetable-generator";
+import { Box } from "@mui/material";
 
 interface TimetableGeneratorDialogProps {
   open: boolean;
@@ -150,7 +151,7 @@ export function TimetableGeneratorDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[90vh]">
+      <DialogContent sx={{ maxWidth: '3xl', maxHeight: '90vh' }}>
         <DialogHeader>
           <DialogTitle>Auto-Generate Timetable</DialogTitle>
           <DialogDescription>
@@ -159,20 +160,20 @@ export function TimetableGeneratorDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="max-h-[60vh] pr-4">
-          <div className="space-y-6 py-4">
+        <ScrollArea sx={{ maxHeight: '60vh', pr: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
             {/* Basic Configuration */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">Basic Settings</h3>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Basic Settings</Box>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="term">Academic Term *</Label>
                   <Select value={config.termId} onValueChange={(value) => setConfig({ ...config, termId: value })}>
-                    <SelectTrigger id="term" className="bg-background">
+                    <SelectTrigger id="term" sx={{ bgcolor: 'background.default' }}>
                       <SelectValue placeholder="Select term" />
                     </SelectTrigger>
-                    <SelectContent className="bg-popover z-50">
+                    <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}>
                       {terms?.map((term) => (
                         <SelectItem key={term.id} value={term.id}>
                           {term.name}
@@ -180,9 +181,9 @@ export function TimetableGeneratorDialog({
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="periodDuration">Period Duration (minutes)</Label>
                   <Input
                     id="periodDuration"
@@ -192,16 +193,16 @@ export function TimetableGeneratorDialog({
                     value={config.periodDuration}
                     onChange={(e) => setConfig({ ...config, periodDuration: parseInt(e.target.value) })}
                   />
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
             {/* School Day Times */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">School Day Schedule</h3>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>School Day Schedule</Box>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="startTime">Start Time</Label>
                   <Input
                     id="startTime"
@@ -209,9 +210,9 @@ export function TimetableGeneratorDialog({
                     value={config.startTime}
                     onChange={(e) => setConfig({ ...config, startTime: e.target.value })}
                   />
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="endTime">End Time</Label>
                   <Input
                     id="endTime"
@@ -219,9 +220,9 @@ export function TimetableGeneratorDialog({
                     value={config.endTime}
                     onChange={(e) => setConfig({ ...config, endTime: e.target.value })}
                   />
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="breakStart">Morning Break</Label>
                   <Input
                     id="breakStart"
@@ -229,9 +230,9 @@ export function TimetableGeneratorDialog({
                     value={config.breakStart}
                     onChange={(e) => setConfig({ ...config, breakStart: e.target.value })}
                   />
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="breakDuration">Break Duration (min)</Label>
                   <Input
                     id="breakDuration"
@@ -241,9 +242,9 @@ export function TimetableGeneratorDialog({
                     value={config.breakDuration}
                     onChange={(e) => setConfig({ ...config, breakDuration: parseInt(e.target.value) })}
                   />
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="lunchStart">Lunch Time</Label>
                   <Input
                     id="lunchStart"
@@ -251,9 +252,9 @@ export function TimetableGeneratorDialog({
                     value={config.lunchStart}
                     onChange={(e) => setConfig({ ...config, lunchStart: e.target.value })}
                   />
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="lunchDuration">Lunch Duration (min)</Label>
                   <Input
                     id="lunchDuration"
@@ -263,14 +264,14 @@ export function TimetableGeneratorDialog({
                     value={config.lunchDuration}
                     onChange={(e) => setConfig({ ...config, lunchDuration: parseInt(e.target.value) })}
                   />
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
             {/* Days of Week */}
-            <div className="space-y-4">
-              <h3 className="text-lg font-semibold">School Days</h3>
-              <div className="flex flex-wrap gap-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>School Days</Box>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
                 {[
                   { value: 1, label: "Monday" },
                   { value: 2, label: "Tuesday" },
@@ -279,7 +280,7 @@ export function TimetableGeneratorDialog({
                   { value: 5, label: "Friday" },
                   { value: 6, label: "Saturday" },
                 ].map(({ value, label }) => (
-                  <div key={value} className="flex items-center space-x-2">
+                  <Box key={value} sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                     <Checkbox
                       id={`day-${value}`}
                       checked={config.daysOfWeek.includes(value)}
@@ -291,20 +292,20 @@ export function TimetableGeneratorDialog({
                         }
                       }}
                     />
-                    <Label htmlFor={`day-${value}`} className="cursor-pointer">{label}</Label>
-                  </div>
+                    <Label htmlFor={`day-${value}`} sx={{ cursor: 'pointer' }}>{label}</Label>
+                  </Box>
                 ))}
-              </div>
-            </div>
+              </Box>
+            </Box>
 
             {/* Generation Result */}
             {generationResult && (
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold">Generation Results</h3>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Generation Results</Box>
 
                 {generationResult.success ? (
                   <Alert>
-                    <CheckCircleIcon className="h-4 w-4" />
+                    <CheckCircleIcon sx={{ height: 16, width: 16 }} />
                     <AlertDescription>
                       Successfully generated timetable with {generationResult.assignments.length} assignments.
                       Utilization: {generationResult.statistics.utilizationRate.toFixed(1)}%
@@ -312,7 +313,7 @@ export function TimetableGeneratorDialog({
                   </Alert>
                 ) : (
                   <Alert variant="destructive">
-                    <ErrorIcon className="h-4 w-4" />
+                    <ErrorIcon sx={{ height: 16, width: 16 }} />
                     <AlertDescription>
                       Generation completed with {generationResult.conflicts.length} conflicts
                     </AlertDescription>
@@ -320,34 +321,34 @@ export function TimetableGeneratorDialog({
                 )}
 
                 {generationResult.conflicts && generationResult.conflicts.length > 0 && (
-                  <div className="space-y-2">
-                    <Label className="text-destructive">Conflicts:</Label>
-                    <ScrollArea className="h-32 border rounded-md p-3">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <Label sx={{ color: 'error.main' }}>Conflicts:</Label>
+                    <ScrollArea sx={{ height: 128, border: 1, borderColor: 'divider', borderRadius: 1, p: 1.5 }}>
                       {generationResult.conflicts.map((conflict, index) => (
-                        <div key={`${index}-${conflict.substring(0, 10)}`} className="text-sm text-destructive mb-2 flex items-start gap-2">
-                          <ErrorIcon className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                        <Box key={`${index}-${conflict.substring(0, 10)}`} sx={{ fontSize: '0.875rem', color: 'error.main', mb: 1, display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                          <ErrorIcon sx={{ height: 16, width: 16, mt: 0.25, flexShrink: 0 }} />
                           {conflict}
-                        </div>
+                        </Box>
                       ))}
                     </ScrollArea>
-                  </div>
+                  </Box>
                 )}
 
                 {generationResult.warnings && generationResult.warnings.length > 0 && (
-                  <div className="space-y-2">
-                    <Label className="text-warning">Warnings:</Label>
-                    <ScrollArea className="h-32 border rounded-md p-3">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <Label sx={{ color: 'warning.main' }}>Warnings:</Label>
+                    <ScrollArea sx={{ height: 128, border: 1, borderColor: 'divider', borderRadius: 1, p: 1.5 }}>
                       {generationResult.warnings.map((warning: string, index: number) => (
-                        <div key={`${index}-${warning.substring(0, 10)}`} className="text-sm text-muted-foreground mb-2 flex items-start gap-2">
-                          <WarningIcon className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                        <Box key={`${index}-${warning.substring(0, 10)}`} sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1, display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                          <WarningIcon sx={{ height: 16, width: 16, mt: 0.25, flexShrink: 0 }} />
                           {warning}
-                        </div>
+                        </Box>
                       ))}
                     </ScrollArea>
-                  </div>
+                  </Box>
                 )}
 
-                <div className="flex items-center gap-4">
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                   <Badge variant="outline">
                     Total Slots: {generationResult.statistics.totalSlots}
                   </Badge>
@@ -357,10 +358,10 @@ export function TimetableGeneratorDialog({
                   <Badge variant="outline">
                     Utilization: {generationResult.statistics.utilizationRate.toFixed(1)}%
                   </Badge>
-                </div>
-              </div>
+                </Box>
+              </Box>
             )}
-          </div>
+          </Box>
         </ScrollArea>
 
         <DialogFooter>
@@ -369,7 +370,7 @@ export function TimetableGeneratorDialog({
           </Button>
           {!generationResult ? (
             <Button onClick={handleGenerate} disabled={isGenerating || !config.termId}>
-              {isGenerating && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isGenerating && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Generate Timetable
             </Button>
           ) : (

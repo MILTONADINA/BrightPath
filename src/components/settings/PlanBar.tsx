@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { UpgradeRequestDialog } from "./UpgradeRequestDialog";
+import { Box } from "@mui/material";
 
 interface UsageMetric {
   label: string;
@@ -25,62 +26,57 @@ interface PlanBarProps {
 export function PlanBar({ planName, renewalDate, metrics }: PlanBarProps) {
   const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
 
-  const getUsageColor = (percentage: number): string => {
-    if (percentage >= 90) return "text-destructive";
-    if (percentage >= 75) return "text-warning";
-    return "text-success";
-  };
-
   return (
     <>
-      <Card className="border-primary/20">
-        <CardContent className="p-4">
-          <div className="space-y-4">
+      {/* TODO: border-primary/20 - alpha border color, approximated */}
+      <Card sx={{ borderColor: 'primary.light', border: 1 }}>
+        <CardContent sx={{ p: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {/* Header */}
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <InventoryIcon className="h-5 w-5 text-primary" />
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <InventoryIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
                 <div>
-                  <h3 className="font-semibold">{planName}</h3>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <CalendarTodayIcon className="h-3 w-3" />
+                  <Box component="h3" sx={{ fontWeight: 600 }}>{planName}</Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.75rem', color: 'text.secondary' }}>
+                    <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
                     <span>Renews {renewalDate}</span>
-                  </div>
+                  </Box>
                 </div>
-              </div>
+              </Box>
               <Button onClick={() => setShowUpgradeDialog(true)} size="sm">
-                <TrendingUpIcon className="h-4 w-4 mr-2" />
+                <TrendingUpIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Request Upgrade
               </Button>
-            </div>
+            </Box>
 
             {/* Usage Metrics */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, gap: 2 }}>
               {metrics.map((metric) => {
                 const percentage = (metric.used / metric.limit) * 100;
                 return (
-                  <div key={metric.label} className="space-y-2">
-                    <div className="flex items-center justify-between text-sm">
-                      <div className="flex items-center gap-2">
+                  <Box key={metric.label} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {metric.icon}
-                        <span className="font-medium">{metric.label}</span>
-                      </div>
+                        <Box component="span" sx={{ fontWeight: 500 }}>{metric.label}</Box>
+                      </Box>
                       <Badge variant={percentage >= 90 ? "destructive" : "outline"}>
                         {percentage.toFixed(0)}%
                       </Badge>
-                    </div>
+                    </Box>
                     <Progress 
                       value={percentage} 
-                      className="h-2"
+                      sx={{ height: 8 }}
                     />
-                    <p className={`text-xs ${getUsageColor(percentage)}`}>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: percentage >= 90 ? 'error.main' : percentage >= 75 ? 'warning.main' : 'success.main' }}>
                       {metric.used.toLocaleString()} / {metric.limit.toLocaleString()} {metric.unit}
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                 );
               })}
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 

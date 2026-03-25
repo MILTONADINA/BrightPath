@@ -132,14 +132,41 @@ export class AdvancedAnalyticsService {
       attendanceRate: number;
     }[] = [];
 
+    // Batch-fetch grades and attendance for all students in two queries
+    const studentIds = students.map((s) => s.id);
+
+    const allGrades = await this.prisma.grades.findMany({
+      where: { student_id: { in: studentIds } },
+      orderBy: { created_at: 'desc' },
+      select: { student_id: true, marks_obtained: true, created_at: true },
+    });
+
+    const allAttendance = await this.prisma.attendance_entries.findMany({
+      where: { student_id: { in: studentIds } },
+      orderBy: { created_at: 'desc' },
+      select: { student_id: true, status: true, created_at: true },
+    });
+
+    // Group results by student_id in memory
+    const gradesByStudent = new Map<string, typeof allGrades>();
+    for (const g of allGrades) {
+      if (!gradesByStudent.has(g.student_id)) {
+        gradesByStudent.set(g.student_id, []);
+      }
+      gradesByStudent.get(g.student_id).push(g);
+    }
+
+    const attendanceByStudent = new Map<string, typeof allAttendance>();
+    for (const a of allAttendance) {
+      if (!attendanceByStudent.has(a.student_id)) {
+        attendanceByStudent.set(a.student_id, []);
+      }
+      attendanceByStudent.get(a.student_id).push(a);
+    }
+
     for (const student of students) {
-      // Get recent grades
-      const grades = await this.prisma.grades.findMany({
-        where: { student_id: student.id },
-        orderBy: { created_at: 'desc' },
-        take: 10,
-        select: { marks_obtained: true },
-      });
+      // Use the most recent 10 grades for this student
+      const grades = (gradesByStudent.get(student.id) || []).slice(0, 10);
 
       const avgScore =
         grades.length > 0
@@ -149,13 +176,11 @@ export class AdvancedAnalyticsService {
             ) / grades.length
           : 0;
 
-      // Get attendance
-      const attendance = await this.prisma.attendance_entries.findMany({
-        where: { student_id: student.id },
-        orderBy: { created_at: 'desc' },
-        take: 30,
-        select: { status: true },
-      });
+      // Use the most recent 30 attendance entries for this student
+      const attendance = (attendanceByStudent.get(student.id) || []).slice(
+        0,
+        30,
+      );
 
       const presentCount = attendance.filter(
         (a) => a.status === 'present',
@@ -305,7 +330,7 @@ export class AdvancedAnalyticsService {
     const attendanceRecords = await this.prisma.attendance_entries.findMany({
       where: { tenant_id: user.tenant_id },
       select: { status: true },
-      take: 1000,
+      take: 100,
     });
 
     const presentCount = attendanceRecords.filter(
@@ -385,6 +410,7 @@ export class AdvancedAnalyticsService {
     const classSections = await this.prisma.class_sections.findMany({
       where: { academic_year_id: academicYearId },
       select: { id: true, name: true },
+      take: 100,
     });
 
     const classPerformance: {
@@ -395,17 +421,33 @@ export class AdvancedAnalyticsService {
       assessmentCount: number;
     }[] = [];
 
+    const sectionIds = classSections.map((cs) => cs.id);
+
+    // Single batch query for all grades across all class sections
+    const allSectionGrades = await this.prisma.grades.findMany({
+      where: {
+        assessments: {
+          class_section_id: { in: sectionIds },
+        },
+      },
+      include: {
+        assessments: true,
+      },
+    });
+
+    // Group grades by class_section_id in memory
+    const gradesBySection = new Map<string, typeof allSectionGrades>();
+    for (const grade of allSectionGrades) {
+      const sectionId = grade.assessments?.class_section_id;
+      if (!sectionId) continue;
+      if (!gradesBySection.has(sectionId)) {
+        gradesBySection.set(sectionId, []);
+      }
+      gradesBySection.get(sectionId).push(grade);
+    }
+
     for (const classSection of classSections) {
-      const grades = await this.prisma.grades.findMany({
-        where: {
-          assessments: {
-            class_section_id: classSection.id,
-          },
-        },
-        include: {
-          assessments: true,
-        },
-      });
+      const grades = gradesBySection.get(classSection.id) || [];
 
       const averagePercentage =
         grades.length > 0

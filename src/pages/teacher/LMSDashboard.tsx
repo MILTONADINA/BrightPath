@@ -24,6 +24,7 @@ import { teacherPortalService } from "@/lib/api/teacher-portal";
 import { format, formatDistanceToNow } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { Progress } from "@/components/ui/progress";
+import Box from "@mui/material/Box";
 import {
   Tabs,
   TabsContent,
@@ -88,15 +89,15 @@ const LMSDashboard = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-10 w-64" />
-        <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Skeleton sx={{ height: 40, width: 256 }} />
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
           {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-24" />
+            <Skeleton key={i} sx={{ height: 96 }} />
           ))}
-        </div>
-        <Skeleton className="h-96" />
-      </div>
+        </Box>
+        <Skeleton sx={{ height: 384 }} />
+      </Box>
     );
   }
 
@@ -106,82 +107,82 @@ const LMSDashboard = () => {
       : 0;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader
           title="LMS Dashboard"
           description="Overview of your learning management activities"
         />
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline" onClick={() => navigate("/teacher/materials")}>
-            <MenuBookIcon className="mr-2 h-4 w-4" />
+            <MenuBookIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Materials
           </Button>
           <Button onClick={() => navigate("/teacher/assignments/create")}>
-            <AddIcon className="mr-2 h-4 w-4" />
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             New Assignment
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 grid-cols-2 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
-              <AssignmentIcon className="h-4 w-4" />
+          <CardHeader sx={{ pb: 1 }}>
+            <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <AssignmentIcon sx={{ height: 16, width: 16 }} />
               Assignments
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold">{stats?.totalAssignments || 0}</p>
+            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{stats?.totalAssignments || 0}</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
-              <PendingIcon className="h-4 w-4 text-warning" />
+          <CardHeader sx={{ pb: 1 }}>
+            <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PendingIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
               Pending Grading
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold text-warning">
+            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'warning.main' }}>
               {stats?.pendingSubmissions || 0}
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
-              <ForumIcon className="h-4 w-4" />
+          <CardHeader sx={{ pb: 1 }}>
+            <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ForumIcon sx={{ height: 16, width: 16 }} />
               Discussion Forums
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold">{stats?.totalForums || 0}</p>
+            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{stats?.totalForums || 0}</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardDescription className="flex items-center gap-2">
-              <MenuBookIcon className="h-4 w-4" />
+          <CardHeader sx={{ pb: 1 }}>
+            <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <MenuBookIcon sx={{ height: 16, width: 16 }} />
               Course Materials
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl font-bold">{stats?.totalMaterials || 0}</p>
+            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{stats?.totalMaterials || 0}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Grading Progress */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <GradeIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <GradeIcon sx={{ height: 20, width: 20 }} />
             Grading Progress
           </CardTitle>
           <CardDescription>
@@ -191,17 +192,17 @@ const LMSDashboard = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Progress value={submissionProgress} className="h-3" />
-          <div className="flex justify-between mt-2 text-sm text-muted-foreground">
+          <Progress value={submissionProgress} sx={{ height: 12 }} />
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
             <span>
-              <AssignmentTurnedInIcon className="h-4 w-4 inline mr-1 text-success" />
+              <AssignmentTurnedInIcon sx={{ height: 16, width: 16, display: 'inline', mr: 0.5, color: 'success.main' }} />
               {stats?.gradedSubmissions || 0} Graded
             </span>
             <span>
-              <PendingIcon className="h-4 w-4 inline mr-1 text-warning" />
+              <PendingIcon sx={{ height: 16, width: 16, display: 'inline', mr: 0.5, color: 'warning.main' }} />
               {stats?.pendingSubmissions || 0} Pending
             </span>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -212,88 +213,84 @@ const LMSDashboard = () => {
           <TabsTrigger value="forums">Forum Activity</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="mt-4">
+        <TabsContent value="overview" sx={{ mt: 2 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <AssignmentIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AssignmentIcon sx={{ height: 20, width: 20 }} />
                 Recent Assignments
               </CardTitle>
             </CardHeader>
             <CardContent>
               {recentAssignments && recentAssignments.length > 0 ? (
-                <div className="space-y-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {recentAssignments.map((assignment) => (
-                    <div
-                      key={assignment.id}
-                      className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 transition-colors"
-                    >
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-medium">{assignment.title}</h3>
+                    <Box
+                      key={assignment.id} sx={{  transition: 'color 150ms, background-color 150ms' ,  display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px'  }}>
+                      <Box sx={{ flex: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Box component="h3" sx={{ fontWeight: 500 }}>{assignment.title}</Box>
                           <Badge variant={assignment.is_published ? "default" : "secondary"}>
                             {assignment.is_published ? "Published" : "Draft"}
                           </Badge>
-                        </div>
-                        <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <GradeIcon className="h-3 w-3" />
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 0.5, fontSize: '0.875rem', color: 'text.secondary' }}>
+                          <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <GradeIcon sx={{ height: 12, width: 12 }} />
                             Max: {assignment.max_score} pts
-                          </span>
+                          </Box>
                           {assignment.due_date && (
-                            <span className="flex items-center gap-1">
-                              <CalendarTodayIcon className="h-3 w-3" />
+                            <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                              <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
                               Due: {format(new Date(assignment.due_date), "MMM d, yyyy")}
-                            </span>
+                            </Box>
                           )}
-                        </div>
-                      </div>
+                        </Box>
+                      </Box>
                       <Button
                         size="sm"
                         variant="ghost"
                         onClick={() => navigate(`/teacher/assignments/${assignment.id}`)}
                       >
-                        <VisibilityIcon className="h-4 w-4" />
+                        <VisibilityIcon sx={{ height: 16, width: 16 }} />
                       </Button>
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <AssignmentIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <AssignmentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
                   <p>No assignments yet</p>
                   <Button
                     variant="outline"
-                    className="mt-4"
+                    sx={{ mt: 2 }}
                     onClick={() => navigate("/teacher/assignments/create")}
                   >
                     Create Your First Assignment
                   </Button>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="forums" className="mt-4">
+        <TabsContent value="forums" sx={{ mt: 2 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ForumIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <ForumIcon sx={{ height: 20, width: 20 }} />
                 Discussion Forums
               </CardTitle>
             </CardHeader>
             <CardContent>
               {forumActivity && forumActivity.length > 0 ? (
-                <div className="space-y-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {forumActivity.map((forum) => (
-                    <div
-                      key={forum.id}
-                      className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 transition-colors"
-                    >
-                      <div className="flex-1">
-                        <h3 className="font-medium">{forum.title}</h3>
-                        <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
+                    <Box
+                      key={forum.id} sx={{  transition: 'color 150ms, background-color 150ms' ,  display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px'  }}>
+                      <Box sx={{ flex: 1 }}>
+                        <Box component="h3" sx={{ fontWeight: 500 }}>{forum.title}</Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 0.5, fontSize: '0.875rem', color: 'text.secondary' }}>
                           <span>{forum.post_count} posts</span>
                           <span>
                             Last activity:{" "}
@@ -301,25 +298,25 @@ const LMSDashboard = () => {
                               addSuffix: true,
                             })}
                           </span>
-                        </div>
-                      </div>
+                        </Box>
+                      </Box>
                       <Button size="sm" variant="ghost">
-                        <VisibilityIcon className="h-4 w-4" />
+                        <VisibilityIcon sx={{ height: 16, width: 16 }} />
                       </Button>
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <ForumIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <ForumIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
                   <p>No discussion forums yet</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 };
 

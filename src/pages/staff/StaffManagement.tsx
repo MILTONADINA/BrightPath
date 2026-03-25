@@ -27,6 +27,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { exportToExcel } from "@/lib/excel-utils";
 import { prodConsole } from "@/lib/production-logger";
 import { USER_ROLES } from "@/lib/constants/roles";
+import Box from "@mui/material/Box";
 
 const StaffManagement = () => {
   const { hasRole } = useAuth();
@@ -98,20 +99,20 @@ const StaffManagement = () => {
         toast({
           title: "Import Successful",
           description: (
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <p>
                 {result.success} staff created in database
                 {result.failed > 0 ? `, ${result.failed} failed` : ""}
               </p>
-              <div className="text-xs mt-2">
-                <p className="font-semibold mb-1">
+              <Box sx={{ fontSize: '0.75rem', mt: 1 }}>
+                <Box component="p" sx={{ fontWeight: 600, mb: 0.5 }}>
                   Login Credentials (if invitations sent):
-                </p>
-                <pre className="whitespace-pre-wrap bg-muted p-2 rounded text-xs max-h-40 overflow-y-auto">
+                </Box>
+                <Box component="pre" sx={{ maxHeight: 160 }} sx={{ whiteSpace: 'pre-wrap', bgcolor: 'grey.100', p: 1, borderRadius: 1, fontSize: '0.75rem', overflowY: 'auto' }}>
                   {credentialsList}
-                </pre>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           ),
           duration: 10000, // Show for 10 seconds
         });
@@ -139,7 +140,7 @@ const StaffManagement = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Quota Warning */}
         <QuotaWarningBanner
           featureKey="max_staff"
@@ -147,36 +148,36 @@ const StaffManagement = () => {
           unit=" staff"
         />
 
-        <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Staff Management</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Staff Management</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Manage staff members, roles, and departments
-            </p>
+            </Box>
           </div>
           {canManageStaff && (
-            <div className="flex gap-2">
+            <Box sx={{ display: 'flex', gap: 1 }}>
               <Button variant="outline" onClick={downloadTemplate}>
-                <DownloadIcon className="mr-2 h-4 w-4" />
+                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Download Template
               </Button>
               <Button
                 variant="outline"
                 onClick={() => setIsImportDialogOpen(true)}
               >
-                <UploadIcon className="mr-2 h-4 w-4" />
+                <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Import Staff
               </Button>
               <Button onClick={() => setIsAddDialogOpen(true)}>
-                <AddIcon className="mr-2 h-4 w-4" />
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Add Staff Member
               </Button>
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
 
         <Tabs value={filterRole} onValueChange={setFilterRole}>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <TabsList>
               <TabsTrigger value="all">All Staff</TabsTrigger>
               <TabsTrigger value="teacher">Teachers</TabsTrigger>
@@ -187,24 +188,24 @@ const StaffManagement = () => {
             </TabsList>
 
             {filterRole !== "pending" && (
-              <div className="relative w-64">
-                <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Box sx={{ position: 'relative', width: '256px' }}>
+                <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
                 <Input
                   placeholder="Search staff..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9"
+                  sx={{ pl: 4.5 }}
                 />
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
 
           {filterRole === "pending" ? (
-            <TabsContent value="pending" className="mt-6">
+            <TabsContent value="pending" sx={{ mt: 3 }}>
               <PendingInvitationsTab />
             </TabsContent>
           ) : (
-            <TabsContent value={filterRole} className="mt-6">
+            <TabsContent value={filterRole} sx={{ mt: 3 }}>
               <StaffTable searchQuery={searchQuery} roleFilter={filterRole} />
             </TabsContent>
           )}
@@ -216,7 +217,7 @@ const StaffManagement = () => {
         />
 
         <Dialog open={isImportDialogOpen} onOpenChange={setIsImportDialogOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogContent sx={{ maxWidth: '4xl', maxHeight: '90vh', overflowY: 'auto' }}>
             <DialogHeader>
               <DialogTitle>Import Staff Members</DialogTitle>
               <DialogDescription>
@@ -276,7 +277,7 @@ const StaffManagement = () => {
             />
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 };

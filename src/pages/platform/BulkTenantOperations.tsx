@@ -28,6 +28,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 export default function BulkTenantOperations() {
   const { t } = useTranslation('pages');
   const { toast } = useToast();
@@ -108,9 +109,9 @@ export default function BulkTenantOperations() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -128,59 +129,59 @@ export default function BulkTenantOperations() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Bulk Operations</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Bulk Operations</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Perform mass operations on multiple tenants
-          </p>
+          </Box>
         </div>
 
         {/* Selection Stats */}
-        <div className="grid gap-4 md:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Tenants</CardTitle>
-              <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Tenants</CardTitle>
+              <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{tenants?.length || 0}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{tenants?.length || 0}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Filtered</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Filtered</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{filteredTenants.length}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{filteredTenants.length}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Selected</CardTitle>
-              <SelectAllIcon className="h-4 w-4 text-primary" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Selected</CardTitle>
+              <SelectAllIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-primary">{selectedTenants.length}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'primary.main' }}>{selectedTenants.length}</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
           {/* Tenant Selection */}
-          <Card className="md:col-span-1">
+          <Card sx={{ gridColumn: { md: 'span 1' } }}>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <CardTitle>Select Tenants</CardTitle>
                 <Button variant="outline" size="sm" onClick={handleSelectAll}>
-                  <SelectAllIcon className="h-4 w-4 mr-1" />
+                  <SelectAllIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                   {selectedTenants.length === filteredTenants.length ? "Deselect" : "Select All"}
                 </Button>
-              </div>
+              </Box>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {/* Filters */}
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Filter by Level</Label>
                 <Select value={filterLevel} onValueChange={setFilterLevel}>
                   <SelectTrigger>
@@ -194,8 +195,8 @@ export default function BulkTenantOperations() {
                     <SelectItem value="tvet">TVET</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Filter by Plan</Label>
                 <Select value={filterPlan} onValueChange={setFilterPlan}>
                   <SelectTrigger>
@@ -209,10 +210,10 @@ export default function BulkTenantOperations() {
                     <SelectItem value="enterprise">Enterprise</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
               {/* Tenant List */}
-              <div className="max-h-[400px] overflow-y-auto space-y-2">
+              <Box sx={{ maxHeight: '400px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {filteredTenants.map((tenant) => (
                   <div
                     key={tenant.id}
@@ -222,21 +223,21 @@ export default function BulkTenantOperations() {
                     onClick={() => toggleTenant(tenant.id)}
                   >
                     <Checkbox checked={selectedTenants.includes(tenant.id)} />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium truncate">{tenant.name}</div>
-                      <div className="flex gap-1">
-                        <Badge variant="outline" className="text-xs capitalize">{tenant.level}</Badge>
-                        <Badge variant="secondary" className="text-xs capitalize">{tenant.plan}</Badge>
-                      </div>
-                    </div>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Box sx={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tenant.name}</Box>
+                      <Box sx={{ display: 'flex', gap: 0.5 }}>
+                        <Badge variant="outline" sx={{ fontSize: '0.75rem', textTransform: 'capitalize' }}>{tenant.level}</Badge>
+                        <Badge variant="secondary" sx={{ fontSize: '0.75rem', textTransform: 'capitalize' }}>{tenant.plan}</Badge>
+                      </Box>
+                    </Box>
                   </div>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
           {/* Operations */}
-          <Card className="md:col-span-2">
+          <Card sx={{ gridColumn: { md: 'span 2' } }}>
             <CardHeader>
               <CardTitle>Operations</CardTitle>
               <CardDescription>
@@ -244,30 +245,30 @@ export default function BulkTenantOperations() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Tabs defaultValue="email" className="space-y-4">
+              <Tabs defaultValue="email" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <TabsList>
                   <TabsTrigger value="email">
-                    <SendIcon className="h-4 w-4 mr-1" /> Mass Email
+                    <SendIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Mass Email
                   </TabsTrigger>
                   <TabsTrigger value="upgrade">
-                    <UpgradeIcon className="h-4 w-4 mr-1" /> Plan Upgrade
+                    <UpgradeIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Plan Upgrade
                   </TabsTrigger>
                   <TabsTrigger value="feature">
-                    <FlagIcon className="h-4 w-4 mr-1" /> Feature Rollout
+                    <FlagIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Feature Rollout
                   </TabsTrigger>
                 </TabsList>
 
                 {/* Mass Email */}
-                <TabsContent value="email" className="space-y-4">
-                  <div className="space-y-2">
+                <TabsContent value="email" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Subject</Label>
                     <Input
                       value={emailSubject}
                       onChange={(e) => setEmailSubject(e.target.value)}
                       placeholder="Email subject"
                     />
-                  </div>
-                  <div className="space-y-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Body</Label>
                     <Textarea
                       value={emailBody}
@@ -275,7 +276,7 @@ export default function BulkTenantOperations() {
                       placeholder="Email content..."
                       rows={6}
                     />
-                  </div>
+                  </Box>
                   <Alert>
                     <AlertDescription>
                       This will send an email to all admin users of the {selectedTenants.length} selected tenant(s).
@@ -284,16 +285,16 @@ export default function BulkTenantOperations() {
                   <Button
                     onClick={() => sendEmailMutation.mutate()}
                     disabled={selectedTenants.length === 0 || !emailSubject || !emailBody || sendEmailMutation.isPending}
-                    className="w-full"
+                    sx={{ width: '100%' }}
                   >
-                    {sendEmailMutation.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : <SendIcon className="h-4 w-4 mr-2" />}
+                    {sendEmailMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <SendIcon sx={{ height: 16, width: 16, mr: 1 }} />}
                     Send to {selectedTenants.length} Tenant(s)
                   </Button>
                 </TabsContent>
 
                 {/* Plan Upgrade */}
-                <TabsContent value="upgrade" className="space-y-4">
-                  <div className="space-y-2">
+                <TabsContent value="upgrade" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Target Plan</Label>
                     <Select value={targetPlan} onValueChange={setTargetPlan}>
                       <SelectTrigger>
@@ -305,7 +306,7 @@ export default function BulkTenantOperations() {
                         <SelectItem value="enterprise">Enterprise</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
+                  </Box>
                   <Alert>
                     <AlertDescription>
                       This will upgrade {selectedTenants.length} tenant(s) to the {targetPlan || "selected"} plan.
@@ -315,16 +316,16 @@ export default function BulkTenantOperations() {
                   <Button
                     onClick={() => upgradePlanMutation.mutate()}
                     disabled={selectedTenants.length === 0 || !targetPlan || upgradePlanMutation.isPending}
-                    className="w-full"
+                    sx={{ width: '100%' }}
                   >
-                    {upgradePlanMutation.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : <UpgradeIcon className="h-4 w-4 mr-2" />}
+                    {upgradePlanMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <UpgradeIcon sx={{ height: 16, width: 16, mr: 1 }} />}
                     Upgrade {selectedTenants.length} Tenant(s)
                   </Button>
                 </TabsContent>
 
                 {/* Feature Rollout */}
-                <TabsContent value="feature" className="space-y-4">
-                  <div className="space-y-2">
+                <TabsContent value="feature" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Feature to Enable</Label>
                     <Select value={selectedFeature} onValueChange={setSelectedFeature}>
                       <SelectTrigger>
@@ -338,7 +339,7 @@ export default function BulkTenantOperations() {
                         <SelectItem value="bulk_import">Bulk Import</SelectItem>
                       </SelectContent>
                     </Select>
-                  </div>
+                  </Box>
                   <Alert>
                     <AlertDescription>
                       This will enable the {selectedFeature?.replace(/_/g, " ") || "selected"} feature for {selectedTenants.length} tenant(s).
@@ -347,17 +348,17 @@ export default function BulkTenantOperations() {
                   <Button
                     onClick={() => rolloutFeatureMutation.mutate()}
                     disabled={selectedTenants.length === 0 || !selectedFeature || rolloutFeatureMutation.isPending}
-                    className="w-full"
+                    sx={{ width: '100%' }}
                   >
-                    {rolloutFeatureMutation.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : <FlagIcon className="h-4 w-4 mr-2" />}
+                    {rolloutFeatureMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <FlagIcon sx={{ height: 16, width: 16, mr: 1 }} />}
                     Enable for {selectedTenants.length} Tenant(s)
                   </Button>
                 </TabsContent>
               </Tabs>
             </CardContent>
           </Card>
-        </div>
-      </div>
+        </Box>
+      </Box>
     </DashboardLayout>
   );
 }

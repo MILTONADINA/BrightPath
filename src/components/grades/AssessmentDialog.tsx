@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Box from "@mui/material/Box";
 import { ASSESSMENT_TYPES, ASSESSMENT_STATUS } from "@/lib/constants/grades";
 import { Button } from "@/components/ui/button";
 import {
@@ -113,7 +114,7 @@ export function CreateAssessmentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
           <DialogTitle>
             {assessment ? "Edit Assessment" : "Create Assessment"}
@@ -125,9 +126,9 @@ export function CreateAssessmentDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="class_id">Class Section *</Label>
                 <Select
                   value={formData.class_id}
@@ -147,9 +148,9 @@ export function CreateAssessmentDialog({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="course_id">Course (Optional)</Label>
                 <Select
                   value={formData.course_id}
@@ -169,11 +170,11 @@ export function CreateAssessmentDialog({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="term_id">Term *</Label>
                 <Select
                   value={formData.term_id}
@@ -195,9 +196,9 @@ export function CreateAssessmentDialog({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="assessment_type">Type *</Label>
                 <Select
                   value={formData.assessment_type}
@@ -217,10 +218,10 @@ export function CreateAssessmentDialog({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Assessment Name *</Label>
               <Input
                 id="name"
@@ -231,10 +232,10 @@ export function CreateAssessmentDialog({
                 }
                 required
               />
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-3 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="date">Date</Label>
                 <Input
                   id="date"
@@ -244,9 +245,9 @@ export function CreateAssessmentDialog({
                     setFormData({ ...formData, date: e.target.value })
                   }
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="total_marks">Total Marks *</Label>
                 <Input
                   id="total_marks"
@@ -263,9 +264,9 @@ export function CreateAssessmentDialog({
                   }}
                   required
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="passing_marks">Passing Marks</Label>
                 <Input
                   id="passing_marks"
@@ -284,9 +285,9 @@ export function CreateAssessmentDialog({
                     });
                   }}
                 />
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button
               type="button"

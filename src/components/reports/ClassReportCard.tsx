@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DownloadIcon from "@mui/icons-material/Download";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
@@ -21,7 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useQuery } from "@tanstack/react-query";
-import { query } from "@/lib/supabase-query";
+import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
@@ -63,127 +65,53 @@ export function ClassReportCard() {
   const [selectedClass, setSelectedClass] = useState("");
   const [selectedTerm, setSelectedTerm] = useState("");
 
-  // Fetch class sections
+  // Fetch class sections via backendApi
   const classesQuery = useQuery<ClassSection[]>({
     queryKey: ["class-sections", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return [];
-      const result = await query
-        .from("class_sections")
-        .select("id, name")
-        .eq("school_id", profile.school_id)
-        .order("name");
-
-      if (result.error) throw result.error;
-      return (result.data || []) as ClassSection[];
+      const { data } = await backendApi.get("/class-sections", {
+        params: { school_id: profile.school_id },
+      });
+      return (data || []) as ClassSection[];
     },
     enabled: !!profile?.school_id,
   });
   const classes = classesQuery.data || [];
 
-  // Fetch academic years
+  // Fetch academic years via backendApi
   const termsQuery = useQuery<AcademicYear[]>({
     queryKey: ["academic-years", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return [];
-      const result = await query
-        .from("academic_years")
-        .select("id, name")
-        .eq("school_id", profile.school_id)
-        .order("name", { ascending: false });
-
-      if (result.error) throw result.error;
-      return (result.data || []) as AcademicYear[];
+      const { data } = await backendApi.get("/academic-years", {
+        params: { school_id: profile.school_id },
+      });
+      return (data || []) as AcademicYear[];
     },
     enabled: !!profile?.school_id,
   });
   const terms = termsQuery.data || [];
 
-  // Fetch class performance data
+  // Fetch class performance data via Edge Function
   const performanceQuery = useQuery({
     queryKey: ["class-performance", selectedClass, selectedTerm],
     queryFn: async () => {
       if (!selectedClass || !selectedTerm) return null;
 
-      // Get students enrolled in this class
-      const enrollResult = await query
-        .from("student_enrollments")
-        .select("student_id, students(id, profile_id)")
-        .eq("class_section_id", selectedClass)
-        .eq("academic_year_id", selectedTerm);
+      const { data: result, error: fnError } = await supabase.functions.invoke(
+        "get-class-performance",
+        {
+          body: {
+            class_section_id: selectedClass,
+            academic_year_id: selectedTerm,
+            school_id: profile?.school_id,
+          },
+        }
+      );
 
-      if (enrollResult.error) throw enrollResult.error;
-
-      const enrollments = (enrollResult.data || []) as EnrollmentRow[];
-      const studentIds = enrollments.map((e) => e.student_id);
-
-      // Get student profiles separately
-      const profileResult = await query
-        .from("profiles")
-        .select("id, full_name")
-        .in(
-          "id",
-          enrollments
-            .map((e) => e.students?.profile_id)
-            .filter(Boolean) as string[]
-        );
-
-      const profiles = (profileResult.data || []) as ProfileRow[];
-      const profileMap = new Map(profiles.map((p) => [p.id, p.full_name]));
-
-      const gradesResult = await query
-        .from("grades")
-        .select("score, student_id, assessment_id")
-        .in("student_id", studentIds);
-
-      if (gradesResult.error) throw gradesResult.error;
-
-      const grades = (gradesResult.data || []) as GradeRow[];
-
-      // Get assessment details separately
-      const assessmentIds = [
-        ...new Set(grades.map((g) => g.assessment_id).filter(Boolean)),
-      ];
-      const assessResult = await query
-        .from("assessments")
-        .select("id, name, term_id")
-        .in("id", assessmentIds)
-        .eq("term_id", selectedTerm);
-
-      const assessments = (assessResult.data || []) as AssessmentRow[];
-      const assessmentMap = new Map(assessments.map((a) => [a.id, a]));
-
-      // Enrich grades with assessment data
-      const enrichedGrades = grades.map((g) => ({
-        ...g,
-        assessments: assessmentMap.get(g.assessment_id),
-      }));
-
-      // Calculate statistics
-      const totalStudents = enrollments.length;
-      const scores = enrichedGrades
-        .map((g) => g.score)
-        .filter((s) => s != null);
-      const avgScore =
-        scores.length > 0
-          ? scores.reduce((sum: number, score: number) => sum + score, 0) /
-            scores.length
-          : 0;
-      const passRate =
-        scores.length > 0
-          ? (scores.filter((s: number) => s >= 50).length / scores.length) * 100
-          : 0;
-
-      return {
-        totalStudents,
-        avgScore: avgScore.toFixed(1),
-        passRate: passRate.toFixed(1),
-        highestScore: Math.max(...scores, 0),
-        lowestScore: Math.min(...scores, 100),
-        grades: enrichedGrades,
-        students: enrollResult.data || [],
-        profileMap,
-      };
+      if (fnError) throw fnError;
+      return result?.data || result;
     },
     enabled: !!selectedClass && !!selectedTerm,
   });
@@ -240,20 +168,20 @@ export function ClassReportCard() {
   };
 
   return (
-    <div className="space-y-5">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <PeopleIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <PeopleIcon sx={{ height: 20, width: 20 }} />
             Class Performance Report
           </CardTitle>
           <CardDescription>
             View aggregated performance data for entire classes
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="class">Class Section</Label>
               <Select value={selectedClass} onValueChange={setSelectedClass}>
                 <SelectTrigger id="class">
@@ -267,9 +195,9 @@ export function ClassReportCard() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="term">Academic Year / Term</Label>
               <Select value={selectedTerm} onValueChange={setSelectedTerm}>
                 <SelectTrigger id="term">
@@ -283,15 +211,15 @@ export function ClassReportCard() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {selectedClass && selectedTerm && (
             <Button
               onClick={handleExport}
               disabled={isLoading || !performanceData}
             >
-              <DownloadIcon className="mr-2 h-4 w-4" />
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Export Report
             </Button>
           )}
@@ -299,63 +227,63 @@ export function ClassReportCard() {
       </Card>
 
       {performanceData && (
-        <div className="grid gap-4 md:grid-cols-3">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
           <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                   Average Score
                 </CardTitle>
-                <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
-              </div>
+                <TrendingUpIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+              </Box>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {performanceData.avgScore}%
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 Across {performanceData.totalStudents} students
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">Pass Rate</CardTitle>
-                <EmojiEventsIcon className="h-4 w-4 text-muted-foreground" />
-              </div>
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pass Rate</CardTitle>
+                <EmojiEventsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+              </Box>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {performanceData.passRate}%
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 Students scoring 50% or above
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                   Score Range
                 </CardTitle>
-                <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
-              </div>
+                <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+              </Box>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {performanceData.lowestScore} - {performanceData.highestScore}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 Lowest to highest
-              </p>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

@@ -34,7 +34,7 @@ export function useErrorHandler() {
               "[useErrorHandler] Failed to fetch user context"
             );
           })
-          .catch((e) => { if (import.meta.env.DEV) console.warn('[useErrorHandler] Logger import failed:', e); });
+          .catch(() => {});
       }
 
       // Log error securely with full context
@@ -51,7 +51,7 @@ export function useErrorHandler() {
           .then(({ prodConsole }) => {
             prodConsole.error("[useErrorHandler] Failed to log error");
           })
-          .catch((e) => { if (import.meta.env.DEV) console.warn('[useErrorHandler] Logger import failed:', e); });
+          .catch(() => {});
       }
 
       // Handle auth errors by redirecting to login immediately
@@ -63,7 +63,7 @@ export function useErrorHandler() {
             .then(({ prodConsole }) => {
               prodConsole.error("[useErrorHandler] Navigation error (auth)");
             })
-            .catch((e) => { if (import.meta.env.DEV) console.warn('[useErrorHandler] Logger import failed:', e); });
+            .catch(() => {});
         }
       }
 
@@ -76,7 +76,7 @@ export function useErrorHandler() {
             .then(({ prodConsole }) => {
               prodConsole.error("[useErrorHandler] Navigation error (permission)");
             })
-            .catch((e) => { if (import.meta.env.DEV) console.warn('[useErrorHandler] Logger import failed:', e); });
+            .catch(() => {});
         }
       }
 

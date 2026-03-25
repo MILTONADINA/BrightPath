@@ -9,6 +9,7 @@ import { useState } from "react";
 import { InvoiceDetailDialog } from "@/components/owner/billing/InvoiceDetailDialog";
 import { MpesaSubscriptionPaymentDialog } from "@/components/owner/billing/MpesaSubscriptionPaymentDialog";
 import { BillingInvoice } from "@/types/common";
+import { Box } from "@mui/material";
 
 export function SubscriptionInvoiceList({ invoices }: { invoices: BillingInvoice[] }) {
   const [selectedInvoice, setSelectedInvoice] = useState<BillingInvoice | null>(null);
@@ -62,25 +63,25 @@ export function SubscriptionInvoiceList({ invoices }: { invoices: BillingInvoice
             <TableBody>
               {invoices.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground">
+                  <TableCell colSpan={6} sx={{ textAlign: 'center', color: 'text.secondary' }}>
                     No invoices found
                   </TableCell>
                 </TableRow>
               ) : (
                 invoices.map((invoice) => (
                   <TableRow key={invoice.id}>
-                    <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{invoice.invoice_number}</TableCell>
                     <TableCell>
                       {format(new Date(invoice.billing_period_start), "MMM dd")} -{" "}
                       {format(new Date(invoice.billing_period_end), "MMM dd, yyyy")}
                     </TableCell>
                     <TableCell>
                       <div>
-                        <div className="font-medium">KES {invoice.total_amount.toLocaleString()}</div>
+                        <Box sx={{ fontWeight: 500 }}>KES {invoice.total_amount.toLocaleString()}</Box>
                         {invoice.paid_amount > 0 && (
-                          <div className="text-xs text-muted-foreground">
+                          <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             Paid: KES {invoice.paid_amount.toLocaleString()}
-                          </div>
+                          </Box>
                         )}
                       </div>
                     </TableCell>
@@ -91,13 +92,13 @@ export function SubscriptionInvoiceList({ invoices }: { invoices: BillingInvoice
                       {invoice.due_date ? format(new Date(invoice.due_date), "MMM dd, yyyy") : "-"}
                     </TableCell>
                     <TableCell>
-                      <div className="flex gap-2">
+                      <Box sx={{ display: 'flex', gap: 1 }}>
                         <Button
                           size="sm"
                           variant="outline"
                           onClick={() => handleViewInvoice(invoice)}
                         >
-                          <VisibilityIcon className="h-4 w-4 mr-1" />
+                          <VisibilityIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                           View
                         </Button>
                         {invoice.status !== "paid" && invoice.status !== "cancelled" && (
@@ -105,11 +106,11 @@ export function SubscriptionInvoiceList({ invoices }: { invoices: BillingInvoice
                             size="sm"
                             onClick={() => handlePayInvoice(invoice)}
                           >
-                            <CreditCardIcon className="h-4 w-4 mr-1" />
+                            <CreditCardIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                             Pay
                           </Button>
                         )}
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))

@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { prodConsole } from "@/lib/production-logger";
+import { Box } from "@mui/material";
 
 export function HelpReportFAB() {
   const [open, setOpen] = useState(false);
@@ -76,11 +77,11 @@ export function HelpReportFAB() {
     <>
       <Button
         onClick={() => setOpen(true)}
-        className="fixed bottom-20 sm:bottom-6 right-4 sm:right-6 h-14 w-14 rounded-full shadow-lg z-50 touch-manipulation"
+         sx={{ position: 'fixed', bottom: { sm: 24 }, right: { sm: 24 }, height: 56, width: 56, borderRadius: '50%', boxShadow: 3, zIndex: 50 }}
         size="icon"
         aria-label="Help & Support"
       >
-        <HelpIcon className="h-6 w-6" />
+        <HelpIcon sx={{ height: 24, width: 24 }} />
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -92,17 +93,17 @@ export function HelpReportFAB() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {ticketId && (
-              <div className="rounded-lg bg-success/10 border border-success p-4">
-                <p className="text-sm font-medium">Ticket Created</p>
-                <p className="text-sm text-muted-foreground mt-1">
+              <Box className="bg-success/10 border-success" sx={{ borderRadius: 2, border: 1, borderColor: 'divider', p: 2 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Ticket Created</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                   Your ticket ID: <strong>{ticketId}</strong>
-                </p>
-              </div>
+                </Box>
+              </Box>
             )}
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="category">Category</Label>
               <Select value={category} onValueChange={setCategory}>
                 <SelectTrigger id="category">
@@ -116,9 +117,9 @@ export function HelpReportFAB() {
                   <SelectItem value="other">Other</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -127,26 +128,26 @@ export function HelpReportFAB() {
                 onChange={(e) => setDescription(e.target.value)}
                 rows={5}
               />
-            </div>
+            </Box>
 
-            <div className="rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-              <p className="font-medium mb-1">Context automatically included:</p>
-              <ul className="list-disc list-inside space-y-1">
+            <Box sx={{ borderRadius: 2, bgcolor: 'grey.100', p: 1.5, fontSize: '0.75rem', color: 'text.secondary' }}>
+              <Box component="p" sx={{ fontWeight: 500, mb: 0.5 }}>Context automatically included:</Box>
+              <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                 <li>Current page: {window.location.pathname}</li>
                 <li>Tenant ID: {profile?.tenant_id || "N/A"}</li>
                 <li>Session information</li>
-              </ul>
-            </div>
+              </Box>
+            </Box>
 
             <Button
               onClick={handleSubmit}
               disabled={isSubmitting || !category || !description.trim()}
-              className="w-full"
+              sx={{ width: '100%' }}
             >
-              {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Submit Ticket
             </Button>
-          </div>
+          </Box>
         </DialogContent>
       </Dialog>
     </>

@@ -4,6 +4,7 @@ import CloudOffIcon from "@mui/icons-material/CloudOff";
 import WifiIcon from "@mui/icons-material/Wifi";
 import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { cn } from '@/lib/utils';
+import { Box } from "@mui/material";
 
 export function OfflineIndicator() {
     const { isOnline, pendingRequests } = useNetworkStatus();
@@ -13,31 +14,31 @@ export function OfflineIndicator() {
     }
 
     return (
-        <div
-            className={cn(
-                'fixed top-4 right-4 z-50 px-4 py-2 rounded-lg shadow-lg',
-                'flex items-center gap-2 text-sm font-medium',
-                'transition-all duration-300 animate-in slide-in-from-top-2',
-                isOnline ? 'bg-blue-500 text-white' : 'bg-destructive text-destructive-foreground'
-            )}
+        <Box
+            sx={{
+                position: 'fixed', top: 16, right: 16, zIndex: 50, px: 2, py: 1, borderRadius: 2, boxShadow: 3,
+                display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', fontWeight: 500,
+                transition: 'all 300ms',
+                bgcolor: isOnline ? 'info.main' : 'error.main', color: 'white',
+            }}
         >
             {isOnline ? (
                 <>
-                    <CloudIcon className="h-4 w-4 animate-pulse" />
+                    <CloudIcon sx={{ height: 16, width: 16, animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }} />
                     <span>Syncing {pendingRequests} item{pendingRequests !== 1 ? 's' : ''}...</span>
                 </>
             ) : (
                 <>
-                    <WifiOffIcon className="h-4 w-4" />
+                    <WifiOffIcon sx={{ height: 16, width: 16 }} />
                     <span>You're offline</span>
                     {pendingRequests > 0 && (
-                        <span className="ml-1 px-2 py-0.5 bg-white/20 rounded-full text-xs">
+                        <Box component="span" sx={{ ml: 0.5, px: 1, py: 0.25, borderRadius: '50%', fontSize: '0.75rem', bgcolor: 'rgba(255,255,255,0.2)' }}>
                             {pendingRequests} pending
-                        </span>
+                        </Box>
                     )}
                 </>
             )}
-        </div>
+        </Box>
     );
 }
 
@@ -50,20 +51,20 @@ export function OfflineBanner() {
     if (isOnline) return null;
 
     return (
-        <div className="bg-destructive text-destructive-foreground p-4">
-            <div className="container mx-auto flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    <CloudOffIcon className="h-5 w-5" />
-                    <div>
-                        <p className="font-medium">You're currently offline</p>
-                        <p className="text-sm opacity-90">
+        <Box sx={{ bgcolor: 'error.main', color: 'white', p: 2 }}>
+            <Box sx={{ maxWidth: 'lg', mx: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <CloudOffIcon sx={{ height: 20, width: 20 }} />
+                    <Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>You're currently offline</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', opacity: 0.9 }}>
                             Changes will sync automatically when you reconnect
                             {pendingRequests > 0 && ` (${pendingRequests} pending)`}
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </div>
+                        </Box>
+                    </Box>
+                </Box>
+            </Box>
+        </Box>
     );
 }
 
@@ -74,23 +75,23 @@ export function NetworkStatusBadge() {
     const { isOnline } = useNetworkStatus();
 
     return (
-        <div
-            className={cn(
-                'inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium',
-                isOnline ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
-            )}
+        <Box
+            sx={{
+                display: 'inline-flex', alignItems: 'center', gap: 0.75, px: 1, py: 0.5, borderRadius: '9999px', fontSize: '0.75rem', fontWeight: 500,
+                bgcolor: isOnline ? 'success.light' : 'error.light', color: isOnline ? 'success.dark' : 'error.dark',
+            }}
         >
             {isOnline ? (
                 <>
-                    <WifiIcon className="h-3 w-3" />
+                    <WifiIcon sx={{ height: 12, width: 12 }} />
                     <span>Online</span>
                 </>
             ) : (
                 <>
-                    <WifiOffIcon className="h-3 w-3" />
+                    <WifiOffIcon sx={{ height: 12, width: 12 }} />
                     <span>Offline</span>
                 </>
             )}
-        </div>
+        </Box>
     );
 }

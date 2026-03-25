@@ -9,10 +9,21 @@ import {
   Query,
   UseGuards,
   Request,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { StudentsService } from './students.service';
 import { CreateStudentDto } from './dto/create-student.dto';
-import { Prisma } from '@prisma/client';
+import { UpdateStudentStatusDto } from './dto/update-student-status.dto';
+import { BulkImportStudentsDto } from './dto/bulk-import-students.dto';
+import { CreateCounselingSessionDto } from './dto/create-counseling-session.dto';
+import { UpdateStudentDto } from './dto/update-student.dto';
+
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -26,15 +37,8 @@ interface StudentQueryParams {
   limit?: string;
 }
 
-interface CreateCounselingSessionDto {
-  student_id: string;
-  counselor_id: string;
-  session_date: string;
-  session_type?: string;
-  reason: string;
-  notes?: string;
-}
-
+@ApiTags('Students')
+@ApiBearerAuth('supabase-jwt')
 @Controller('students')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class StudentsController {
@@ -42,6 +46,11 @@ export class StudentsController {
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Create a new student' })
+  @ApiResponse({ status: 201, description: 'Student created successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden – insufficient role' })
   create(
     @Body() data: CreateStudentDto,
     @Request() req: { user: { sub: string } },
@@ -51,6 +60,10 @@ export class StudentsController {
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List all students with optional filters' })
+  @ApiResponse({ status: 200, description: 'Paginated list of students' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden – insufficient role' })
   findAll(
     @Request() req: { user: { sub: string } },
     @Query() query: StudentQueryParams,
@@ -68,45 +81,70 @@ export class StudentsController {
 
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Get student statistics' })
+  @ApiResponse({ status: 200, description: 'Student statistics returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   getStats(@Request() req: { user: { sub: string } }) {
     return this.studentsService.getStats(req.user.sub);
   }
 
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  findOne(@Param('id') id: string, @Request() req: { user: { sub: string } }) {
+  @ApiOperation({ summary: 'Get a student by ID' })
+  @ApiResponse({ status: 200, description: 'Student details returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Student not found' })
+  findOne(@Param('id', ParseUUIDPipe) id: string, @Request() req: { user: { sub: string } }) {
     return this.studentsService.findOne(id, req.user.sub);
   }
 
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Update a student record' })
+  @ApiResponse({ status: 200, description: 'Student updated successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Student not found' })
   update(
-    @Param('id') id: string,
-    @Body() data: Prisma.studentsUpdateInput,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateStudentDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.studentsService.update(id, data, req.user.sub);
+    return this.studentsService.update(id, data as any, req.user.sub);
   }
 
   @Patch(':id/status')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Update a student status' })
+  @ApiResponse({ status: 200, description: 'Student status updated' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Student not found' })
   updateStatus(
-    @Param('id') id: string,
-    @Body() data: { status: string },
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateStudentStatusDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.studentsService.updateStatus(id, data.status, req.user.sub);
+    return this.studentsService.updateStatus(id, dto.status, req.user.sub);
   }
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
-  remove(@Param('id') id: string, @Request() req: { user: { sub: string } }) {
+  @ApiOperation({ summary: 'Delete a student record' })
+  @ApiResponse({ status: 200, description: 'Student deleted successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Student not found' })
+  remove(@Param('id', ParseUUIDPipe) id: string, @Request() req: { user: { sub: string } }) {
     return this.studentsService.remove(id, req.user.sub);
   }
+
   @Get(':id/certificates')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @ApiOperation({ summary: 'Get certificates for a student' })
+  @ApiResponse({ status: 200, description: 'List of student certificates' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Student not found' })
   getCertificates(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Request() req: { user: { tenant_id?: string } },
   ) {
     return this.studentsService.getCertificates(id, req.user.tenant_id ?? '');
@@ -114,8 +152,12 @@ export class StudentsController {
 
   @Get(':id/achievements')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @ApiOperation({ summary: 'Get achievements for a student' })
+  @ApiResponse({ status: 200, description: 'List of student achievements' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Student not found' })
   getAchievements(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Request() req: { user: { tenant_id?: string } },
   ) {
     return this.studentsService.getAchievements(id, req.user.tenant_id ?? '');
@@ -123,6 +165,9 @@ export class StudentsController {
 
   @Get('counseling/sessions')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List counseling sessions' })
+  @ApiResponse({ status: 200, description: 'List of counseling sessions' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   getCounselingSessions(
     @Request() req: { user: { tenant_id?: string } },
     @Query('studentId') studentId?: string,
@@ -137,15 +182,23 @@ export class StudentsController {
 
   @Get(':id/courses/count')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @ApiOperation({ summary: 'Get enrolled courses count for a student' })
+  @ApiResponse({ status: 200, description: 'Course count returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Student not found' })
   getCoursesCount(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Request() req: { user: { tenant_id?: string } },
   ) {
-    return this.studentsService.getCoursesCount(id, req.user.tenant_id);
+    return this.studentsService.getCoursesCount(id, req.user.tenant_id ?? '');
   }
 
   @Post('counseling/sessions')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Create a counseling session' })
+  @ApiResponse({ status: 201, description: 'Counseling session created' })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   createCounselingSession(
     @Body() data: CreateCounselingSessionDto,
     @Request() req: AuthenticatedRequest,
@@ -157,45 +210,62 @@ export class StudentsController {
 
   @Get('profile/:profileId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @ApiOperation({ summary: 'Get student by profile ID' })
+  @ApiResponse({ status: 200, description: 'Student details returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Student not found' })
   getByProfile(
-    @Param('profileId') profileId: string,
+    @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: { user: { tenant_id?: string } },
   ) {
-    return this.studentsService.getByProfile(profileId, req.user.tenant_id);
+    return this.studentsService.getByProfile(profileId, req.user.tenant_id ?? '');
   }
 
   @Get('profile/:profileId/enrollments')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @ApiOperation({ summary: 'Get student enrollments by profile ID' })
+  @ApiResponse({ status: 200, description: 'Student enrollments returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Student not found' })
   getByProfileWithEnrollments(
-    @Param('profileId') profileId: string,
+    @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: { user: { tenant_id?: string } },
   ) {
     return this.studentsService.getByProfileWithEnrollments(
       profileId,
-      req.user.tenant_id,
+      req.user.tenant_id ?? '',
     );
   }
 
   @Get('by-profile/:profileId/id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @ApiOperation({ summary: 'Get student ID by profile ID' })
+  @ApiResponse({ status: 200, description: 'Student ID returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Student not found' })
   getStudentIdByProfile(
-    @Param('profileId') profileId: string,
+    @Param('profileId', ParseUUIDPipe) profileId: string,
     @Request() req: { user: { tenant_id?: string } },
   ) {
     return this.studentsService.getStudentIdByProfile(
       profileId,
-      req.user.tenant_id,
+      req.user.tenant_id ?? '',
     );
   }
 
   @Post('bulk')
   @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Bulk import students' })
+  @ApiResponse({ status: 201, description: 'Students imported successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid input data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden – insufficient role' })
   bulkImportStudents(
-    @Body() body: { students: unknown[] },
+    @Body() dto: BulkImportStudentsDto,
     @Request() req: { user: { sub: string; tenant_id?: string } },
   ) {
     return this.studentsService.bulkImport(
-      body.students,
+      dto.students,
       req.user.tenant_id ?? '',
       req.user.sub,
     );

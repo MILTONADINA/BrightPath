@@ -25,6 +25,7 @@ import {
   useSavePlatformSettingsArrayItem,
 } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface ScheduledJob {
   id: string;
@@ -171,9 +172,9 @@ export default function ScheduledJobsManager() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -191,59 +192,59 @@ export default function ScheduledJobsManager() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Scheduled Jobs</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Scheduled Jobs</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               View and manage background tasks
-            </p>
+            </Box>
           </div>
           <Button variant="outline" onClick={() => refetch()}>
-            <RefreshIcon className="h-4 w-4 mr-2" />
+            <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Refresh
           </Button>
-        </div>
+        </Box>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Jobs</CardTitle>
-              <ScheduleIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Jobs</CardTitle>
+              <ScheduleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{jobs?.length || 0}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{jobs?.length || 0}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Enabled</CardTitle>
-              <CheckCircleIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Enabled</CardTitle>
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">{enabledCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{enabledCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Failing</CardTitle>
-              <ErrorIcon className="h-4 w-4 text-red-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Failing</CardTitle>
+              <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-600">{failedCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{failedCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Running</CardTitle>
-              <CircularProgress className="h-4 w-4" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Running</CardTitle>
+              <CircularProgress sx={{ height: 16, width: 16 }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{runningJob ? 1 : 0}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{runningJob ? 1 : 0}</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Jobs Table */}
         <Card>
@@ -261,7 +262,7 @@ export default function ScheduledJobsManager() {
                   <TableHead>Next Run</TableHead>
                   <TableHead>Last Run</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -269,8 +270,8 @@ export default function ScheduledJobsManager() {
                   <TableRow key={job.id}>
                     <TableCell>
                       <div>
-                        <div className="font-medium">{job.name}</div>
-                        <div className="text-xs text-muted-foreground">{job.description}</div>
+                        <Box sx={{ fontWeight: 500 }}>{job.name}</Box>
+                        <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{job.description}</Box>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -278,19 +279,19 @@ export default function ScheduledJobsManager() {
                         {job.category}
                       </Badge>
                     </TableCell>
-                    <TableCell className="font-mono text-xs">{job.cron}</TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>{job.cron}</TableCell>
+                    <TableCell sx={{ fontSize: '0.875rem' }}>
                       {format(new Date(job.next_run_at), "MMM d, h:mm a")}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {job.last_run_at
                         ? formatDistanceToNow(new Date(job.last_run_at), { addSuffix: true })
                         : "Never"}
                     </TableCell>
                     <TableCell>
                       {runningJob === job.id ? (
-                        <Badge variant="secondary" className="gap-1">
-                          <CircularProgress className="h-3 w-3" /> Running
+                        <Badge variant="secondary" sx={{ gap: 0.5 }}>
+                          <CircularProgress sx={{ height: 12, width: 12 }} /> Running
                         </Badge>
                       ) : (
                         <Badge
@@ -303,8 +304,8 @@ export default function ScheduledJobsManager() {
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                         <Tooltip title="Run Job Now">
                           <span>
                             <IconButton
@@ -325,7 +326,7 @@ export default function ScheduledJobsManager() {
                             {job.is_enabled ? <PauseIcon fontSize="small" /> : <PlayArrowIcon fontSize="small" />}
                           </IconButton>
                         </Tooltip>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -333,7 +334,7 @@ export default function ScheduledJobsManager() {
             </Table>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

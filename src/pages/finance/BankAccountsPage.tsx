@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { useBankAccounts, useBankTransactions, useSyncBankAccount } from "@/hooks/useBankAccounts";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface BankAccount { id: string; name: string; bank_name: string; account_number: string; account_type?: string; current_balance?: number; currency?: string; last_synced_at?: string; }
 interface Transaction { id: string; amount: number; transaction_type: string; description?: string; transaction_date: string; bank_accounts?: { name: string }; }
@@ -27,7 +28,7 @@ export default function BankAccountsPage() {
   const syncAccount = useSyncBankAccount();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -46,53 +47,53 @@ export default function BankAccountsPage() {
   const totalBalance = typedAccounts.reduce((sum, a) => sum + (a.current_balance || 0), 0);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Bank Accounts" description="Manage school bank accounts" />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Accounts</CardTitle>
-            <AccountBalanceIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Accounts</CardTitle>
+            <AccountBalanceIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedAccounts.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedAccounts.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Balance</CardTitle>
-            <TrendingUpIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Balance</CardTitle>
+            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">${totalBalance.toLocaleString()}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>${totalBalance.toLocaleString()}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Recent Transactions</CardTitle>
-            <SyncIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Recent Transactions</CardTitle>
+            <SyncIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{typedTransactions.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedTransactions.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Accounts</CardTitle><CardDescription>{typedAccounts.length} bank accounts</CardDescription></CardHeader>
         <CardContent>
           {typedAccounts.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Bank</TableHead><TableHead>Account #</TableHead><TableHead className="text-right">Balance</TableHead><TableHead>Last Synced</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Bank</TableHead><TableHead>Account #</TableHead><TableHead sx={{ textAlign: 'right' }}>Balance</TableHead><TableHead>Last Synced</TableHead><TableHead sx={{ textAlign: 'right' }}>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedAccounts.map((acc) => (
                   <TableRow key={acc.id}>
-                    <TableCell className="font-medium">{acc.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{acc.name}</TableCell>
                     <TableCell>{acc.bank_name}</TableCell>
-                    <TableCell className="font-mono">****{acc.account_number?.slice(-4)}</TableCell>
-                    <TableCell className="text-right font-bold">{acc.currency || "$"}{(acc.current_balance || 0).toLocaleString()}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace' }}>****{acc.account_number?.slice(-4)}</TableCell>
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{acc.currency || "$"}{(acc.current_balance || 0).toLocaleString()}</TableCell>
                     <TableCell>{acc.last_synced_at ? format(new Date(acc.last_synced_at), "MMM d, HH:mm") : "Never"}</TableCell>
-                    <TableCell className="text-right"><Button size="sm" variant="ghost" onClick={() => syncAccount.mutate(acc.id)} disabled={syncAccount.isPending}><SyncIcon className="h-4 w-4 mr-1" />Sync</Button></TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}><Button size="sm" variant="ghost" onClick={() => syncAccount.mutate(acc.id)} disabled={syncAccount.isPending}><SyncIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Sync</Button></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><AccountBalanceIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No bank accounts</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><AccountBalanceIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No bank accounts</p></Box>)}
         </CardContent>
       </Card>
 
@@ -101,7 +102,7 @@ export default function BankAccountsPage() {
         <CardContent>
           {typedTransactions.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Account</TableHead><TableHead>Description</TableHead><TableHead>Type</TableHead><TableHead className="text-right">Amount</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Account</TableHead><TableHead>Description</TableHead><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'right' }}>Amount</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedTransactions.slice(0, 20).map((tx) => (
                   <TableRow key={tx.id}>
@@ -114,9 +115,9 @@ export default function BankAccountsPage() {
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-8 text-muted-foreground">No transactions</div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No transactions</Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

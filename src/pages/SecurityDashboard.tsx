@@ -7,56 +7,57 @@ import { MFASetup } from "@/components/mfa/MFASetup";
 import { AuditLogViewer } from "@/components/security/AuditLogViewer";
 import { SecurityEventsList } from "@/components/security/SecurityEventsList";
 import { ActiveSessionsList } from "@/components/security/ActiveSessionsList";
+import Box from "@mui/material/Box";
 
 export default function SecurityDashboard() {
   return (
-    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-6xl">
-      <div className="mb-8 sm:mb-6">
-        <h1 className="text-5xl sm:text-3xl font-bold flex items-center gap-4 sm:gap-2">
-          <SecurityIcon className="h-12 w-12 sm:h-8 sm:w-8" />
+    <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '72rem', mx: 'auto', px: 3, py: 5 }}>
+      <Box sx={{ mb: { sm: 3 } ,  mb: 4 }}>
+        <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, display: 'flex', alignItems: 'center', gap: { sm: 1 } }}>
+          <SecurityIcon sx={{ height: { sm: 32 }, width: { sm: 32 } }} />
           Security Dashboard
-        </h1>
-        <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
+        </Box>
+        <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
           Manage authentication, monitor activity, and review security events
-        </p>
-      </div>
+        </Box>
+      </Box>
 
-      <Tabs defaultValue="mfa" className="space-y-8 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="mfa" className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
-            <SecurityIcon className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
-            <span className="hidden sm:inline">MFA</span>
+      <Tabs defaultValue="mfa" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } }}>
+        <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(4, 1fr)' }}>
+          <TabsTrigger value="mfa" sx={{ minHeight: { sm: '44px' } }}>
+            <SecurityIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
+            <Box component="span" sx={{ display: { sm: 'inline' } }}>MFA</Box>
           </TabsTrigger>
-          <TabsTrigger value="sessions" className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
-            <LaptopIcon className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
-            <span className="hidden sm:inline">Sessions</span>
+          <TabsTrigger value="sessions" sx={{ minHeight: { sm: '44px' } }}>
+            <LaptopIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
+            <Box component="span" sx={{ display: { sm: 'inline' } }}>Sessions</Box>
           </TabsTrigger>
-          <TabsTrigger value="events" className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
-            <WarningIcon className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
-            <span className="hidden sm:inline">Events</span>
+          <TabsTrigger value="events" sx={{ minHeight: { sm: '44px' } }}>
+            <WarningIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
+            <Box component="span" sx={{ display: { sm: 'inline' } }}>Events</Box>
           </TabsTrigger>
-          <TabsTrigger value="audit" className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
-            <DescriptionIcon className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
-            <span className="hidden sm:inline">Audit</span>
+          <TabsTrigger value="audit" sx={{ minHeight: { sm: '44px' } }}>
+            <DescriptionIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
+            <Box component="span" sx={{ display: { sm: 'inline' } }}>Audit</Box>
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="mfa" className="space-y-6 sm:space-y-4">
+        <TabsContent value="mfa" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
           <MFASetup />
         </TabsContent>
 
-        <TabsContent value="sessions" className="space-y-6 sm:space-y-4">
+        <TabsContent value="sessions" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
           <ActiveSessionsList />
         </TabsContent>
 
-        <TabsContent value="events" className="space-y-6 sm:space-y-4">
+        <TabsContent value="events" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
           <SecurityEventsList />
         </TabsContent>
 
-        <TabsContent value="audit" className="space-y-6 sm:space-y-4">
+        <TabsContent value="audit" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
           <AuditLogViewer />
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

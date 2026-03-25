@@ -37,6 +37,7 @@ import { Progress } from "@/components/ui/progress";
 import { studentPortalService } from "@/lib/api/student-portal";
 import { useQuery } from "@tanstack/react-query";
 import type { SubmissionStatus } from "@/types/database";
+import Box from "@mui/material/Box";
 
 interface ChildInfo {
   id: string;
@@ -230,36 +231,36 @@ export default function ChildAssignments() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   if (!children || children.length === 0) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader
           title="Child's Assignments"
           description="View your child's assignments and submission status"
         />
         <Card>
-          <CardContent className="py-12 text-center">
-            <PersonIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p className="text-muted-foreground">No linked children found</p>
-            <p className="text-sm text-muted-foreground mt-2">
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <PersonIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+            <Box component="p" sx={{ color: 'text.secondary' }}>No linked children found</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
               Please contact the school to link your children to your account.
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   const selectedChild = children.find((c) => c.id === selectedChildId);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Child's Assignments"
         description="View your child's assignments and submission status"
@@ -268,14 +269,14 @@ export default function ChildAssignments() {
       {/* Child Selector */}
       {children.length > 1 && (
         <Card>
-          <CardContent className="py-4">
-            <div className="flex items-center gap-4">
-              <span className="text-sm font-medium">Select Child:</span>
+          <CardContent sx={{ py: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Select Child:</Box>
               <Select
                 value={selectedChildId}
                 onValueChange={setSelectedChildId}
               >
-                <SelectTrigger className="w-[250px]">
+                <SelectTrigger sx={{ width: '250px' }}>
                   <SelectValue placeholder="Select a child" />
                 </SelectTrigger>
                 <SelectContent>
@@ -287,78 +288,78 @@ export default function ChildAssignments() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
           </CardContent>
         </Card>
       )}
 
       {/* Stats Overview */}
-      <div className="grid gap-4 md:grid-cols-5">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Total Assignments
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Pending
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>
               {stats.pending}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Submitted
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
               {stats.submitted}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Graded
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {stats.graded}
-            </div>
+            </Box>
             {stats.total > 0 && (
               <Progress
                 value={(stats.graded / stats.total) * 100}
-                className="mt-2 h-1"
+                sx={{ mt: 1, height: 4 }}
               />
             )}
           </CardContent>
         </Card>
         <Card className={stats.overdue > 0 ? "border-destructive" : ""}>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Overdue
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
               {stats.overdue}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Status Filter */}
       <Tabs
@@ -377,7 +378,7 @@ export default function ChildAssignments() {
 
       {/* Assignments List */}
       {filteredAssignments && filteredAssignments.length > 0 ? (
-        <div className="grid gap-4">
+        <Box sx={{ display: 'grid', gap: 2 }}>
           {filteredAssignments.map((assignment) => {
             const statusInfo = getStatusInfo(
               assignment.child_submission,
@@ -388,32 +389,32 @@ export default function ChildAssignments() {
 
             return (
               <Card key={assignment.id}>
-                <CardHeader className="pb-2">
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-1">
-                      <CardTitle className="text-lg">
+                <CardHeader sx={{ pb: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                      <CardTitle sx={{ fontSize: '1.125rem' }}>
                         {assignment.title}
                       </CardTitle>
-                      <CardDescription className="flex items-center gap-2">
-                        <MenuBookIcon className="h-4 w-4" />
+                      <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <MenuBookIcon sx={{ height: 16, width: 16 }} />
                         {assignment.course?.name} •{" "}
                         {assignment.class_section?.name}
                       </CardDescription>
-                    </div>
+                    </Box>
                     <Badge
                       variant={statusInfo.variant}
-                      className="flex items-center gap-1"
+                      sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
                     >
-                      <StatusIcon className="h-3 w-3" />
+                      <StatusIcon sx={{ height: 12, width: 12 }} />
                       {statusInfo.label}
                     </Badge>
-                  </div>
+                  </Box>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex items-center justify-between text-sm">
-                    <div className="flex items-center gap-4">
-                      <div className="flex items-center gap-1 text-muted-foreground">
-                        <CalendarTodayIcon className="h-4 w-4" />
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'text.secondary' }}>
+                        <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                         <span
                           className={
                             dueInfo.urgent ? "text-destructive font-medium" : ""
@@ -421,45 +422,45 @@ export default function ChildAssignments() {
                         >
                           {dueInfo.text}
                         </span>
-                      </div>
+                      </Box>
                       {assignment.total_points && (
-                        <div className="text-muted-foreground">
+                        <Box sx={{ color: 'text.secondary' }}>
                           {assignment.total_points} points
-                        </div>
+                        </Box>
                       )}
-                    </div>
+                    </Box>
                     {assignment.child_submission?.status === "graded" && (
-                      <div className="text-green-600 font-medium">
+                      <Box sx={{ color: 'green.600', fontWeight: 500 }}>
                         Score: {assignment.child_submission.score}/
                         {assignment.total_points}
                         {assignment.child_submission.grade &&
                           ` (${assignment.child_submission.grade})`}
-                      </div>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
 
                   {assignment.description && (
-                    <p className="mt-3 text-sm text-muted-foreground line-clamp-2">
+                    <Box component="p" className="line-clamp-2" sx={{ mt: 1.5, fontSize: '0.875rem', color: 'text.secondary' }}>
                       {assignment.description}
-                    </p>
+                    </Box>
                   )}
                 </CardContent>
               </Card>
             );
           })}
-        </div>
+        </Box>
       ) : (
         <Card>
-          <CardContent className="py-12 text-center">
-            <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p className="text-muted-foreground">
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               {statusFilter === "all"
                 ? "No assignments found"
                 : `No ${statusFilter} assignments`}
-            </p>
+            </Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

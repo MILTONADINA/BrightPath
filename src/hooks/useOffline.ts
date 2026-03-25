@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { offlineQueue } from '@/lib/offline/queue-manager';
+import { prodConsole } from "@/lib/production-logger";
 
 interface NetworkConnection extends EventTarget {
     effectiveType?: string;
@@ -63,7 +64,7 @@ export function useOfflineRequest() {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return await response.json();
       } catch (error) {
-        console.error('Request failed:', error);
+        prodConsole.error('Request failed:', error);
         // Queue for retry
         await offlineQueue.addRequest(url, options);
         return null;

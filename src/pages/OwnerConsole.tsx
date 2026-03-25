@@ -16,28 +16,29 @@ import { UsageTab } from "@/components/owner/UsageTab";
 import { RequestsTab } from "@/components/owner/RequestsTab";
 import { UsageOverageManager } from "@/components/owner/billing/UsageOverageManager";
 import { TestAccountsTab } from "@/components/owner/TestAccountsTab";
+import Box from "@mui/material/Box";
 
 export default function OwnerConsole() {
   const [activeTab, setActiveTab] = useState("organizations");
 
   return (
     <DashboardLayout>
-      <div className="space-y-8 sm:space-y-6">
+      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 4 }}>
         <div>
-          <h1 className="text-6xl sm:text-5xl md:text-4xl font-bold tracking-tight">Organization Owner Console</h1>
-          <p className="text-muted-foreground text-2xl sm:text-xl md:text-lg mt-4 sm:mt-3 md:mt-2">
+          <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700, letterSpacing: '-0.025em' }}>Organization Owner Console</Box>
+          <Box component="p" sx={{ color: 'text.secondary', fontSize: { md: '1.125rem' }, mt: { md: 1 } }}>
             Manage your school network, organizations, billing, and subscriptions
-          </p>
+          </Box>
         </div>
 
         {/* Owner Access Notice */}
-        <Card className="border-l-4 border-l-primary bg-primary/5">
+        <Card sx={{ borderLeft: '4px solid', borderLeftColor: 'primary.main', bgcolor: 'primary.50' }}>
           <CardHeader>
-            <CardTitle className="flex items-center gap-3 sm:gap-2 text-2xl sm:text-lg">
-              <BusinessIcon className="h-8 w-8 sm:h-5 sm:w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { sm: '1.125rem' } }}>
+              <BusinessIcon sx={{ height: { sm: 20 }, width: { sm: 20 } }} />
               Organization Owner Access
             </CardTitle>
-            <CardDescription className="text-lg sm:text-base">
+            <CardDescription sx={{ fontSize: { sm: '1rem' } }}>
               You have full access to organization-level features. This includes managing organizations,
               schools in your network, billing, plans, and subscriptions. You do not have direct access
               to school-specific operations like students, grades, attendance, or teacher tools.
@@ -46,120 +47,120 @@ export default function OwnerConsole() {
         </Card>
 
         {/* Quick Stats */}
-        <div className="grid gap-6 sm:gap-5 md:gap-4 grid-cols-2 md:grid-cols-4">
+        <Box sx={{ gap: { md: 2 }, gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 3, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2">
-              <CardTitle className="text-xl sm:text-lg md:text-sm font-medium">Organizations</CardTitle>
-              <BusinessIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 } }}>
+              <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Organizations</CardTitle>
+              <BusinessIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-4xl sm:text-3xl md:text-2xl font-bold">24</div>
-              <p className="text-lg sm:text-base md:text-xs text-muted-foreground mt-2 sm:mt-1">+3 this month</p>
+              <Box sx={{ fontSize: { md: '1.5rem' } ,  fontSize: '2.25rem', fontWeight: 700 }}>24</Box>
+              <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>+3 this month</Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2">
-              <CardTitle className="text-xl sm:text-lg md:text-sm font-medium">Active Plans</CardTitle>
-              <DescriptionIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 } }}>
+              <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Active Plans</CardTitle>
+              <DescriptionIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-4xl sm:text-3xl md:text-2xl font-bold">18</div>
-              <p className="text-lg sm:text-base md:text-xs text-muted-foreground mt-2 sm:mt-1">5 templates available</p>
+              <Box sx={{ fontSize: { md: '1.5rem' } ,  fontSize: '2.25rem', fontWeight: 700 }}>18</Box>
+              <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>5 templates available</Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2">
-              <CardTitle className="text-xl sm:text-lg md:text-sm font-medium">Monthly Revenue</CardTitle>
-              <AttachMoneyIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 } }}>
+              <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Monthly Revenue</CardTitle>
+              <AttachMoneyIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-4xl sm:text-3xl md:text-2xl font-bold">KES 1.2M</div>
-              <p className="text-lg sm:text-base md:text-xs text-muted-foreground mt-2 sm:mt-1">+12% from last month</p>
+              <Box sx={{ fontSize: { md: '1.5rem' } ,  fontSize: '2.25rem', fontWeight: 700 }}>KES 1.2M</Box>
+              <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>+12% from last month</Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2">
-              <CardTitle className="text-xl sm:text-lg md:text-sm font-medium">Pending Requests</CardTitle>
-              <TimelineIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 } }}>
+              <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Pending Requests</CardTitle>
+              <TimelineIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-4xl sm:text-3xl md:text-2xl font-bold">7</div>
-              <p className="text-lg sm:text-base md:text-xs text-muted-foreground mt-2 sm:mt-1">Require attention</p>
+              <Box sx={{ fontSize: { md: '1.5rem' } ,  fontSize: '2.25rem', fontWeight: 700 }}>7</Box>
+              <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>Require attention</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Main Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-7 gap-2 sm:gap-1.5 md:gap-1 h-auto md:h-10 p-2 sm:p-1.5 md:p-1">
-            <TabsTrigger value="organizations" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-4 sm:px-3 md:px-2 touch-manipulation">
-              <BusinessIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
-              <span className="hidden lg:inline">Organizations</span>
-              <span className="lg:hidden">Orgs</span>
+          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(7, 1fr)', gap: { md: 0.5 }, height: { md: 40 }, p: { md: 0.5 } }}>
+            <TabsTrigger value="organizations" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1 } }}>
+              <BusinessIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
+              <Box component="span" sx={{ display: { lg: 'inline' } }}>Organizations</Box>
+              <Box component="span" sx={{ display: { lg: 'none' } }}>Orgs</Box>
             </TabsTrigger>
-            <TabsTrigger value="plans" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-4 sm:px-3 md:px-2 touch-manipulation">
-              <DescriptionIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
+            <TabsTrigger value="plans" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1 } }}>
+              <DescriptionIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
               Plans
             </TabsTrigger>
-            <TabsTrigger value="billing" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-4 sm:px-3 md:px-2 touch-manipulation">
-              <AttachMoneyIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
-              <span className="hidden lg:inline">Billing</span>
-              <span className="lg:hidden">Bill</span>
+            <TabsTrigger value="billing" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1 } }}>
+              <AttachMoneyIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
+              <Box component="span" sx={{ display: { lg: 'inline' } }}>Billing</Box>
+              <Box component="span" sx={{ display: { lg: 'none' } }}>Bill</Box>
             </TabsTrigger>
-            <TabsTrigger value="subscriptions" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-4 sm:px-3 md:px-2 touch-manipulation">
-              <AttachMoneyIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
-              <span className="hidden lg:inline">Subscriptions</span>
-              <span className="lg:hidden">Subs</span>
+            <TabsTrigger value="subscriptions" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1 } }}>
+              <AttachMoneyIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
+              <Box component="span" sx={{ display: { lg: 'inline' } }}>Subscriptions</Box>
+              <Box component="span" sx={{ display: { lg: 'none' } }}>Subs</Box>
             </TabsTrigger>
-            <TabsTrigger value="usage" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-4 sm:px-3 md:px-2 touch-manipulation">
-              <TimelineIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
+            <TabsTrigger value="usage" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1 } }}>
+              <TimelineIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
               Usage
             </TabsTrigger>
-            <TabsTrigger value="requests" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-4 sm:px-3 md:px-2 touch-manipulation">
-              <PeopleIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
-              <span className="hidden lg:inline">Requests</span>
-              <span className="lg:hidden">Reqs</span>
+            <TabsTrigger value="requests" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1 } }}>
+              <PeopleIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
+              <Box component="span" sx={{ display: { lg: 'inline' } }}>Requests</Box>
+              <Box component="span" sx={{ display: { lg: 'none' } }}>Reqs</Box>
             </TabsTrigger>
-            <TabsTrigger value="test-accounts" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-4 sm:px-3 md:px-2 touch-manipulation">
-              <SettingsIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
-              <span className="hidden lg:inline">Test Accounts</span>
-              <span className="lg:hidden">Test</span>
+            <TabsTrigger value="test-accounts" sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1 } }}>
+              <SettingsIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { md: 1 } }} />
+              <Box component="span" sx={{ display: { lg: 'inline' } }}>Test Accounts</Box>
+              <Box component="span" sx={{ display: { lg: 'none' } }}>Test</Box>
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="organizations" className="space-y-6 sm:space-y-4">
+          <TabsContent value="organizations" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
             <OrganizationsTab />
           </TabsContent>
 
-          <TabsContent value="plans" className="space-y-6 sm:space-y-4">
+          <TabsContent value="plans" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
             <PlanTemplatesTab />
           </TabsContent>
 
-          <TabsContent value="billing" className="space-y-6 sm:space-y-4">
+          <TabsContent value="billing" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
             <BillingTab />
           </TabsContent>
 
-          <TabsContent value="subscriptions" className="space-y-6 sm:space-y-4">
+          <TabsContent value="subscriptions" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
             <SubscriptionBillingTab />
           </TabsContent>
 
-          <TabsContent value="usage" className="space-y-6 sm:space-y-4">
+          <TabsContent value="usage" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
             <UsageTab />
             <UsageOverageManager />
           </TabsContent>
 
-          <TabsContent value="requests" className="space-y-6 sm:space-y-4">
+          <TabsContent value="requests" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
             <RequestsTab />
           </TabsContent>
 
-          <TabsContent value="test-accounts" className="space-y-6 sm:space-y-4">
+          <TabsContent value="test-accounts" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
             <TestAccountsTab />
           </TabsContent>
         </Tabs>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

@@ -4,6 +4,8 @@
  */
 
 import { ReactNode } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import { Button } from "@/components/ui/button";
@@ -46,62 +48,62 @@ export function Wizard({
   const currentStepData = steps[currentStep];
 
   return (
-    <div className={cn("flex flex-col min-h-screen", className)}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }} className={className}>
       {/* Progress Bar */}
-      <div className="w-full bg-muted/30 sticky top-0 z-10">
-        <Progress value={progress} className="h-1 rounded-none" />
-      </div>
+      <Box sx={{ width: '100%', bgcolor: 'action.hover', position: 'sticky', top: 0, zIndex: 10 }}>
+        <Progress value={progress} sx={{ height: 4, borderRadius: 0 }} />
+      </Box>
 
       {/* Header */}
-      <header className="border-b bg-background/80 backdrop-blur-sm supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between max-w-7xl">
-          <div className="flex items-center gap-4 flex-1 min-w-0">
+      <Box component="header" sx={{ borderBottom: 1, borderColor: 'divider', bgcolor: 'rgba(var(--background), 0.8)', backdropFilter: 'blur(4px)' }}>
+        <Box sx={{ maxWidth: '80rem', mx: 'auto', px: 2, py: 2, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, minWidth: 0 }}>
             {canGoBack && onBack && (
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={onBack}
                 aria-label={COPY.actions.back}
-                className="shrink-0 min-h-[44px] min-w-[44px] touch-manipulation"
+                sx={{ flexShrink: 0, minHeight: '44px', minWidth: '44px', touchAction: 'manipulation' }}
               >
-                <ArrowBackIcon className="h-4 w-4" aria-hidden="true" />
+                <ArrowBackIcon sx={{ height: '1rem', width: '1rem' }} aria-hidden="true" />
               </Button>
             )}
-            <div className="min-w-0">
-              <h1 className="text-xl font-semibold truncate">
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h6" sx={{ fontSize: '1.25rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {currentStepData?.name || `Step ${currentStep + 1}`}
-              </h1>
+              </Typography>
               {currentStepData?.description && (
-                <p className="text-sm text-muted-foreground mt-1 truncate">
+                <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {currentStepData.description}
-                </p>
+                </Typography>
               )}
-            </div>
-          </div>
-          <div className="text-sm text-muted-foreground shrink-0">
+            </Box>
+          </Box>
+          <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary', flexShrink: 0 }}>
             {COPY.onboarding.step} {currentStep + 1} {COPY.onboarding.of} {steps.length}
-          </div>
-        </div>
-      </header>
+          </Typography>
+        </Box>
+      </Box>
 
       {/* Content */}
-      <main className="flex-1 container mx-auto px-4 py-8 max-w-7xl">
+      <Box component="main" sx={{ flex: 1, maxWidth: '80rem', mx: 'auto', px: 2, py: 4 }}>
         {children}
-      </main>
+      </Box>
 
       {/* Footer */}
-      <footer className="border-t bg-muted/30 py-4">
-        <div className="container mx-auto px-4 max-w-7xl">
-          <div className="flex items-center justify-between gap-4">
-            <div className="text-xs text-muted-foreground">
+      <Box component="footer" sx={{ borderTop: 1, borderColor: 'divider', bgcolor: 'action.hover', py: 2 }}>
+        <Box sx={{ maxWidth: '80rem', mx: 'auto', px: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+            <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               {COPY.onboarding.progressSaved}
-            </div>
-            <div className="flex items-center gap-3">
+            </Typography>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               {showSkip && onSkip && (
                 <Button
                   variant="ghost"
                   onClick={onSkip}
-                  className="touch-target-sm"
+                  sx={{ minHeight: '44px', touchAction: 'manipulation' }}
                 >
                   {COPY.onboarding.skipStep}
                 </Button>
@@ -110,26 +112,25 @@ export function Wizard({
                 <Button
                   variant="outline"
                   onClick={onBack}
-                  className="touch-target-sm"
+                  sx={{ minHeight: '44px', touchAction: 'manipulation' }}
                 >
-                  <ArrowBackIcon className="mr-2 h-4 w-4" />
+                  <ArrowBackIcon sx={{ mr: 1, height: '1rem', width: '1rem' }} />
                   {COPY.actions.back}
                 </Button>
               )}
               {canGoNext && onNext && (
                 <Button
                   onClick={onNext}
-                  className="touch-target-sm"
+                  sx={{ minHeight: '44px', touchAction: 'manipulation' }}
                 >
                   {COPY.actions.next}
-                  <ArrowForwardIcon className="ml-2 h-4 w-4" />
+                  <ArrowForwardIcon sx={{ ml: 1, height: '1rem', width: '1rem' }} />
                 </Button>
               )}
-            </div>
-          </div>
-        </div>
-      </footer>
-    </div>
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }
-

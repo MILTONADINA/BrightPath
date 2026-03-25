@@ -42,6 +42,7 @@ export class LibraryService {
     return this.prisma.library_books.findMany({
       where,
       orderBy: { title: 'asc' },
+      take: 100,
     });
   }
 
@@ -79,29 +80,45 @@ export class LibraryService {
     dueDate: Date;
     issuedBy: string;
   }) {
-    const book = await this.findBookById(data.bookId, data.tenantId);
+    // Move all checks inside transaction to prevent TOCTOU race condition
+    return this.prisma.$transaction(async (tx) => {
+      const book = await tx.library_books.findFirst({
+        where: { id: data.bookId, tenant_id: data.tenantId },
+      });
 
-    if ((book.available_copies ?? 0) <= 0) {
-      throw new BadRequestException('No copies available for borrowing');
-    }
+      if (!book) {
+        throw new NotFoundException('Book not found');
+      }
 
-    // Check if borrower already has this book
-    const existingBorrowing = await this.prisma.library_borrowings.findFirst({
-      where: {
-        book_id: data.bookId,
-        borrower_id: data.borrowerId,
-        returned_date: null,
-        tenant_id: data.tenantId,
-      },
-    });
+      if ((book.available_copies ?? 0) <= 0) {
+        throw new BadRequestException('No copies available for borrowing');
+      }
 
-    if (existingBorrowing) {
-      throw new BadRequestException('Borrower already has this book');
-    }
+      // Check if borrower already has this book
+      const existingBorrowing = await tx.library_borrowings.findFirst({
+        where: {
+          book_id: data.bookId,
+          borrower_id: data.borrowerId,
+          returned_date: null,
+          tenant_id: data.tenantId,
+        },
+      });
 
-    // Create borrowing and decrement available copies
-    const [borrowing] = await this.prisma.$transaction([
-      this.prisma.library_borrowings.create({
+      if (existingBorrowing) {
+        throw new BadRequestException('Borrower already has this book');
+      }
+
+      // Atomically decrement only if copies > 0 to prevent going negative
+      const updated = await tx.library_books.updateMany({
+        where: { id: data.bookId, available_copies: { gt: 0 } },
+        data: { available_copies: { decrement: 1 } },
+      });
+
+      if (updated.count === 0) {
+        throw new BadRequestException('No copies available for borrowing');
+      }
+
+      return tx.library_borrowings.create({
         data: {
           book_id: data.bookId,
           borrower_id: data.borrowerId,
@@ -111,14 +128,8 @@ export class LibraryService {
           tenant_id: data.tenantId,
           issued_by: data.issuedBy,
         },
-      }),
-      this.prisma.library_books.update({
-        where: { id: data.bookId },
-        data: { available_copies: { decrement: 1 } },
-      }),
-    ]);
-
-    return borrowing;
+      });
+    });
   }
 
   async returnBook(borrowingId: string, tenantId: string) {
@@ -199,6 +210,7 @@ export class LibraryService {
       where,
       include: { library_books: true },
       orderBy: { borrowed_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -259,6 +271,7 @@ export class LibraryService {
       where,
       include: { library_books: true },
       orderBy: { reservation_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -281,6 +294,7 @@ export class LibraryService {
       where,
       include: { library_borrowings: { include: { library_books: true } } },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 

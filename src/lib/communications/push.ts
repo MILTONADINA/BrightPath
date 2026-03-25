@@ -4,6 +4,8 @@
  * Send push notifications via service worker
  */
 
+import { prodConsole } from "@/lib/production-logger";
+
 export interface PushNotificationPayload {
     title: string;
     body: string;
@@ -60,7 +62,7 @@ export async function subscribeToPushNotifications(): Promise<PushSubscription |
 
         return subscription;
     } catch (error) {
-        console.error('[Push] Failed to subscribe to push notifications:', error);
+        prodConsole.error('[Push] Failed to subscribe to push notifications:', error);
         return null;
     }
 }
@@ -81,7 +83,7 @@ export async function unsubscribeFromPushNotifications(): Promise<boolean> {
 
         return false;
     } catch (error) {
-        console.error('[Push] Failed to unsubscribe from push notifications:', error);
+        prodConsole.error('[Push] Failed to unsubscribe from push notifications:', error);
         return false;
     }
 }
@@ -144,7 +146,7 @@ export async function getCurrentPushSubscription(): Promise<PushSubscription | n
         const registration = await navigator.serviceWorker.ready;
         return await registration.pushManager.getSubscription();
     } catch (error) {
-        console.error('[Push] Failed to get subscription:', error);
+        prodConsole.error('[Push] Failed to get subscription:', error);
         return null;
     }
 }

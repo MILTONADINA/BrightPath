@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Box from "@mui/material/Box";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import BusinessIcon from "@mui/icons-material/Business";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -237,19 +238,19 @@ export function GroupConfigurationStep({
 
   if (step === "count") {
     return (
-      <Card className="max-w-2xl mx-auto">
+      <Card sx={{ maxWidth: '2xl', mx: 'auto' }}>
         <CardHeader>
-          <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-            <BusinessIcon className="h-6 w-6 text-primary" />
-          </div>
+          <Box sx={{ mx: 'auto', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 1, bgcolor: 'action.selected' }}>
+            <BusinessIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
+          </Box>
           <CardTitle>Configure Your School Group</CardTitle>
           <CardDescription>
             Let's set up your group of schools and payment preferences
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="space-y-4">
-            <div className="space-y-2">
+        <CardContent style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="numberOfSchools">
                 Number of schools in your group *
               </Label>
@@ -262,13 +263,13 @@ export function GroupConfigurationStep({
                 placeholder="e.g., 5"
               />
               {errors.numberOfSchools && (
-                <p className="text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   {errors.numberOfSchools.message}
-                </p>
+                </Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Payment currency *</Label>
               <Select
                 value={currency}
@@ -288,34 +289,34 @@ export function GroupConfigurationStep({
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Default: {defaultCurrency} (from your signup). You can change
                 this if needed.
-              </p>
+              </Box>
               {errors.currency && (
-                <p className="text-sm text-destructive">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                   {errors.currency.message}
-                </p>
+                </Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <Card className="bg-muted/50">
-            <CardContent className="pt-6">
-              <div className="flex gap-3">
-                <InfoIcon className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
-                <div className="text-sm text-muted-foreground">
+          <Card sx={{ bgcolor: 'action.hover' }}>
+            <CardContent sx={{ pt: 3 }}>
+              <Box sx={{ display: 'flex', gap: 1.5 }}>
+                <InfoIcon sx={{ height: 20, width: 20, color: 'text.secondary', flexShrink: 0, mt: 0.25 }} />
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   <p>
                     You'll provide details for each school in the next step,
                     including school name, level, country, and principal
                     information.
                   </p>
-                </div>
-              </div>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
 
-          <div className="flex gap-3 pt-4">
+          <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>
             {onSkip && (
               <Button
                 type="button"
@@ -328,23 +329,23 @@ export function GroupConfigurationStep({
             <Button
               type="button"
               onClick={handleContinueToDetails}
-              className="flex-1"
+              sx={{ flex: 1 }}
             >
               Continue to School Details
-              <ArrowForwardIcon className="ml-2 h-4 w-4" />
+              <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="max-w-4xl mx-auto">
+    <Card sx={{ maxWidth: '4xl', mx: 'auto' }}>
       <CardHeader>
-        <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-          <BusinessIcon className="h-6 w-6 text-primary" />
-        </div>
+        <Box sx={{ bgcolor: 'action.selected', mx: 'auto', width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 1 }}>
+          <BusinessIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
+        </Box>
         <CardTitle>
           School Details ({fields.length} of {numberOfSchools})
         </CardTitle>
@@ -353,18 +354,18 @@ export function GroupConfigurationStep({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-6">
-          <div className="space-y-6">
+        <form onSubmit={handleSubmit(onSubmit, onInvalid)} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {fields.map((field, index) => (
-              <Card key={field.id} className="border-2">
-                <CardHeader className="pb-4">
-                  <CardTitle className="text-base">
+              <Card key={field.id} sx={{ border: '2px solid', borderColor: 'divider' }}>
+                <CardHeader sx={{ pb: 2 }}>
+                  <CardTitle sx={{ fontSize: '1rem' }}>
                     School {index + 1}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2 md:col-span-2">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' }, gap: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, gridColumn: { md: 'span 2' } }}>
                       <Label htmlFor={`schools.${index}.name`}>
                         School name *
                       </Label>
@@ -374,13 +375,13 @@ export function GroupConfigurationStep({
                         placeholder="e.g., Greenwood Secondary School"
                       />
                       {errors.schools?.[index]?.name && (
-                        <p className="text-sm text-destructive">
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                           {errors.schools[index]?.name?.message}
-                        </p>
+                        </Box>
                       )}
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label>
                         Institution level *
                       </Label>
@@ -402,13 +403,13 @@ export function GroupConfigurationStep({
                         </SelectContent>
                       </Select>
                       {errors.schools?.[index]?.level && (
-                        <p className="text-sm text-destructive">
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                           {errors.schools[index]?.level?.message}
-                        </p>
+                        </Box>
                       )}
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label>
                         Country *
                       </Label>
@@ -430,13 +431,13 @@ export function GroupConfigurationStep({
                         </SelectContent>
                       </Select>
                       {errors.schools?.[index]?.country && (
-                        <p className="text-sm text-destructive">
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                           {errors.schools[index]?.country?.message}
-                        </p>
+                        </Box>
                       )}
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2 md:col-span-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, gridColumn: { md: 'span 2' } }}>
                       <Label htmlFor={`schools.${index}.principalName`}>
                         Principal name *
                       </Label>
@@ -446,13 +447,13 @@ export function GroupConfigurationStep({
                         placeholder="e.g., John Kamau"
                       />
                       {errors.schools?.[index]?.principalName && (
-                        <p className="text-sm text-destructive">
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                           {errors.schools[index]?.principalName?.message}
-                        </p>
+                        </Box>
                       )}
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor={`schools.${index}.principalEmail`}>
                         Principal email *
                       </Label>
@@ -463,13 +464,13 @@ export function GroupConfigurationStep({
                         placeholder="principal@school.com"
                       />
                       {errors.schools?.[index]?.principalEmail && (
-                        <p className="text-sm text-destructive">
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                           {errors.schools[index]?.principalEmail?.message}
-                        </p>
+                        </Box>
                       )}
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label htmlFor={`schools.${index}.principalPhone`}>
                         Principal phone *
                       </Label>
@@ -479,32 +480,32 @@ export function GroupConfigurationStep({
                         placeholder="+254712345678"
                       />
                       {errors.schools?.[index]?.principalPhone && (
-                        <p className="text-sm text-destructive">
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                           {errors.schools[index]?.principalPhone?.message}
-                        </p>
+                        </Box>
                       )}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 </CardContent>
               </Card>
             ))}
-          </div>
+          </Box>
 
-          <Card className="bg-muted/50">
-            <CardContent className="pt-6">
-              <div className="flex gap-3">
-                <InfoIcon className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
-                <div className="text-sm text-muted-foreground">
+          <Card sx={{ bgcolor: 'action.hover' }}>
+            <CardContent sx={{ pt: 3 }}>
+              <Box sx={{ display: 'flex', gap: 1.5 }}>
+                <InfoIcon sx={{ height: 20, width: 20, color: 'text.secondary', flexShrink: 0, mt: 0.25 }} />
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   <p>
                     Each principal will receive an invitation to set up their
                     school once you complete the onboarding process.
                   </p>
-                </div>
-              </div>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
 
-          <div className="flex gap-3 pt-4">
+          <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>
             <Button
               type="button"
               variant="outline"
@@ -512,11 +513,11 @@ export function GroupConfigurationStep({
             >
               Back
             </Button>
-            <Button type="submit" disabled={isSaving} className="flex-1">
-              {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+            <Button type="submit" disabled={isSaving} sx={{ flex: 1 }}>
+              {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Continue to Plan Selection
             </Button>
-          </div>
+          </Box>
         </form>
       </CardContent>
     </Card>

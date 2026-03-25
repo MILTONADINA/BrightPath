@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -26,6 +27,7 @@ import {
 } from "@/components/ui/tooltip";
 import { VirtualizedList } from "@/components/shared/VirtualizedList";
 import { useStudents, useDeleteStudent } from "@/hooks/useStudents";
+import { prodConsole } from "@/lib/production-logger";
 
 interface StudentsTableProps {
   searchQuery: string;
@@ -50,7 +52,7 @@ export function StudentsTable({
   const students = Array.isArray(rawStudents) ? rawStudents : [];
   const { mutate: deleteStudent, isPending: isDeleting } = useDeleteStudent();
 
-  // Filter locally for now as useStudents fetches all. 
+  // Filter locally for now as useStudents fetches all.
   // Ideally backend should support filtering/search params as done in useAnnouncements/useMessages.
   // For now implementing simple client-side search/filter to match previous behavior
   const filteredStudents = students.filter(student => {
@@ -95,20 +97,20 @@ export function StudentsTable({
 
   if (error) {
     return (
-      <div className="p-4 text-center">
-        <p className="text-destructive">
+      <Box sx={{ p: 2, textAlign: 'center' }}>
+        <Box component="p" sx={{ color: 'error.main' }}>
           Failed to load students: {(error as Error).message}
-        </p>
+        </Box>
         <Button
           variant="outline"
           onClick={() =>
             queryClient.invalidateQueries({ queryKey: ["students"] })
           }
-          className="mt-2"
+          sx={{ mt: 1 }}
         >
           Retry
         </Button>
-      </div>
+      </Box>
     );
   }
 
@@ -127,7 +129,7 @@ export function StudentsTable({
           items={studentsList}
           itemHeight={120}
           renderItem={(student) => (
-            <div className="p-2">
+            <Box sx={{ p: 1 }}>
               <StudentCard
                 key={student.id}
                 student={student}
@@ -135,14 +137,14 @@ export function StudentsTable({
                 onSelect={handleSelect}
                 onDelete={(id) => deleteStudent(id)}
               />
-            </div>
+            </Box>
           )}
-          className="h-[600px]"
+          sx={{ height: '600px' }}
         />
       );
     }
     return (
-      <div className="space-y-3">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         {studentsList.map((student) => (
           <StudentCard
             key={student.id}
@@ -152,22 +154,22 @@ export function StudentsTable({
             onDelete={(id) => deleteStudent(id)}
           />
         ))}
-      </div>
+      </Box>
     );
   }
 
   // Desktop table view - use pagination for large lists instead of virtualization
   // Virtualization in tables is complex, so we'll rely on server-side pagination
   return (
-    <div className="border rounded-lg overflow-hidden">
-      <div className="overflow-x-auto">
+    <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
+      <Box sx={{ overflowX: 'auto' }}>
         <Table role="table" aria-label="Students list">
           <TableHeader>
             <TableRow>
               {onSelectionChange && (
                 <TableHead
                   scope="col"
-                  className="w-[70px] sm:w-[60px] md:w-[50px]"
+                  sx={{ width: { md: '50px' } }}
                 >
                   <Checkbox
                     checked={
@@ -176,49 +178,49 @@ export function StudentsTable({
                     }
                     onCheckedChange={handleSelectAll}
                     aria-label="Select all"
-                    className="h-6 w-6 sm:h-5 sm:w-5"
+                    sx={{ height: { sm: 20 }, width: { sm: 20 } }}
                   />
                 </TableHead>
               )}
               <TableHead
                 scope="col"
-                className="text-lg sm:text-base md:text-sm"
+                sx={{ fontSize: { md: '0.875rem' } }}
               >
                 Admission No.
               </TableHead>
               <TableHead
                 scope="col"
-                className="text-lg sm:text-base md:text-sm"
+                sx={{ fontSize: { md: '0.875rem' } }}
               >
                 Name
               </TableHead>
               <TableHead
                 scope="col"
-                className="text-lg sm:text-base md:text-sm"
+                sx={{ fontSize: { md: '0.875rem' } }}
               >
                 Email
               </TableHead>
               <TableHead
                 scope="col"
-                className="hidden lg:table-cell text-lg sm:text-base md:text-sm"
+                sx={{ display: { xs: 'none', lg: 'table-cell' }, fontSize: { md: '0.875rem' } }}
               >
                 Phone
               </TableHead>
               <TableHead
                 scope="col"
-                className="text-lg sm:text-base md:text-sm"
+                sx={{ fontSize: { md: '0.875rem' } }}
               >
                 Class
               </TableHead>
               <TableHead
                 scope="col"
-                className="text-lg sm:text-base md:text-sm"
+                sx={{ fontSize: { md: '0.875rem' } }}
               >
                 Status
               </TableHead>
               <TableHead
                 scope="col"
-                className="text-right text-lg sm:text-base md:text-sm"
+                sx={{ textAlign: 'right', fontSize: { md: '0.875rem' } }}
               >
                 Actions
               </TableHead>
@@ -228,7 +230,7 @@ export function StudentsTable({
             {studentsList.map((student) => (
               <TableRow
                 key={student.id}
-                className="hover:bg-muted/50 min-h-[72px] sm:min-h-[64px] md:min-h-auto"
+                sx={{ minHeight: { sm: '64px' }, '&:hover': { bgcolor: 'action.hover' } }}
               >
                 {onSelectionChange && (
                   <TableCell>
@@ -238,57 +240,57 @@ export function StudentsTable({
                         handleSelect(student.id, checked as boolean)
                       }
                       aria-label={`Select ${student.first_name} ${student.last_name}`}
-                      className="h-6 w-6 sm:h-5 sm:w-5"
+                      sx={{ height: { sm: 20 }, width: { sm: 20 } }}
                     />
                   </TableCell>
                 )}
-                <TableCell className="font-medium text-lg sm:text-base md:text-sm">
+                <TableCell sx={{ fontWeight: 500, fontSize: { md: '0.875rem' } }}>
                       #{student.admissionNumber}
                 </TableCell>
-                <TableCell className="text-lg sm:text-base md:text-sm">
+                <TableCell sx={{ fontSize: { md: '0.875rem' } }}>
                     {student.firstName} {student.lastName}
                 </TableCell>
-                <TableCell className="max-w-[200px] truncate text-lg sm:text-base md:text-sm">
+                <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: { md: '0.875rem' } }}>
                   {/* @ts-expect-error - email missing on type */}
                   {student.email || '-'}
                 </TableCell>
-                <TableCell className="hidden lg:table-cell text-lg sm:text-base md:text-sm">
+                <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' }, fontSize: { md: '0.875rem' } }}>
                   {/* @ts-expect-error - phone missing on type */}
                   {student.phone || '-'}
                 </TableCell>
-                <TableCell className="text-lg sm:text-base md:text-sm">
+                <TableCell sx={{ fontSize: { md: '0.875rem' } }}>
                   {/* @ts-expect-error - enrollments missing on type */}
                   {student.student_enrollments?.[0]?.classes?.name || "N/A"}
                 </TableCell>
                 <TableCell>{getStatusBadge((student as unknown as { status: string }).status || 'active')}</TableCell>
-                <TableCell className="text-right">
+                <TableCell sx={{ textAlign: 'right' }}>
                   <TooltipProvider>
-                    <div className="flex justify-end gap-2 sm:gap-1.5 md:gap-1">
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 ,  gap: { md: 0.5 } }}>
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
+                            sx={{ height: { lg: 32 }, width: { lg: 32 }, touchAction: 'manipulation', '&:hover': { transform: 'scale(1.05)' } }}
                             onClick={() => {
                               try {
                                 navigate(`/students/${student.id}`);
                               } catch (error) {
-                                console.error("Navigation error", error);
+                                prodConsole.error("Navigation error", error);
                               }
                             }}
                             aria-label={`View details`}
                           >
                             <VisibilityIcon
-                              className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4"
+                              sx={{ height: { md: 16 }, width: { md: 16 } }}
                               aria-hidden="true"
                             />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
-                          <p className="text-base sm:text-sm">
+                          <Box component="p" sx={{ fontSize: { sm: '0.875rem' } }}>
                             View Details (V)
-                          </p>
+                          </Box>
                         </TooltipContent>
                       </Tooltip>
 
@@ -297,26 +299,26 @@ export function StudentsTable({
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
+                            sx={{ height: { lg: 32 }, width: { lg: 32 }, touchAction: 'manipulation', '&:hover': { transform: 'scale(1.05)' } }}
                             onClick={() => {
                               try {
                                 navigate(`/students/${student.id}/edit`);
                               } catch (error) {
-                                console.error("Navigation error", error);
+                                prodConsole.error("Navigation error", error);
                               }
                             }}
                             aria-label={`Edit`}
                           >
                             <EditIcon
-                              className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4"
+                              sx={{ height: { md: 16 }, width: { md: 16 } }}
                               aria-hidden="true"
                             />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
-                          <p className="text-base sm:text-sm">
+                          <Box component="p" sx={{ fontSize: { sm: '0.875rem' } }}>
                             Edit Student (E)
-                          </p>
+                          </Box>
                         </TooltipContent>
                       </Tooltip>
 
@@ -325,29 +327,29 @@ export function StudentsTable({
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
+                            sx={{ height: { lg: 32 }, width: { lg: 32 }, touchAction: 'manipulation', '&:hover': { transform: 'scale(1.05)' } }}
                             onClick={() => deleteStudent(student.id)}
                             disabled={isDeleting}
                             aria-label={`Delete`}
                           >
                             <DeleteIcon
-                              className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4"
+                              sx={{ height: { md: 16 }, width: { md: 16 } }}
                               aria-hidden="true"
                             />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
-                          <p className="text-base sm:text-sm">Delete Student</p>
+                          <Box component="p" sx={{ fontSize: { sm: '0.875rem' } }}>Delete Student</Box>
                         </TooltipContent>
                       </Tooltip>
-                    </div>
+                    </Box>
                   </TooltipProvider>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

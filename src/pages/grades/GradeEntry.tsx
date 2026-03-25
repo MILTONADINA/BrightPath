@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useClassGrades, useGradeStatistics } from "@/hooks/queries/useGrades";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface GradeEntry { id: string; student_id: string; student_name?: string; score: number; max_score: number; grade_letter?: string; }
 interface GradeStats { average: number; highest: number; lowest: number; passRate: number; }
@@ -34,78 +35,78 @@ export default function GradeEntry() {
   const typedStats = (stats || { average: 0, highest: 0, lowest: 0, passRate: 0 }) as unknown as GradeStats;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Grade Entry" description="Enter and manage student grades" />
 
-      <div className="grid grid-cols-3 gap-4">
-        <div className="space-y-2">
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Class ID</Label>
           <Input value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter class ID..." />
-        </div>
-        <div className="space-y-2">
+        </Box>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Subject ID</Label>
           <Input value={subjectId} onChange={(e) => setSubjectId(e.target.value)} placeholder="Enter subject ID..." />
-        </div>
-        <div className="space-y-2">
+        </Box>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Assessment ID</Label>
           <Input value={assessmentId} onChange={(e) => setAssessmentId(e.target.value)} placeholder="Enter assessment ID..." />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {classId && subjectId && assessmentId && (
         <>
-          <div className="grid gap-4 md:grid-cols-4">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Average</CardTitle>
-                <BarChartIcon className="h-4 w-4 text-blue-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Average</CardTitle>
+                <BarChartIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold">{typedStats.average?.toFixed(1) || 0}%</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedStats.average?.toFixed(1) || 0}%</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Highest</CardTitle>
-                <GradeIcon className="h-4 w-4 text-green-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Highest</CardTitle>
+                <GradeIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-green-600">{typedStats.highest || 0}%</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.highest || 0}%</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Lowest</CardTitle>
-                <GradeIcon className="h-4 w-4 text-red-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Lowest</CardTitle>
+                <GradeIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-red-600">{typedStats.lowest || 0}%</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedStats.lowest || 0}%</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Pass Rate</CardTitle>
-                <BarChartIcon className="h-4 w-4 text-purple-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pass Rate</CardTitle>
+                <BarChartIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-purple-600">{typedStats.passRate?.toFixed(0) || 0}%</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedStats.passRate?.toFixed(0) || 0}%</Box></CardContent>
             </Card>
-          </div>
+          </Box>
 
           <Card>
             <CardHeader><CardTitle>Student Grades</CardTitle><CardDescription>{typedGrades.length} entries</CardDescription></CardHeader>
             <CardContent>
               {isLoading ? (
-                <div className="flex items-center justify-center py-8"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>
               ) : typedGrades.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Student</TableHead><TableHead className="text-center">Score</TableHead><TableHead className="text-center">Max</TableHead><TableHead className="text-center">%</TableHead><TableHead className="text-center">Grade</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Student</TableHead><TableHead sx={{ textAlign: 'center' }}>Score</TableHead><TableHead sx={{ textAlign: 'center' }}>Max</TableHead><TableHead sx={{ textAlign: 'center' }}>%</TableHead><TableHead sx={{ textAlign: 'center' }}>Grade</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedGrades.map((entry) => (
                       <TableRow key={entry.id}>
-                        <TableCell className="font-medium">{entry.student_name || entry.student_id}</TableCell>
-                        <TableCell className="text-center">{entry.score}</TableCell>
-                        <TableCell className="text-center">{entry.max_score}</TableCell>
-                        <TableCell className="text-center">{((entry.score / entry.max_score) * 100).toFixed(0)}%</TableCell>
-                        <TableCell className="text-center font-bold">{entry.grade_letter || "-"}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{entry.student_name || entry.student_id}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{entry.score}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{entry.max_score}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{((entry.score / entry.max_score) * 100).toFixed(0)}%</TableCell>
+                        <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{entry.grade_letter || "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-8 text-muted-foreground"><GradeIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No grades entered yet</p></div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><GradeIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No grades entered yet</p></Box>)}
             </CardContent>
           </Card>
         </>
@@ -113,13 +114,13 @@ export default function GradeEntry() {
 
       {!classId && !subjectId && !assessmentId && (
         <Card>
-          <CardContent className="py-12 text-center">
-            <GradeIcon className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-30" />
-            <h3 className="text-lg font-semibold mb-2">Select Class, Subject & Assessment</h3>
-            <p className="text-muted-foreground">Enter the IDs above to view and manage grades</p>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <GradeIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, color: 'text.secondary', opacity: 0.3 }} />
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>Select Class, Subject & Assessment</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Enter the IDs above to view and manage grades</Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

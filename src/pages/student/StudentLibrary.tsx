@@ -52,6 +52,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { format, isPast, differenceInDays, parseISO } from "date-fns";
 import { toast } from "sonner";
+import Box from "@mui/material/Box";
 
 // Types
 interface LibraryBook {
@@ -280,11 +281,11 @@ export default function StudentLibrary() {
     switch (resourceType) {
       case "pdf":
       case "ebook":
-        return <DescriptionIcon className="h-4 w-4" />;
+        return <DescriptionIcon sx={{ height: 16, width: 16 }} />;
       case "video":
-        return <VideocamIcon className="h-4 w-4" />;
+        return <VideocamIcon sx={{ height: 16, width: 16 }} />;
       default:
-        return <InsertDriveFileIcon className="h-4 w-4" />;
+        return <InsertDriveFileIcon sx={{ height: 16, width: 16 }} />;
     }
   };
 
@@ -306,14 +307,14 @@ export default function StudentLibrary() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Library"
         description="Browse books, digital resources, and manage borrowed items"
@@ -325,28 +326,28 @@ export default function StudentLibrary() {
         onValueChange={(v) => setActiveTab(v as typeof activeTab)}
       >
         <TabsList>
-          <TabsTrigger value="browse" className="flex items-center gap-2">
-            <MenuBookIcon className="h-4 w-4" />
+          <TabsTrigger value="browse" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MenuBookIcon sx={{ height: 16, width: 16 }} />
             Physical Books
           </TabsTrigger>
-          <TabsTrigger value="digital" className="flex items-center gap-2">
-            <DescriptionIcon className="h-4 w-4" />
+          <TabsTrigger value="digital" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <DescriptionIcon sx={{ height: 16, width: 16 }} />
             Digital Resources
             {digitalResources.length > 0 && (
-              <Badge variant="secondary" className="ml-1">
+              <Badge variant="secondary" sx={{ ml: 0.5 }}>
                 {digitalResources.length}
               </Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="borrowed" className="flex items-center gap-2">
-            <MenuBookIcon className="h-4 w-4" />
+          <TabsTrigger value="borrowed" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MenuBookIcon sx={{ height: 16, width: 16 }} />
             My Borrowed
             {borrowedBooks && borrowedBooks.length > 0 && (
               <Badge
                 variant={
                   borrowedStats.overdue > 0 ? "destructive" : "secondary"
                 }
-                className="ml-1"
+                sx={{ ml: 0.5 }}
               >
                 {borrowedBooks.length}
               </Badge>
@@ -355,25 +356,25 @@ export default function StudentLibrary() {
         </TabsList>
 
         {/* Browse Physical Books Tab */}
-        <TabsContent value="browse" className="space-y-6">
+        <TabsContent value="browse" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Search and Filters */}
           <Card>
-            <CardContent className="pt-6">
-              <div className="flex flex-col md:flex-row gap-4">
-                <div className="relative flex-1">
-                  <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <CardContent sx={{ pt: 3 }}>
+              <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ position: 'relative', flex: 1 }}>
+                  <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
                   <Input
                     placeholder="Search by title, author, or ISBN..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10"
+                    sx={{ pl: 5 }}
                   />
-                </div>
+                </Box>
                 <Select
                   value={categoryFilter}
                   onValueChange={setCategoryFilter}
                 >
-                  <SelectTrigger className="w-full md:w-[200px]">
+                  <SelectTrigger sx={{ width: { md: '200px' } }}>
                     <SelectValue placeholder="Category" />
                   </SelectTrigger>
                   <SelectContent>
@@ -385,40 +386,40 @@ export default function StudentLibrary() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
           {/* Results */}
-          <div className="text-sm text-muted-foreground">
+          <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
             {filteredBooks.length}{" "}
             {filteredBooks.length === 1 ? "book" : "books"} found
-          </div>
+          </Box>
 
           {/* Book Grid */}
           {filteredBooks.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
               {filteredBooks.map((book) => (
                 <Card
                   key={book.id}
-                  className="cursor-pointer hover:shadow-md transition-shadow"
+                  className="hover:shadow-md transition-shadow" sx={{ cursor: 'pointer' }}
                   onClick={() => openBookDetail(book)}
                 >
-                  <CardHeader className="pb-2">
+                  <CardHeader sx={{ pb: 1 }}>
                     {book.cover_url ? (
-                      <div className="aspect-[3/4] w-full bg-muted rounded-md overflow-hidden mb-3">
+                      <Box sx={{ width: '100%', bgcolor: 'action.hover', borderRadius: '6px', overflow: 'hidden', mb: 1.5 }}>
                         <img
                           src={book.cover_url}
                           alt={book.title}
-                          className="w-full h-full object-cover"
+                          sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
                         />
-                      </div>
+                      </Box>
                     ) : (
-                      <div className="aspect-3/4 w-full bg-linear-to-br from-primary/20 to-primary/5 rounded-md flex items-center justify-center mb-3">
-                        <MenuBookIcon className="h-12 w-12 text-primary/40" />
-                      </div>
+                      <Box sx={{ width: '100%', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 1.5 }}>
+                        <MenuBookIcon className="text-primary/40" sx={{ height: 48, width: 48 }} />
+                      </Box>
                     )}
-                    <CardTitle className="text-base line-clamp-2">
+                    <CardTitle className="line-clamp-2" sx={{ fontSize: '1rem' }}>
                       {book.title}
                     </CardTitle>
                     <CardDescription className="line-clamp-1">
@@ -427,10 +428,10 @@ export default function StudentLibrary() {
                         "Unknown Author"}
                     </CardDescription>
                   </CardHeader>
-                  <CardFooter className="pt-0">
-                    <div className="flex items-center justify-between w-full">
+                  <CardFooter sx={{ pt: 0 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
                       {book.category && (
-                        <Badge variant="outline" className="text-xs">
+                        <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                           {book.category}
                         </Badge>
                       )}
@@ -439,45 +440,45 @@ export default function StudentLibrary() {
                       >
                         {book.is_available ? "Available" : "Unavailable"}
                       </Badge>
-                    </div>
+                    </Box>
                   </CardFooter>
                 </Card>
               ))}
-            </div>
+            </Box>
           ) : (
             <Card>
-              <CardContent className="py-12 text-center">
-                <MenuBookIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p className="text-muted-foreground">
+              <CardContent sx={{ py: 6, textAlign: 'center' }}>
+                <MenuBookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                <Box component="p" sx={{ color: 'text.secondary' }}>
                   {searchQuery || categoryFilter !== "all"
                     ? "No books match your search"
                     : "No books available"}
-                </p>
+                </Box>
               </CardContent>
             </Card>
           )}
         </TabsContent>
 
         {/* Digital Resources Tab */}
-        <TabsContent value="digital" className="space-y-6">
+        <TabsContent value="digital" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Search and Filters */}
           <Card>
-            <CardContent className="pt-6">
-              <div className="flex flex-col md:flex-row gap-4">
-                <div className="relative flex-1">
-                  <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <CardContent sx={{ pt: 3 }}>
+              <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ position: 'relative', flex: 1 }}>
+                  <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
                   <Input
                     placeholder="Search digital resources..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10"
+                    sx={{ pl: 5 }}
                   />
-                </div>
+                </Box>
                 <Select
                   value={resourceTypeFilter}
                   onValueChange={setResourceTypeFilter}
                 >
-                  <SelectTrigger className="w-full md:w-[200px]">
+                  <SelectTrigger sx={{ width: { md: '200px' } }}>
                     <SelectValue placeholder="Type" />
                   </SelectTrigger>
                   <SelectContent>
@@ -487,25 +488,25 @@ export default function StudentLibrary() {
                     <SelectItem value="video">Videos</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
           {/* Digital Resources Grid */}
           {filteredBooks.length > 0 ? (
-            <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
               {filteredBooks.map((resource) => (
                 <Card
                   key={resource.id}
                   className="hover:shadow-md transition-shadow"
                 >
                   <CardHeader>
-                    <div className="flex items-start gap-3">
-                      <div className="p-3 bg-primary/10 rounded-lg">
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                      <Box sx={{ p: 1.5, borderRadius: '8px' }}>
                         {getResourceIcon(resource.resource_type)}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <CardTitle className="text-base line-clamp-2">
+                      </Box>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <CardTitle className="line-clamp-2" sx={{ fontSize: '1rem' }}>
                           {resource.title}
                         </CardTitle>
                         <CardDescription className="line-clamp-1">
@@ -513,53 +514,53 @@ export default function StudentLibrary() {
                             resource.authors?.join(", ") ||
                             "Unknown Author"}
                         </CardDescription>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   </CardHeader>
                   <CardContent>
-                    <div className="flex items-center justify-between">
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Badge variant="outline">
                         {resource.resource_type?.toUpperCase() || "DOCUMENT"}
                       </Badge>
                       <Button size="sm" onClick={() => openResource(resource)}>
-                        <OpenInNewIcon className="h-4 w-4 mr-1" />
+                        <OpenInNewIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         Open
                       </Button>
-                    </div>
+                    </Box>
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </Box>
           ) : (
             <Card>
-              <CardContent className="py-12 text-center">
-                <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p className="text-muted-foreground">
+              <CardContent sx={{ py: 6, textAlign: 'center' }}>
+                <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                <Box component="p" sx={{ color: 'text.secondary' }}>
                   No digital resources available
-                </p>
-                <p className="text-sm text-muted-foreground mt-2">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
                   Digital books, PDFs, and videos will appear here
-                </p>
+                </Box>
               </CardContent>
             </Card>
           )}
         </TabsContent>
 
         {/* Borrowed Books Tab */}
-        <TabsContent value="borrowed" className="space-y-6">
+        <TabsContent value="borrowed" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Stats Summary */}
           {borrowedBooks && borrowedBooks.length > 0 && (
-            <div className="grid gap-4 md:grid-cols-3">
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
               <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                <CardHeader sx={{ pb: 1 }}>
+                  <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                     Currently Borrowed
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">
+                  <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                     {borrowedStats.total}
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
               <Card
@@ -567,9 +568,9 @@ export default function StudentLibrary() {
                   borrowedStats.overdue > 0 ? "border-destructive" : ""
                 }
               >
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                    <WarningIcon className="h-4 w-4" />
+                <CardHeader sx={{ pb: 1 }}>
+                  <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <WarningIcon sx={{ height: 16, width: 16 }} />
                     Overdue Items
                   </CardTitle>
                 </CardHeader>
@@ -588,9 +589,9 @@ export default function StudentLibrary() {
                   borrowedStats.totalFines > 0 ? "border-yellow-500" : ""
                 }
               >
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                    <AttachMoneyIcon className="h-4 w-4" />
+                <CardHeader sx={{ pb: 1 }}>
+                  <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <AttachMoneyIcon sx={{ height: 16, width: 16 }} />
                     Outstanding Fines
                   </CardTitle>
                 </CardHeader>
@@ -604,12 +605,12 @@ export default function StudentLibrary() {
                   </div>
                 </CardContent>
               </Card>
-            </div>
+            </Box>
           )}
 
           {/* Borrowed Books List */}
           {borrowedBooks && borrowedBooks.length > 0 ? (
-            <div className="grid gap-4">
+            <Box sx={{ display: 'grid', gap: 2 }}>
               {borrowedBooks.map((transaction) => {
                 const dueStatus = getDueStatus(transaction.due_date);
                 const isOverdue = isPast(new Date(transaction.due_date));
@@ -619,33 +620,33 @@ export default function StudentLibrary() {
                     key={transaction.id}
                     className={isOverdue ? "border-destructive" : ""}
                   >
-                    <CardContent className="pt-6">
-                      <div className="flex gap-4">
+                    <CardContent sx={{ pt: 3 }}>
+                      <Box sx={{ display: 'flex', gap: 2 }}>
                         {transaction.book?.cover_url ? (
-                          <div className="w-20 h-28 bg-muted rounded overflow-hidden flex-shrink-0">
+                          <Box sx={{  flexShrink: 0 ,  width: '80px', height: '112px', bgcolor: 'action.hover', borderRadius: 1, overflow: 'hidden'  }}>
                             <img
                               src={transaction.book.cover_url}
                               alt={transaction.book.title}
-                              className="w-full h-full object-cover"
+                              sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
                             />
-                          </div>
+                          </Box>
                         ) : (
-                          <div className="w-20 h-28 bg-linear-to-br from-primary/20 to-primary/5 rounded flex items-center justify-center shrink-0">
-                            <MenuBookIcon className="h-8 w-8 text-primary/40" />
-                          </div>
+                          <Box sx={{ width: '80px', height: '112px', borderRadius: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                            <MenuBookIcon className="text-primary/40" sx={{ height: 32, width: 32 }} />
+                          </Box>
                         )}
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-semibold text-lg truncate">
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {transaction.book?.title || "Unknown Book"}
-                          </h3>
-                          <p className="text-sm text-muted-foreground mb-2">
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                             {transaction.book?.author ||
                               transaction.book?.authors?.join(", ") ||
                               "Unknown Author"}
-                          </p>
-                          <div className="flex flex-wrap gap-3 text-sm">
-                            <div className="flex items-center gap-1 text-muted-foreground">
-                              <CalendarTodayIcon className="h-4 w-4" />
+                          </Box>
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, fontSize: '0.875rem' }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'text.secondary' }}>
+                              <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                               <span>
                                 Issued:{" "}
                                 {format(
@@ -653,47 +654,47 @@ export default function StudentLibrary() {
                                   "MMM d, yyyy"
                                 )}
                               </span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <AccessTimeIcon className="h-4 w-4" />
+                            </Box>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                              <AccessTimeIcon sx={{ height: 16, width: 16 }} />
                               <Badge variant={dueStatus.variant}>
                                 {dueStatus.text}
                               </Badge>
-                            </div>
-                          </div>
+                            </Box>
+                          </Box>
                           {transaction.fine_amount &&
                             transaction.fine_amount > 0 && (
-                              <div className="mt-2 flex items-center gap-1 text-destructive text-sm">
-                                <ErrorIcon className="h-4 w-4" />
+                              <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 0.5, color: 'error.main', fontSize: '0.875rem' }}>
+                                <ErrorIcon sx={{ height: 16, width: 16 }} />
                                 <span>
                                   Fine: ${transaction.fine_amount.toFixed(2)}
                                 </span>
-                              </div>
+                              </Box>
                             )}
                           {isOverdue && (
-                            <div className="mt-2 p-2 bg-destructive/10 rounded-md text-destructive text-sm">
-                              <WarningIcon className="h-4 w-4 inline mr-1" />
+                            <Box sx={{ mt: 1, p: 1, borderRadius: '6px', color: 'error.main', fontSize: '0.875rem' }}>
+                              <WarningIcon sx={{ height: 16, width: 16, display: 'inline', mr: 0.5 }} />
                               Please return this book to the library immediately
                               to avoid additional fines.
-                            </div>
+                            </Box>
                           )}
-                        </div>
-                      </div>
+                        </Box>
+                      </Box>
                     </CardContent>
                   </Card>
                 );
               })}
-            </div>
+            </Box>
           ) : (
             <Card>
-              <CardContent className="py-12 text-center">
-                <MenuBookIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                <p className="text-muted-foreground">
+              <CardContent sx={{ py: 6, textAlign: 'center' }}>
+                <MenuBookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                <Box component="p" sx={{ color: 'text.secondary' }}>
                   You haven't borrowed any books
-                </p>
-                <p className="text-sm text-muted-foreground mt-2">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
                   Visit the library to borrow physical books
-                </p>
+                </Box>
               </CardContent>
             </Card>
           )}
@@ -702,11 +703,11 @@ export default function StudentLibrary() {
 
       {/* Book Detail Dialog */}
       <Dialog open={detailDialogOpen} onOpenChange={setDetailDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
           {selectedBook && (
             <>
               <DialogHeader>
-                <DialogTitle className="text-xl">
+                <DialogTitle sx={{ fontSize: '1.25rem' }}>
                   {selectedBook.title}
                 </DialogTitle>
                 <DialogDescription>
@@ -715,24 +716,24 @@ export default function StudentLibrary() {
                     "Unknown Author"}
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-6 py-4 md:grid-cols-[200px_1fr]">
+              <Box sx={{ display: 'grid', gap: 3, py: 2 }}>
                 <div>
                   {selectedBook.cover_url ? (
-                    <div className="aspect-[3/4] w-full bg-muted rounded-lg overflow-hidden">
+                    <Box sx={{ width: '100%', bgcolor: 'action.hover', borderRadius: '8px', overflow: 'hidden' }}>
                       <img
                         src={selectedBook.cover_url}
                         alt={selectedBook.title}
-                        className="w-full h-full object-cover"
+                        sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
-                    </div>
+                    </Box>
                   ) : (
-                    <div className="aspect-3/4 w-full bg-linear-to-br from-primary/20 to-primary/5 rounded-lg flex items-center justify-center">
-                      <MenuBookIcon className="h-16 w-16 text-primary/40" />
-                    </div>
+                    <Box sx={{ width: '100%', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <MenuBookIcon className="text-primary/40" sx={{ height: 64, width: 64 }} />
+                    </Box>
                   )}
                 </div>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Badge
                       variant={
                         selectedBook.is_available ? "default" : "secondary"
@@ -748,64 +749,64 @@ export default function StudentLibrary() {
                           } available`
                         : "All copies borrowed"}
                     </Badge>
-                  </div>
+                  </Box>
 
                   {selectedBook.description && (
                     <div>
-                      <h4 className="font-medium mb-1">Description</h4>
-                      <p className="text-sm text-muted-foreground">
+                      <Box component="h4" sx={{ fontWeight: 500, mb: 0.5 }}>Description</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {selectedBook.description}
-                      </p>
+                      </Box>
                     </div>
                   )}
 
-                  <div className="grid gap-2 text-sm">
+                  <Box sx={{ display: 'grid', gap: 1, fontSize: '0.875rem' }}>
                     {selectedBook.publisher && (
-                      <div className="flex items-center gap-2">
-                        <PersonIcon className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-muted-foreground">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                        <Box component="span" sx={{ color: 'text.secondary' }}>
                           Publisher:
-                        </span>
+                        </Box>
                         <span>{selectedBook.publisher}</span>
-                      </div>
+                      </Box>
                     )}
                     {selectedBook.publication_year && (
-                      <div className="flex items-center gap-2">
-                        <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-muted-foreground">Year:</span>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                        <Box component="span" sx={{ color: 'text.secondary' }}>Year:</Box>
                         <span>{selectedBook.publication_year}</span>
-                      </div>
+                      </Box>
                     )}
                     {selectedBook.isbn && (
-                      <div className="flex items-center gap-2">
-                        <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-muted-foreground">ISBN:</span>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                        <Box component="span" sx={{ color: 'text.secondary' }}>ISBN:</Box>
                         <span>{selectedBook.isbn}</span>
-                      </div>
+                      </Box>
                     )}
                     {selectedBook.location && (
-                      <div className="flex items-center gap-2">
-                        <PlaceIcon className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-muted-foreground">Location:</span>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <PlaceIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                        <Box component="span" sx={{ color: 'text.secondary' }}>Location:</Box>
                         <span>{selectedBook.location}</span>
-                      </div>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
 
                   {selectedBook.category && (
-                    <div className="flex flex-wrap gap-2 pt-2">
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, pt: 1 }}>
                       <Badge variant="outline">{selectedBook.category}</Badge>
-                    </div>
+                    </Box>
                   )}
 
-                  <div className="pt-4 border-t">
-                    <p className="text-sm text-muted-foreground">
-                      <CheckCircleIcon className="h-4 w-4 inline mr-1" />
+                  <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                      <CheckCircleIcon sx={{ height: 16, width: 16, display: 'inline', mr: 0.5 }} />
                       Visit the library to borrow this book
-                    </p>
-                  </div>
-                </div>
-              </div>
+                    </Box>
+                  </Box>
+                </Box>
+              </Box>
             </>
           )}
         </DialogContent>
@@ -813,7 +814,7 @@ export default function StudentLibrary() {
 
       {/* Resource Viewer Dialog */}
       <Dialog open={resourceViewerOpen} onOpenChange={setResourceViewerOpen}>
-        <DialogContent className="max-w-4xl max-h-[90vh]">
+        <DialogContent sx={{ maxWidth: '4xl', maxHeight: '90vh' }}>
           {viewingResource && (
             <>
               <DialogHeader>
@@ -822,27 +823,27 @@ export default function StudentLibrary() {
                   {viewingResource.resource_type?.toUpperCase()} Resource
                 </DialogDescription>
               </DialogHeader>
-              <div className="py-4">
+              <Box sx={{ py: 2 }}>
                 {viewingResource.resource_type === "pdf" ||
                 viewingResource.resource_type === "ebook" ? (
                   viewingResource.resource_url ? (
                     <iframe
                       src={viewingResource.resource_url}
-                      className="w-full h-[60vh] border rounded-lg"
+                      sx={{ width: '100%', height: '60vh', border: 1, borderColor: 'divider', borderRadius: 2 }}
                       title={viewingResource.title}
                     />
                   ) : (
-                    <div className="flex items-center justify-center h-[60vh] bg-muted rounded-lg">
-                      <div className="text-center">
-                        <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                        <p className="text-muted-foreground">
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', bgcolor: 'action.hover', borderRadius: '8px' }}>
+                      <Box sx={{ textAlign: 'center' }}>
+                        <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                        <Box component="p" sx={{ color: 'text.secondary' }}>
                           PDF viewer placeholder
-                        </p>
-                        <p className="text-sm text-muted-foreground mt-2">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
                           Resource URL not available
-                        </p>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                   )
                 ) : viewingResource.resource_type === "video" ? (
                   viewingResource.resource_url ? (
@@ -850,47 +851,47 @@ export default function StudentLibrary() {
                       src={viewingResource.resource_url}
                       controls
                       aria-label={viewingResource.title || "Video resource"}
-                      className="w-full rounded-lg"
+                      sx={{ width: '100%', borderRadius: 2 }}
                     />
                   ) : (
-                    <div className="flex items-center justify-center h-[60vh] bg-muted rounded-lg">
-                      <div className="text-center">
-                        <VideocamIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                        <p className="text-muted-foreground">
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', bgcolor: 'action.hover', borderRadius: '8px' }}>
+                      <Box sx={{ textAlign: 'center' }}>
+                        <VideocamIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                        <Box component="p" sx={{ color: 'text.secondary' }}>
                           Video player placeholder
-                        </p>
-                        <p className="text-sm text-muted-foreground mt-2">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
                           Resource URL not available
-                        </p>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                   )
                 ) : (
-                  <div className="flex items-center justify-center h-[60vh] bg-muted rounded-lg">
-                    <div className="text-center">
-                      <InsertDriveFileIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                      <p className="text-muted-foreground">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '60vh', bgcolor: 'action.hover', borderRadius: '8px' }}>
+                    <Box sx={{ textAlign: 'center' }}>
+                      <InsertDriveFileIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                      <Box component="p" sx={{ color: 'text.secondary' }}>
                         Unknown resource type
-                      </p>
+                      </Box>
                       {viewingResource.resource_url && (
                         <Button
-                          className="mt-4"
+                          sx={{ mt: 2 }}
                           onClick={() =>
                             window.open(viewingResource.resource_url!, "_blank")
                           }
                         >
-                          <OpenInNewIcon className="h-4 w-4 mr-2" />
+                          <OpenInNewIcon sx={{ height: 16, width: 16, mr: 1 }} />
                           Open in New Tab
                         </Button>
                       )}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 )}
-              </div>
+              </Box>
             </>
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

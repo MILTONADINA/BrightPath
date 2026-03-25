@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useMFA } from "@/hooks/useMFA";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Box } from "@mui/material";
 
 export function MFASetup() {
   const { methods, setupMFA, verifyMFA, removeMFA, isSettingUp, isVerifying } = useMFA();
@@ -62,65 +63,65 @@ export function MFASetup() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-3">
-            <SecurityIcon className="h-6 w-6 text-primary" />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <SecurityIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
             <div>
               <CardTitle>Multi-Factor Authentication</CardTitle>
               <CardDescription>
                 Add an extra layer of security to your account
               </CardDescription>
             </div>
-          </div>
+          </Box>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* Active Methods */}
           {methods.length > 0 && (
-            <div className="space-y-3">
-              <h3 className="text-sm font-medium">Active Methods</h3>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Methods</Box>
               {methods.map((method) => {
                 const config = methodConfig[method.method];
                 const Icon = config.icon;
                 return (
-                  <div
+                  <Box
                     key={method.id}
-                    className="flex items-center justify-between p-3 border rounded-lg"
+                    sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}
                   >
-                    <div className="flex items-center gap-3">
-                      <Icon className="h-5 w-5 text-muted-foreground" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      <Icon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
                       <div>
-                        <p className="font-medium">{config.label}</p>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{config.label}</Box>
                         {method.is_verified ? (
-                          <Badge variant="secondary" className="mt-1">
-                            <CheckIcon className="h-3 w-3 mr-1" />
+                          <Badge variant="secondary" sx={{ mt: 0.5 }}>
+                            <CheckIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                             Verified
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="mt-1">
+                          <Badge variant="outline" sx={{ mt: 0.5 }}>
                             Pending Verification
                           </Badge>
                         )}
                       </div>
-                    </div>
+                    </Box>
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => removeMFA(method.id)}
                     >
-                      <CloseIcon className="h-4 w-4" />
+                      <CloseIcon sx={{ height: 16, width: 16 }} />
                     </Button>
-                  </div>
+                  </Box>
                 );
               })}
-            </div>
+            </Box>
           )}
 
           {/* Add New Method */}
-          <div className="space-y-3">
-            <h3 className="text-sm font-medium">Add New Method</h3>
-            <div className="grid gap-3">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Add New Method</Box>
+            <Box sx={{ display: 'grid', gap: 1.5 }}>
               {(Object.keys(methodConfig) as Array<keyof typeof methodConfig>).map((method) => {
                 const config = methodConfig[method];
                 const Icon = config.icon;
@@ -131,18 +132,18 @@ export function MFASetup() {
                     <DialogTrigger asChild>
                       <Button
                         variant="outline"
-                        className="justify-start"
+                        sx={{ justifyContent: 'flex-start' }}
                         disabled={alreadyActive || isSettingUp}
                         onClick={() => handleSetup(method)}
                       >
-                        <Icon className="mr-2 h-4 w-4" />
-                        <div className="text-left flex-1">
-                          <div className="font-medium">{config.label}</div>
-                          <div className="text-xs text-muted-foreground">
+                        <Icon sx={{ mr: 1, height: 16, width: 16 }} />
+                        <Box sx={{ textAlign: 'left', flex: 1 }}>
+                          <Box sx={{ fontWeight: 500 }}>{config.label}</Box>
+                          <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {config.description}
-                          </div>
-                        </div>
-                        {alreadyActive && <CheckIcon className="h-4 w-4 text-green-600" />}
+                          </Box>
+                        </Box>
+                        {alreadyActive && <CheckIcon sx={{ height: 16, width: 16, color: 'success.main' }} />}
                       </Button>
                     </DialogTrigger>
                     <DialogContent>
@@ -152,19 +153,19 @@ export function MFASetup() {
                           Enter the verification code to activate this MFA method
                         </DialogDescription>
                       </DialogHeader>
-                      <div className="space-y-4 py-4">
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
                         {method === 'totp' && (
-                          <div className="p-4 border rounded-lg bg-muted">
-                            <p className="text-sm mb-2">Scan this QR code with your authenticator app:</p>
-                            <div className="bg-card p-4 rounded inline-block border">
+                          <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'grey.100' }}>
+                            <Box component="p" sx={{ fontSize: '0.875rem', mb: 1 }}>Scan this QR code with your authenticator app:</Box>
+                            <Box className="bg-card" sx={{ p: 2, borderRadius: 1, display: 'inline-block', border: 1, borderColor: 'divider' }}>
                               {/* QR code would go here */}
-                              <div className="w-48 h-48 bg-muted flex items-center justify-center">
+                              <Box sx={{ width: 192, height: 192, bgcolor: 'grey.100', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                 QR Code
-                              </div>
-                            </div>
-                          </div>
+                              </Box>
+                            </Box>
+                          </Box>
                         )}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                           <Label htmlFor="code">Verification Code</Label>
                           <Input
                             id="code"
@@ -173,24 +174,24 @@ export function MFASetup() {
                             onChange={(e) => setVerificationCode(e.target.value)}
                             maxLength={6}
                           />
-                        </div>
+                        </Box>
                         <Button
                           onClick={handleVerify}
                           disabled={verificationCode.length !== 6 || isVerifying}
-                          className="w-full"
+                          sx={{ width: '100%' }}
                         >
-                          {isVerifying && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                          {isVerifying && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                           Verify
                         </Button>
-                      </div>
+                      </Box>
                     </DialogContent>
                   </Dialog>
                 );
               })}
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

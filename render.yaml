@@ -1,24 +1,120 @@
 services:
+  # ─────────────────────────────────────────────────────────────
+  # BrightPath NestJS Backend API
+  # Deployed to: https://api.brightpath.school
+  # ─────────────────────────────────────────────────────────────
   - type: web
-    name: schoolhub
-    env: static
-    buildCommand: npm install && npm run build
-    staticPublishPath: ./dist
+    name: brightpath-api
+    runtime: node
+    region: oregon           # change to frankfurt or singapore for lower African latency
+    plan: starter            # upgrade to standard once traffic grows
+    branch: main
+    autoDeploy: true
+
+    buildCommand: npm install -g pnpm && cd backend && pnpm install --frozen-lockfile && npm run build
+    startCommand: cd backend && node dist/main.js
+
+    healthCheckPath: /api/v1/health
+
     envVars:
-      - key: VITE_SUPABASE_URL
+      # ── Node runtime ────────────────────────────────────────
+      - key: NODE_ENV
+        value: production
+
+      - key: PORT
+        value: 3000
+
+      # ── Database (Supabase PostgreSQL) ───────────────────────
+      - key: DATABASE_URL
+        sync: false          # set in Render dashboard — never commit
+
+      # ── Supabase ─────────────────────────────────────────────
+      - key: SUPABASE_URL
         sync: false
-      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+
+      - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
-      - key: VITE_SUPABASE_PROJECT_ID
+
+      - key: SUPABASE_JWT_SECRET
         sync: false
-    headers:
-      - path: /*
-        name: X-Frame-Options
-        value: SAMEORIGIN
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
+
+      # ── CORS ─────────────────────────────────────────────────
+      # Comma-separated list of allowed origins (no trailing slash)
+      - key: FRONTEND_URL
+        value: https://app.brightpath.school
+
+      # ── Redis (Upstash recommended) ───────────────────────────
+      - key: REDIS_ENABLED
+        value: "true"
+
+      - key: REDIS_HOST
+        sync: false
+
+      - key: REDIS_PORT
+        value: "6379"
+
+      - key: REDIS_PASSWORD
+        sync: false
+
+      - key: REDIS_TLS
+        value: "true"
+
+      # ── Meilisearch ───────────────────────────────────────────
+      - key: MEILISEARCH_HOST
+        sync: false
+
+      - key: MEILISEARCH_API_KEY
+        sync: false
+
+      # ── Encryption (must be exactly 32 chars or a passphrase) ─
+      - key: ENCRYPTION_KEY
+        sync: false
+
+      # ── Email (Nodemailer / SMTP) ─────────────────────────────
+      - key: SMTP_HOST
+        sync: false
+
+      - key: SMTP_PORT
+        value: "587"
+
+      - key: SMTP_USER
+        sync: false
+
+      - key: SMTP_PASS
+        sync: false
+
+      - key: EMAIL_FROM
+        value: noreply@brightpath.school
+
+      # ── Africa's Talking SMS ──────────────────────────────────
+      - key: AFRICASTALKING_API_KEY
+        sync: false
+
+      - key: AFRICASTALKING_USERNAME
+        sync: false
+
+      - key: AFRICASTALKING_SENDER_ID
+        value: BrightPath
+
+      # ── App version gating (Flutter native apps) ─────────────
+      - key: APP_VERSION_ANDROID_CURRENT
+        value: "1.0.0"
+
+      - key: APP_VERSION_ANDROID_MINIMUM
+        value: "1.0.0"
+
+      - key: APP_VERSION_WINDOWS_CURRENT
+        value: "1.0.0"
+
+      - key: APP_VERSION_WINDOWS_MINIMUM
+        value: "1.0.0"
+
+      - key: APP_STORE_URL_ANDROID
+        value: https://play.google.com/store/apps/details?id=school.brightpath
+
+      - key: APP_STORE_URL_WINDOWS
+        value: https://apps.microsoft.com/store/detail/brightpath/0000
+
+      # ── Misc ──────────────────────────────────────────────────
+      - key: SWAGGER_EXPORT
+        value: "false"       # set to "true" only to regenerate openapi.json

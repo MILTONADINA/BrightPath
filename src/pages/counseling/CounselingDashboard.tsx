@@ -18,6 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCounselingSessions, useWelfareRecords } from "@/hooks/useCounseling";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface CounselingSession { id: string; date: string; type?: string; status?: string; notes?: string; student?: { first_name?: string; last_name?: string } }
 interface WelfareRecord { id: string; category?: string; severity?: string; status?: string; description?: string; reported_at: string; student?: { first_name?: string; last_name?: string } }
@@ -30,7 +31,7 @@ export default function CounselingDashboard() {
   const isLoading = sessLoading || recLoading;
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -55,41 +56,41 @@ export default function CounselingDashboard() {
   const welfareStatusColors: Record<string, string> = { open: "bg-red-100 text-red-800", monitoring: "bg-yellow-100 text-yellow-800", resolved: "bg-green-100 text-green-800", referred: "bg-blue-100 text-blue-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Counseling" description="Manage counseling sessions and welfare" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
-            <PsychologyIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Sessions</CardTitle>
+            <PsychologyIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedSessions.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedSessions.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Scheduled</CardTitle>
-            <EventIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Scheduled</CardTitle>
+            <EventIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-blue-600">{scheduled.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{scheduled.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Completed</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completed</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{completed.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{completed.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Open Cases</CardTitle>
-            <WarningIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Open Cases</CardTitle>
+            <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{openCases.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{openCases.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="sessions" className="space-y-4">
+      <Tabs defaultValue="sessions" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList><TabsTrigger value="sessions">Sessions</TabsTrigger><TabsTrigger value="welfare">Welfare Records</TabsTrigger></TabsList>
 
         <TabsContent value="sessions">
@@ -98,14 +99,14 @@ export default function CounselingDashboard() {
             <CardContent>
               {typedSessions.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Student</TableHead><TableHead>Type</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Student</TableHead><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedSessions.slice(0, 15).map((s) => (
                       <TableRow key={s.id}>
                         <TableCell>{format(new Date(s.date), "MMM d, yyyy")}</TableCell>
-                        <TableCell className="font-medium">{s.student?.first_name} {s.student?.last_name}</TableCell>
-                        <TableCell className="capitalize">{s.type || "-"}</TableCell>
-                        <TableCell className="text-center"><Badge className={sessionStatusColors[s.status || ""] || ""}>{s.status || "-"}</Badge></TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{s.student?.first_name} {s.student?.last_name}</TableCell>
+                        <TableCell sx={{ textTransform: 'capitalize' }}>{s.type || "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={sessionStatusColors[s.status || ""] || ""}>{s.status || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -127,15 +128,15 @@ export default function CounselingDashboard() {
             <CardContent>
               {typedRecords.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Student</TableHead><TableHead>Category</TableHead><TableHead className="text-center">Severity</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Student</TableHead><TableHead>Category</TableHead><TableHead sx={{ textAlign: 'center' }}>Severity</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedRecords.slice(0, 15).map((r) => (
                       <TableRow key={r.id}>
                         <TableCell>{format(new Date(r.reported_at), "MMM d, yyyy")}</TableCell>
-                        <TableCell className="font-medium">{r.student?.first_name} {r.student?.last_name}</TableCell>
-                        <TableCell className="capitalize">{r.category?.replace("_", " ") || "-"}</TableCell>
-                        <TableCell className="text-center"><Badge className={severityColors[r.severity || ""] || ""}>{r.severity || "-"}</Badge></TableCell>
-                        <TableCell className="text-center"><Badge className={welfareStatusColors[r.status || ""] || ""}>{r.status || "-"}</Badge></TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{r.student?.first_name} {r.student?.last_name}</TableCell>
+                        <TableCell sx={{ textTransform: 'capitalize' }}>{r.category?.replace("_", " ") || "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={severityColors[r.severity || ""] || ""}>{r.severity || "-"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={welfareStatusColors[r.status || ""] || ""}>{r.status || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -151,6 +152,6 @@ export default function CounselingDashboard() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

@@ -28,6 +28,7 @@ import {
 import { useToast } from "@/hooks/useToast";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function DepartmentChairDashboard() {
   const { t } = useTranslation('pages');
@@ -99,18 +100,18 @@ export default function DepartmentChairDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Department Chair Dashboard</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Chair Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage courses, schedules, and staff assignments
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Select value={selectedSemester} onValueChange={setSelectedSemester}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger sx={{ width: 160 }}>
               <SelectValue placeholder="Semester" />
             </SelectTrigger>
             <SelectContent>
@@ -120,28 +121,28 @@ export default function DepartmentChairDashboard() {
             </SelectContent>
           </Select>
           <Button>
-            <DescriptionIcon className="mr-2 h-4 w-4" />
+            <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Generate Report
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {isLoading ? "..." : stat.value.toLocaleString()}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -152,11 +153,11 @@ export default function DepartmentChairDashboard() {
           <TabsTrigger value="reports">Reports</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-4">
+        <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <MenuBookIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <MenuBookIcon sx={{ height: 20, width: 20 }} />
                 Courses & Sections
               </CardTitle>
               <CardDescription>Manage department courses and their sections</CardDescription>
@@ -165,32 +166,30 @@ export default function DepartmentChairDashboard() {
               {coursesLoading ? (
                 <p>Loading courses...</p>
               ) : courses && courses.length > 0 ? (
-                <div className="space-y-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {courses.map((course: Course) => (
-                    <div key={course.id} className="border rounded-lg p-4">
-                      <div className="flex justify-between items-start mb-3">
+                    <Box key={course.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }}>
                         <div>
-                          <h4 className="font-medium">{course.name}</h4>
-                          <p className="text-sm text-muted-foreground">
+                          <Box component="h4" sx={{ fontWeight: 500 }}>{course.name}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             {course.code} • {course.credits} credits
-                          </p>
+                          </Box>
                         </div>
                         <Badge variant={course.is_active ? "default" : "secondary"}>
                           {course.course_sections?.length || 0} sections
                         </Badge>
-                      </div>
+                      </Box>
 
                       {course.course_sections && course.course_sections.length > 0 ? (
-                        <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
+                        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 1 }}>
                           {course.course_sections.map((section: Section) => (
-                            <div
-                              key={section.id}
-                              className="bg-muted/50 p-3 rounded-md"
-                            >
-                              <div className="flex justify-between items-center mb-2">
-                                <span className="font-medium">
+                            <Box
+                              key={section.id} className="bg-muted/50" sx={{ p: 1.5, borderRadius: '6px' }}>
+                              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                                <Box component="span" sx={{ fontWeight: 500 }}>
                                   Section {section.section_number}
-                                </span>
+                                </Box>
                                 <Badge
                                   variant={
                                     section.status === "open"
@@ -199,30 +198,30 @@ export default function DepartmentChairDashboard() {
                                       ? "secondary"
                                       : "destructive"
                                   }
-                                  className="text-xs"
+                                  sx={{ fontSize: '0.75rem' }}
                                 >
                                   {section.status}
                                 </Badge>
-                              </div>
-                              <div className="text-sm text-muted-foreground mb-2">
+                              </Box>
+                              <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                                 Enrollment: {section.current_enrollment}/{section.max_enrollment}
-                              </div>
+                              </Box>
                               <Progress
                                 value={(section.current_enrollment / section.max_enrollment) * 100}
-                                className="h-1.5"
+                                sx={{ height: 6 }}
                               />
                               {!section.instructor_id && (
-                                <div className="flex items-center gap-1 mt-2 text-orange-600 text-xs">
-                                  <ErrorIcon className="h-3 w-3" />
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1, color: 'orange.600', fontSize: '0.75rem' }}>
+                                  <ErrorIcon sx={{ height: 12, width: 12 }} />
                                   No instructor assigned
-                                </div>
+                                </Box>
                               )}
-                            </div>
+                            </Box>
                           ))}
-                        </div>
+                        </Box>
                       ) : (
-                        <div className="text-sm text-muted-foreground flex items-center gap-2">
-                          <AccessTimeIcon className="h-4 w-4" />
+                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <AccessTimeIcon sx={{ height: 16, width: 16 }} />
                           No sections created for this semester
                           <Button
                             variant="link"
@@ -231,16 +230,16 @@ export default function DepartmentChairDashboard() {
                           >
                             Create Section
                           </Button>
-                        </div>
+                        </Box>
                       )}
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <MenuBookIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <MenuBookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No courses in department</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -249,43 +248,41 @@ export default function DepartmentChairDashboard() {
         <TabsContent value="scheduling">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CalendarTodayIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
                 Course Scheduling
               </CardTitle>
               <CardDescription>Set class times and rooms for sections</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4">
-                <div className="text-sm text-muted-foreground">
+              <Box sx={{ display: 'grid', gap: 2 }}>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Select a course section from the overview to schedule class times.
-                </div>
+                </Box>
                 {/* Schedule grid would go here - using actual timetable data */}
-                <div className="border rounded-lg p-4">
-                  <h4 className="font-medium mb-2">Weekly Schedule</h4>
-                  <div className="grid grid-cols-6 gap-1 text-xs">
-                    <div className="font-medium">Time</div>
-                    <div className="font-medium text-center">Mon</div>
-                    <div className="font-medium text-center">Tue</div>
-                    <div className="font-medium text-center">Wed</div>
-                    <div className="font-medium text-center">Thu</div>
-                    <div className="font-medium text-center">Fri</div>
+                <Box sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
+                  <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Weekly Schedule</Box>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 0.5, fontSize: '0.75rem' }}>
+                    <Box sx={{ fontWeight: 500 }}>Time</Box>
+                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Mon</Box>
+                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Tue</Box>
+                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Wed</Box>
+                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Thu</Box>
+                    <Box sx={{ fontWeight: 500, textAlign: 'center' }}>Fri</Box>
                     {["8:00", "9:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00"].map((time) => (
                       <>
-                        <div key={time} className="py-2 border-t">{time}</div>
+                        <Box key={time} sx={{ py: 1, borderTop: 1, borderColor: 'divider' }}>{time}</Box>
                         {[1, 2, 3, 4, 5].map((day) => (
-                          <div
-                            key={`${time}-${day}`}
-                            className="py-2 border-t border-l text-center hover:bg-muted cursor-pointer"
-                          >
+                          <Box
+                            key={`${time}-${day}`} className="hover:bg-muted" sx={{ py: 1, borderTop: 1, borderColor: 'divider', borderLeft: 1, textAlign: 'center', cursor: 'pointer' }}>
                             -
-                          </div>
+                          </Box>
                         ))}
                       </>
                     ))}
-                  </div>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -293,44 +290,44 @@ export default function DepartmentChairDashboard() {
         <TabsContent value="staff">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <PeopleIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PeopleIcon sx={{ height: 20, width: 20 }} />
                 Staff Allocation
               </CardTitle>
               <CardDescription>Assign lecturers to course sections</CardDescription>
             </CardHeader>
             <CardContent>
               {staffMembers && staffMembers.length > 0 ? (
-                <div className="space-y-4">
-                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
                     {staffMembers.map((staff: Staff) => (
-                      <div key={staff.id} className="border rounded-lg p-4">
-                        <div className="flex items-center gap-3">
-                          <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
-                            <PeopleIcon className="h-5 w-5" />
-                          </div>
+                      <Box key={staff.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                          <Box sx={{ height: '40px', width: '40px', borderRadius: '9999px', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <PeopleIcon sx={{ height: 20, width: 20 }} />
+                          </Box>
                           <div>
-                            <p className="font-medium">{staff.users?.email?.split("@")[0] || "Staff Member"}</p>
-                            <p className="text-sm text-muted-foreground">{staff.users?.email}</p>
+                            <Box component="p" sx={{ fontWeight: 500 }}>{staff.users?.email?.split("@")[0] || "Staff Member"}</Box>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{staff.users?.email}</Box>
                           </div>
-                        </div>
-                        <div className="mt-3 flex items-center gap-2">
-                          <CheckCircleIcon className="h-4 w-4 text-green-600" />
-                          <span className="text-sm">Available for assignment</span>
-                        </div>
-                      </div>
+                        </Box>
+                        <Box sx={{ mt: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+                          <Box component="span" sx={{ fontSize: '0.875rem' }}>Available for assignment</Box>
+                        </Box>
+                      </Box>
                     ))}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <PeopleIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No staff members in department</p>
-                  <Button variant="link" className="mt-2">
-                    <PersonAddIcon className="mr-2 h-4 w-4" />
+                  <Button variant="link" sx={{ mt: 1 }}>
+                    <PersonAddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Add Staff Member
                   </Button>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -339,31 +336,31 @@ export default function DepartmentChairDashboard() {
         <TabsContent value="reports">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BarChartIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <BarChartIcon sx={{ height: 20, width: 20 }} />
                 Department Reports
               </CardTitle>
               <CardDescription>Generate and view department analytics</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <Button variant="outline" className="h-20 flex-col">
-                  <DescriptionIcon className="h-6 w-6 mb-2" />
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <DescriptionIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Enrollment Report
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <BarChartIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <BarChartIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Grade Distribution
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <PeopleIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <PeopleIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Staff Workload
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

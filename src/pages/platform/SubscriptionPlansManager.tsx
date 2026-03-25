@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSubscriptionPlans, useDeleteSubscriptionPlan } from "@/hooks/useSubscriptionManagement";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface SubscriptionPlan { id: string; name: string; description?: string; price_monthly?: number; price_annually?: number; is_active?: boolean; max_users?: number }
 
@@ -25,7 +26,7 @@ export default function SubscriptionPlansManager() {
   const deletePlan = useDeleteSubscriptionPlan();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -43,49 +44,49 @@ export default function SubscriptionPlansManager() {
   const activePlans = typedPlans.filter(p => p.is_active);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Subscription Plans" description="Manage subscription plans" />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Plans</CardTitle>
-            <StarIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Plans</CardTitle>
+            <StarIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedPlans.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedPlans.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active</CardTitle>
-            <StarIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+            <StarIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{activePlans.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{activePlans.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Inactive</CardTitle>
-            <StarIcon className="h-4 w-4 text-gray-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Inactive</CardTitle>
+            <StarIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-gray-600">{typedPlans.length - activePlans.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'gray.600' }}>{typedPlans.length - activePlans.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Plans</CardTitle><CardDescription>{typedPlans.length} subscription plans</CardDescription></CardHeader>
         <CardContent>
           {typedPlans.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Monthly</TableHead><TableHead className="text-right">Annual</TableHead><TableHead className="text-center">Users</TableHead><TableHead className="text-center">Status</TableHead><TableHead className="text-center">Actions</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Description</TableHead><TableHead sx={{ textAlign: 'right' }}>Monthly</TableHead><TableHead sx={{ textAlign: 'right' }}>Annual</TableHead><TableHead sx={{ textAlign: 'center' }}>Users</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'center' }}>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedPlans.map((p) => (
                   <TableRow key={p.id}>
-                    <TableCell className="font-medium">{p.name}</TableCell>
-                    <TableCell className="max-w-[200px] truncate">{p.description || "-"}</TableCell>
-                    <TableCell className="text-right">${p.price_monthly?.toLocaleString() || 0}</TableCell>
-                    <TableCell className="text-right">${p.price_annually?.toLocaleString() || 0}</TableCell>
-                    <TableCell className="text-center">{p.max_users || "∞"}</TableCell>
-                    <TableCell className="text-center"><Badge className={p.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{p.is_active ? "Active" : "Inactive"}</Badge></TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ fontWeight: 500 }}>{p.name}</TableCell>
+                    <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.description || "-"}</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>${p.price_monthly?.toLocaleString() || 0}</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>${p.price_annually?.toLocaleString() || 0}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{p.max_users || "∞"}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={p.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{p.is_active ? "Active" : "Inactive"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Tooltip title="Delete Plan">
                         <IconButton
                           size="small"
@@ -100,9 +101,9 @@ export default function SubscriptionPlansManager() {
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><StarIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No plans</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><StarIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No plans</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

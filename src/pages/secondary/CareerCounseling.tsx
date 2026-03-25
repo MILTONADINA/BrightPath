@@ -31,6 +31,7 @@ import {
 } from '@/lib/api/institution';
 import { backendApi } from '@/lib/backend-api';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 // Hook to fetch all career counseling sessions
 function useCareerSessions() {
@@ -194,29 +195,29 @@ const CareerCounseling: React.FC = () => {
   ) || [];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <ExploreIcon className="h-8 w-8 text-orange-500" />
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ExploreIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
             Career Counseling
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Career guidance and counseling for Form 4 students
-          </p>
+          </Box>
         </div>
         <Button onClick={() => setIsSessionDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           New Session
         </Button>
-      </div>
+      </Box>
 
       {/* Loading State */}
       {isLoading && (
-        <div className="flex items-center justify-center py-12">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
           <LoadingSpinner />
-        </div>
+        </Box>
       )}
 
       {/* Error State */}
@@ -233,50 +234,50 @@ const CareerCounseling: React.FC = () => {
       {!isLoading && !sessionsError && (
         <>
           {/* Stats */}
-          <div className="grid gap-4 md:grid-cols-4">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Sessions</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stats?.totalSessions || sessions?.length || 0}</div>
-                <p className="text-xs text-muted-foreground">This academic year</p>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalSessions || sessions?.length || 0}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>This academic year</Box>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Students Counseled</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Students Counseled</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-blue-600">
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
                   {stats?.studentsCounseled || new Set(sessions?.map(s => s.student_id)).size || 0}
-                </div>
-                <p className="text-xs text-muted-foreground">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   of {stats?.totalForm4Students || 'N/A'} Form 4s
-                </p>
+                </Box>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Assessments Done</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Assessments Done</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-600">
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
                   {stats?.assessmentsDone || sessions?.length || 0}
-                </div>
+                </Box>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Pending Reviews</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Reviews</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-yellow-600">
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>
                   {stats?.pendingReviews || 0}
-                </div>
+                </Box>
               </CardContent>
             </Card>
-          </div>
+          </Box>
 
           <Tabs defaultValue="clusters">
             <TabsList>
@@ -285,7 +286,7 @@ const CareerCounseling: React.FC = () => {
               <TabsTrigger value="resources">Resources</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="clusters" className="space-y-4">
+            <TabsContent value="clusters" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Card>
                 <CardHeader>
                   <CardTitle>Career Exploration Pathways</CardTitle>
@@ -294,48 +295,48 @@ const CareerCounseling: React.FC = () => {
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
                     {careerClusters.map((cluster) => (
-                      <div key={cluster.code} className="border rounded-lg overflow-hidden hover:shadow-md transition-shadow">
+                      <Box key={cluster.code} className="hover:shadow-md transition-shadow" sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', overflow: 'hidden' }}>
                         <div className={`${cluster.color} p-3 text-white`}>
-                          <div className="flex items-center gap-2">
-                            <cluster.icon className="h-5 w-5" />
-                            <span className="font-bold">{cluster.code}</span>
-                          </div>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <cluster.icon sx={{ height: 20, width: 20 }} />
+                            <Box component="span" sx={{ fontWeight: 700 }}>{cluster.code}</Box>
+                          </Box>
                         </div>
-                        <div className="p-4">
-                          <h3 className="font-medium text-sm mb-2">{cluster.name}</h3>
-                          <div className="flex flex-wrap gap-1">
+                        <Box sx={{ p: 2 }}>
+                          <Box component="h3" sx={{ fontWeight: 500, fontSize: '0.875rem', mb: 1 }}>{cluster.name}</Box>
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                             {cluster.careers.slice(0, 3).map((career) => (
-                              <Badge key={career} variant="secondary" className="text-xs">{career}</Badge>
+                              <Badge key={career} variant="secondary" sx={{ fontSize: '0.75rem' }}>{career}</Badge>
                             ))}
                             {cluster.careers.length > 3 && (
-                              <Badge variant="outline" className="text-xs">+{cluster.careers.length - 3} more</Badge>
+                              <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>+{cluster.careers.length - 3} more</Badge>
                             )}
-                          </div>
-                        </div>
-                      </div>
+                          </Box>
+                        </Box>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
             </TabsContent>
 
-            <TabsContent value="sessions" className="space-y-4">
-              <div className="relative">
-                <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <TabsContent value="sessions" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ position: 'relative' }}>
+                <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
                 <Input
                   placeholder="Search sessions..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
+                  sx={{ pl: 5 }}
                 />
-              </div>
+              </Box>
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <CalendarTodayIcon className="h-5 w-5" />
+                  <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
                     Recent Counseling Sessions
                   </CardTitle>
                 </CardHeader>
@@ -346,49 +347,49 @@ const CareerCounseling: React.FC = () => {
                       description={searchTerm ? "No sessions match your search criteria." : "No counseling sessions have been recorded yet. Click 'New Session' to add one."}
                     />
                   ) : (
-                    <div className="space-y-4">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                       {filteredSessions.slice(0, 10).map((session) => (
-                        <div key={session.id} className="p-4 border rounded-lg">
-                          <div className="flex items-start justify-between">
+                        <Box key={session.id} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                          <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                             <div>
-                              <h3 className="font-bold">Student ID: {session.student_id.slice(0, 8)}...</h3>
-                              <p className="text-sm text-muted-foreground">
+                              <Box component="h3" sx={{ fontWeight: 700 }}>Student ID: {session.student_id.slice(0, 8)}...</Box>
+                              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                 {format(new Date(session.assessment_date), 'MMMM d, yyyy')}
-                              </p>
+                              </Box>
                             </div>
                             <Badge variant="secondary">
                               {session.assessment_type.replace('_', ' ')}
                             </Badge>
-                          </div>
+                          </Box>
                           {session.counselor_notes && (
-                            <p className="mt-2 text-sm">{session.counselor_notes}</p>
+                            <Box component="p" sx={{ mt: 1, fontSize: '0.875rem' }}>{session.counselor_notes}</Box>
                           )}
                           {session.recommended_careers && session.recommended_careers.length > 0 && (
-                            <div className="mt-2 flex flex-wrap gap-1">
+                            <Box sx={{ mt: 1, display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                               {session.recommended_careers.map((career) => (
-                                <Badge key={career} variant="outline" className="text-xs">{career}</Badge>
+                                <Badge key={career} variant="outline" sx={{ fontSize: '0.75rem' }}>{career}</Badge>
                               ))}
-                            </div>
+                            </Box>
                           )}
-                          <div className="mt-3 flex gap-2">
+                          <Box sx={{ mt: 1.5, display: 'flex', gap: 1 }}>
                             <Button variant="outline" size="sm">View Details</Button>
                             <Button variant="ghost" size="sm">Schedule Follow-up</Button>
-                          </div>
-                        </div>
+                          </Box>
+                        </Box>
                       ))}
-                    </div>
+                    </Box>
                   )}
                 </CardContent>
               </Card>
             </TabsContent>
 
-            <TabsContent value="resources" className="space-y-4">
+            <TabsContent value="resources" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Card>
                 <CardHeader>
                   <CardTitle>Career Counseling Resources</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
                     {[
                       { title: 'University Admissions Guide', description: 'Complete guide to KUCCPS and university applications', type: 'PDF' },
                       { title: 'Career Interest Assessment', description: 'Online assessment tool for students', type: 'Tool' },
@@ -397,18 +398,18 @@ const CareerCounseling: React.FC = () => {
                       { title: 'Study Abroad Guide', description: 'International university opportunities', type: 'PDF' },
                       { title: 'Entrepreneurship Toolkit', description: 'Resources for aspiring entrepreneurs', type: 'Tool' }
                     ].map((resource) => (
-                      <div key={resource.title} className="p-4 border rounded-lg flex items-start gap-4">
-                        <div className="w-10 h-10 rounded bg-primary/10 flex items-center justify-center">
-                          <AssignmentTurnedInIcon className="h-5 w-5 text-primary" />
-                        </div>
-                        <div className="flex-1">
-                          <h4 className="font-medium">{resource.title}</h4>
-                          <p className="text-sm text-muted-foreground">{resource.description}</p>
-                          <Badge variant="outline" className="mt-2">{resource.type}</Badge>
-                        </div>
-                      </div>
+                      <Box key={resource.title} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', display: 'flex', alignItems: 'flex-start', gap: 2 }}>
+                        <Box className="bg-primary/10" sx={{ width: '40px', height: '40px', borderRadius: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <AssignmentTurnedInIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+                        </Box>
+                        <Box sx={{ flex: 1 }}>
+                          <Box component="h4" sx={{ fontWeight: 500 }}>{resource.title}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{resource.description}</Box>
+                          <Badge variant="outline" sx={{ mt: 1 }}>{resource.type}</Badge>
+                        </Box>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -418,14 +419,14 @@ const CareerCounseling: React.FC = () => {
 
       {/* New Session Dialog */}
       <Dialog open={isSessionDialogOpen} onOpenChange={setIsSessionDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent sx={{ maxWidth: 'lg' }}>
           <DialogHeader>
             <DialogTitle>New Counseling Session</DialogTitle>
             <DialogDescription>
               Record a new career counseling session
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
               <Label>Student *</Label>
               <Select value={selectedStudent} onValueChange={setSelectedStudent}>
@@ -487,7 +488,7 @@ const CareerCounseling: React.FC = () => {
                 onChange={(e) => setRecommendedCareers(e.target.value)}
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsSessionDialogOpen(false)}>
               Cancel
@@ -501,7 +502,7 @@ const CareerCounseling: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { isOffline, enableOfflineMode, disableOfflineMode } from '@/lib/offlineMode';
+import { Box } from "@mui/material";
 
 export function OfflineIndicator() {
   const [offline, setOffline] = useState(isOffline());
@@ -30,9 +31,9 @@ export function OfflineIndicator() {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 bg-destructive text-destructive-foreground p-3 rounded-full shadow-lg flex items-center gap-2">
+    <Box className="text-destructive-foreground" sx={{ position: 'fixed', bottom: 16, right: 16, bgcolor: 'error.main', p: 1.5, borderRadius: '50%', boxShadow: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
       <WifiOffIcon size={18} />
-      <span className="text-sm font-medium">Offline</span>
-    </div>
+      <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Offline</Box>
+    </Box>
   );
 }

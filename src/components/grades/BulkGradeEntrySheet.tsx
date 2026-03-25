@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Box from "@mui/material/Box";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -128,68 +129,68 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
 
   return (
     <Card>
-      <CardHeader className="p-6 sm:p-5 md:p-6">
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-5 sm:gap-4 md:gap-3">
-          <div className="flex-1 min-w-0">
-            <CardTitle className="text-2xl sm:text-xl md:text-lg">Grade Entry Spreadsheet</CardTitle>
-            <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1">
+      <CardHeader sx={{ p: { md: 3 } }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, alignItems: { xs: 'flex-start', lg: 'center' }, justifyContent: 'space-between', gap: { xs: 2.5, sm: 2, md: 1.5 } }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Grade Entry Spreadsheet</CardTitle>
+            <CardDescription sx={{ fontSize: { md: '0.875rem' }, mt: { sm: 0.5 } }}>
               {assessment.name} - Total Marks: {assessment.total_marks}
               {assessment.passing_marks && ` | Pass: ${assessment.passing_marks}`}
             </CardDescription>
-          </div>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-2 w-full lg:w-auto">
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, gap: { xs: 1.5, sm: 1 }, width: { xs: '100%', lg: 'auto' } }}>
             {changedCount > 0 && (
-              <Badge variant="secondary" className="text-base sm:text-sm md:text-xs px-4 sm:px-3 md:px-2 py-2 sm:py-1.5 md:py-0.5 justify-center">
-                <ErrorIcon className="mr-2 sm:mr-1 h-5 w-5 sm:h-4 sm:w-4 md:h-3 md:w-3" />
+              <Badge variant="secondary" sx={{ fontSize: { md: '0.75rem' }, px: { md: 1 }, py: { md: 0.25 }, justifyContent: 'center' }}>
+                <ErrorIcon sx={{ mr: { sm: 0.5 }, height: { md: 12 }, width: { md: 12 } }} />
                 {changedCount} unsaved
               </Badge>
             )}
             {saveStatus === "saved" && (
-              <Badge variant="default" className="text-base sm:text-sm md:text-xs px-4 sm:px-3 md:px-2 py-2 sm:py-1.5 md:py-0.5 justify-center">
-                <CheckCircleIcon className="mr-2 sm:mr-1 h-5 w-5 sm:h-4 sm:w-4 md:h-3 md:w-3" />
+              <Badge variant="default" sx={{ fontSize: { md: '0.75rem' }, px: { md: 1 }, py: { md: 0.25 }, justifyContent: 'center' }}>
+                <CheckCircleIcon sx={{ mr: { sm: 0.5 }, height: { md: 12 }, width: { md: 12 } }} />
                 Saved
               </Badge>
             )}
             <Button
               onClick={handleSave}
               disabled={changedCount === 0 || saveStatus === "saving"}
-              className="min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
+sx={{ minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
             >
               {saveStatus === "saving" ? (
                 <>
-                  <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 }, animation: 'spin 1s linear infinite' }} />
                   Saving...
                 </>
               ) : (
                 <>
-                  <SaveIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                  <SaveIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
                   Save All
                 </>
               )}
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardHeader>
       <CardContent>
-        <ScrollArea className="h-[600px]">
+        <ScrollArea sx={{ height: '600px' }}>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[50px]">#</TableHead>
+                <TableHead sx={{ width: '50px' }}>#</TableHead>
                 <TableHead>Admission No.</TableHead>
                 <TableHead>Student Name</TableHead>
-                <TableHead className="w-[120px]">Score</TableHead>
-                <TableHead className="w-[80px]">Grade</TableHead>
-                <TableHead className="w-[200px]">Remarks</TableHead>
-                <TableHead className="w-[80px]">Status</TableHead>
+                <TableHead sx={{ width: '120px' }}>Score</TableHead>
+                <TableHead sx={{ width: '80px' }}>Grade</TableHead>
+                <TableHead sx={{ width: '200px' }}>Remarks</TableHead>
+                <TableHead sx={{ width: '80px' }}>Status</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {gradeEntries.map((entry, index) => (
-                <TableRow key={entry.student_id} className={entry.changed ? "bg-yellow-50" : ""}>
+                <TableRow key={entry.student_id} sx={entry.changed ? { bgcolor: 'warning.50' } : {}}>
                   <TableCell>{index + 1}</TableCell>
-                  <TableCell className="font-mono text-sm">{entry.admission_number}</TableCell>
-                  <TableCell className="font-medium">{entry.student_name}</TableCell>
+                  <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{entry.admission_number}</TableCell>
+                  <TableCell sx={{ fontWeight: 500 }}>{entry.student_name}</TableCell>
                   <TableCell>
                     <Input
                       type="number"
@@ -198,7 +199,7 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
                       step="0.5"
                       value={entry.score ?? ""}
                       onChange={(e) => handleScoreChange(entry.student_id, e.target.value)}
-                      className="w-full"
+                      sx={{ width: '100%' }}
                     />
                   </TableCell>
                   <TableCell>
@@ -211,7 +212,7 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
                       value={entry.remarks || ""}
                       onChange={(e) => handleRemarksChange(entry.student_id, e.target.value)}
                       placeholder="Optional"
-                      className="w-full"
+                      sx={{ width: '100%' }}
                     />
                   </TableCell>
                   <TableCell>

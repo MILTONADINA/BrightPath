@@ -1,5 +1,6 @@
+import Box from "@mui/material/Box";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -18,48 +19,28 @@ export function GradeScaleSnapshot({ termId, showInReport = false }: GradeScaleS
     queryFn: async () => {
       if (!profile?.tenant_id || !profile?.school_id) return [];
 
-      // First try to get grade scale from grade_scale_settings table
-      const { data: gradeScaleSettings, error } = await supabase
-        .from("grade_scale_settings")
-        .select("grade, min_score, max_score, points, description")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("school_id", profile.school_id)
-        .eq("is_active", true)
-        .order("min_score", { ascending: false });
+      try {
+        const { data } = await backendApi.get("/grading/scale", {
+          params: {
+            tenant_id: profile.tenant_id,
+            school_id: profile.school_id,
+          },
+        });
 
-      if (!error && gradeScaleSettings && gradeScaleSettings.length > 0) {
-        return gradeScaleSettings.map((scale) => ({
-          grade: scale.grade,
-          minScore: Number(scale.min_score),
-          maxScore: Number(scale.max_score),
-          points: Number(scale.points),
-          description: scale.description || "",
-        }));
-      }
-
-      // Fallback: Try to get from tenant_config grading settings
-      const { data: tenantConfig } = await supabase
-        .from("tenant_config")
-        .select("config")
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      if (tenantConfig?.config) {
-        const config = tenantConfig.config as { grading?: { grade_labels?: Array<{ min: number; max: number; label: string; description: string }> } };
-        const gradeLabels = config.grading?.grade_labels;
-
-        if (gradeLabels && gradeLabels.length > 0) {
-          return gradeLabels.map((label, index) => ({
-            grade: label.label,
-            minScore: label.min,
-            maxScore: label.max,
-            points: gradeLabels.length - index, // Simple points calculation
-            description: label.description || "",
+        if (data && Array.isArray(data) && data.length > 0) {
+          return data.map((scale: { grade: string; min_score: number; max_score: number; points: number; description?: string }) => ({
+            grade: scale.grade,
+            minScore: Number(scale.min_score),
+            maxScore: Number(scale.max_score),
+            points: Number(scale.points),
+            description: scale.description || "",
           }));
         }
+      } catch {
+        // Endpoint may not exist yet, fall through to empty
       }
 
-      // Final fallback: Return empty array (component should handle this gracefully)
+      // Return empty array (component handles this gracefully)
       return [];
     },
     enabled: !!profile?.tenant_id && !!profile?.school_id,
@@ -73,11 +54,11 @@ export function GradeScaleSnapshot({ termId, showInReport = false }: GradeScaleS
           <CardDescription>Loading grading scale...</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {[...Array(5)].map((_, i) => (
-              <Skeleton key={i} className="h-16 w-full" />
+              <Skeleton key={i} sx={{ height: 64, width: '100%' }} />
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
     );
@@ -98,19 +79,19 @@ export function GradeScaleSnapshot({ termId, showInReport = false }: GradeScaleS
 
   if (showInReport) {
     return (
-      <div className="space-y-2">
-        <h3 className="font-semibold text-sm">Grading Scale</h3>
-        <div className="text-xs space-y-1">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Box component="h3" sx={{ fontWeight: 600, fontSize: '0.875rem' }}>Grading Scale</Box>
+        <Box sx={{ fontSize: '0.75rem', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           {gradeScale.map((scale) => (
-            <div key={scale.grade} className="flex items-center justify-between">
-              <span className="font-medium">{scale.grade}</span>
-              <span className="text-muted-foreground">
+            <Box key={scale.grade} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box component="span" sx={{ fontWeight: 500 }}>{scale.grade}</Box>
+              <Box component="span" sx={{ color: 'text.secondary' }}>
                 {scale.minScore}-{scale.maxScore}% ({scale.points} pts) - {scale.description}
-              </span>
-            </div>
+              </Box>
+            </Box>
           ))}
-        </div>
-      </div>
+        </Box>
+      </Box>
     );
   }
 
@@ -123,29 +104,29 @@ export function GradeScaleSnapshot({ termId, showInReport = false }: GradeScaleS
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           {gradeScale.map((scale) => (
-            <div
+            <Box
               key={scale.grade}
-              className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors"
+              sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2, '&:hover': { bgcolor: 'action.hover' }, transition: 'all 0.2s' }}
             >
-              <div className="flex items-center gap-3">
-                <Badge variant="outline" className="font-bold">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Badge variant="outline" sx={{ fontWeight: 700 }}>
                   {scale.grade}
                 </Badge>
-                <div>
-                  <p className="font-medium">{scale.description}</p>
-                  <p className="text-sm text-muted-foreground">
+                <Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{scale.description}</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {scale.minScore}% - {scale.maxScore}%
-                  </p>
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="font-semibold">{scale.points} points</p>
-              </div>
-            </div>
+                  </Box>
+                </Box>
+              </Box>
+              <Box sx={{ textAlign: 'right' }}>
+                <Box component="p" sx={{ fontWeight: 600 }}>{scale.points} points</Box>
+              </Box>
+            </Box>
           ))}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

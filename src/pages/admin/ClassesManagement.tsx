@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useClasses, type Class, type CreateClassInput } from "@/hooks/useClasses";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function ClassesManagement() {
   const { t } = useTranslation('pages');
@@ -44,9 +45,9 @@ export default function ClassesManagement() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -64,41 +65,41 @@ export default function ClassesManagement() {
   const totalStudents = classes.reduce((sum: number, c: Class) => sum + (c._count?.student_enrollments || 0), 0);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader title="Classes Management" description="Manage school classes and sections" />
         <Button onClick={() => setShowCreateDialog(true)} aria-label="Create new class">
-          <AddIcon className="h-4 w-4 mr-2" />Add Class
+          <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />Add Class
         </Button>
-      </div>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Classes</CardTitle>
-            <ClassIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Classes</CardTitle>
+            <ClassIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{classes.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{classes.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Students</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{totalStudents}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{totalStudents}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Avg Class Size</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Class Size</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>
               {classes.length > 0 ? Math.round(totalStudents / classes.length) : 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader>
@@ -113,31 +114,31 @@ export default function ClassesManagement() {
                   <TableHead>Class Name</TableHead>
                   <TableHead>Grade Level</TableHead>
                   <TableHead>Room</TableHead>
-                  <TableHead className="text-center">Capacity</TableHead>
-                  <TableHead className="text-center">Students</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Capacity</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Students</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {classes.map((cls: Class) => (
                   <TableRow key={cls.id}>
-                    <TableCell className="font-medium">{cls.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{cls.name}</TableCell>
                     <TableCell>
                       {cls.grade_levels ? (
                         <Badge variant="outline">{cls.grade_levels.name}</Badge>
                       ) : "-"}
                     </TableCell>
                     <TableCell>{cls.room_number || "-"}</TableCell>
-                    <TableCell className="text-center">{cls.capacity || "-"}</TableCell>
-                    <TableCell className="text-center">{cls._count?.student_enrollments || 0}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{cls.capacity || "-"}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{cls._count?.student_enrollments || 0}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <ClassIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <ClassIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No classes configured</p>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -145,22 +146,22 @@ export default function ClassesManagement() {
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent>
           <DialogHeader><DialogTitle>Add Class</DialogTitle></DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Class Name</Label>
               <Input id="name" value={newClass.name} onChange={(e) => setNewClass({ ...newClass, name: e.target.value })} placeholder="e.g., Grade 1A" />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="room">Room Number</Label>
                 <Input id="room" value={newClass.room_number || ""} onChange={(e) => setNewClass({ ...newClass, room_number: e.target.value })} placeholder="e.g., R101" />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="capacity">Capacity</Label>
                 <Input id="capacity" type="number" value={newClass.capacity || 30} onChange={(e) => setNewClass({ ...newClass, capacity: parseInt(e.target.value) || 30 })} />
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)} aria-label="Cancel creation">Cancel</Button>
             <Button onClick={handleCreate} disabled={!newClass.name || isCreating} aria-label="Confirm add class">
@@ -169,6 +170,6 @@ export default function ClassesManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

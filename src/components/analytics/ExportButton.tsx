@@ -63,26 +63,26 @@ export function ExportButton({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" disabled={isExporting}>
-          <DownloadIcon className="mr-2 h-4 w-4" />
+          <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Export
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => handleExport("csv")}>
-          <TableChartIcon className="mr-2 h-4 w-4" />
+          <TableChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Export as CSV
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => handleExport("excel")}>
-          <TableChartIcon className="mr-2 h-4 w-4" />
+          <TableChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Export as Excel
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={() => handleExport("pdf")}>
-          <DescriptionIcon className="mr-2 h-4 w-4" />
+          <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Export as PDF
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => handleExport("json")}>
-          <InsertDriveFileIcon className="mr-2 h-4 w-4" />
+          <InsertDriveFileIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Export as JSON
         </DropdownMenuItem>
       </DropdownMenuContent>

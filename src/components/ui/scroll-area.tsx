@@ -1,23 +1,18 @@
-/**
- * Scroll Area Component
- * Migrated from Chakra UI to MUI
- */
-
-import Box from "@mui/material/Box";
+import Box, { BoxProps } from "@mui/material/Box";
 import * as React from "react";
 
-interface ScrollAreaProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface ScrollAreaProps extends Omit<BoxProps, "ref"> {
   children?: React.ReactNode;
   className?: string;
 }
 
-export const ScrollArea = React.forwardRef<HTMLDivElement, ScrollAreaProps>(
-  ({ children, className, ...props }, ref) => {
+const ScrollArea = React.forwardRef<HTMLDivElement, ScrollAreaProps>(
+  ({ children, className, sx, ...props }, ref) => {
     return (
       <Box
         ref={ref}
-        sx={{ overflow: "auto" }}
         className={className}
+        sx={{ overflow: "auto", ...sx }}
         {...props}
       >
         {children}
@@ -28,4 +23,16 @@ export const ScrollArea = React.forwardRef<HTMLDivElement, ScrollAreaProps>(
 
 ScrollArea.displayName = "ScrollArea";
 
-export const ScrollBar = () => null; // Native scrollbar
+export interface ScrollBarProps {
+  orientation?: "horizontal" | "vertical";
+  className?: string;
+}
+
+// Native browser scrollbar — no custom rendering needed
+const ScrollBar = React.forwardRef<HTMLDivElement, ScrollBarProps>(
+  (_props, _ref) => null
+);
+
+ScrollBar.displayName = "ScrollBar";
+
+export { ScrollArea, ScrollBar };

@@ -21,6 +21,7 @@ import { exportTimetableToCSV } from "@/lib/timetable-csv";
 import { useAuth } from "@/contexts/AuthContext";
 import { TimetableGeneratorDialog } from "./TimetableGeneratorDialog";
 import { DAYS_OF_WEEK } from "@/types/timetable";
+import { Box } from "@mui/material";
 
 export function ClassTimetableTab() {
   const [selectedClass, setSelectedClass] = useState<string>("");
@@ -127,18 +128,18 @@ export function ClassTimetableTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Class Selector */}
       <Card>
         <CardHeader>
           <CardTitle>View Class Timetable</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="class-select">Select Class</Label>
               <Select value={selectedClass} onValueChange={setSelectedClass}>
-                <SelectTrigger id="class-select" className="w-full md:w-[400px]">
+                <SelectTrigger id="class-select" sx={{ width: { md: '400px' } }}>
                   <SelectValue placeholder="Choose a class" />
                 </SelectTrigger>
                 <SelectContent>
@@ -149,14 +150,14 @@ export function ClassTimetableTab() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="flex gap-2 flex-wrap">
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
               <Button
                 variant="default"
                 onClick={() => setGeneratorOpen(true)}
               >
-                <Wand2 className="mr-2 h-4 w-4" />
+                <Wand2 sx={{ mr: 1, height: 16, width: 16 }} />
                 Auto-Generate Timetable
               </Button>
               <Button
@@ -164,7 +165,7 @@ export function ClassTimetableTab() {
                 onClick={handlePrint}
                 disabled={!selectedClass || !timetable || timetable.length === 0}
               >
-                <AccessTimeIcon className="mr-2 h-4 w-4" />
+                <AccessTimeIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Print Timetable
               </Button>
               <Button
@@ -172,7 +173,7 @@ export function ClassTimetableTab() {
                 onClick={handleExportExcel}
                 disabled={!selectedClass || !timetable || timetable.length === 0}
               >
-                <TableChartIcon className="mr-2 h-4 w-4" />
+                <TableChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Export Excel
               </Button>
               <Button
@@ -180,11 +181,11 @@ export function ClassTimetableTab() {
                 onClick={handleExportCSV}
                 disabled={!selectedClass || !timetable || timetable.length === 0}
               >
-                <DescriptionIcon className="mr-2 h-4 w-4" />
+                <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Export CSV
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
@@ -200,22 +201,22 @@ export function ClassTimetableTab() {
             {isLoading ? (
               <div>Loading timetable...</div>
             ) : !timetable || timetable.length === 0 ? (
-              <div className="text-center py-12 border-2 border-dashed rounded-lg">
-                <CalendarTodayIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <p className="text-muted-foreground">
+              <Box sx={{ textAlign: 'center', py: 6, borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>
+                <CalendarTodayIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
+                <Box component="p" sx={{ color: 'text.secondary' }}>
                   No timetable set for this class. Add slots in the "Manage Slots" tab.
-                </p>
-              </div>
+                </Box>
+              </Box>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse">
+              <Box sx={{ overflowX: 'auto' }}>
+                <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse' }}>
                   <thead>
                     <tr>
-                      <th className="border p-2 bg-muted font-medium text-left min-w-[120px]">
+                      <th sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500, textAlign: 'left', minWidth: '120px' }}>
                         Time
                       </th>
                       {DAYS_OF_WEEK.map((day) => (
-                        <th key={day.value} className="border p-2 bg-muted font-medium">
+                        <th key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', fontWeight: 500 }}>
                           {day.label}
                         </th>
                       ))}
@@ -226,7 +227,7 @@ export function ClassTimetableTab() {
                       const [start, end] = timeSlot.split("-");
                       return (
                         <tr key={timeSlot}>
-                          <td className="border p-2 text-sm text-muted-foreground font-medium">
+                          <td sx={{ border: 1, borderColor: 'divider', p: 1, fontSize: '0.875rem', color: 'text.secondary', fontWeight: 500 }}>
                             {start} - {end}
                           </td>
                           {DAYS_OF_WEEK.map((day) => {
@@ -235,25 +236,25 @@ export function ClassTimetableTab() {
                             );
 
                             return (
-                              <td key={day.value} className="border p-2">
+                              <td key={day.value} sx={{ border: 1, borderColor: 'divider', p: 1 }}>
                                 {slot ? (
-                                  <div className="space-y-1">
-                                    <div className="font-medium text-sm">
+                                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                                    <Box sx={{ fontWeight: 500, fontSize: '0.875rem' }}>
                                       {slot.courses?.name || "N/A"}
-                                    </div>
-                                    <div className="text-xs text-muted-foreground">
+                                    </Box>
+                                    <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                       Teacher: {slot.teacher_id != null ? "Assigned" : "No teacher"}
-                                    </div>
+                                    </Box>
                                     {slot.room && (
-                                      <div className="text-xs text-muted-foreground">
+                                      <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                         Room: {slot.room}
-                                      </div>
+                                      </Box>
                                     )}
-                                  </div>
+                                  </Box>
                                 ) : (
-                                  <div className="text-center text-muted-foreground text-sm">
+                                  <Box sx={{ textAlign: 'center', color: 'text.secondary', fontSize: '0.875rem' }}>
                                     -
-                                  </div>
+                                  </Box>
                                 )}
                               </td>
                             );
@@ -262,8 +263,8 @@ export function ClassTimetableTab() {
                       );
                     })}
                   </tbody>
-                </table>
-              </div>
+                </Box>
+              </Box>
             )}
           </CardContent>
         </Card>
@@ -271,11 +272,11 @@ export function ClassTimetableTab() {
 
       {!selectedClass && (
         <Card>
-          <CardContent className="py-12 text-center">
-            <CalendarTodayIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-muted-foreground">
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <CalendarTodayIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Select a class to view its weekly timetable
-            </p>
+            </Box>
           </CardContent>
         </Card>
       )}
@@ -291,6 +292,6 @@ export function ClassTimetableTab() {
           });
         }}
       />
-    </div>
+    </Box>
   );
 }

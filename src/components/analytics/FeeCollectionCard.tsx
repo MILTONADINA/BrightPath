@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFeeCollection } from "@/hooks/useAdvancedAnalytics";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
@@ -15,7 +16,7 @@ export function FeeCollectionCard() {
           <CardDescription>Loading collection data...</CardDescription>
         </CardHeader>
         <CardContent>
-          <Skeleton className="h-[300px] w-full" />
+          <Skeleton sx={{ height: '300px', width: '100%' }} />
         </CardContent>
       </Card>
     );
@@ -29,9 +30,9 @@ export function FeeCollectionCard() {
           <CardDescription>No collection data available</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground text-sm">
+          <Box component="p" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>
             Start generating invoices to see collection analytics.
-          </p>
+          </Box>
         </CardContent>
       </Card>
     );
@@ -46,27 +47,27 @@ export function FeeCollectionCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl sm:text-xl md:text-lg">Fee Collection Analysis</CardTitle>
-        <CardDescription className="text-base sm:text-sm">Collection rates and breakdown</CardDescription>
+        <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Fee Collection Analysis</CardTitle>
+        <CardDescription sx={{ fontSize: { sm: '0.875rem' } }}>Collection rates and breakdown</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6 sm:space-y-5 md:space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-5 md:gap-4">
-          <div>
-            <p className="text-base sm:text-sm text-muted-foreground mb-2 sm:mb-1.5">Total Invoiced</p>
-            <p className="text-3xl sm:text-2xl md:text-xl font-bold">{formatCurrency(collection.totalInvoiced)}</p>
-          </div>
-          <div>
-            <p className="text-base sm:text-sm text-muted-foreground mb-2 sm:mb-1.5">Collection Rate</p>
-            <p className="text-3xl sm:text-2xl md:text-xl font-bold text-success">{collection.collectionRate.toFixed(1)}%</p>
-          </div>
-        </div>
+      <CardContent sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: { xs: 3, sm: 2.5, md: 2 } }}>
+          <Box>
+            <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary', mb: { xs: 1, sm: 0.75 } }}>Total Invoiced</Box>
+            <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem' }, fontWeight: 700 }}>{formatCurrency(collection.totalInvoiced)}</Box>
+          </Box>
+          <Box>
+            <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary', mb: { xs: 1, sm: 0.75 } }}>Collection Rate</Box>
+            <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem' }, fontWeight: 700, color: 'success.main' }}>{collection.collectionRate.toFixed(1)}%</Box>
+          </Box>
+        </Box>
         <ResponsiveContainer width="100%" height={240}>
           <BarChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-            <XAxis dataKey="name" className="text-sm sm:text-xs" />
-            <YAxis className="text-sm sm:text-xs" />
-            <Tooltip 
-              contentStyle={{ 
+            <XAxis dataKey="name" sx={{ fontSize: { sm: '0.75rem' } }} />
+            <YAxis sx={{ fontSize: { sm: '0.75rem' } }} />
+            <Tooltip
+              contentStyle={{
                 backgroundColor: "hsl(var(--background))",
                 border: "1px solid hsl(var(--border))",
                 borderRadius: "var(--radius)",

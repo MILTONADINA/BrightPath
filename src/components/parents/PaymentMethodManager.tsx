@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import AddIcon from "@mui/icons-material/Add";
 import ApartmentIcon from "@mui/icons-material/Apartment";
@@ -45,58 +46,58 @@ export function PaymentMethodManager() {
   const getIcon = (type: string) => {
     switch (type) {
       case "mpesa":
-        return <SmartphoneIcon className="h-5 w-5" />;
+        return <SmartphoneIcon sx={{ height: 20, width: 20 }} />;
       case "card":
-        return <CreditCardIcon className="h-5 w-5" />;
+        return <CreditCardIcon sx={{ height: 20, width: 20 }} />;
       case "bank":
-        return <ApartmentIcon className="h-5 w-5" />;
+        return <ApartmentIcon sx={{ height: 20, width: 20 }} />;
       default:
-        return <CreditCardIcon className="h-5 w-5" />;
+        return <CreditCardIcon sx={{ height: 20, width: 20 }} />;
     }
   };
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box>
             <CardTitle>Payment Methods</CardTitle>
             <CardDescription>Manage how you pay for your subscription</CardDescription>
-          </div>
+          </Box>
           <Button size="sm">
-            <AddIcon className="mr-2 h-4 w-4" />
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Add Method
           </Button>
-        </div>
+        </Box>
       </CardHeader>
 
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {methods.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
+          <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
             No payment methods added yet
-          </div>
+          </Box>
         ) : (
           methods.map((method) => (
-            <div
+            <Box
               key={method.id}
-              className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 transition-colors"
+              sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2, '&:hover': { bgcolor: 'action.hover' }, transition: 'all 0.2s' }}
             >
-              <div className="flex items-center gap-4">
-                <div className="p-2 rounded-lg bg-primary/10 text-primary">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <Box sx={{ p: 1, borderRadius: 2, bgcolor: 'primary.light', color: 'primary.main' }}>
                   {getIcon(method.type)}
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium">{method.label}</span>
+                </Box>
+                <Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Box component="span" sx={{ fontWeight: 500 }}>{method.label}</Box>
                     {method.is_default && (
-                      <Badge variant="default" className="text-xs">Default</Badge>
+                      <Badge variant="default" sx={{ fontSize: '0.75rem' }}>Default</Badge>
                     )}
-                  </div>
-                  <div className="text-sm text-muted-foreground">{method.details}</div>
-                </div>
-              </div>
+                  </Box>
+                  <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{method.details}</Box>
+                </Box>
+              </Box>
 
-              <div className="flex items-center gap-2">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 {!method.is_default && (
                   <Button
                     size="sm"
@@ -112,10 +113,10 @@ export function PaymentMethodManager() {
                   onClick={() => handleRemove(method.id)}
                   disabled={method.is_default}
                 >
-                  <DeleteIcon className="h-4 w-4 text-destructive" />
+                  <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           ))
         )}
       </CardContent>

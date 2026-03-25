@@ -17,6 +17,7 @@ import { updatePassword } from "@/lib/services/authService";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSecuritySettings } from "@/hooks/useSecuritySettings";
+import { Box } from "@mui/material";
 
 export function SecuritySettings() {
   const { user, profile } = useAuth();
@@ -118,316 +119,317 @@ export function SecuritySettings() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-8 sm:py-6">
-        <CircularProgress className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: { sm: 3 } }}>
+        <CircularProgress sx={{ height: { sm: 24 }, width: { sm: 24 }, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-4 sm:space-y-3 md:space-y-6">
+    <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>
       {/* Password Settings */}
       <Card>
-        <CardHeader className="p-4 sm:p-5 md:p-6">
-          <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-lg sm:text-base md:text-xl">
-            <VpnKeyIcon className="h-4 w-4 sm:h-3 sm:w-3 md:h-5 md:w-5" />
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 0.75 }, fontSize: { md: '1.25rem' } }}>
+            <VpnKeyIcon sx={{ height: { md: 20 }, width: { md: 20 } }} />
             Password Settings
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
-          <div className="space-y-4 sm:space-y-3">
-            <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="currentPassword" className="text-sm sm:text-xs md:text-sm">Current Password</Label>
-              <div className="relative">
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, p: { md: 3 } }}>
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
+              <Label htmlFor="currentPassword" sx={{ fontSize: { md: '0.875rem' } }}>Current Password</Label>
+              <Box sx={{ position: 'relative' }}>
                 <Input
                   id="currentPassword"
                   type={showPasswords.current ? "text" : "password"}
                   value={passwordSettings.currentPassword}
                   onChange={(e) => setPasswordSettings({ ...passwordSettings, currentPassword: e.target.value })}
-                  className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px] pr-10"
+                  sx={{ minHeight: { md: '40px' }, pr: 5 }}
                 />
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent touch-manipulation"
+                  sx={{ position: 'absolute', right: 0, top: 0, height: '100%', px: 1.5, py: 1, touchAction: 'manipulation', '&:hover': { bgcolor: 'transparent' } }}
                   onClick={() => setShowPasswords({ ...showPasswords, current: !showPasswords.current })}
                 >
-                  {showPasswords.current ? <VisibilityOffIcon className="h-4 w-4 sm:h-3 sm:w-3" /> : <VisibilityIcon className="h-4 w-4 sm:h-3 sm:w-3" />}
+                  {showPasswords.current ? <VisibilityOffIcon sx={{ height: { sm: 12 }, width: { sm: 12 } }} /> : <VisibilityIcon sx={{ height: { sm: 12 }, width: { sm: 12 } }} />}
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
             
-            <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="newPassword" className="text-sm sm:text-xs md:text-sm">New Password</Label>
-              <div className="relative">
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
+              <Label htmlFor="newPassword" sx={{ fontSize: { md: '0.875rem' } }}>New Password</Label>
+              <Box sx={{ position: 'relative' }}>
                 <Input
                   id="newPassword"
                   type={showPasswords.new ? "text" : "password"}
                   value={passwordSettings.newPassword}
                   onChange={(e) => setPasswordSettings({ ...passwordSettings, newPassword: e.target.value })}
-                  className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px] pr-10"
+                  sx={{ minHeight: { md: '40px' }, pr: 5 }}
                 />
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent touch-manipulation"
+                  sx={{ position: 'absolute', right: 0, top: 0, height: '100%', px: 1.5, py: 1, touchAction: 'manipulation', '&:hover': { bgcolor: 'transparent' } }}
                   onClick={() => setShowPasswords({ ...showPasswords, new: !showPasswords.new })}
                 >
-                  {showPasswords.new ? <VisibilityOffIcon className="h-4 w-4 sm:h-3 sm:w-3" /> : <VisibilityIcon className="h-4 w-4 sm:h-3 sm:w-3" />}
+                  {showPasswords.new ? <VisibilityOffIcon sx={{ height: { sm: 12 }, width: { sm: 12 } }} /> : <VisibilityIcon sx={{ height: { sm: 12 }, width: { sm: 12 } }} />}
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
             
-            <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="confirmPassword" className="text-sm sm:text-xs md:text-sm">Confirm New Password</Label>
-              <div className="relative">
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
+              <Label htmlFor="confirmPassword" sx={{ fontSize: { md: '0.875rem' } }}>Confirm New Password</Label>
+              <Box sx={{ position: 'relative' }}>
                 <Input
                   id="confirmPassword"
                   type={showPasswords.confirm ? "text" : "password"}
                   value={passwordSettings.confirmPassword}
                   onChange={(e) => setPasswordSettings({ ...passwordSettings, confirmPassword: e.target.value })}
-                  className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px] pr-10"
+                  sx={{ minHeight: { md: '40px' }, pr: 5 }}
                 />
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent touch-manipulation"
+                  sx={{ position: 'absolute', right: 0, top: 0, height: '100%', px: 1.5, py: 1, touchAction: 'manipulation', '&:hover': { bgcolor: 'transparent' } }}
                   onClick={() => setShowPasswords({ ...showPasswords, confirm: !showPasswords.confirm })}
                 >
-                  {showPasswords.confirm ? <VisibilityOffIcon className="h-4 w-4 sm:h-3 sm:w-3" /> : <VisibilityIcon className="h-4 w-4 sm:h-3 sm:w-3" />}
+                  {showPasswords.confirm ? <VisibilityOffIcon sx={{ height: { sm: 12 }, width: { sm: 12 } }} /> : <VisibilityIcon sx={{ height: { sm: 12 }, width: { sm: 12 } }} />}
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
             
-            <Button onClick={handlePasswordChange} className="w-full h-11 sm:h-10 md:h-10 min-h-[52px] sm:touch-target-sm">
-              <VpnKeyIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
+            <Button onClick={handlePasswordChange} sx={{ width: '100%', height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
+              <VpnKeyIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
               Change Password
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Two-Factor Authentication */}
       <Card>
-        <CardHeader className="p-4 sm:p-5 md:p-6">
-          <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-lg sm:text-base md:text-xl">
-            <SmartphoneIcon className="h-5 w-5 sm:h-4 sm:w-4 md:h-5 md:w-5" />
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 0.75 }, fontSize: { md: '1.25rem' } }}>
+            <SmartphoneIcon sx={{ height: { md: 20 }, width: { md: 20 } }} />
             Two-Factor Authentication
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
-          <div className="space-y-4 sm:space-y-3">
-            <div className="flex items-start md:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-0.5 flex-1">
-                <Label className="text-sm sm:text-xs md:text-base">Enable 2FA</Label>
-                <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground">
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, p: { md: 3 } }}>
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
+            <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>Enable 2FA</Label>
+                <Box component="p" sx={{ fontSize: { xs: '0.625rem', md: '0.875rem' }, color: 'text.secondary' }}>
                   Add an extra layer of security to your account
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.twoFactorEnabled}
                 onCheckedChange={(checked) => setSettings({ ...settings, twoFactorEnabled: checked })}
-                className="touch-manipulation"
+                sx={{ touchAction: 'manipulation' }}
               />
-            </div>
+            </Box>
             
             {settings.twoFactorEnabled && (
               <>
                 <Separator />
-                <div className="space-y-2 sm:space-y-1.5">
-                  <Label htmlFor="twoFactorMethod" className="text-sm sm:text-xs md:text-base">2FA Method</Label>
+                <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
+                  <Label htmlFor="twoFactorMethod" sx={{ fontSize: { md: '1rem' } }}>2FA Method</Label>
                   <Select
                     value={settings.twoFactorMethod}
                     onValueChange={(value) => setSettings({ ...settings, twoFactorMethod: value as 'sms' | 'email' | 'authenticator' })}
                   >
-                    <SelectTrigger id="twoFactorMethod" className="h-10 sm:h-9 md:h-11 min-h-[48px] sm:min-h-[44px] md:min-h-[40px]">
+                    <SelectTrigger id="twoFactorMethod" sx={{ height: { md: 44 }, minHeight: { md: '40px' } }}>
                       <SelectValue placeholder="Select 2FA method" />
                     </SelectTrigger>
-                    <SelectContent className="bg-popover z-50">
+                    <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}>
                       <SelectItem value="sms">SMS</SelectItem>
                       <SelectItem value="email">Email</SelectItem>
                       <SelectItem value="authenticator">Authenticator App</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
               </>
             )}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Session Settings */}
       <Card>
-        <CardHeader className="p-4 sm:p-5 md:p-6">
-          <CardTitle className="text-lg sm:text-base md:text-xl">Session Settings</CardTitle>
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.25rem' } }}>Session Settings</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
-          <div className="space-y-4 sm:space-y-3">
-            <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="sessionTimeout" className="text-sm sm:text-xs md:text-sm">Session Timeout (minutes)</Label>
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, p: { md: 3 } }}>
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
+              <Label htmlFor="sessionTimeout" sx={{ fontSize: { md: '0.875rem' } }}>Session Timeout (minutes)</Label>
               <Input
                 id="sessionTimeout"
                 type="number"
                 value={settings.sessionTimeout}
                 onChange={(e) => setSettings({ ...settings, sessionTimeout: parseInt(e.target.value) })}
-                className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
+                sx={{ minHeight: { md: '40px' } }}
               />
-            </div>
+            </Box>
             
-            <div className="flex items-start md:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-0.5 flex-1">
-                <Label className="text-sm sm:text-xs md:text-base">Auto Logout</Label>
-                <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>Auto Logout</Label>
+                <Box component="p" sx={{ fontSize: { xs: '0.625rem', md: '0.875rem' }, color: 'text.secondary' }}>
                   Automatically log out after session timeout
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.autoLogout}
                 onCheckedChange={(checked) => setSettings({ ...settings, autoLogout: checked })}
-                className="touch-manipulation"
+                sx={{ touchAction: 'manipulation' }}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-start md:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-0.5 flex-1">
-                <Label className="text-sm sm:text-xs md:text-base">Remember Device</Label>
-                <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>Remember Device</Label>
+                <Box component="p" sx={{ fontSize: { xs: '0.625rem', md: '0.875rem' }, color: 'text.secondary' }}>
                   Keep me logged in on this device
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.rememberDevice}
                 onCheckedChange={(checked) => setSettings({ ...settings, rememberDevice: checked })}
-                className="touch-manipulation"
+                sx={{ touchAction: 'manipulation' }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Privacy Settings */}
       <Card>
-        <CardHeader className="p-4 sm:p-5 md:p-6">
-          <CardTitle className="text-lg sm:text-base md:text-xl">Privacy Settings</CardTitle>
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.25rem' } }}>Privacy Settings</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
-          <div className="space-y-4 sm:space-y-3">
-            <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="profileVisibility" className="text-sm sm:text-xs md:text-base">Profile Visibility</Label>
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, p: { md: 3 } }}>
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
+              <Label htmlFor="profileVisibility" sx={{ fontSize: { md: '1rem' } }}>Profile Visibility</Label>
               <Select
                 value={settings.profileVisibility}
                 onValueChange={(value) => setSettings({ ...settings, profileVisibility: value as 'private' | 'school' | 'public' })}
               >
-                <SelectTrigger id="profileVisibility" className="h-10 sm:h-9 md:h-11 min-h-[48px] sm:min-h-[44px] md:min-h-[40px]">
+                <SelectTrigger id="profileVisibility" sx={{ height: { md: 44 }, minHeight: { md: '40px' } }}>
                   <SelectValue placeholder="Select visibility" />
                 </SelectTrigger>
-                <SelectContent className="bg-popover z-50">
+                <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}>
                   <SelectItem value="private">Private</SelectItem>
                   <SelectItem value="school">School Only</SelectItem>
                   <SelectItem value="public">Public</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Data Sharing</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Allow data sharing for research purposes
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.dataSharing}
                 onCheckedChange={(checked) => setSettings({ ...settings, dataSharing: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Analytics Tracking</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Help improve the platform with usage analytics
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.analyticsTracking}
                 onCheckedChange={(checked) => setSettings({ ...settings, analyticsTracking: checked })}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Security Alerts */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <WarningIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <WarningIcon sx={{ height: 20, width: 20 }} />
             Security Alerts
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Login Alerts</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get notified of new login attempts
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.loginAlerts}
                 onCheckedChange={(checked) => setSettings({ ...settings, loginAlerts: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Password Change Alerts</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get notified when password is changed
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.passwordChangeAlerts}
                 onCheckedChange={(checked) => setSettings({ ...settings, passwordChangeAlerts: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Security Alerts</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get notified of security-related activities
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.securityAlerts}
                 onCheckedChange={(checked) => setSettings({ ...settings, securityAlerts: checked })}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Save Button */}
-      <div className="flex justify-end sticky bottom-0 py-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <Button onClick={handleSave} className="w-full sm:w-auto h-11 md:h-10">
-          <SaveIcon className="h-4 w-4 mr-2" />
+      {/* TODO: bg-background/95 backdrop-blur - complex Tailwind glass effect, use bgcolor approximation */}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', position: 'sticky', bottom: 0, py: 2, bgcolor: 'background.paper' }}>
+        <Button onClick={handleSave} sx={{ width: { sm: 'auto' }, height: { md: 40 } }}>
+          <SaveIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Save Security Settings
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

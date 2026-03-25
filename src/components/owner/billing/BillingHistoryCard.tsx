@@ -8,22 +8,23 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { BillingHistoryItem } from "@/types/common";
+import { Box } from "@mui/material";
 
 export function BillingHistoryCard({ history }: { history: BillingHistoryItem[] }) {
   const getEventIcon = (eventType: string) => {
     switch (eventType) {
       case "invoice_generated":
-        return <DescriptionIcon className="h-4 w-4 text-muted-foreground" />;
+        return <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
       case "payment_received":
-        return <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />;
+        return <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
       case "reminder_sent":
-        return <ErrorIcon className="h-4 w-4 text-muted-foreground" />;
+        return <ErrorIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
       case "invoice_paid":
-        return <CheckCircleIcon className="h-4 w-4 text-muted-foreground" />;
+        return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
       case "invoice_overdue":
-        return <ErrorIcon className="h-4 w-4 text-muted-foreground" />;
+        return <ErrorIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
       default:
-        return <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />;
+        return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
     }
   };
 
@@ -44,46 +45,46 @@ export function BillingHistoryCard({ history }: { history: BillingHistoryItem[] 
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box>
             <CardTitle>Billing Activity</CardTitle>
             <CardDescription>Recent billing events and actions</CardDescription>
-          </div>
-          <AccessTimeIcon className="h-5 w-5 text-muted-foreground" />
-        </div>
+          </Box>
+          <AccessTimeIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+        </Box>
       </CardHeader>
 
       <CardContent>
-        <ScrollArea className="h-[400px] pr-4">
-          <div className="space-y-4">
+        <ScrollArea sx={{ height: '400px', pr: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {history.length === 0 ? (
-              <div className="text-center text-muted-foreground py-8">
+              <Box sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
                 No billing activity found
-              </div>
+              </Box>
             ) : (
               history.map((item) => (
-                <div key={item.id} className="flex gap-3 pb-4 border-b last:border-0">
-                  <div className="mt-1">{getEventIcon(item.event_type)}</div>
-                  <div className="flex-1 space-y-1">
-                    <div className="flex items-center justify-between">
-                      <div className="font-medium">{item.description}</div>
+                <Box key={item.id} sx={{ display: 'flex', gap: 1.5, pb: 2, borderBottom: 1, borderColor: 'divider', '&:last-child': { border: 'none' } }}>
+                  <Box sx={{ mt: 0.5 }}>{getEventIcon(item.event_type)}</Box>
+                  <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Box sx={{ fontWeight: 500 }}>{item.description}</Box>
                       <Badge variant={getEventBadgeVariant(item.event_type)}>
                         {item.event_type.replace(/_/g, " ")}
                       </Badge>
-                    </div>
-                    <div className="text-sm text-muted-foreground">
+                    </Box>
+                    <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {format(new Date(item.created_at), "MMM dd, yyyy 'at' h:mm a")}
-                    </div>
+                    </Box>
                     {item.metadata !== undefined && item.metadata !== null && typeof item.metadata === 'object' ? (
-                      <div className="text-xs text-muted-foreground font-mono bg-muted p-2 rounded mt-2 overflow-x-auto">
-                        <pre className="whitespace-pre-wrap">{String(JSON.stringify(item.metadata, null, 2))}</pre>
-                      </div>
+                      <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', fontFamily: 'monospace', bgcolor: 'grey.100', p: 1, borderRadius: 1, mt: 1, overflowX: 'auto' }}>
+                        <Box component="pre" sx={{ whiteSpace: 'pre-wrap' }}>{String(JSON.stringify(item.metadata, null, 2))}</Box>
+                      </Box>
                     ) : null}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ))
             )}
-          </div>
+          </Box>
         </ScrollArea>
       </CardContent>
     </Card>

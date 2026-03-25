@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import Box from "@mui/material/Box";
 import { fetchStudentPerformanceChartData } from "@/lib/api/analytics";
 import {
   BarChart,
@@ -22,9 +23,9 @@ export default function StudentPerformanceChart() {
 
   if (!performanceData || performanceData.length === 0) {
     return (
-      <div className="flex items-center justify-center h-[300px] text-muted-foreground">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '300px', color: 'text.secondary' }}>
         No performance data available
-      </div>
+      </Box>
     );
   }
 

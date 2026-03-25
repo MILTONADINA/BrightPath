@@ -26,6 +26,7 @@ import {
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { TIMEZONES } from "@/lib/constants/timezones";
 import { LOCALES } from "@/lib/constants/locales";
+import { Box } from "@mui/material";
 
 const profileSchema = z.object({
   fullName: z.string().min(2, "Name must be at least 2 characters"),
@@ -91,14 +92,14 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
   };
 
   return (
-    <Card className="max-w-md mx-auto">
+    <Card sx={{ maxWidth: 'md', mx: 'auto' }}>
       <CardHeader>
         <CardTitle>Complete Your Profile</CardTitle>
         <CardDescription>Tell us a bit about yourself</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-2">
+        <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="fullName">Full Name *</Label>
             <Input
               id="fullName"
@@ -107,12 +108,12 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
               aria-invalid={!!errors.fullName}
             />
             {errors.fullName && (
-              <p className="text-sm text-destructive">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                 {errors.fullName.message}
-              </p>
+              </Box>
             )}
-          </div>
-          <div className="space-y-2">
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="phone">Phone Number (Optional)</Label>
             <Input
               id="phone"
@@ -121,11 +122,11 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
               aria-invalid={!!errors.phone}
             />
             {errors.phone && (
-              <p className="text-sm text-destructive">{errors.phone.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.phone.message}</Box>
             )}
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="timezone">Timezone *</Label>
             <Select
               value={watch("timezone")}
@@ -144,11 +145,11 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Auto-detected from your device
-            </p>
-          </div>
-          <div className="space-y-2">
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="locale">Language *</Label>
             <Select
               value={watch("locale")}
@@ -167,12 +168,12 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
                 ))}
               </SelectContent>
             </Select>
-          </div>
-          <Button type="submit" disabled={isSaving} className="w-full">
-            {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+          </Box>
+          <Button type="submit" disabled={isSaving} sx={{ width: '100%' }}>
+            {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
             Continue
           </Button>
-        </form>
+        </Box>
       </CardContent>
     </Card>
   );

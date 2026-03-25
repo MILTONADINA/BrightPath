@@ -37,6 +37,7 @@ import { useDiscussionForums, useCreateForum } from "@/hooks/queries/useLMS";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function DiscussionForums() {
   const { t } = useTranslation('pages');
@@ -86,9 +87,9 @@ export default function DiscussionForums() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -104,129 +105,129 @@ export default function DiscussionForums() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Discussion Forums"
         description="Engage in course discussions and collaborate with peers"
       />
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Forums</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Forums</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{forums?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{forums?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Active</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Active</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {forums?.filter((f) => !f.is_locked).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">Locked</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Locked</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-gray-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'gray.600' }}>
               {forums?.filter((f) => f.is_locked).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Actions Bar */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-sm">
-          <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+        <Box sx={{ position: 'relative', flex: 1, maxWidth: '24rem' }}>
+          <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
           <Input
             placeholder="Search forums..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            sx={{ pl: 4.5 }}
           />
-        </div>
+        </Box>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Forum
         </Button>
-      </div>
+      </Box>
 
       {/* Forums Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
         {filteredForums && filteredForums.length > 0 ? (
           filteredForums.map((forum) => (
             <Card
               key={forum.id}
-              className="hover:shadow-md transition-shadow cursor-pointer"
+              sx={{ cursor: 'pointer', transition: 'box-shadow 150ms', '&:hover': { boxShadow: 3 } }}
               onClick={() => navigate(`/lms/forums/${forum.id}`)}
             >
-              <CardHeader className="pb-2">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
-                    <ForumIcon className="h-5 w-5 text-primary" />
-                    <CardTitle className="text-base">{forum.title}</CardTitle>
-                  </div>
+              <CardHeader sx={{ pb: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <ForumIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+                    <CardTitle sx={{ fontSize: '1rem' }}>{forum.title}</CardTitle>
+                  </Box>
                   {forum.is_locked && (
                     <Badge variant="secondary">Locked</Badge>
                   )}
-                </div>
-                <CardDescription className="line-clamp-2">
+                </Box>
+                <CardDescription sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                   {forum.description || "No description"}
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center justify-between text-sm text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <ChatBubbleIcon className="h-4 w-4" />
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem', color: 'text.secondary' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <ChatBubbleIcon sx={{ height: 16, width: 16 }} />
                     <span>{forum.post_count || 0} posts</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <PersonIcon className="h-4 w-4" />
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <PersonIcon sx={{ height: 16, width: 16 }} />
                     <span>{forum.participant_count || 0}</span>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
                 {forum.last_post_at && (
-                  <p className="text-xs text-muted-foreground mt-2">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
                     Last activity: {format(new Date(forum.last_post_at), "MMM d, yyyy")}
-                  </p>
+                  </Box>
                 )}
               </CardContent>
             </Card>
           ))
         ) : (
-          <div className="col-span-full text-center py-12 text-muted-foreground">
-            <ForumIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+          <Box sx={{ gridColumn: '1 / -1', textAlign: 'center', py: 6, color: 'text.secondary' }}>
+            <ForumIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
             <p>No discussion forums yet</p>
             <Button
               variant="outline"
-              className="mt-4"
+              sx={{ mt: 2 }}
               onClick={() => setIsCreateDialogOpen(true)}
             >
               Create first forum
             </Button>
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
 
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
           <DialogHeader>
             <DialogTitle>Create Discussion Forum</DialogTitle>
             <DialogDescription>
               Start a new discussion topic for your course
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="title">Forum Title *</Label>
               <Input
                 id="title"
@@ -234,8 +235,8 @@ export default function DiscussionForums() {
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -243,8 +244,8 @@ export default function DiscussionForums() {
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="course">Associated Course (Optional)</Label>
               <Select
                 value={formData.course_id}
@@ -257,8 +258,8 @@ export default function DiscussionForums() {
                   <SelectItem value="">General Forum</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
@@ -269,6 +270,6 @@ export default function DiscussionForums() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

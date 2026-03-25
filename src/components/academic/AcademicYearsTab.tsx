@@ -37,6 +37,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import type { AcademicYear } from "@/types/database";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { toast } from "sonner";
+import Box from "@mui/material/Box";
 
 export function AcademicYearsTab() {
   const { data: academicYears = [], isLoading } = useAcademicYears();
@@ -113,36 +114,36 @@ export function AcademicYearsTab() {
   };
 
   if (isLoading) {
-    return <div>Loading...</div>;
+    return <Box>Loading...</Box>;
   }
 
   return (
     <>
       <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-2">
-            <div>
-              <CardTitle className="text-2xl sm:text-xl md:text-lg">Academic Years</CardTitle>
-            </div>
-            <Button onClick={handleCreate} className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation">
-              <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', gap: { xs: 2, sm: 1 } }}>
+            <Box>
+              <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Academic Years</CardTitle>
+            </Box>
+            <Button onClick={handleCreate} sx={{ width: { sm: 'auto' }, height: { md: 36 } }}>
+              <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
               Add Academic Year
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           {!academicYears || academicYears.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-              <CalendarTodayIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
-              <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Academic Years</h3>
-              <p className="text-base sm:text-sm text-muted-foreground mb-6 sm:mb-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 8, sm: 6 }, textAlign: 'center', px: 2 }}>
+              <CalendarTodayIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+              <Box component="h3" sx={{ fontSize: { sm: '1.125rem' } ,  fontSize: '1.5rem', fontWeight: 600, mb: { xs: 1.5, sm: 1 } }}>No Academic Years</Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' ,  fontSize: '1rem', mb: { xs: 3, sm: 2 } }}>
                 Get started by creating your first academic year
-              </p>
-              <Button onClick={handleCreate} className="h-12 sm:h-10 md:h-9 touch-manipulation">
-                <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+              </Box>
+              <Button onClick={handleCreate} sx={{ height: { md: 36 } }}>
+                <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
                 Add Academic Year
               </Button>
-            </div>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -151,13 +152,13 @@ export function AcademicYearsTab() {
                   <TableHead>Start Date</TableHead>
                   <TableHead>End Date</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {Array.isArray(academicYears) && academicYears.map((year) => (
                   <TableRow key={year.id}>
-                    <TableCell className="font-medium">{year.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{year.name}</TableCell>
                     <TableCell>{format(new Date(year.start_date), "MMM d, yyyy")}</TableCell>
                     <TableCell>{format(new Date(year.end_date), "MMM d, yyyy")}</TableCell>
                     <TableCell>
@@ -167,25 +168,25 @@ export function AcademicYearsTab() {
                         <Badge variant="secondary">Past</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2 sm:gap-1">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { xs: 1, sm: 0.5 } }}>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleEdit(year)}
-                          className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                          sx={{ height: { md: 36 }, width: { md: 36 } }}
                         >
-                          <EditIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                          <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleDelete(year.id)}
-                          className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                          sx={{ height: { md: 36 }, width: { md: 36 } }}
                         >
-                          <DeleteIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                          <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -209,8 +210,8 @@ export function AcademicYearsTab() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="name">Name</Label>
                 <Input
                   id="name"
@@ -221,10 +222,10 @@ export function AcademicYearsTab() {
                   }
                   required
                 />
-              </div>
+              </Box>
 
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="start_date">Start Date</Label>
                 <Input
                   id="start_date"
@@ -238,9 +239,9 @@ export function AcademicYearsTab() {
                   className="[&::-webkit-calendar-picker-indicator]:dark:invert"
                   required
                 />
-                <p className="text-xs text-muted-foreground">Type or pick a date (2020-2050)</p>
-              </div>
-              <div className="space-y-2">
+                <Box component="p" sx={{  color: 'text.secondary' ,  fontSize: '0.75rem'  }}>Type or pick a date (2020-2050)</Box>
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="end_date">End Date</Label>
                 <Input
                   id="end_date"
@@ -254,9 +255,9 @@ export function AcademicYearsTab() {
                   className="[&::-webkit-calendar-picker-indicator]:dark:invert"
                   required
                 />
-                <p className="text-xs text-muted-foreground">{formData.start_date ? "Must be after start date" : "Type or pick a date (2020-2050)"}</p>
-              </div>
-              <div className="flex items-center space-x-2 pt-2">
+                <Box component="p" sx={{  color: 'text.secondary' ,  fontSize: '0.75rem'  }}>{formData.start_date ? "Must be after start date" : "Type or pick a date (2020-2050)"}</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pt: 1 }}>
                 <Checkbox
                   id="is_current"
                   checked={formData.is_current}
@@ -264,20 +265,20 @@ export function AcademicYearsTab() {
                     setFormData({ ...formData, is_current: checked as boolean })
                   }
                 />
-                <Label htmlFor="is_current" className="cursor-pointer">
+                <Label htmlFor="is_current" sx={{ cursor: 'pointer' }}>
                   Mark as current academic year
                 </Label>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
             {/* Spacer to prevent footer from blocking checkbox */}
-            <div className="h-4"></div>
+            <Box sx={{ height: '1rem' }} />
 
-            <DialogFooter className="flex-col sm:flex-row gap-2">
-              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} className="w-full sm:w-auto">
+            <DialogFooter sx={{ flexDirection: { sm: 'row' }, gap: 1 }}>
+              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} sx={{ width: { sm: 'auto' } }}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="w-full sm:w-auto">
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} sx={{ width: { sm: 'auto' } }}>
                 {editingYear ? "Update" : "Create"}
               </Button>
             </DialogFooter>

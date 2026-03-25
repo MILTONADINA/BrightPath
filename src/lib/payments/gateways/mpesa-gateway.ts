@@ -5,7 +5,7 @@ import {
     PaymentStatusResponse,
 } from '../payment-gateway';
 import { mpesaClient } from '../processors/mpesa';
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from '@/lib/api/backendApi';
 
 /**
  * M-Pesa Gateway Implementation
@@ -32,27 +32,19 @@ export class MpesaGateway implements PaymentGateway {
                 throw new Error('Tenant ID is required for payment');
             }
 
-            // Create pending payment record in database
-            const { data: payment, error } = await supabase
-                .from('payments')
-                .insert({
-                    student_id: request.metadata.studentId as string,
-                    tenant_id: request.metadata.tenantId as string,
-                    receipt_number: response.CheckoutRequestID, // Use CheckoutRequestID as ephemeral receipt until completion
-                    invoice_id: request.metadata?.invoiceId as string | undefined, // Cast to undefined to match optional
-                    amount: request.amount,
-                    payment_method: 'mpesa',
-                    payment_reference: response.CheckoutRequestID,
-                    phone_number: request.phoneNumber,
-                    payment_date: new Date().toISOString(),
-                    status: 'pending',
-                })
-                .select('id')
-                .single();
-
-            if (error) {
-                throw error;
-            }
+            // Create pending payment record via backend API
+            const { data: payment } = await backendApi.post<{ id: string }>('/payments', {
+                student_id: request.metadata.studentId as string,
+                tenant_id: request.metadata.tenantId as string,
+                receipt_number: response.CheckoutRequestID,
+                invoice_id: request.metadata?.invoiceId as string | undefined,
+                amount: request.amount,
+                payment_method: 'mpesa',
+                payment_reference: response.CheckoutRequestID,
+                phone_number: request.phoneNumber,
+                payment_date: new Date().toISOString(),
+                status: 'pending',
+            });
 
             return {
                 success: true,
@@ -73,14 +65,16 @@ export class MpesaGateway implements PaymentGateway {
     }
 
     async checkStatus(transactionId: string): Promise<PaymentStatusResponse> {
-        // Query database for payment
-        const { data: payment, error } = await supabase
-            .from('payments')
-            .select('id, status, amount, payment_reference, updated_at')
-            .eq('id', transactionId)
-            .single();
+        // Query database for payment via backend API
+        const { data: payment } = await backendApi.get<{
+            id: string;
+            status: string;
+            amount: number;
+            payment_reference: string | null;
+            updated_at: string;
+        }>(`/payments/${transactionId}`);
 
-        if (error || !payment) {
+        if (!payment) {
             throw new Error('Payment not found');
         }
 
@@ -92,10 +86,7 @@ export class MpesaGateway implements PaymentGateway {
 
                 // Update database if status changed
                 if (status !== 'pending') {
-                    await supabase
-                        .from('payments')
-                        .update({ status })
-                        .eq('id', transactionId);
+                    await backendApi.patch(`/payments/${transactionId}`, { status });
                 }
 
                 return {

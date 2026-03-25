@@ -28,6 +28,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import Box from "@mui/material/Box";
 
 const Approvals = () => {
   const { profile } = useAuth();
@@ -103,16 +104,16 @@ const Approvals = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   const totalPending = (pendingAssessments?.length || 0) + (pendingLeaveRequests?.length || 0);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Approvals"
         description="Review and approve pending items requiring principal action"
@@ -120,39 +121,39 @@ const Approvals = () => {
 
       {/* Summary Card */}
       <Card>
-        <CardContent className="py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">{totalPending} pending items</span>
-              </div>
-            </div>
+        <CardContent sx={{ py: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{totalPending} pending items</Box>
+              </Box>
+            </Box>
             {totalPending === 0 && (
-              <Badge variant="outline" className="gap-1">
-                <CheckCircleIcon className="h-3 w-3 text-green-600" />
+              <Badge variant="outline" sx={{ gap: 0.5 }}>
+                <CheckCircleIcon sx={{ height: 12, width: 12, color: 'success.main' }} />
                 All clear
               </Badge>
             )}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Tabs for different approval types */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="assessments" className="gap-2">
-            <DescriptionIcon className="h-4 w-4" />
+        <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
+          <TabsTrigger value="assessments" sx={{ gap: 1 }}>
+            <DescriptionIcon sx={{ height: 16, width: 16 }} />
             Assessments
             {pendingAssessments && pendingAssessments.length > 0 && (
-              <Badge variant="secondary" className="ml-1">{pendingAssessments.length}</Badge>
+              <Badge variant="secondary" sx={{ ml: 0.5 }}>{pendingAssessments.length}</Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="leave" className="gap-2">
-            <CalendarTodayIcon className="h-4 w-4" />
+          <TabsTrigger value="leave" sx={{ gap: 1 }}>
+            <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
             Leave Requests
             {pendingLeaveRequests && pendingLeaveRequests.length > 0 && (
-              <Badge variant="secondary" className="ml-1">{pendingLeaveRequests.length}</Badge>
+              <Badge variant="secondary" sx={{ ml: 0.5 }}>{pendingLeaveRequests.length}</Badge>
             )}
           </TabsTrigger>
         </TabsList>
@@ -161,8 +162,8 @@ const Approvals = () => {
         <TabsContent value="assessments">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <SchoolIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <SchoolIcon sx={{ height: 20, width: 20 }} />
                 Pending Assessment Releases
               </CardTitle>
               <CardDescription>
@@ -172,18 +173,18 @@ const Approvals = () => {
             <CardContent>
               {!pendingAssessments || pendingAssessments.length === 0 ? (
                 <Alert>
-                  <CheckCircleIcon className="h-4 w-4 text-green-600" />
+                  <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                   <AlertDescription>
                     No assessments pending release. All assessments have been published.
                   </AlertDescription>
                 </Alert>
               ) : (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {pendingAssessments.map((assessment) => (
-                    <div key={assessment.id} className="flex justify-between items-center p-4 border rounded-lg">
+                    <Box key={assessment.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <div>
-                        <h3 className="font-semibold">{assessment.name}</h3>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <Box component="h3" sx={{ fontWeight: 600 }}>{assessment.name}</Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                           <Badge variant="outline">{assessment.type}</Badge>
                           <span>Max: {assessment.max_marks}</span>
                           {assessment.terms?.name && (
@@ -192,21 +193,21 @@ const Approvals = () => {
                           {assessment.due_date && (
                             <span>• Due: {format(new Date(assessment.due_date), "MMM d, yyyy")}</span>
                           )}
-                        </div>
+                        </Box>
                       </div>
-                      <div className="flex gap-2">
+                      <Box sx={{ display: 'flex', gap: 1 }}>
                         <Button
                           size="sm"
                           onClick={() => approveAssessmentMutation.mutate(assessment.id)}
                           disabled={approveAssessmentMutation.isPending}
                         >
-                          <CheckCircleIcon className="mr-2 h-4 w-4" />
+                          <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                           Publish
                         </Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -216,8 +217,8 @@ const Approvals = () => {
         <TabsContent value="leave">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <PeopleIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PeopleIcon sx={{ height: 20, width: 20 }} />
                 Staff Leave Requests
               </CardTitle>
               <CardDescription>
@@ -227,39 +228,39 @@ const Approvals = () => {
             <CardContent>
               {!pendingLeaveRequests || pendingLeaveRequests.length === 0 ? (
                 <Alert>
-                  <CheckCircleIcon className="h-4 w-4 text-green-600" />
+                  <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                   <AlertDescription>
                     No pending leave requests.
                   </AlertDescription>
                 </Alert>
               ) : (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {pendingLeaveRequests.map((request) => (
-                    <div key={request.id} className="flex justify-between items-center p-4 border rounded-lg">
+                    <Box key={request.id} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <div>
-                        <h3 className="font-semibold">
+                        <Box component="h3" sx={{ fontWeight: 600 }}>
                           {request.staff?.profiles?.full_name || "Staff Member"}
-                        </h3>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                           <Badge variant="outline">{request.leave_type}</Badge>
                           <span>
                             {format(new Date(request.start_date), "MMM d")} - {format(new Date(request.end_date), "MMM d, yyyy")}
                           </span>
-                        </div>
+                        </Box>
                         {request.reason && (
-                          <p className="text-sm text-muted-foreground mt-1 max-w-md truncate">
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5, maxWidth: 'md', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {request.reason}
-                          </p>
+                          </Box>
                         )}
                       </div>
-                      <div className="flex gap-2">
+                      <Box sx={{ display: 'flex', gap: 1 }}>
                         <Button
                           size="sm"
                           variant="outline"
                           onClick={() => denyLeaveRequestMutation.mutate(request.id)}
                           disabled={denyLeaveRequestMutation.isPending}
                         >
-                          <CancelIcon className="mr-2 h-4 w-4" />
+                          <CancelIcon sx={{ mr: 1, height: 16, width: 16 }} />
                           Deny
                         </Button>
                         <Button
@@ -267,19 +268,19 @@ const Approvals = () => {
                           onClick={() => approveLeaveRequestMutation.mutate(request.id)}
                           disabled={approveLeaveRequestMutation.isPending}
                         >
-                          <CheckCircleIcon className="mr-2 h-4 w-4" />
+                          <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                           Approve
                         </Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 };
 

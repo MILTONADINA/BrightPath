@@ -21,7 +21,7 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface CreateExamScheduleDialogProps {
   open: boolean;
@@ -36,7 +36,7 @@ export function CreateExamScheduleDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
           <DialogTitle>Schedule Examination</DialogTitle>
           <DialogDescription>
@@ -44,9 +44,9 @@ export function CreateExamScheduleDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="subject">Subject</Label>
               <Select>
                 <SelectTrigger id="subject">
@@ -60,9 +60,9 @@ export function CreateExamScheduleDialog({
                   <SelectItem value="phys">Physics</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="class">Class</Label>
               <Select>
                 <SelectTrigger id="class">
@@ -75,26 +75,22 @@ export function CreateExamScheduleDialog({
                   <SelectItem value="f3w">Form 3 West</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Exam Date</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal",
-                      !examDate && "text-muted-foreground"
-                    )}
                   >
-                    <CalendarTodayIcon className="mr-2 h-4 w-4" />
+                    <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     {examDate ? format(examDate, "PPP") : <span>Pick a date</span>}
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
+                <PopoverContent sx={{ width: 'auto', p: 0 }}>
                   <Calendar
                     mode="single"
                     selected={examDate}
@@ -103,28 +99,28 @@ export function CreateExamScheduleDialog({
                   />
                 </PopoverContent>
               </Popover>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="duration">Duration (minutes)</Label>
               <Input id="duration" type="number" placeholder="120" defaultValue={120} />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="startTime">Start Time</Label>
               <Input id="startTime" type="time" defaultValue="08:00" />
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="endTime">End Time</Label>
               <Input id="endTime" type="time" defaultValue="10:00" />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="room">Examination Room</Label>
               <Select>
                 <SelectTrigger id="room">
@@ -137,9 +133,9 @@ export function CreateExamScheduleDialog({
                   <SelectItem value="lab2">Lab 2</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="invigilator">Invigilator</Label>
               <Select>
                 <SelectTrigger id="invigilator">
@@ -151,19 +147,19 @@ export function CreateExamScheduleDialog({
                   <SelectItem value="3">Mrs. Achieng</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="rounded-lg bg-muted p-4 text-sm">
-            <p className="font-medium mb-2">Auto Conflict Detection:</p>
-            <ul className="space-y-1 text-muted-foreground">
+          <Box sx={{ borderRadius: 2, bgcolor: 'grey.100', p: 2, fontSize: '0.875rem' }}>
+            <Box component="p" sx={{ fontWeight: 500, mb: 1 }}>Auto Conflict Detection:</Box>
+            <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, color: 'text.secondary' }}>
               <li>• Room availability will be checked</li>
               <li>• Invigilator schedule will be verified</li>
               <li>• Student exam conflicts will be detected</li>
               <li>• Conflicts will be highlighted for resolution</li>
-            </ul>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

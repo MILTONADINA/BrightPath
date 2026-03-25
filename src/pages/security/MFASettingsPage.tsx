@@ -26,6 +26,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function MFASettingsPage() {
   const { t } = useTranslation('pages');
@@ -40,24 +41,24 @@ export default function MFASettingsPage() {
 
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
   const methodIcons: Record<string, JSX.Element> = {
-    totp: <VpnKeyIcon className="h-4 w-4 text-blue-500" />,
-    sms: <SmartphoneIcon className="h-4 w-4 text-green-500" />,
-    email: <EmailIcon className="h-4 w-4 text-purple-500" />,
+    totp: <VpnKeyIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />,
+    sms: <SmartphoneIcon sx={{ height: 16, width: 16, color: 'success.main' }} />,
+    email: <EmailIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />,
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="MFA Settings" description="Configure two-factor authentication" />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-            <SecurityIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
+            <SecurityIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
             <Badge className={settings?.is_enabled ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>
@@ -66,32 +67,32 @@ export default function MFASettingsPage() {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Method</CardTitle>
-            {methodIcons[settings?.method || ""] || <SecurityIcon className="h-4 w-4 text-gray-500" />}
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Method</CardTitle>
+            {methodIcons[settings?.method || ""] || <SecurityIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />}
           </CardHeader>
-          <CardContent><div className="text-xl font-bold capitalize">{settings?.method || "Not Set"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, textTransform: 'capitalize' }}>{settings?.method || "Not Set"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Security</CardTitle>
-            <SecurityIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Security</CardTitle>
+            <SecurityIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-xl font-bold text-green-600">{settings?.is_enabled ? "Protected" : "Unprotected"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'green.600' }}>{settings?.is_enabled ? "Protected" : "Unprotected"}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <VpnKeyIcon className="h-5 w-5 text-blue-500" />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <VpnKeyIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
               <CardTitle>Authenticator App</CardTitle>
-            </div>
+            </Box>
             <CardDescription>Use Google Authenticator or similar</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={() => setupMFA({ method: "totp" })} disabled={settings?.method === "totp"} className="w-full">
+            <Button onClick={() => setupMFA({ method: "totp" })} disabled={settings?.method === "totp"} sx={{ width: '100%' }}>
               {settings?.method === "totp" ? "Currently Active" : "Setup TOTP"}
             </Button>
           </CardContent>
@@ -99,14 +100,14 @@ export default function MFASettingsPage() {
 
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <SmartphoneIcon className="h-5 w-5 text-green-500" />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <SmartphoneIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
               <CardTitle>SMS Verification</CardTitle>
-            </div>
+            </Box>
             <CardDescription>Receive codes via text message</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={() => setupMFA({ method: "sms" })} disabled={settings?.method === "sms"} className="w-full">
+            <Button onClick={() => setupMFA({ method: "sms" })} disabled={settings?.method === "sms"} sx={{ width: '100%' }}>
               {settings?.method === "sms" ? "Currently Active" : "Setup SMS"}
             </Button>
           </CardContent>
@@ -114,32 +115,32 @@ export default function MFASettingsPage() {
 
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <EmailIcon className="h-5 w-5 text-purple-500" />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <EmailIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
               <CardTitle>Email Verification</CardTitle>
-            </div>
+            </Box>
             <CardDescription>Receive codes via email</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button onClick={() => setupMFA({ method: "email" })} disabled={settings?.method === "email"} className="w-full">
+            <Button onClick={() => setupMFA({ method: "email" })} disabled={settings?.method === "email"} sx={{ width: '100%' }}>
               {settings?.method === "email" ? "Currently Active" : "Setup Email"}
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {settings && (
         <Card>
           <CardHeader><CardTitle>Current Configuration</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">Method</span><span className="font-medium capitalize">{settings.method}</span></div>
-            <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">Status</span><Badge className={settings.is_enabled ? "bg-green-100 text-green-800" : "bg-gray-100"}>{settings.is_enabled ? "Enabled" : "Disabled"}</Badge></div>
-            {settings.phone_number && <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">Phone</span><span>{settings.phone_number}</span></div>}
-            <div className="flex justify-between py-2"><span className="text-muted-foreground">Verified</span><span>{settings.verified_at ? "Yes" : "No"}</span></div>
-            <div className="flex gap-2 mt-4">
-              {!settings.is_enabled && <Button onClick={() => enableMFA(settings.id)} className="flex-1">Enable MFA</Button>}
-              {settings.is_enabled && <Button variant="destructive" onClick={() => handleDisableMFA(settings.id)} className="flex-1">Disable MFA</Button>}
-            </div>
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Method</Box><Box component="span" sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{settings.method}</Box></Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Status</Box><Badge className={settings.is_enabled ? "bg-green-100 text-green-800" : "bg-gray-100"}>{settings.is_enabled ? "Enabled" : "Disabled"}</Badge></Box>
+            {settings.phone_number && <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Phone</Box><span>{settings.phone_number}</span></Box>}
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}><Box component="span" sx={{ color: 'text.secondary' }}>Verified</Box><span>{settings.verified_at ? "Yes" : "No"}</span></Box>
+            <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
+              {!settings.is_enabled && <Button onClick={() => enableMFA(settings.id)} sx={{ flex: 1 }}>Enable MFA</Button>}
+              {settings.is_enabled && <Button variant="destructive" onClick={() => handleDisableMFA(settings.id)} sx={{ flex: 1 }}>Disable MFA</Button>}
+            </Box>
           </CardContent>
         </Card>
       )}
@@ -159,6 +160,6 @@ export default function MFASettingsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }

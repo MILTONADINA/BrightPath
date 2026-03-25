@@ -1,93 +1,254 @@
-/**
- * Alert Dialog Component
- * Migrated from Chakra UI to MUI
- */
-
 import MuiDialog from "@mui/material/Dialog";
 import MuiDialogTitle from "@mui/material/DialogTitle";
 import MuiDialogContent from "@mui/material/DialogContent";
 import MuiDialogActions from "@mui/material/DialogActions";
+import MuiDialogContentText from "@mui/material/DialogContentText";
 import Button from "@mui/material/Button";
-import IconButton from "@mui/material/IconButton";
-import CloseIcon from "@mui/icons-material/Close";
 import * as React from "react";
 
-interface AlertDialogProps {
+// ── Context ──────────────────────────────────────────────────────────────────
+
+interface AlertDialogContextType {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+const AlertDialogContext = React.createContext<AlertDialogContextType>({
+  open: false,
+  onOpenChange: () => {},
+});
+
+// ── AlertDialog (root) ───────────────────────────────────────────────────────
+
+export interface AlertDialogProps {
   children: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  defaultOpen?: boolean;
 }
 
-export const AlertDialog = ({
+export const AlertDialog: React.FC<AlertDialogProps> = ({
   children,
-  open,
+  open: controlledOpen,
   onOpenChange,
-  ...props
-}: AlertDialogProps) => {
+  defaultOpen = false,
+}) => {
+  const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+
+  const handleOpenChange = React.useCallback(
+    (value: boolean) => {
+      if (!isControlled) setInternalOpen(value);
+      onOpenChange?.(value);
+    },
+    [isControlled, onOpenChange]
+  );
+
+  return (
+    <AlertDialogContext.Provider value={{ open, onOpenChange: handleOpenChange }}>
+      {children}
+    </AlertDialogContext.Provider>
+  );
+};
+
+// ── AlertDialogTrigger ───────────────────────────────────────────────────────
+
+export interface AlertDialogTriggerProps {
+  children: React.ReactNode;
+  asChild?: boolean;
+}
+
+export const AlertDialogTrigger = React.forwardRef<
+  HTMLButtonElement,
+  AlertDialogTriggerProps
+>(({ children, asChild }, ref) => {
+  const { onOpenChange } = React.useContext(AlertDialogContext);
+
+  const handleClick = () => onOpenChange(true);
+
+  if (asChild && React.isValidElement(children)) {
+    return React.cloneElement(
+      children as React.ReactElement<React.HTMLAttributes<HTMLElement>>,
+      { onClick: handleClick }
+    );
+  }
+
+  return (
+    <button ref={ref} type="button" onClick={handleClick}>
+      {children}
+    </button>
+  );
+});
+
+AlertDialogTrigger.displayName = "AlertDialogTrigger";
+
+// ── AlertDialogContent ───────────────────────────────────────────────────────
+// Renders the MUI Dialog shell; children are the header/footer/body sub-parts
+
+export interface AlertDialogContentProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export const AlertDialogContent = React.forwardRef<
+  HTMLDivElement,
+  AlertDialogContentProps
+>(({ children, className }, ref) => {
+  const { open, onOpenChange } = React.useContext(AlertDialogContext);
+
   return (
     <MuiDialog
-      open={!!open}
-      onClose={() => onOpenChange?.(false)}
-      {...props}
+      open={open}
+      onClose={() => onOpenChange(false)}
+      aria-labelledby="alert-dialog-title"
+      aria-describedby="alert-dialog-description"
+      ref={ref}
+      className={className}
     >
       {children}
     </MuiDialog>
   );
-};
+});
 
-export const AlertDialogTrigger = ({ children, onClick, ...props }: { children: React.ReactNode; onClick?: () => void }) => (
-  <div onClick={onClick} {...props}>{children}</div>
-);
+AlertDialogContent.displayName = "AlertDialogContent";
 
-export const AlertDialogContent = ({ children, className, ...props }: { children: React.ReactNode; className?: string }) => (
-  <MuiDialogContent className={className} {...props}>
-    {children}
-  </MuiDialogContent>
-);
+// ── AlertDialogHeader ────────────────────────────────────────────────────────
 
-export const AlertDialogHeader = ({ children, className, ...props }: { children: React.ReactNode; className?: string }) => (
-  <MuiDialogTitle className={className} {...props}>
+export interface AlertDialogHeaderProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export const AlertDialogHeader: React.FC<AlertDialogHeaderProps> = ({
+  children,
+  className,
+}) => (
+  <MuiDialogTitle id="alert-dialog-title" className={className}>
     {children}
   </MuiDialogTitle>
 );
 
-export const AlertDialogTitle = MuiDialogTitle;
+// ── AlertDialogTitle ─────────────────────────────────────────────────────────
 
-export const AlertDialogDescription = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <div className={className}>{children}</div>
-);
+export interface AlertDialogTitleProps {
+  children: React.ReactNode;
+  className?: string;
+}
 
-export const AlertDialogFooter = ({ children, className, ...props }: { children: React.ReactNode; className?: string }) => (
-  <MuiDialogActions className={className} {...props}>
+export const AlertDialogTitle = React.forwardRef<
+  HTMLHeadingElement,
+  AlertDialogTitleProps
+>(({ children, className }, ref) => (
+  <MuiDialogTitle ref={ref} id="alert-dialog-title" className={className}>
     {children}
-  </MuiDialogActions>
-);
+  </MuiDialogTitle>
+));
 
-export const AlertDialogBody = MuiDialogContent;
+AlertDialogTitle.displayName = "AlertDialogTitle";
 
-export const AlertDialogClose = ({ onClick, ...props }: { onClick?: () => void }) => (
-  <IconButton
-    aria-label="close"
-    onClick={onClick}
-    sx={{
-      position: 'absolute',
-      right: 8,
-      top: 8,
-    }}
-    {...props}
-  >
-    <CloseIcon />
-  </IconButton>
-);
+// ── AlertDialogDescription ───────────────────────────────────────────────────
 
-export const AlertDialogAction = ({ children, onClick, className, ...props }: { children: React.ReactNode; onClick?: () => void; className?: string }) => (
-  <Button onClick={onClick} variant="contained" color="primary" className={className} {...props}>
-    {children}
-  </Button>
-);
+export interface AlertDialogDescriptionProps {
+  children: React.ReactNode;
+  className?: string;
+}
 
-export const AlertDialogCancel = ({ children, onClick, className, ...props }: { children: React.ReactNode; onClick?: () => void; className?: string }) => (
-  <Button onClick={onClick} variant="outlined" color="inherit" className={className} {...props}>
-    {children}
-  </Button>
-);
+export const AlertDialogDescription = React.forwardRef<
+  HTMLParagraphElement,
+  AlertDialogDescriptionProps
+>(({ children, className }, ref) => (
+  <MuiDialogContent>
+    <MuiDialogContentText
+      ref={ref}
+      id="alert-dialog-description"
+      className={className}
+    >
+      {children}
+    </MuiDialogContentText>
+  </MuiDialogContent>
+));
+
+AlertDialogDescription.displayName = "AlertDialogDescription";
+
+// ── AlertDialogFooter ────────────────────────────────────────────────────────
+
+export interface AlertDialogFooterProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export const AlertDialogFooter: React.FC<AlertDialogFooterProps> = ({
+  children,
+  className,
+}) => <MuiDialogActions className={className}>{children}</MuiDialogActions>;
+
+// ── AlertDialogAction ────────────────────────────────────────────────────────
+
+export interface AlertDialogActionProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export const AlertDialogAction = React.forwardRef<
+  HTMLButtonElement,
+  AlertDialogActionProps
+>(({ children, onClick, className, ...props }, ref) => {
+  const { onOpenChange } = React.useContext(AlertDialogContext);
+
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    onClick?.(e);
+    onOpenChange(false);
+  };
+
+  return (
+    <Button
+      ref={ref}
+      onClick={handleClick}
+      variant="contained"
+      color="primary"
+      className={className}
+      {...props}
+    >
+      {children}
+    </Button>
+  );
+});
+
+AlertDialogAction.displayName = "AlertDialogAction";
+
+// ── AlertDialogCancel ────────────────────────────────────────────────────────
+
+export interface AlertDialogCancelProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export const AlertDialogCancel = React.forwardRef<
+  HTMLButtonElement,
+  AlertDialogCancelProps
+>(({ children, onClick, className, ...props }, ref) => {
+  const { onOpenChange } = React.useContext(AlertDialogContext);
+
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    onClick?.(e);
+    onOpenChange(false);
+  };
+
+  return (
+    <Button
+      ref={ref}
+      onClick={handleClick}
+      variant="outlined"
+      color="inherit"
+      className={className}
+      {...props}
+    >
+      {children}
+    </Button>
+  );
+});
+
+AlertDialogCancel.displayName = "AlertDialogCancel";

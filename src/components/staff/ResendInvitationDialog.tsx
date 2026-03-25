@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/useToast";
 import { backendApi } from "@/lib/backend-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
+import { Box } from "@mui/material";
 
 interface ResendInvitationDialogProps {
   open: boolean;
@@ -87,23 +88,23 @@ export function ResendInvitationDialog({
 
         {isExpired && (
           <Alert>
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               This invitation expired on {format(new Date(expiresAt), "MMMM d, yyyy")}. A new invitation will be generated with a new expiry date.
             </AlertDescription>
           </Alert>
         )}
 
-        <div className="space-y-4 py-4">
-          <div className="text-sm text-muted-foreground">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+          <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
             <p>A new invitation email will be sent with:</p>
-            <ul className="list-disc list-inside mt-2 space-y-1">
+            <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', mt: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
               <li>New temporary password</li>
               <li>7-day expiry period</li>
               <li>Link to accept invitation</li>
-            </ul>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={isResending}>
@@ -112,12 +113,12 @@ export function ResendInvitationDialog({
           <Button onClick={handleResend} disabled={isResending}>
             {isResending ? (
               <>
-                <RefreshIcon className="h-4 w-4 mr-2 animate-spin" />
+                <RefreshIcon sx={{ height: 16, width: 16, mr: 1, animation: 'spin 1s linear infinite' }} />
                 Resending...
               </>
             ) : (
               <>
-                <MailIcon className="h-4 w-4 mr-2" />
+                <MailIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Resend Invitation
               </>
             )}

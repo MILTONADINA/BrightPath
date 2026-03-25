@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -62,21 +63,21 @@ export default function SubscriptionPlans() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Subscription Plans</h1>
-          <p className="text-muted-foreground">
+    <Box sx={{ maxWidth: 1200, mx: 'auto', py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Subscription Plans</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage pricing tiers and plan features
-          </p>
-        </div>
+          </Box>
+        </Box>
         <Button>
-          <AddIcon className="h-4 w-4 mr-2" />
+          <AddIcon sx={{ height: 16, width: 16, mr: 1.0 }} />
           Create Plan
         </Button>
-      </div>
+      </Box>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' } }}>
         {plans?.map((plan: PlanCatalogItem) => {
           const features = getPlanFeatures(plan.id);
           const enabledFeatures = features.filter((f: PlanFeatureItem) => f.is_enabled);
@@ -84,73 +85,73 @@ export default function SubscriptionPlans() {
           return (
             <Card key={plan.id} className={!plan.is_active ? "opacity-60" : ""}>
               <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                  <Box>
                     <CardTitle>{plan.display_name}</CardTitle>
                     <CardDescription>{plan.tier_name}</CardDescription>
-                  </div>
+                  </Box>
                   {!plan.is_active && <Badge variant="secondary">Inactive</Badge>}
-                </div>
+                </Box>
               </CardHeader>
               <CardContent className="space-y-4">
                 {plan.description && (
-                  <p className="text-sm text-muted-foreground">{plan.description}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{plan.description}</Box>
                 )}
 
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm">Monthly</span>
-                    </div>
-                    <span className="font-semibold">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <AttachMoneyIcon sx={{ height: 16, width: 16, color: "text.secondary" }} />
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>Monthly</Box>
+                    </Box>
+                    <Box component="span" sx={{ fontWeight: 600 }}>
                       ${Number(plan.monthly_price).toFixed(2)}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm">Annual</span>
-                    </div>
-                    <span className="font-semibold">
+                    </Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <CalendarTodayIcon sx={{ height: 16, width: 16, color: "text.secondary" }} />
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>Annual</Box>
+                    </Box>
+                    <Box component="span" sx={{ fontWeight: 600 }}>
                       ${Number(plan.annual_price).toFixed(2)}
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                   {plan.trial_days > 0 && (
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <PeopleIcon className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-sm">Trial</span>
-                      </div>
-                      <span className="font-semibold">{plan.trial_days} days</span>
-                    </div>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <PeopleIcon sx={{ height: 16, width: 16, color: "text.secondary" }} />
+                        <Box component="span" sx={{ fontSize: '0.875rem' }}>Trial</Box>
+                      </Box>
+                      <Box component="span" sx={{ fontWeight: 600 }}>{plan.trial_days} days</Box>
+                    </Box>
                   )}
-                </div>
+                </Box>
 
-                <div className="space-y-2">
-                  <p className="text-sm font-medium">Features ({enabledFeatures.length})</p>
-                  <div className="space-y-1">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Features ({enabledFeatures.length})</Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                     {enabledFeatures.slice(0, 5).map((feature: PlanFeatureItem) => (
-                      <div key={feature.id} className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground">{feature.feature_key}</span>
+                      <Box key={feature.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                        <Box component="span" sx={{ color: 'text.secondary' }}>{feature.feature_key}</Box>
                         {feature.limit_value && (
                           <Badge variant="outline" className="text-xs">
                             {feature.limit_value}
                           </Badge>
                         )}
-                      </div>
+                      </Box>
                     ))}
                     {enabledFeatures.length > 5 && (
-                      <p className="text-xs text-muted-foreground">
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         +{enabledFeatures.length - 5} more
-                      </p>
+                      </Box>
                     )}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className="flex gap-2 pt-4 border-t">
-                  <Button variant="outline" size="sm" className="flex-1">
-                    <EditIcon className="h-3 w-3 mr-1" />
+                <Box sx={{ display: 'flex', gap: 1, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+                  <Button variant="outline" size="sm" sx={{ flex: 1 }}>
+                    <EditIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                     Edit
                   </Button>
                   <Button
@@ -158,30 +159,30 @@ export default function SubscriptionPlans() {
                     size="sm"
                     onClick={() => deletePlan.mutate(plan.id)}
                   >
-                    <DeleteIcon className="h-3 w-3" />
+                    <DeleteIcon sx={{ height: 12, width: 12 }} />
                   </Button>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           );
         })}
-      </div>
+      </Box>
 
       {plans?.length === 0 && (
         <Card>
-          <CardContent className="py-12 text-center">
-            <AttachMoneyIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-lg font-semibold mb-2">No plans yet</h3>
-            <p className="text-muted-foreground mb-4">
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <AttachMoneyIcon sx={{ height: 48, width: 48, color: "text.secondary" }} />
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>No plans yet</Box>
+            <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
               Create your first subscription plan to start offering services
-            </p>
+            </Box>
             <Button>
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: 16, width: 16, mr: 1.0 }} />
               Create Plan
             </Button>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

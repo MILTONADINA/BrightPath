@@ -1,3 +1,5 @@
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import LockIcon from "@mui/icons-material/Lock";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
@@ -21,41 +23,41 @@ export function LockedFeature({
   const navigate = useNavigate();
 
   return (
-    <Card className="border-2 border-dashed">
-      <CardHeader className="text-center">
-        <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-4">
-          {icon || <LockIcon className="h-6 w-6 text-muted-foreground" />}
-        </div>
-        <CardTitle className="flex items-center justify-center gap-2">
-          <LockIcon className="h-5 w-5" />
+    <Card sx={{ border: 2, borderStyle: 'dashed' }}>
+      <CardHeader sx={{ textAlign: 'center' }}>
+        <Box sx={{ mx: 'auto', width: '3rem', height: '3rem', borderRadius: '50%', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+          {icon || <LockIcon sx={{ height: '1.5rem', width: '1.5rem', color: 'text.secondary' }} />}
+        </Box>
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+          <LockIcon sx={{ height: '1.25rem', width: '1.25rem' }} />
           {featureName}
         </CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-4 text-center">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, textAlign: 'center' }}>
         {requiredPlan && (
-          <div>
-            <p className="text-sm text-muted-foreground mb-2">Available on:</p>
-            <Badge variant="outline" className="text-base px-4 py-1">
+          <Box>
+            <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>Available on:</Typography>
+            <Badge variant="outline" sx={{ fontSize: '1rem', px: 2, py: 0.5 }}>
               {requiredPlan}
             </Badge>
-          </div>
+          </Box>
         )}
 
-        <div className="space-y-2">
+        <Box sx={{ '& > * + *': { mt: 1 } }}>
           <Button
             onClick={() => navigate("/settings")}
-            className="w-full"
+            sx={{ width: '100%' }}
           >
-            <TrendingUpIcon className="mr-2 h-4 w-4" />
+            <TrendingUpIcon sx={{ mr: 1, height: '1rem', width: '1rem' }} />
             Request Upgrade
           </Button>
 
-          <p className="text-xs text-muted-foreground">
+          <Typography sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             Contact our team to enable this feature for your school
-          </p>
-        </div>
+          </Typography>
+        </Box>
       </CardContent>
     </Card>
   );

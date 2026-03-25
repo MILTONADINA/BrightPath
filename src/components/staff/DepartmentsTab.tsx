@@ -1,4 +1,5 @@
 import { useDepartments } from "@/hooks/useDepartments";
+import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
@@ -35,6 +36,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { prodConsole } from "@/lib/production-logger";
 
 export function DepartmentsTab() {
   const { data: departments, isLoading } = useDepartments();
@@ -84,7 +86,7 @@ export function DepartmentsTab() {
       setDeletingDepartment(null);
     },
     onError: (error: Error) => {
-      console.error("Error deleting department:", error);
+      prodConsole.error("Error deleting department:", error);
       toast.error("Failed to delete department", {
         description: error.message,
       });
@@ -92,46 +94,46 @@ export function DepartmentsTab() {
   });
 
   if (isLoading) {
-    return <div className="p-4">Loading departments...</div>;
+    return <Box sx={{ p: 2 }}>Loading departments...</Box>;
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <div>
-          <h2 className="text-2xl font-bold">Departments</h2>
-          <p className="text-muted-foreground">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Box>
+          <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Departments</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage academic and administrative departments
-          </p>
-        </div>
-        <div className="flex gap-2">
+          </Box>
+        </Box>
+        <Box sx={{ display: 'flex', gap: 1 }}>
           {orphanedHODsCount && orphanedHODsCount > 0 && (
             <Button
               variant="outline"
               onClick={() => navigate("/principal/hod-audit")}
-              className="border-warning text-warning hover:bg-warning/10"
+              sx={{ color: 'warning.main', borderColor: 'warning.main', '&:hover': { bgcolor: 'warning.light', opacity: 0.85 } }}
             >
-              <WarningIcon className="h-4 w-4 mr-2" />
+              <WarningIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Fix {orphanedHODsCount} Orphaned HOD
               {orphanedHODsCount > 1 ? "s" : ""}
             </Button>
           )}
           <Button onClick={() => setShowCreateDialog(true)}>
-            <AddIcon className="h-4 w-4 mr-2" />
+            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             New Department
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {!departments || departments.length === 0 ? (
-        <div className="text-center py-12 border-2 border-dashed rounded-lg">
-          <p className="text-muted-foreground mb-4">
+        <Box sx={{ textAlign: 'center', py: 6, borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>
+          <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
             No departments found. Use presets to quickly add common departments.
-          </p>
+          </Box>
           <Button onClick={() => setShowPresetsWizard(true)}>
             Add from Presets
           </Button>
-        </div>
+        </Box>
       ) : (
         <Table>
           <TableHeader>
@@ -143,7 +145,7 @@ export function DepartmentsTab() {
               <TableHead>Staff</TableHead>
               <TableHead>Courses</TableHead>
               <TableHead>Tags</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -155,7 +157,7 @@ export function DepartmentsTab() {
 
               return (
                 <TableRow key={dept.id}>
-                  <TableCell className="font-medium">{dept.name}</TableCell>
+                  <TableCell sx={{ fontWeight: 500 }}>{dept.name}</TableCell>
                   <TableCell>
                     <Badge variant="outline">{dept.code}</Badge>
                   </TableCell>
@@ -164,34 +166,34 @@ export function DepartmentsTab() {
                   </TableCell>
                   <TableCell>
                     {dept.head_id ? (
-                      <span className="text-sm text-muted-foreground flex items-center gap-1">
-                        <PeopleIcon className="h-3 w-3" />
+                      <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <PeopleIcon sx={{ height: 12, width: 12 }} />
                         Assigned
-                      </span>
+                      </Box>
                     ) : (
-                      <span className="text-sm text-warning flex items-center gap-1">
-                        <WarningIcon className="h-3 w-3" />
+                      <Box component="span" sx={{ fontSize: '0.875rem', color: 'warning.main', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <WarningIcon sx={{ height: 12, width: 12 }} />
                         Not assigned
-                      </span>
+                      </Box>
                     )}
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-1 text-sm">
-                      <PeopleIcon className="h-3 w-3 text-muted-foreground" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.875rem' }}>
+                      <PeopleIcon sx={{ height: 12, width: 12, color: 'text.secondary' }} />
                       {stats.staffCount}
-                    </div>
+                    </Box>
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-1 text-sm">
-                      <MenuBookIcon className="h-3 w-3 text-muted-foreground" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.875rem' }}>
+                      <MenuBookIcon sx={{ height: 12, width: 12, color: 'text.secondary' }} />
                       {stats.coursesCount}
-                    </div>
+                    </Box>
                   </TableCell>
                   <TableCell>
-                    <span className="text-sm text-muted-foreground">-</span>
+                    <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>-</Box>
                   </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
+                  <TableCell sx={{ textAlign: 'right' }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -199,7 +201,7 @@ export function DepartmentsTab() {
                         aria-label="Assign or change Head of Department"
                         title="Assign/Change HOD"
                       >
-                        <PersonAddIcon className="h-4 w-4" />
+                        <PersonAddIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                       <Button
                         variant="ghost"
@@ -211,7 +213,7 @@ export function DepartmentsTab() {
                         aria-label={`Edit ${dept.name} department`}
                         title="Edit department"
                       >
-                        <EditIcon className="h-4 w-4" />
+                        <EditIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                       <Button
                         variant="ghost"
@@ -220,9 +222,9 @@ export function DepartmentsTab() {
                         aria-label={`Delete ${dept.name} department`}
                         title="Delete department"
                       >
-                        <DeleteIcon className="h-4 w-4" />
+                        <DeleteIcon sx={{ height: 16, width: 16 }} />
                       </Button>
-                    </div>
+                    </Box>
                   </TableCell>
                 </TableRow>
               );
@@ -279,13 +281,13 @@ export function DepartmentsTab() {
                 deletingDepartment &&
                 deleteMutation.mutate(deletingDepartment.id)
               }
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
             >
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }

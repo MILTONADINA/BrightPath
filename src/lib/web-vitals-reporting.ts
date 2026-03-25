@@ -4,6 +4,7 @@
  */
 
 import { onCLS, onFCP, onINP, onLCP, onTTFB, type Metric } from 'web-vitals';
+import { prodConsole } from "@/lib/production-logger";
 
 interface WebVitalsReport {
   name: string;
@@ -34,7 +35,7 @@ function sendToAnalytics(metric: Metric) {
   if (!hasAnalyticsEndpoint) {
     // No endpoint configured - log to console in dev only
     if (import.meta.env.DEV) {
-      console.warn('[Web Vitals]', body);
+      prodConsole.warn('[Web Vitals]', body);
     }
     return;
   }
@@ -72,7 +73,7 @@ export function initWebVitals() {
     onINP(sendToAnalytics);  // Interaction to Next Paint (replaces FID)
     onTTFB(sendToAnalytics); // Time to First Byte
   } catch (error) {
-    console.error('Failed to initialize Web Vitals:', error);
+    prodConsole.error('Failed to initialize Web Vitals:', error);
   }
 }
 
@@ -135,7 +136,7 @@ export function rateMetric(
  */
 export function logWebVitals(metric: Metric) {
   if (import.meta.env.DEV) {
-    console.warn('[Web Vitals]', {
+    prodConsole.warn('[Web Vitals]', {
       name: metric.name,
       value: metric.value,
       rating: metric.rating,

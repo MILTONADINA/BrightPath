@@ -1,0 +1,118 @@
+/**
+ * Platform admin route definitions.
+ * Includes /platform-admin/*, /platform/* routes.
+ */
+
+import { RouteObject } from "react-router-dom";
+import { rbacRoute, createRBACRoute, RoleBasedLayout } from "./route-helpers";
+import { lazyWithRetry } from "@/utils/lazyWithRetry";
+
+// Platform Admin lazy imports
+const PlatformAdminDashboard = lazyWithRetry(() => import("@/pages/platform/PlatformDashboard"), "PlatformAdminDashboard");
+const Tenants = lazyWithRetry(() => import("@/pages/platform/TenantsManager"), "Tenants");
+const Subscriptions = lazyWithRetry(() => import("@/pages/platform/PlatformSubscriptions"), "Subscriptions");
+const Transfers = lazyWithRetry(() => import("@/pages/platform/PlatformTransfers"), "Transfers");
+const Presets = lazyWithRetry(() => import("@/pages/platform/CountryPresets"), "Presets");
+const FeatureFlags = lazyWithRetry(() => import("@/pages/platform/PlatformFeatureFlags"), "FeatureFlags");
+const InstitutionLevelManager = lazyWithRetry(() => import("@/pages/platform/InstitutionLevelManager"), "InstitutionLevelManager");
+const PlatformRevenueDashboard = lazyWithRetry(() => import("@/pages/platform/PlatformRevenueDashboard"), "PlatformRevenueDashboard");
+const EmailSmsConfiguration = lazyWithRetry(() => import("@/pages/platform/EmailSmsConfiguration"), "EmailSmsConfiguration");
+const DatabaseBrowser = lazyWithRetry(() => import("@/pages/platform/DatabaseBrowser"), "DatabaseBrowser");
+const ApiKeysManagement = lazyWithRetry(() => import("@/pages/platform/ApiKeysManagement"), "ApiKeysManagement");
+const BackupRestoreConsole = lazyWithRetry(() => import("@/pages/platform/BackupRestoreConsole"), "BackupRestoreConsole");
+const SupportTicketsDashboard = lazyWithRetry(() => import("@/pages/platform/SupportTicketsDashboard"), "SupportTicketsDashboard");
+const EmailTemplatesManager = lazyWithRetry(() => import("@/pages/platform/EmailTemplatesManager"), "EmailTemplatesManager");
+const TenantAnalyticsComparison = lazyWithRetry(() => import("@/pages/platform/TenantAnalyticsComparison"), "TenantAnalyticsComparison");
+const WebhookManager = lazyWithRetry(() => import("@/pages/platform/WebhookManager"), "WebhookManager");
+const ScheduledJobsManager = lazyWithRetry(() => import("@/pages/platform/ScheduledJobsManager"), "ScheduledJobsManager");
+const CurrencyLocalizationSettings = lazyWithRetry(() => import("@/pages/platform/CurrencyLocalizationSettings"), "CurrencyLocalizationSettings");
+const WhiteLabelSettings = lazyWithRetry(() => import("@/pages/platform/WhiteLabelSettings"), "WhiteLabelSettings");
+const OnboardingStatusTracker = lazyWithRetry(() => import("@/pages/platform/OnboardingStatusTracker"), "OnboardingStatusTracker");
+const ChurnAnalysisDashboard = lazyWithRetry(() => import("@/pages/platform/ChurnAnalysisDashboard"), "ChurnAnalysisDashboard");
+const UsageQuotasManager = lazyWithRetry(() => import("@/pages/platform/UsageQuotasManager"), "UsageQuotasManager");
+const ReferralProgramManager = lazyWithRetry(() => import("@/pages/platform/ReferralProgramManager"), "ReferralProgramManager");
+const GeographicMapView = lazyWithRetry(() => import("@/pages/platform/GeographicMapView"), "GeographicMapView");
+const BulkTenantOperations = lazyWithRetry(() => import("@/pages/platform/BulkTenantOperations"), "BulkTenantOperations");
+const EnvironmentVariablesManager = lazyWithRetry(() => import("@/pages/platform/EnvironmentVariablesManager"), "EnvironmentVariablesManager");
+const ChangelogManager = lazyWithRetry(() => import("@/pages/platform/ChangelogManager"), "ChangelogManager");
+const IntegrationStatusMonitor = lazyWithRetry(() => import("@/pages/platform/IntegrationStatusMonitor"), "IntegrationStatusMonitor");
+const LiveActivityFeed = lazyWithRetry(() => import("@/pages/platform/LiveActivityFeed"), "LiveActivityFeed");
+const LicenseContractManagement = lazyWithRetry(() => import("@/pages/platform/LicenseContractManagement"), "LicenseContractManagement");
+const GDPRDataExportTools = lazyWithRetry(() => import("@/pages/platform/GDPRDataExportTools"), "GDPRDataExportTools");
+const PerformanceMetricsDashboard = lazyWithRetry(() => import("@/pages/platform/PerformanceMetricsDashboard"), "PerformanceMetricsDashboard");
+const ABTestingConsole = lazyWithRetry(() => import("@/pages/platform/ABTestingConsole"), "ABTestingConsole");
+const NotificationCenter = lazyWithRetry(() => import("@/pages/platform/NotificationCenter"), "NotificationCenter");
+const SecurityAuditLog = lazyWithRetry(() => import("@/pages/platform/SecurityAuditLog"), "SecurityAuditLog");
+const CustomReportBuilder = lazyWithRetry(() => import("@/pages/platform/CustomReportBuilder"), "CustomReportBuilder");
+const TenantNotesCRM = lazyWithRetry(() => import("@/pages/platform/TenantNotesCRM"), "TenantNotesCRM");
+const InvoiceManagement = lazyWithRetry(() => import("@/pages/platform/InvoiceManagement"), "InvoiceManagement");
+const Deployments = lazyWithRetry(() => import("@/pages/platform/PlatformDeployments"), "Deployments");
+const AuditLogs = lazyWithRetry(() => import("@/pages/platform/PlatformAuditLogs"), "AuditLogs");
+const SystemHealthDashboard = lazyWithRetry(() => import("@/pages/platform/SystemHealthDashboard"), "SystemHealthDashboard");
+const SubscriptionPlans = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlans"), "SubscriptionPlans");
+const Settings = lazyWithRetry(() => import("@/pages/Settings"), "Settings");
+const PricingTiersPage = lazyWithRetry(() => import("@/pages/platform/PricingTiersPage"), "PricingTiersPage");
+const SubscriptionPlansManager = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlansManager"), "SubscriptionPlansManager");
+const TenantsManager = lazyWithRetry(() => import("@/pages/platform/TenantsManager"), "TenantsManager");
+const PrincipalTransferPage = lazyWithRetry(() => import("@/pages/platform/PrincipalTransferPage"), "PrincipalTransferPage");
+const RateLimitConfiguration = lazyWithRetry(() => import("@/pages/platform/RateLimitConfiguration"), "RateLimitConfiguration");
+
+export const platformRoutes: RouteObject[] = [
+  rbacRoute("/platform-admin", PlatformAdminDashboard),
+  rbacRoute("/platform-admin/dashboard", PlatformAdminDashboard),
+  rbacRoute("/platform-admin/tenants", Tenants),
+  rbacRoute("/platform-admin/subscriptions", Subscriptions),
+  rbacRoute("/platform-admin/transfers", Transfers),
+  rbacRoute("/platform-admin/presets", Presets),
+  rbacRoute("/platform-admin/feature-flags", FeatureFlags),
+  rbacRoute("/platform-admin/institution-levels", InstitutionLevelManager),
+  rbacRoute("/platform-admin/revenue", PlatformRevenueDashboard),
+  rbacRoute("/platform-admin/communications", EmailSmsConfiguration),
+  rbacRoute("/platform-admin/database", DatabaseBrowser),
+  rbacRoute("/platform-admin/api-keys", ApiKeysManagement),
+  rbacRoute("/platform-admin/backups", BackupRestoreConsole),
+  rbacRoute("/platform-admin/support", SupportTicketsDashboard),
+  rbacRoute("/platform-admin/email-templates", EmailTemplatesManager),
+  rbacRoute("/platform-admin/tenant-analytics", TenantAnalyticsComparison),
+  rbacRoute("/platform-admin/webhooks", WebhookManager),
+  rbacRoute("/platform-admin/scheduled-jobs", ScheduledJobsManager),
+  rbacRoute("/platform-admin/localization", CurrencyLocalizationSettings),
+  rbacRoute("/platform-admin/white-label", WhiteLabelSettings),
+  rbacRoute("/platform-admin/onboarding", OnboardingStatusTracker),
+  rbacRoute("/platform-admin/churn", ChurnAnalysisDashboard),
+  rbacRoute("/platform-admin/quotas", UsageQuotasManager),
+  rbacRoute("/platform-admin/referrals", ReferralProgramManager),
+  rbacRoute("/platform-admin/geographic", GeographicMapView),
+  rbacRoute("/platform-admin/bulk-operations", BulkTenantOperations),
+  rbacRoute("/platform-admin/env-variables", EnvironmentVariablesManager),
+  rbacRoute("/platform-admin/changelog", ChangelogManager),
+  rbacRoute("/platform-admin/integrations", IntegrationStatusMonitor),
+  rbacRoute("/platform-admin/deployments", Deployments),
+  rbacRoute("/platform-admin/audit-logs", AuditLogs),
+  rbacRoute("/platform-admin/activity-feed", LiveActivityFeed),
+  rbacRoute("/platform-admin/contracts", LicenseContractManagement),
+  rbacRoute("/platform-admin/gdpr", GDPRDataExportTools),
+  rbacRoute("/platform-admin/performance", PerformanceMetricsDashboard),
+  rbacRoute("/platform-admin/ab-testing", ABTestingConsole),
+  rbacRoute("/platform-admin/notifications", NotificationCenter),
+  rbacRoute("/platform-admin/security", SecurityAuditLog),
+  rbacRoute("/platform-admin/reports", CustomReportBuilder),
+  rbacRoute("/platform-admin/crm", TenantNotesCRM),
+  rbacRoute("/platform-admin/invoices", InvoiceManagement),
+  rbacRoute("/platform-admin/plans", SubscriptionPlans),
+  {
+    path: "/platform-admin/settings",
+    element: <RoleBasedLayout />,
+    children: [
+      { index: true, element: createRBACRoute("/platform-admin/settings", Settings) },
+    ],
+  },
+
+  // /platform/* routes
+  rbacRoute("/platform/plans", SubscriptionPlans),
+  rbacRoute("/platform/system-health", SystemHealthDashboard),
+  rbacRoute("/platform/tenants", TenantsManager),
+  rbacRoute("/platform/pricing", PricingTiersPage),
+  rbacRoute("/platform/subscription-plans", SubscriptionPlansManager),
+  rbacRoute("/platform/principal-transfer", PrincipalTransferPage),
+];

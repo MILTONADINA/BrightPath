@@ -6,7 +6,7 @@ import {
   useCallback,
   ReactNode,
 } from "react";
-import { User, Session, PostgrestError } from "@supabase/supabase-js";
+import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { RateLimiter } from "@/lib/rate-limiter";
 import { prodConsole } from "@/lib/production-logger";
@@ -17,6 +17,7 @@ import {
   logLogout,
 } from "@/lib/auth/securityAuditLogger";
 import { useNavigate } from "react-router-dom";
+import { backendApi } from "@/lib/api/backendApi";
 
 interface Profile {
   id: string;
@@ -130,66 +131,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
 
-        // Fetch profile with explicit columns (security: avoid SELECT *)
+        // Fetch profile via backend API
         // RETRY LOGIC: Retry up to 3 times for network errors
-        let profileData = null;
-        let profileError = null;
+        let profileData: Profile | null = null;
+        let profileError: Error | null = null;
 
         for (let attempt = 0; attempt < 3; attempt++) {
-          const result = await supabase
-            .from("profiles")
-            .select(
-              `
-            id,
-            tenant_id,
-            school_id,
-            full_name,
-            email,
-            phone,
-            gender,
-            avatar_url,
-            status,
-            archived_at,
-            created_at,
-            onboarding_complete
-          `
-            )
-            .eq("id", userId)
-            .maybeSingle();
-          
-          profileData = result.data;
-          profileError = result.error;
+          try {
+            const result = await backendApi.get<Profile>(`/auth/profile/${userId}`);
+            profileData = result.data;
+            profileError = null;
+            break; // Success!
+          } catch (err) {
+            profileError = err instanceof Error ? err : new Error(String(err));
+            const errMessage = profileError.message || '';
 
-          if (!profileError) break; // Success!
-
-          // If error is network-related, wait and retry
-          if (
-            profileError.message?.includes('name resolution') || 
-            profileError.message?.includes('fetch') ||
-            profileError.message?.includes('network')
-          ) {
-            prodConsole.warn(`[AuthContext] Network error fetching profile (Attempt ${attempt + 1}/3):`, profileError.message);
-            if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1s
-          } else {
-            break; // Non-network error, don't retry
+            // If error is network-related, wait and retry
+            if (
+              errMessage.includes('name resolution') ||
+              errMessage.includes('fetch') ||
+              errMessage.includes('network') ||
+              errMessage.includes('ECONNREFUSED')
+            ) {
+              prodConsole.warn(`[AuthContext] Network error fetching profile (Attempt ${attempt + 1}/3):`, errMessage);
+              if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1s
+            } else {
+              break; // Non-network error, don't retry
+            }
           }
         }
 
         // Handle profile errors gracefully
-        // PGRST116 = no rows found (expected for new users)
-        // 500 errors = RLS/database issue (log but don't block)
         if (profileError) {
-          // Only log non-expected errors (not "no rows found")
-          if (
-            profileError.code !== "PGRST116" &&
-            profileError.code !== "42P01"
-          ) {
-            prodConsole.error("Failed to fetch user profile:", {
-              code: profileError.code,
-              message: profileError.message,
-              details: profileError.details,
-              hint: profileError.hint,
-            });
+          const isNotFound = (profileError as unknown as { response?: { status?: number } })?.response?.status === 404;
+          if (!isNotFound) {
+            prodConsole.error("Failed to fetch user profile:", profileError.message);
           }
           // Set profile to null for new users or on error
           // No profile found — user must complete onboarding.
@@ -282,87 +258,72 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
 
+        // Fetch roles via backend API
         // RETRY LOGIC: Retry only for network errors, not for empty results
-        let rolesData = null;
-        let rolesError = null;
-        const maxRetries = 2; // Reduced from 3
+        let rolesData: { role: string }[] | null = null;
+        let rolesError: Error | null = null;
+        const maxRetries = 2;
 
         for (let attempt = 0; attempt < maxRetries; attempt++) {
           prodConsole.log(`[AuthContext] Fetching roles attempt ${attempt + 1}/${maxRetries} for user:`, userId);
           const queryStartTime = Date.now();
-          
-          // OPTIMIZATION: Reduced timeout from 15s to 5s for faster failure
-          const queryWithTimeout = Promise.race([
-            supabase
-              .from("user_roles")
-              .select("role")
-              .eq("user_id", userId),
-            new Promise((_, reject) => 
-              setTimeout(() => reject(new Error('[Timeout] Role query exceeded 5 seconds')), 5000)
-            )
-          ]);
-          
+
           try {
-            const result = await queryWithTimeout as { data: { role: string }[] | null; error: unknown };
+            // OPTIMIZATION: 5s timeout for faster failure
+            const result = await Promise.race([
+              backendApi.get<{ role: string }[]>(`/auth/roles/${userId}`),
+              new Promise<never>((_, reject) =>
+                setTimeout(() => reject(new Error('[Timeout] Role query exceeded 5 seconds')), 5000)
+              )
+            ]);
             rolesData = result.data;
-            rolesError = result.error as PostgrestError | null;
-            
+            rolesError = null;
+
             const queryDuration = Date.now() - queryStartTime;
             prodConsole.log(`[AuthContext] Roles query completed in ${queryDuration}ms:`, {
-              success: !rolesError,
+              success: true,
               roleCount: rolesData?.length ?? 0,
               roles: rolesData?.map(r => r.role) ?? []
             });
-          } catch (timeoutErr) {
-            prodConsole.warn('[AuthContext] Role query timed out:', timeoutErr);
-            rolesError = { message: (timeoutErr as Error).message, code: 'TIMEOUT' } as PostgrestError;
+          } catch (err) {
+            rolesError = err instanceof Error ? err : new Error(String(err));
+            prodConsole.warn('[AuthContext] Role query failed:', rolesError.message);
           }
 
           // Success - exit loop
           if (!rolesError) break;
 
-          // OPTIMIZATION: Only retry for network errors, not timeouts (which waste time)
-          const isNetworkError = 
-            rolesError.message?.includes('name resolution') || 
-            rolesError.message?.includes('fetch') ||
-            rolesError.message?.includes('network');
-          
+          // OPTIMIZATION: Only retry for network errors, not timeouts
+          const errMsg = rolesError.message || '';
+          const isNetworkError =
+            errMsg.includes('name resolution') ||
+            errMsg.includes('fetch') ||
+            errMsg.includes('network') ||
+            errMsg.includes('ECONNREFUSED');
+
           if (isNetworkError && attempt < maxRetries - 1) {
-            prodConsole.warn(`[AuthContext] Network error fetching roles (Attempt ${attempt + 1}/${maxRetries}):`, rolesError.message);
-            await new Promise(resolve => setTimeout(resolve, 500)); // Reduced wait from 1s to 500ms
+            prodConsole.warn(`[AuthContext] Network error fetching roles (Attempt ${attempt + 1}/${maxRetries}):`, errMsg);
+            await new Promise(resolve => setTimeout(resolve, 500));
           } else {
             break; // Non-network error or timeout, don't retry
           }
         }
 
-        // DEBUG logs removed to prevent console spam - enable only when debugging auth issues
-        // console.debug('[AuthContext] DEBUG: userId=', userId, 'rolesData=', rolesData, 'rolesError=', rolesError);
-
         if (rolesError) {
-          // Only log non-expected errors (empty result is OK for new users)
-          if (rolesError.code !== "PGRST116" && rolesError.code !== "42P01") {
-            // DEBUG: Log raw error to see if it's a network error
-            prodConsole.warn('[AuthContext] RAW ROLES ERROR:', JSON.stringify(rolesError, null, 2));
-            prodConsole.error("Failed to fetch user roles:", {
-              code: rolesError.code,
-              message: rolesError.message,
-              details: rolesError.details,
-              hint: rolesError.hint,
-            });
+          const isNotFound = (rolesError as unknown as { response?: { status?: number } })?.response?.status === 404;
+          if (!isNotFound) {
+            prodConsole.warn('[AuthContext] RAW ROLES ERROR:', rolesError.message);
+            prodConsole.error("Failed to fetch user roles:", rolesError.message);
           }
           // FALLBACK: Use role from user metadata if available
-          // This allows E2E tests to proceed even if RLS blocks user_roles access
           const metadataRole = user?.user_metadata?.role;
           if (metadataRole) {
-            prodConsole.warn('[AuthContext] No roles in DB, using fallback from user metadata:', metadataRole);
+            prodConsole.warn('[AuthContext] No roles from backend, using fallback from user metadata:', metadataRole);
             const fallbackRoles = [{ role: metadataRole }];
             setRoles(fallbackRoles as UserRole[]);
-            // OPTIMIZATION: Cache the fallback result
             sessionStorage.setItem(cacheKey, JSON.stringify({ roles: fallbackRoles, timestamp: Date.now() }));
           } else {
-            // Set empty roles array for new users or on error
             setRoles([]);
-            // OPTIMIZATION: Cache empty result to prevent repeated queries
             sessionStorage.setItem(cacheKey, JSON.stringify({ roles: [], timestamp: Date.now() }));
           }
         } else {
@@ -497,7 +458,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!isLoading) return;
     
     const fallbackTimeoutId = setTimeout(() => {
-      console.warn('[AuthContext] Safety timeout reached (8s), forcing isLoading to false');
+      prodConsole.warn('[AuthContext] Safety timeout reached (8s), forcing isLoading to false');
       setIsLoading(false);
     }, 8000);
     
@@ -565,24 +526,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       // Initialize tenant, school, profile, admin role (idempotent)
-      const rpcParams = {
-        p_user_id: activeSession.user.id,
-        p_school_name: tenantData.schoolName,
-        p_country_code: tenantData.countryCode,
-        p_currency: tenantData.currency,
-        p_school_type: tenantData.schoolType,
-        p_full_name: fullName,
-        p_email: email,
-      };
-      
-      // @ts-expect-error - RPC function exists in database but not in generated Supabase types
-      const { error: initError } = await supabase.rpc(
-        "initialize_tenant_for_signup",
-        rpcParams
-      );
-
-      if (initError) {
-        return { error: new Error(initError.message) };
+      // Call backend API instead of raw Supabase RPC
+      try {
+        await backendApi.post("/organization/initialize", {
+          schoolName: tenantData.schoolName,
+          countryCode: tenantData.countryCode,
+          currency: tenantData.currency,
+          schoolType: tenantData.schoolType,
+          email: email,
+          principalName: fullName,
+        });
+      } catch (err: unknown) {
+        prodConsole.error("[AuthContext] Organization initialization failed:", err);
+        const errorMsg = err instanceof Error ? err.message : (err as {response?: {data?: {message?: string}}})?.response?.data?.message || 'Unknown error';
+        return { error: new Error(errorMsg) };
       }
 
       return { error: null };
@@ -613,35 +570,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const isEmail = identifier.includes("@");
     let email = identifier;
 
-    // If username, look up email
+    // If username, look up email via backend API
     if (!isEmail) {
       try {
-        const { data: identity } = await supabase
-          .from("user_identity")
-          .select("user_id")
-          .eq("canonical_username", identifier.toLowerCase())
-          .maybeSingle();
+        // TODO: Create backend endpoint GET /auth/resolve-username/:username
+        const { data: resolved } = await backendApi.get<{ email: string }>(
+          `/auth/resolve-username/${encodeURIComponent(identifier.toLowerCase())}`
+        );
 
-        if (identity && typeof identity === "object" && "user_id" in identity) {
-          const userId = (identity as { user_id: string }).user_id;
-          const { data: profile, error: profileError } = await supabase
-            .from("profiles")
-            .select("email")
-            .eq("id", userId)
-            .maybeSingle();
-
-          if (profileError) {
-            prodConsole.error(
-              "Failed to fetch profile email for username lookup:",
-              profileError
-            );
-          } else if (profile?.email) {
-            email = profile.email;
-          }
+        if (resolved?.email) {
+          email = resolved.email;
         }
       } catch (err) {
-        // user_identity table doesn't exist, skip username lookup
-        prodConsole.debug("Username lookup skipped - table not found");
+        // Username lookup not available, skip
+        prodConsole.debug("Username lookup skipped");
       }
     }
 
@@ -651,23 +593,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     if (!error) {
-      // Update last reauth timestamp (if table exists)
+      // Update last reauth timestamp via backend
       try {
         const {
           data: { user },
         } = await supabase.auth.getUser();
         if (user) {
-          await supabase
-            .from("user_identity")
-            .update({ last_reauth_at: new Date().toISOString() })
-            .eq("user_id", user.id);
+          // TODO: Create backend endpoint POST /auth/update-reauth-timestamp
+          await backendApi.post("/auth/update-reauth-timestamp", {
+            userId: user.id,
+          }).catch(() => {
+            prodConsole.debug("Reauth timestamp update skipped");
+          });
 
           // Log successful login
           await logLoginSuccess(user.id);
         }
       } catch (err) {
-        // user_identity table doesn't exist, skip
-        prodConsole.debug("Reauth timestamp update skipped");
+        prodConsole.debug("Post-login update skipped");
       }
 
       // Reset rate limit on successful login

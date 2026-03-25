@@ -48,6 +48,7 @@ import {
 import { useAutomationWorkflows } from "@/hooks/useAutomationWorkflows";
 import { format, formatDistanceToNow } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const triggerTypes = [
   { value: "schedule", label: "Scheduled (Cron)" },
@@ -119,9 +120,9 @@ export default function AutomationWorkflows() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -137,62 +138,62 @@ export default function AutomationWorkflows() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Automation Workflows"
         description="Create and manage automated workflows for school operations"
       />
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Workflows</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Workflows</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{workflows?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{workflows?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Active</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Active</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {workflows?.filter((w) => w.is_active).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">Total Executions</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Executions</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-gray-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'gray.600' }}>
               {workflows?.reduce((sum, w) => sum + w.execution_count, 0) || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Actions */}
-      <div className="flex justify-end">
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button onClick={() => setIsCreateDialogOpen(true)} aria-label="Create new workflow">
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Workflow
         </Button>
-      </div>
+      </Box>
 
       {/* Workflows Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {workflows && workflows.length > 0 ? (
           workflows.map((workflow) => (
-            <Card key={workflow.id} className="relative">
-              <CardHeader className="pb-2">
-                <div className="flex items-start justify-between">
+            <Card key={workflow.id} sx={{ position: 'relative' }}>
+              <CardHeader sx={{ pb: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                   <div>
-                    <CardTitle className="text-base">{workflow.name}</CardTitle>
-                    <CardDescription className="mt-1">
+                    <CardTitle sx={{ fontSize: '1rem' }}>{workflow.name}</CardTitle>
+                    <CardDescription sx={{ mt: 0.5 }}>
                       {workflow.description || "No description"}
                     </CardDescription>
                   </div>
@@ -201,48 +202,48 @@ export default function AutomationWorkflows() {
                     onCheckedChange={() => handleToggle(workflow.id, workflow.is_active)}
                     aria-label={`Toggle workflow ${workflow.name}`}
                   />
-                </div>
+                </Box>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Badge className={triggerColors[workflow.trigger_type] || "bg-gray-100"}>
                     {workflow.trigger_type}
                   </Badge>
                   <Badge variant={workflow.is_active ? "default" : "secondary"}>
                     {workflow.is_active ? (
-                      <><PlayArrowIcon className="h-3 w-3 mr-1" /> Active</>
+                      <><PlayArrowIcon sx={{ height: 12, width: 12, mr: 0.5 }} /> Active</>
                     ) : (
-                      <><PauseIcon className="h-3 w-3 mr-1" /> Inactive</>
+                      <><PauseIcon sx={{ height: 12, width: 12, mr: 0.5 }} /> Inactive</>
                     )}
                   </Badge>
-                </div>
+                </Box>
 
-                <div className="space-y-1 text-sm text-muted-foreground">
-                  <div className="flex justify-between">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem', color: 'text.secondary' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span>Executions:</span>
-                    <span className="font-medium">{workflow.execution_count}</span>
-                  </div>
+                    <Box component="span" sx={{ fontWeight: 500 }}>{workflow.execution_count}</Box>
+                  </Box>
                   {workflow.last_executed_at && (
-                    <div className="flex justify-between">
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span>Last run:</span>
                       <span>
                         {formatDistanceToNow(new Date(workflow.last_executed_at), {
                           addSuffix: true,
                         })}
                       </span>
-                    </div>
+                    </Box>
                   )}
-                </div>
+                </Box>
 
-                <div className="flex gap-2 pt-2 items-center">
-                  <Button variant="outline" size="sm" className="flex-1" aria-label={`Configure workflow ${workflow.name}`}>
-                    <SettingsIcon className="h-4 w-4 mr-1" />
+                <Box sx={{ display: 'flex', gap: 1, pt: 1, alignItems: 'center' }}>
+                  <Button variant="outline" size="sm" sx={{ flex: 1 }} aria-label={`Configure workflow ${workflow.name}`}>
+                    <SettingsIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                     Configure
                   </Button>
                   <Tooltip title="Delete Workflow">
                     <IconButton
                       size="small"
-                      className="text-destructive"
+                      sx={{ color: 'error.main' }}
                       onClick={() => setDeleteWorkflowId(workflow.id)}
                       aria-label="Delete workflow"
                       color="error"
@@ -250,37 +251,37 @@ export default function AutomationWorkflows() {
                       <DeleteIcon fontSize="small" />
                     </IconButton>
                   </Tooltip>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           ))
         ) : (
-          <div className="col-span-full text-center py-12 text-muted-foreground">
-            <SettingsIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+          <Box sx={{ gridColumn: '1 / -1', textAlign: 'center', py: 6, color: 'text.secondary' }}>
+            <SettingsIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
             <p>No automation workflows yet</p>
             <Button
               variant="outline"
-              className="mt-4"
+              sx={{ mt: 2 }}
               onClick={() => setIsCreateDialogOpen(true)}
               aria-label="Create your first workflow"
             >
               Create your first workflow
             </Button>
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
 
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
           <DialogHeader>
             <DialogTitle>Create Automation Workflow</DialogTitle>
             <DialogDescription>
               Set up a new automated workflow for your school
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Workflow Name *</Label>
               <Input
                 id="name"
@@ -288,8 +289,8 @@ export default function AutomationWorkflows() {
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -297,8 +298,8 @@ export default function AutomationWorkflows() {
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="trigger">Trigger Type</Label>
               <Select
                 value={formData.trigger_type}
@@ -315,8 +316,8 @@ export default function AutomationWorkflows() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} aria-label="Cancel creation">
               Cancel
@@ -339,7 +340,7 @@ export default function AutomationWorkflows() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
               onClick={handleDelete}
             >
               Delete
@@ -347,6 +348,6 @@ export default function AutomationWorkflows() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }

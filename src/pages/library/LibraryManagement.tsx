@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { fetchLibraryBooksList, addLibraryBook, type LibraryBookListItem } from "@/lib/api/library";
+import Box from "@mui/material/Box";
 
 export default function LibraryManagement() {
   const { toast } = useToast();
@@ -44,19 +45,19 @@ export default function LibraryManagement() {
   });
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <MenuBookIcon className="h-8 w-8" />
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MenuBookIcon sx={{ height: 32, width: 32 }} />
             Library Management
-          </h1>
-          <p className="text-muted-foreground">Manage your school library books and checkouts</p>
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>Manage your school library books and checkouts</Box>
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add Book
             </Button>
           </DialogTrigger>
@@ -64,7 +65,7 @@ export default function LibraryManagement() {
             <DialogHeader>
               <DialogTitle>Add New Book</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div>
                 <Label>Title</Label>
                 <Input
@@ -102,13 +103,13 @@ export default function LibraryManagement() {
                   onChange={(e) => setNewBook({ ...newBook, copies_total: parseInt(e.target.value) })}
                 />
               </div>
-              <Button onClick={() => addBookMutation.mutate(newBook)} className="w-full">
+              <Button onClick={() => addBookMutation.mutate(newBook)} sx={{ width: '100%' }}>
                 Add Book
               </Button>
-            </div>
+            </Box>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader>
@@ -116,17 +117,17 @@ export default function LibraryManagement() {
           <CardDescription>Search and view all library books</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="mb-4">
-            <div className="relative">
-              <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Box sx={{ mb: 2 }}>
+            <Box sx={{ position: 'relative' }}>
+              <SearchIcon sx={{ position: 'absolute', left: 12, top: 12, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search by title, author, or ISBN..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
+                sx={{ pl: 5 }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           <Table>
             <TableHeader>
@@ -141,23 +142,23 @@ export default function LibraryManagement() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center">Loading...</TableCell>
+                  <TableCell colSpan={5} sx={{ textAlign: 'center' }}>Loading...</TableCell>
                 </TableRow>
               ) : books?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center">No books found</TableCell>
+                  <TableCell colSpan={5} sx={{ textAlign: 'center' }}>No books found</TableCell>
                 </TableRow>
               ) : (
                 books?.map((book: LibraryBookListItem) => (
                   <TableRow key={book.id}>
-                    <TableCell className="font-medium">{book.title}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{book.title}</TableCell>
                     <TableCell>{book.author}</TableCell>
                     <TableCell>{book.isbn}</TableCell>
                     <TableCell>{book.category}</TableCell>
                     <TableCell>
-                      <span className={book.available_copies === 0 ? "text-destructive" : ""}>
+                      <Box component="span" sx={book.available_copies === 0 ? { color: 'error.main' } : {}}>
                         {book.available_copies || 0}/{book.total_copies || 0}
-                      </span>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))
@@ -166,6 +167,6 @@ export default function LibraryManagement() {
           </Table>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

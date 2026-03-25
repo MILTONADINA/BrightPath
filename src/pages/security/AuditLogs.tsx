@@ -1,34 +1,31 @@
 import { useQuery } from "@tanstack/react-query";
 import DescriptionIcon from "@mui/icons-material/Description";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import type { AuditLogEntry } from "@/types/database";
+import Box from "@mui/material/Box";
 
 export default function AuditLogs() {
   const { data: logs, isLoading } = useQuery({
     queryKey: ["audit-logs"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("audit_logs")
-        .select("id, tenant_id, user_id, action, entity_type, entity_id, old_values, new_values, ip_address, user_agent, metadata, created_at")
-        .order("created_at", { ascending: false })
-        .limit(100);
-
-      if (error) throw error;
-      return data;
+      const { data } = await backendApi.get<AuditLogEntry[]>("/audit-logs", {
+        params: { limit: 100 },
+      });
+      return data || [];
     },
   });
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          <DescriptionIcon className="h-8 w-8" />
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <DescriptionIcon sx={{ height: 32, width: 32 }} />
           Audit Logs
-        </h1>
-        <p className="text-muted-foreground">Complete history of system actions and changes</p>
+        </Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>Complete history of system actions and changes</Box>
       </div>
 
       <Card>
@@ -50,11 +47,11 @@ export default function AuditLogs() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center">Loading...</TableCell>
+                  <TableCell colSpan={5} sx={{ textAlign: 'center' }}>Loading...</TableCell>
                 </TableRow>
               ) : logs?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center">No audit logs found</TableCell>
+                  <TableCell colSpan={5} sx={{ textAlign: 'center' }}>No audit logs found</TableCell>
                 </TableRow>
               ) : (
                 logs?.map((log) => {
@@ -62,7 +59,7 @@ export default function AuditLogs() {
                   const logEntry = log as AuditLogEntry;
                   return (
                     <TableRow key={logEntry.id || Math.random()}>
-                      <TableCell className="font-mono text-sm">
+                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                         {logEntry.created_at
                           ? new Date(logEntry.created_at).toLocaleString()
                           : "N/A"}
@@ -72,7 +69,7 @@ export default function AuditLogs() {
                       </TableCell>
                       <TableCell>{logEntry.entity_type || "N/A"}</TableCell>
                       <TableCell>{logEntry.user_id || "System"}</TableCell>
-                      <TableCell className="font-mono text-sm">
+                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                         {logEntry.ip_address || "N/A"}
                       </TableCell>
                     </TableRow>
@@ -83,6 +80,6 @@ export default function AuditLogs() {
           </Table>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

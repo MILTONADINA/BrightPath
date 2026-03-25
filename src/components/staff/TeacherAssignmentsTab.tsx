@@ -25,6 +25,7 @@ import { useStaffAssignments, useRemoveSubjectAssignment, useStaff } from "@/hoo
 import { CreateAssignmentDialog } from "./AssignmentDialog";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { useAuth } from "@/contexts/AuthContext";
+import { Box } from "@mui/material";
 
 export function TeacherAssignmentsTab() {
   const [teacherFilter, setTeacherFilter] = useState<string>("");
@@ -53,19 +54,19 @@ export function TeacherAssignmentsTab() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <CardTitle>Teacher Course Assignments</CardTitle>
             <Button onClick={() => setIsCreateDialogOpen(true)}>
-              <AddIcon className="mr-2 h-4 w-4" />
+              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Assign Teacher
             </Button>
-          </div>
+          </Box>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* Filter */}
-          <div className="flex gap-4">
+          <Box sx={{ display: 'flex', gap: 2 }}>
             <Select value={teacherFilter} onValueChange={setTeacherFilter}>
-              <SelectTrigger className="w-[300px]">
+              <SelectTrigger sx={{ width: '300px' }}>
                 <SelectValue placeholder="All Teachers" />
               </SelectTrigger>
               <SelectContent>
@@ -77,22 +78,22 @@ export function TeacherAssignmentsTab() {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {/* Assignments Table */}
           {isLoading ? (
             <div>Loading assignments...</div>
           ) : !assignments || assignments.length === 0 ? (
-            <div className="text-center py-12 border-2 border-dashed rounded-lg">
-              <MenuBookIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground mb-4">
+            <Box sx={{ textAlign: 'center', py: 6, borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>
+              <MenuBookIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
+              <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                 No teacher assignments found. Assign teachers to courses to get started.
-              </p>
+              </Box>
               <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <AddIcon className="mr-2 h-4 w-4" />
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Assign Teacher
               </Button>
-            </div>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -102,24 +103,24 @@ export function TeacherAssignmentsTab() {
                   <TableHead>Class</TableHead>
                   <TableHead>Primary</TableHead>
                   <TableHead>Assigned</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {assignments.map((assignment: unknown) => (
                   <TableRow key={assignment.id}>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        <PersonIcon className="h-4 w-4 text-muted-foreground" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                         {assignment.staff?.users?.profiles?.full_name || "—"}
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       <div>
-                        <p className="font-medium">{assignment.courses?.name || "N/A"}</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>{assignment.courses?.name || "N/A"}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {assignment.courses?.code || "N/A"}
-                        </p>
+                        </Box>
                       </div>
                     </TableCell>
                     <TableCell>{assignment.class_sections?.name || "N/A"}</TableCell>
@@ -131,14 +132,14 @@ export function TeacherAssignmentsTab() {
                     <TableCell>
                       {new Date(assignment.created_at).toLocaleDateString()}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <Button
                         variant="ghost"
                         size="icon"
                         onClick={() => handleDelete(assignment.id)}
                         aria-label="Delete assignment"
                       >
-                        <DeleteIcon className="h-4 w-4" aria-hidden="true" />
+                        <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                       </Button>
                     </TableCell>
                   </TableRow>

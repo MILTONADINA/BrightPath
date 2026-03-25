@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/useToast";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import Box from "@mui/material/Box";
 
 export default function ResetPassword() {
   const navigate = useNavigate();
@@ -113,21 +114,21 @@ export default function ResetPassword() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-primary/10 p-6 sm:p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-3 sm:space-y-2 text-center">
-          <div className="mx-auto w-16 h-16 sm:w-12 sm:h-12 bg-primary/10 rounded-full flex items-center justify-center mb-3 sm:mb-2">
-            <SchoolIcon className="h-8 w-8 sm:h-6 sm:w-6 text-primary" />
-          </div>
-          <CardTitle className="text-4xl sm:text-2xl">Reset Your Password</CardTitle>
-          <CardDescription className="text-lg sm:text-base">
+    <Box sx={{ p: { sm: 2 }, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <Card sx={{ width: '100%', maxWidth: 'md' }}>
+        <CardHeader sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 }, textAlign: 'center' }}>
+          <Box sx={{ width: { sm: 48, xs: '64px' }, height: { sm: 48, xs: '64px' }, mb: { sm: 1, xs: 1.5 }, mx: 'auto', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.light' }}>
+            <SchoolIcon sx={{ height: { sm: 24 }, width: { sm: 24 }, color: 'primary.main' }} />
+          </Box>
+          <CardTitle sx={{ fontSize: { sm: '1.5rem' } }}>Reset Your Password</CardTitle>
+          <CardDescription sx={{ fontSize: { sm: '1rem' } }}>
             Enter your new password below
           </CardDescription>
         </CardHeader>
 
         <CardContent>
-          <form onSubmit={handleResetPassword} className="space-y-6 sm:space-y-4">
-            <div className="space-y-3 sm:space-y-2">
+          <Box component="form" onSubmit={handleResetPassword} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               <PasswordInput
                 id="new-password"
                 placeholder="Enter new password"
@@ -137,20 +138,20 @@ export default function ResetPassword() {
                 showStrength={true}
                 label="New Password"
               />
-              <div className="text-sm sm:text-xs space-y-2 sm:space-y-1 text-muted-foreground">
-                <p className="font-medium">Password must contain:</p>
-                <ul className="space-y-1 sm:space-y-0.5 ml-4 list-disc">
+              <Box sx={{ fontSize: { sm: '0.75rem' }, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.5 } ,  fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: 1, color: 'text.secondary' }}>
+                <Box component="p" sx={{ fontWeight: 500 }}>Password must contain:</Box>
+                <Box component="ul" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.25 }, ml: 2, listStyleType: 'disc' }}>
                   <li>At least 10 characters</li>
                   <li>One uppercase letter (A-Z)</li>
                   <li>One lowercase letter (a-z)</li>
                   <li>One number (0-9)</li>
                   <li>One special character (!@#$%^&*)</li>
-                </ul>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
-            <div className="space-y-3 sm:space-y-2">
-              <Label htmlFor="confirm-password" className="text-base sm:text-sm">Confirm Password</Label>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Label htmlFor="confirm-password" sx={{ fontSize: { sm: '0.875rem' } }}>Confirm Password</Label>
               <Input
                 id="confirm-password"
                 type="password"
@@ -158,33 +159,33 @@ export default function ResetPassword() {
                 value={confirmPassword}
                 onChange={e => setConfirmPassword(e.target.value)}
                 required
-                className="text-lg sm:text-base min-h-[56px] sm:min-h-[44px]"
+                sx={{ fontSize: { sm: '1rem' }, minHeight: { sm: '44px' } }}
               />
               {confirmPassword && newPassword !== confirmPassword && (
-                <p className="text-sm sm:text-xs text-destructive">
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'error.main' }}>
                   Passwords do not match
-                </p>
+                </Box>
               )}
-            </div>
+            </Box>
 
-            <Button type="submit" className="w-full touch-manipulation min-h-[56px] sm:min-h-[44px] text-lg sm:text-base" disabled={isLoading}>
-              {isLoading && <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
+            <Button type="submit" sx={{ width: '100%', minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }} disabled={isLoading}>
+              {isLoading && <CircularProgress sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 }, animation: 'spin 1s linear infinite' }} />}
               Reset Password
             </Button>
 
-            <div className="text-center">
+            <Box sx={{ textAlign: 'center' }}>
               <Button
                 type="button"
                 variant="link"
-                className="text-base sm:text-sm touch-manipulation"
+                sx={{ fontSize: { sm: '0.875rem' } }}
                 onClick={() => navigate("/auth")}
               >
                 Back to login
               </Button>
-            </div>
-          </form>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

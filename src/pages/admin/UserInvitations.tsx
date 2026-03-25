@@ -24,6 +24,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { formatDistanceToNow } from "date-fns";
 import { useToast } from "@/hooks/useToast";
 import { useInvitations } from "@/hooks/useInvitations";
+import Box from "@mui/material/Box";
 
 export default function UserInvitations() {
   const { profile } = useAuth();
@@ -87,15 +88,15 @@ export default function UserInvitations() {
     const isExpired = new Date(expiresAt) < new Date();
 
     if (status === "accepted") {
-      return <Badge className="bg-green-500"><CheckCircleIcon className="h-3 w-3 mr-1" />Accepted</Badge>;
+      return <Badge sx={{ bgcolor: 'success.main' }}><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Accepted</Badge>;
     }
     if (status === "cancelled") {
-      return <Badge variant="destructive"><CancelIcon className="h-3 w-3 mr-1" />Cancelled</Badge>;
+      return <Badge variant="destructive"><CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Cancelled</Badge>;
     }
     if (status !== "accepted" && isExpired) {
-      return <Badge variant="outline"><AccessTimeIcon className="h-3 w-3 mr-1" />Expired</Badge>;
+      return <Badge variant="outline"><AccessTimeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Expired</Badge>;
     }
-    return <Badge variant="secondary"><MailIcon className="h-3 w-3 mr-1" />Pending</Badge>;
+    return <Badge variant="secondary"><MailIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Pending</Badge>;
   };
 
   if (isLoading) {
@@ -103,139 +104,139 @@ export default function UserInvitations() {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex justify-between items-center">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1 className="text-3xl font-bold">User Invitations</h1>
-          <p className="text-muted-foreground mt-2">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>User Invitations</Box>
+          <Box component="p" sx={{ color: 'text.secondary', mt: 1 }}>
             Create and manage username-based invitations for new users
-          </p>
+          </Box>
         </div>
         <Button onClick={() => setShowInviteDialog(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Invitation
         </Button>
-      </div>
+      </Box>
 
       {/* Analytics Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Invitations</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Invitations</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2">
-              <TrendingUpIcon className="h-4 w-4 text-primary" />
-              <span className="text-2xl font-bold">{analytics.total}</span>
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <TrendingUpIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{analytics.total}</Box>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Pending</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Pending</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2">
-              <AccessTimeIcon className="h-4 w-4 text-blue-500" />
-              <span className="text-2xl font-bold">{analytics.pending}</span>
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <AccessTimeIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{analytics.pending}</Box>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Accepted</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Accepted</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2">
-              <CheckCircleIcon className="h-4 w-4 text-green-500" />
-              <span className="text-2xl font-bold">{analytics.accepted}</span>
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{analytics.accepted}</Box>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Expired/Cancelled</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Expired/Cancelled</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2">
-              <CloseIcon className="h-4 w-4 text-destructive" />
-              <span className="text-2xl font-bold">{analytics.expired + analytics.cancelled}</span>
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CloseIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
+              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{analytics.expired + analytics.cancelled}</Box>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <div className="grid gap-4">
+      <Box sx={{ display: 'grid', gap: 2 }}>
         {invitations?.map((invitation) => (
           <Card key={invitation.id}>
             <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="space-y-1">
-                  <CardTitle className="text-lg">
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                  <CardTitle sx={{ fontSize: '1.125rem' }}>
                     {invitation.username}
                   </CardTitle>
                   <CardDescription>
                     {invitation.display_name} • {invitation.role}
                   </CardDescription>
-                </div>
+                </Box>
                 {getStatusBadge(invitation.status, invitation.expires_at)}
-              </div>
+              </Box>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 gap-4 text-sm">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2, fontSize: '0.875rem' }}>
                 {invitation.email && (
                   <div>
-                    <span className="text-muted-foreground">Email:</span>
-                    <p className="font-medium">{invitation.email}</p>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Email:</Box>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{invitation.email}</Box>
                   </div>
                 )}
                 {invitation.phone && (
                   <div>
-                    <span className="text-muted-foreground">Phone:</span>
-                    <p className="font-medium">{invitation.phone}</p>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Phone:</Box>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{invitation.phone}</Box>
                   </div>
                 )}
                 <div>
-                  <span className="text-muted-foreground">Created:</span>
-                  <p className="font-medium">
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Created:</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>
                     {formatDistanceToNow(new Date(invitation.created_at), { addSuffix: true })}
-                  </p>
+                  </Box>
                 </div>
                 <div>
-                  <span className="text-muted-foreground">Expires:</span>
-                  <p className="font-medium">
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Expires:</Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>
                     {formatDistanceToNow(new Date(invitation.expires_at), { addSuffix: true })}
-                  </p>
+                  </Box>
                 </div>
                 {invitation.accepted_at && (
                   <div>
-                    <span className="text-muted-foreground">Accepted:</span>
-                    <p className="font-medium">
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Accepted:</Box>
+                    <Box component="p" sx={{ fontWeight: 500 }}>
                       {formatDistanceToNow(new Date(invitation.accepted_at), { addSuffix: true })}
-                    </p>
+                    </Box>
                   </div>
                 )}
-              </div>
+              </Box>
               {invitation.status === "pending" && new Date(invitation.expires_at) > new Date() && (
                 <>
-                  <div className="mt-4 p-3 bg-muted rounded-md">
-                    <p className="text-sm font-mono break-all">
+                  <Box sx={{ mt: 2, p: 1.5, bgcolor: 'action.hover', borderRadius: '6px' }}>
+                    <Box component="p" sx={{ fontSize: '0.875rem', fontFamily: 'monospace', wordBreak: 'break-all' }}>
                       Invitation Link: {window.location.origin}/accept-invitation?token={invitation.invitation_token}
-                    </p>
-                  </div>
-                  <div className="mt-3 flex gap-2">
+                    </Box>
+                  </Box>
+                  <Box sx={{ mt: 1.5, display: 'flex', gap: 1 }}>
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() => handleCopyLink(invitation.invitation_token)}
                     >
                       {copiedLink === invitation.invitation_token ? (
-                        <CheckIcon className="h-4 w-4 mr-2" />
+                        <CheckIcon sx={{ height: 16, width: 16, mr: 1 }} />
                       ) : (
-                        <ContentCopyIcon className="h-4 w-4 mr-2" />
+                        <ContentCopyIcon sx={{ height: 16, width: 16, mr: 1 }} />
                       )}
                       {copiedLink === invitation.invitation_token ? "Copied!" : "Copy Link"}
                     </Button>
@@ -247,12 +248,12 @@ export default function UserInvitations() {
                     >
                       {resendingIds.has(invitation.id) ? (
                         <>
-                          <RefreshIcon className="h-4 w-4 mr-2 animate-spin" />
+                          <RefreshIcon sx={{ height: 16, width: 16, mr: 1, animation: 'spin 1s linear infinite' }} />
                           Resending...
                         </>
                       ) : (
                         <>
-                          <RefreshIcon className="h-4 w-4 mr-2" />
+                          <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} />
                           Resend
                         </>
                       )}
@@ -265,34 +266,34 @@ export default function UserInvitations() {
                     >
                       {cancellingIds.has(invitation.id) ? (
                         <>
-                          <BlockIcon className="h-4 w-4 mr-2" />
+                          <BlockIcon sx={{ height: 16, width: 16, mr: 1 }} />
                           Cancelling...
                         </>
                       ) : (
                         <>
-                          <BlockIcon className="h-4 w-4 mr-2" />
+                          <BlockIcon sx={{ height: 16, width: 16, mr: 1 }} />
                           Cancel
                         </>
                       )}
                     </Button>
-                  </div>
+                  </Box>
                 </>
               )}
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {invitations?.length === 0 && (
         <Card>
-          <CardContent className="py-12 text-center">
-            <MailIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-            <h3 className="text-lg font-semibold mb-2">No invitations yet</h3>
-            <p className="text-muted-foreground mb-4">
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <MailIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, color: 'text.secondary' }} />
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>No invitations yet</Box>
+            <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
               Create your first invitation to onboard users with username-based authentication
-            </p>
+            </Box>
             <Button onClick={() => setShowInviteDialog(true)}>
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Create Invitation
             </Button>
           </CardContent>
@@ -307,6 +308,6 @@ export default function UserInvitations() {
           // refetch is handled by hook invalidation
         }}
       />
-    </div>
+    </Box>
   );
 }

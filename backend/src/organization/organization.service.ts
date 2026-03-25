@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException, Logger, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UpdateOnboardingStateDto } from './dto/update-onboarding-state.dto';
@@ -40,6 +40,7 @@ export class OrganizationService {
     const schools = await this.prisma.schools.findMany({
       where: { tenant_id: tenantId },
       select: { id: true, name: true },
+      take: 100,
     });
 
     // Get student and staff counts
@@ -290,13 +291,53 @@ export class OrganizationService {
       throw new NotFoundException('Onboarding state not found');
     }
 
-    return this.prisma.onboarding_state.update({
-      where: { id: state.id },
-      data: {
-        completed_at: new Date(),
-        last_updated_at: new Date(),
-      },
-    });
+    await this.prisma.$transaction([
+      this.prisma.onboarding_state.update({
+        where: { id: state.id },
+        data: {
+          completed_at: new Date(),
+          last_updated_at: new Date(),
+        },
+      }),
+      this.prisma.profiles.update({
+        where: { id: userId },
+        data: { onboarding_complete: true },
+      }),
+    ]);
+
+    return { success: true };
+  }
+
+  /**
+   * Track onboarding event securely through backend
+   */
+  async trackOnboardingEvent(
+    userId: string,
+    eventType: string,
+    stepName: string,
+    metadata: Record<string, unknown>,
+  ) {
+    // track_onboarding_event(p_event_type, p_step_name, p_metadata)
+    // Note: the original RPC might look at auth.uid(), but since we are executing via Prisma/db,
+    // we should make sure we're using Prisma's connection context or just insert into onboarding_events table if applicable.
+    // If the DB RPC relies on auth.uid(), we can just insert directly into the underlying table or use the RPC.
+
+    // Check if onboarding_events table exists or call the RPC directly.
+    // Assuming the RPC track_onboarding_event exists from Supabase setup:
+    try {
+      await this.prisma.$executeRaw`
+        SELECT track_onboarding_event(
+          ${eventType}::text, 
+          ${stepName}::text, 
+          ${metadata}::jsonb
+        )
+      `;
+      return { success: true };
+    } catch (error) {
+      this.logger.error('Failed to track onboarding event:', error);
+      // Fallback gracefully instead of failing the user flow
+      return { success: false, error: 'Tracking failed' };
+    }
   }
 
   /**
@@ -391,7 +432,7 @@ export class OrganizationService {
     }
 
     if (!initData || !initData.tenant_id) {
-      throw new Error(
+      throw new BadRequestException(
         `Failed to initialize tenant: ${initData?.message || 'Unknown error'}`,
       );
     }

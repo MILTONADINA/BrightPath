@@ -11,8 +11,8 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { useInvitation, useAcceptInvitation } from "@/hooks/useSetup";
+import { Box } from "@mui/material";
 
 const setupSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
@@ -144,23 +144,23 @@ const setupSchema = z.object({
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-primary/10 to-primary/5">
-        <Card className="w-full max-w-md">
-          <CardContent className="flex items-center justify-center py-12">
-            <CircularProgress className="h-8 w-8 animate-spin text-primary" />
+      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Card sx={{ width: '100%', maxWidth: 'md' }}>
+          <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+            <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-primary/10 to-primary/5 p-4">
-        <Card className="w-full max-w-md">
+      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
+        <Card sx={{ width: '100%', maxWidth: 'md' }}>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-destructive">
-              <ErrorIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
+              <ErrorIcon sx={{ height: 20, width: 20 }} />
               Invalid Invitation
             </CardTitle>
           </CardHeader>
@@ -169,25 +169,25 @@ const setupSchema = z.object({
               <AlertDescription>{error}</AlertDescription>
             </Alert>
             <Button
-              className="w-full mt-4"
+              sx={{ width: '100%', mt: 2 }}
               onClick={() => navigate("/auth")}
             >
               Go to sign in
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   if (!invitation) return null;
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-primary/10 to-primary/5 p-4">
-      <Card className="w-full max-w-md">
+    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
+      <Card sx={{ width: '100%', maxWidth: 'md' }}>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CheckCircleIcon className="h-5 w-5 text-green-600" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
             Complete Your Account Setup
           </CardTitle>
           <CardDescription>
@@ -195,25 +195,25 @@ const setupSchema = z.object({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4 mb-6 p-4 bg-muted rounded-lg">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 3, p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
             <div>
-              <p className="text-sm text-muted-foreground">Name</p>
-              <p className="font-medium">{invitation.display_name}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Name</Box>
+              <Box component="p" sx={{ fontWeight: 500 }}>{invitation.display_name}</Box>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Email</p>
-              <p className="font-medium">{invitation.email}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Email</Box>
+              <Box component="p" sx={{ fontWeight: 500 }}>{invitation.email}</Box>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Username</p>
-              <p className="font-medium">{invitation.username}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Username</Box>
+              <Box component="p" sx={{ fontWeight: 500 }}>{invitation.username}</Box>
             </div>
-          </div>
+          </Box>
 
-          <form onSubmit={handleAccept} className="space-y-4">
-            <div className="space-y-2">
+          <Box component="form" onSubmit={handleAccept} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="password">
-                Create Password <span className="text-destructive">*</span>
+                Create Password <Box component="span" sx={{ color: 'error.main' }}>*</Box>
               </Label>
               <Input
                 id="password"
@@ -227,23 +227,19 @@ const setupSchema = z.object({
                 }}
                 placeholder="Minimum 8 characters"
                 required
-                className={cn(
-                  "min-h-[48px] touch-manipulation",
-                  validationErrors.password ? "border-destructive" : ""
-                )}
                 aria-invalid={!!validationErrors.password}
                 aria-describedby={validationErrors.password ? "password-error" : undefined}
               />
               {validationErrors.password && (
-                <p id="password-error" className="text-sm text-destructive" role="alert">
+                <Box component="p" id="password-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
                   {validationErrors.password}
-                </p>
+                </Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="confirmPassword">
-                Confirm Password <span className="text-destructive">*</span>
+                Confirm Password <Box component="span" sx={{ color: 'error.main' }}>*</Box>
               </Label>
               <Input
                 id="confirmPassword"
@@ -257,37 +253,33 @@ const setupSchema = z.object({
                 }}
                 placeholder="Re-enter your password"
                 required
-                className={cn(
-                  "min-h-[48px] touch-manipulation",
-                  validationErrors.confirmPassword ? "border-destructive" : ""
-                )}
                 aria-invalid={!!validationErrors.confirmPassword}
                 aria-describedby={validationErrors.confirmPassword ? "confirmPassword-error" : undefined}
               />
               {validationErrors.confirmPassword && (
-                <p id="confirmPassword-error" className="text-sm text-destructive" role="alert">
+                <Box component="p" id="confirmPassword-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
                   {validationErrors.confirmPassword}
-                </p>
+                </Box>
               )}
-            </div>
+            </Box>
 
             <Button
               type="submit"
-              className="w-full"
+              sx={{ width: '100%' }}
               disabled={submitting}
             >
               {submitting ? (
                 <>
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   Creating Account...
                 </>
               ) : (
                 "Accept Invitation & Create Account"
               )}
             </Button>
-          </form>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

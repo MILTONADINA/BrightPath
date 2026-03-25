@@ -8,8 +8,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/useToast";
+import Box from "@mui/material/Box";
 
 /**
  * Setup Page for OAuth Users Without Profiles
@@ -64,28 +64,28 @@ export default function Setup() {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-                <Card className="w-full max-w-md">
-                    <CardContent className="flex items-center justify-center py-12">
-                        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
+            <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Card sx={{ width: '100%', maxWidth: 'md' }}>
+                    <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+                        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
                     </CardContent>
                 </Card>
-            </div>
+            </Box>
         );
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-            <Card className="w-full max-w-2xl">
-                <CardHeader className="text-center">
-                    <CardTitle className="text-2xl md:text-3xl">Complete Your Account Setup</CardTitle>
-                    <CardDescription className="text-base">
+        <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
+            <Card sx={{ width: '100%', maxWidth: '2xl' }}>
+                <CardHeader sx={{ textAlign: 'center' }}>
+                    <CardTitle sx={{ fontSize: { md: '1.875rem' } }}>Complete Your Account Setup</CardTitle>
+                    <CardDescription sx={{ fontSize: '1rem' }}>
                         You've successfully signed in, but we need a bit more information to set up your school account.
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-6">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <Alert>
-                        <ErrorIcon className="h-4 w-4" />
+                        <ErrorIcon sx={{ height: 16, width: 16 }} />
                         <AlertDescription>
                             <strong>Welcome, {user?.user_metadata?.full_name || user?.email}!</strong>
                             <br />
@@ -93,53 +93,53 @@ export default function Setup() {
                         </AlertDescription>
                     </Alert>
 
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
                         <Card
-                            className="cursor-pointer transition-all hover:border-primary hover:shadow-lg border-2"
+                            className="hover:border-primary hover:shadow-lg border-2" sx={{ cursor: 'pointer', transition: 'all 150ms' }}
                             onClick={() => handleSetupChoice('standalone')}
                         >
-                            <CardContent className="p-6">
-                                <div className="flex flex-col items-center text-center space-y-4">
-                                    <div className="p-3 rounded-lg bg-primary/10">
-                                        <SchoolIcon className="h-8 w-8 text-primary" />
-                                    </div>
+                            <CardContent sx={{ p: 3 }}>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 2 }}>
+                                    <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'primary.light' }}>
+                                        <SchoolIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
+                                    </Box>
                                     <div>
-                                        <h3 className="font-semibold text-lg mb-2">Standalone School</h3>
-                                        <p className="text-sm text-muted-foreground">
+                                        <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem', mb: 1 }}>Standalone School</Box>
+                                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                             Set up and manage a single school with full administrative control.
-                                        </p>
+                                        </Box>
                                     </div>
-                                    <Button className="w-full">Choose This Option</Button>
-                                </div>
+                                    <Button sx={{ width: '100%' }}>Choose This Option</Button>
+                                </Box>
                             </CardContent>
                         </Card>
 
                         <Card
-                            className="cursor-pointer transition-all hover:border-primary hover:shadow-lg border-2"
+                            className="hover:border-primary hover:shadow-lg border-2" sx={{ cursor: 'pointer', transition: 'all 150ms' }}
                             onClick={() => handleSetupChoice('group')}
                         >
-                            <CardContent className="p-6">
-                                <div className="flex flex-col items-center text-center space-y-4">
-                                    <div className="p-3 rounded-lg bg-primary/10">
-                                        <ApartmentIcon className="h-8 w-8 text-primary" />
-                                    </div>
+                            <CardContent sx={{ p: 3 }}>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 2 }}>
+                                    <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'primary.light' }}>
+                                        <ApartmentIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
+                                    </Box>
                                     <div>
-                                        <h3 className="font-semibold text-lg mb-2">Group of Schools</h3>
-                                        <p className="text-sm text-muted-foreground">
+                                        <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem', mb: 1 }}>Group of Schools</Box>
+                                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                             Manage multiple schools under one organization with centralized oversight.
-                                        </p>
+                                        </Box>
                                     </div>
-                                    <Button className="w-full">Choose This Option</Button>
-                                </div>
+                                    <Button sx={{ width: '100%' }}>Choose This Option</Button>
+                                </Box>
                             </CardContent>
                         </Card>
-                    </div>
+                    </Box>
 
-                    <div className="text-center text-sm text-muted-foreground">
-                        <p>Need help deciding? <a href="/contact" className="text-primary hover:underline">Contact us</a></p>
-                    </div>
+                    <Box sx={{ textAlign: 'center', fontSize: '0.875rem', color: 'text.secondary' }}>
+                        <p>Need help deciding? <a href="/contact" style={{ color: 'inherit', textDecoration: 'underline' }}>Contact us</a></p>
+                    </Box>
                 </CardContent>
             </Card>
-        </div>
+        </Box>
     );
 }

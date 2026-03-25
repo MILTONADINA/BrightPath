@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import {
   Card,
   CardContent,
@@ -9,7 +10,7 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import { format } from "date-fns";
 import { ATTENDANCE_STATUS_VALUES } from "@/lib/constants/attendance";
 
@@ -34,26 +35,22 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
         0
       );
 
-      const { data, error } = await supabase
-        .from("attendance_records")
-        .select(
-          `
-          status,
-          attendance_sessions!inner(date)
-        `
-        )
-        .eq("student_id", studentId)
-        .gte("attendance_sessions.date", format(startOfMonth, "yyyy-MM-dd"))
-        .lte("attendance_sessions.date", format(endOfMonth, "yyyy-MM-dd"));
+      const { data } = await backendApi.get("/attendance/records", {
+        params: {
+          student_id: studentId,
+          start_date: format(startOfMonth, "yyyy-MM-dd"),
+          end_date: format(endOfMonth, "yyyy-MM-dd"),
+        },
+      });
 
-      if (error) throw error;
-
-      return data.reduce(
+      const records = data || [];
+      return records.reduce(
         (
           acc: Record<string, string>,
-          record: { attendance_sessions: { date: string }; status: string }
+          record: { attendance_sessions?: { date: string }; date?: string; status: string }
         ) => {
-          const date = record.attendance_sessions.date;
+          const date = record.attendance_sessions?.date || record.date || "";
+          if (!date) return acc;
           acc[date] = record.status;
           return acc;
         },
@@ -68,27 +65,27 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
       <CardHeader>
         <CardTitle>Attendance Calendar</CardTitle>
         <CardDescription>View attendance patterns over time</CardDescription>
-        <div className="flex gap-2 pt-2">
-          <Badge className="bg-success/20 text-success border-success">
+        <Box sx={{ display: 'flex', gap: 1, pt: 1 }}>
+          <Badge sx={{ color: 'success.main', bgcolor: 'success.light', borderColor: 'success.main' }}>
             Present
           </Badge>
-          <Badge className="bg-destructive/20 text-destructive border-destructive">
+          <Badge sx={{ color: 'error.main', bgcolor: 'error.light', borderColor: 'error.main' }}>
             Absent
           </Badge>
-          <Badge className="bg-warning/20 text-warning border-warning">
+          <Badge sx={{ color: 'warning.main', bgcolor: 'warning.light', borderColor: 'warning.main' }}>
             Late
           </Badge>
-          <Badge className="bg-blue-500/20 text-blue-500 border-blue-500">
+          <Badge sx={{ color: 'primary.main', bgcolor: 'primary.light', borderColor: 'primary.main' }}>
             Excused
           </Badge>
-        </div>
+        </Box>
       </CardHeader>
       <CardContent>
         <Calendar
           mode="single"
           month={selectedMonth}
           onMonthChange={setSelectedMonth}
-          className="rounded-md border"
+          sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}
           modifiers={{
             present: (day) => {
               const dateStr = format(day, "yyyy-MM-dd");
@@ -110,6 +107,7 @@ export function AttendanceCalendar({ studentId }: AttendanceCalendarProps) {
             },
           }}
           modifiersClassNames={{
+            // TODO: migrate from Tailwind — react-day-picker modifiersClassNames requires CSS class names, not sx
             present: "bg-success/20",
             absent: "bg-destructive/20",
             late: "bg-warning/20",

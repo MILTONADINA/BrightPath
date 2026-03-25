@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PlanInstance } from "@/types/common";
+import { Box } from "@mui/material";
 
 interface SubscriptionUpgradeDialogProps {
   currentPlan: PlanInstance;
@@ -64,123 +65,119 @@ export function SubscriptionUpgradeDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl">
+      <DialogContent sx={{ maxWidth: '4xl' }}>
         <DialogHeader>
           <DialogTitle>Upgrade Your Subscription</DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Current Plan Info */}
-          <div className="bg-muted p-4 rounded-lg">
-            <div className="flex items-center justify-between">
+          <Box sx={{ bgcolor: 'grey.100', p: 2, borderRadius: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <p className="text-sm text-muted-foreground">Current Plan</p>
-                <p className="text-lg font-semibold">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Current Plan</Box>
+                <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>
                   {(currentPlan?.template_snapshot as { name?: string })?.name || "Basic Plan"}
-                </p>
+                </Box>
               </div>
-              <p className="text-2xl font-bold">
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {new Intl.NumberFormat("en-KE", {
                   style: "currency",
                   currency: "KES",
                 }).format(currentPlan?.monthly_price || 0)}
-                <span className="text-sm font-normal text-muted-foreground">
+                <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 400, color: 'text.secondary' }}>
                   /month
-                </span>
-              </p>
-            </div>
-          </div>
+                </Box>
+              </Box>
+            </Box>
+          </Box>
 
           {/* Upgrade Options */}
-          <div className="grid grid-cols-2 gap-4">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
             {upgradePlans.map((plan) => (
               <Card
                 key={plan.id}
-                className={`cursor-pointer transition-all ${
-                  selectedPlan === plan.id
-                    ? "ring-2 ring-primary border-primary"
-                    : "hover:border-primary/50"
-                }`}
                 onClick={() => setSelectedPlan(plan.id)}
+                sx={{ cursor: 'pointer', outline: selectedPlan === plan.id ? '2px solid' : 'none', outlineColor: 'primary.main', borderColor: selectedPlan === plan.id ? 'primary.main' : undefined, '&:hover': { borderColor: 'primary.light' } }}
               >
-                <CardContent className="p-6">
-                  <div className="space-y-4">
+                <CardContent sx={{ p: 3 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {/* Header */}
                     <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-xl font-bold">{plan.name}</h3>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                        <Box component="h3" sx={{ fontSize: '1.25rem', fontWeight: 700 }}>{plan.name}</Box>
                         {plan.recommended && (
                           <Badge variant="default">
-                            <TrendingUpIcon className="mr-1 h-3 w-3" />
+                            <TrendingUpIcon sx={{ mr: 0.5, height: 12, width: 12 }} />
                             Recommended
                           </Badge>
                         )}
-                      </div>
-                      <div className="text-3xl font-bold">
+                      </Box>
+                      <Box sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
                         {new Intl.NumberFormat("en-KE", {
                           style: "currency",
                           currency: "KES",
                         }).format(plan.price)}
-                        <span className="text-base font-normal text-muted-foreground">
+                        <Box component="span" sx={{ fontSize: '1rem', fontWeight: 400, color: 'text.secondary' }}>
                           /month
-                        </span>
-                      </div>
+                        </Box>
+                      </Box>
                     </div>
 
                     {/* Features */}
-                    <ul className="space-y-2">
+                    <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       {plan.features.map((feature, i) => (
-                        <li key={i} className="flex items-center gap-2 text-sm">
-                          <CheckIcon className="h-4 w-4 text-green-600" />
+                        <Box component="li" key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
+                          <CheckIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                           <span>{feature}</span>
-                        </li>
+                        </Box>
                       ))}
-                    </ul>
+                    </Box>
 
                     {/* Savings */}
                     {currentPlan && (
-                      <div className="bg-green-50 text-green-700 p-3 rounded-lg text-sm">
-                        <div className="flex items-center gap-2">
-                          <BoltIcon className="h-4 w-4" />
-                          <span className="font-medium">
+                      <Box sx={{ bgcolor: 'success.light', color: 'success.main', p: 1.5, borderRadius: 2, fontSize: '0.875rem' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <BoltIcon sx={{ height: 16, width: 16 }} />
+                          <Box component="span" sx={{ fontWeight: 500 }}>
                             Additional cost:{" "}
                             {new Intl.NumberFormat("en-KE", {
                               style: "currency",
                               currency: "KES",
                             }).format(plan.price - currentPlan.monthly_price)}
                             /month
-                          </span>
-                        </div>
-                      </div>
+                          </Box>
+                        </Box>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
             ))}
-          </div>
+          </Box>
 
           {/* Upgrade Info */}
-          <div className="bg-blue-50 text-blue-700 p-4 rounded-lg text-sm">
-            <h4 className="font-semibold mb-2">What happens when you upgrade?</h4>
-            <ul className="space-y-1">
+          <Box sx={{ bgcolor: 'primary.light', color: 'primary.main', p: 2, borderRadius: 2, fontSize: '0.875rem' }}>
+            <Box component="h4" sx={{ fontWeight: 600, mb: 1 }}>What happens when you upgrade?</Box>
+            <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
               <li>• Your new plan takes effect immediately</li>
               <li>• You'll be charged a prorated amount for the current billing cycle</li>
               <li>• All new features will be available right away</li>
               <li>• You can downgrade at any time (takes effect next billing cycle)</li>
-            </ul>
-          </div>
+            </Box>
+          </Box>
 
           {/* Actions */}
-          <div className="flex gap-2 justify-end">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button onClick={handleUpgrade} disabled={!selectedPlan}>
-              <BoltIcon className="mr-2 h-4 w-4" />
+              <BoltIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Upgrade Now
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </DialogContent>
     </Dialog>
   );

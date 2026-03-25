@@ -14,10 +14,10 @@ import { consentService, MessageChannel } from "@/lib/consents/consentService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { backendApi } from "@/lib/backend-api";
-import { supabase } from "@/integrations/supabase/client";
 import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { useSMS } from "@/hooks/useSMS";
 import { useWhatsApp } from "@/hooks/useWhatsApp";
+import { Box } from "@mui/material";
 
 const messageSchema = z.object({
   message: z.string().min(1, "Message cannot be empty"),
@@ -204,9 +204,9 @@ export function MessageComposer({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <div>
-          <p className="text-sm font-medium">To: {recipientName}</p>
+          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>To: {recipientName}</Box>
         </div>
 
         <FormField
@@ -241,7 +241,7 @@ export function MessageComposer({
 
         {isChecking && (
           <Alert>
-            <CircularProgress className="h-4 w-4 animate-spin" />
+            <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
             <AlertDescription>Checking consent status...</AlertDescription>
           </Alert>
         )}
@@ -249,16 +249,16 @@ export function MessageComposer({
         {consentStatus && !isChecking && (
           <Alert variant={consentStatus.canSend ? "default" : "destructive"}>
             {consentStatus.canSend ? (
-              <CheckCircleIcon className="h-4 w-4" />
+              <CheckCircleIcon sx={{ height: 16, width: 16 }} />
             ) : (
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
             )}
             <AlertDescription>
               {consentStatus.canSend ? (
                 <>
                   Can send via {consentStatus.channel}
                   {consentStatus.reason && (
-                    <span className="text-muted-foreground"> ({consentStatus.reason})</span>
+                    <Box component="span" sx={{ color: 'text.secondary' }}> ({consentStatus.reason})</Box>
                   )}
                 </>
               ) : (
@@ -277,7 +277,7 @@ export function MessageComposer({
               <FormControl>
                 <Textarea
                   placeholder="Type your message here..."
-                  className="min-h-[100px]"
+                  sx={{ minHeight: '100px' }}
                   {...field}
                 />
               </FormControl>
@@ -290,10 +290,10 @@ export function MessageComposer({
           type="submit"
           disabled={isSending || !consentStatus?.canSend}
         >
-          {isSending && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+          {isSending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
           Send Message
         </Button>
-      </form>
+      </Box>
     </Form>
   );
 }

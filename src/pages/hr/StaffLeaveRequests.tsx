@@ -47,6 +47,7 @@ import {
 } from "@/hooks/queries/useStaff";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const statusColors: Record<string, string> = {
   pending: "bg-yellow-100 text-yellow-800",
@@ -101,9 +102,9 @@ export default function StaffLeaveRequests() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -122,60 +123,60 @@ export default function StaffLeaveRequests() {
   const pendingCount = typedRequests.filter((r) => r.status === "pending").length;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Staff Leave Requests"
         description="Review and manage staff leave requests"
       />
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Requests</CardTitle>
-            <EventBusyIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Requests</CardTitle>
+            <EventBusyIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{typedRequests.length}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedRequests.length}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending</CardTitle>
-            <PendingIcon className="h-4 w-4 text-yellow-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending</CardTitle>
+            <PendingIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{pendingCount}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{pendingCount}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Approved</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Approved</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {typedRequests.filter((r) => r.status === "approved").length}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Rejected</CardTitle>
-            <CancelIcon className="h-4 w-4 text-red-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Rejected</CardTitle>
+            <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>
               {typedRequests.filter((r) => r.status === "rejected").length}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Filters */}
-      <div className="flex gap-4">
+      <Box sx={{ display: 'flex', gap: 2 }}>
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger sx={{ width: '180px' }}>
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -185,7 +186,7 @@ export default function StaffLeaveRequests() {
             <SelectItem value="rejected">Rejected</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </Box>
 
       {/* Requests Table */}
       <Card>
@@ -202,34 +203,34 @@ export default function StaffLeaveRequests() {
                   <TableHead>Type</TableHead>
                   <TableHead>Dates</TableHead>
                   <TableHead>Reason</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {typedRequests.map((request) => (
                   <TableRow key={request.id}>
-                    <TableCell className="font-medium">
+                    <TableCell sx={{ fontWeight: 500 }}>
                       {request.staff
                         ? `${request.staff.first_name} ${request.staff.last_name}`
                         : "Unknown"}
                     </TableCell>
-                    <TableCell className="capitalize">{request.leave_type}</TableCell>
+                    <TableCell sx={{ textTransform: 'capitalize' }}>{request.leave_type}</TableCell>
                     <TableCell>
                       {format(new Date(request.start_date), "MMM d")} -{" "}
                       {format(new Date(request.end_date), "MMM d, yyyy")}
                     </TableCell>
-                    <TableCell className="max-w-[200px] truncate">
+                    <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {request.reason || "-"}
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Badge className={statusColors[request.status] || ""}>
                         {request.status}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       {request.status === "pending" && (
-                        <div className="flex gap-2 justify-end">
+                        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
                           <Button
                             size="sm"
                             onClick={() => setApproveId(request.id)}
@@ -243,7 +244,7 @@ export default function StaffLeaveRequests() {
                           >
                             Reject
                           </Button>
-                        </div>
+                        </Box>
                       )}
                     </TableCell>
                   </TableRow>
@@ -251,10 +252,10 @@ export default function StaffLeaveRequests() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <EventBusyIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <EventBusyIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No leave requests found</p>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -290,12 +291,12 @@ export default function StaffLeaveRequests() {
             placeholder="Reason for rejection..."
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
-            className="mt-4"
+            sx={{ mt: 2 }}
           />
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive"
+              sx={{ bgcolor: 'error.main' }}
               onClick={handleReject}
               disabled={!rejectReason}
             >
@@ -304,6 +305,6 @@ export default function StaffLeaveRequests() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }

@@ -26,6 +26,7 @@ import {
   type ActivityAssessment as ActivityAssessmentType
 } from '@/lib/api/institution';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const ActivityAssessment: React.FC = () => {
   const { profile } = useAuth();
@@ -124,69 +125,69 @@ const ActivityAssessment: React.FC = () => {
   const getActivityIcon = (type: string) => {
     const activity = activityTypes.find(a => a.value === type);
     const Icon = activity?.icon || Sparkles;
-    return <Icon className="h-4 w-4" />;
+    return <Icon sx={{ height: 16, width: 16 }} />;
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <PaletteIcon className="h-8 w-8 text-purple-500" />
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <PaletteIcon sx={{ height: 32, width: 32, color: 'secondary.main' }} />
             Activity-Based Assessment
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Assess learning through play and activities
-          </p>
+          </Box>
         </div>
         <Button onClick={() => setIsRecordDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Record Activity
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Today's Activities</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Today's Activities</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.todayActivities || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.todayActivities || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">High Engagement</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>High Engagement</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats?.highEngagement || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.highEngagement || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Children Registered</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Children Registered</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{children?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{children?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Assessments</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Assessments</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">{assessments?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{assessments?.length || 0}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Filters */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1">
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ flex: 1 }}>
               <Select value={selectedChild} onValueChange={setSelectedChild}>
                 <SelectTrigger>
                   <SelectValue placeholder="Filter by child..." />
@@ -200,97 +201,97 @@ const ActivityAssessment: React.FC = () => {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
             <Select value={selectedActivityType} onValueChange={setSelectedActivityType}>
-              <SelectTrigger className="w-[200px]">
+              <SelectTrigger sx={{ width: '200px' }}>
                 <SelectValue placeholder="Activity type" />
               </SelectTrigger>
               <SelectContent>
                 {activityTypes.map(type => (
                   <SelectItem key={type.value} value={type.value}>
-                    <div className="flex items-center gap-2">
-                      <type.icon className="h-4 w-4" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <type.icon sx={{ height: 16, width: 16 }} />
                       {type.label}
-                    </div>
+                    </Box>
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Activity Cards */}
       {assessmentsLoading ? (
-        <div className="text-center py-8">Loading assessments...</div>
+        <Box sx={{ textAlign: 'center', py: 4 }}>Loading assessments...</Box>
       ) : assessments?.length === 0 ? (
         <Card>
-          <CardContent className="py-8 text-center text-muted-foreground">
+          <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
             No activity assessments found. Click "Record Activity" to add one.
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
           {assessments?.map((activity: ActivityAssessmentType) => (
-            <Card key={activity.id} className="overflow-hidden">
-              <CardHeader className="pb-2">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-2">
+            <Card key={activity.id} sx={{ overflow: 'hidden' }}>
+              <CardHeader sx={{ pb: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {getActivityIcon(activity.activity_type)}
-                    <CardTitle className="text-lg">{activity.activity_name}</CardTitle>
-                  </div>
+                    <CardTitle sx={{ fontSize: '1.125rem' }}>{activity.activity_name}</CardTitle>
+                  </Box>
                   <Badge className={getEngagementColor(activity.engagement_level)}>
                     {activity.engagement_level} engagement
                   </Badge>
-                </div>
+                </Box>
                 <CardDescription>
                   {activity.student?.first_name} {activity.student?.last_name} • {format(new Date(activity.assessment_date), 'MMM d, yyyy')}
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {activity.skill_demonstrated?.length > 0 && (
                     <div>
-                      <p className="text-sm font-medium text-muted-foreground mb-1">Skills Demonstrated</p>
-                      <div className="flex flex-wrap gap-1">
+                      <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Skills Demonstrated</Box>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {activity.skill_demonstrated.map((skill: string) => (
-                          <Badge key={skill} variant="secondary" className="text-xs">{skill}</Badge>
+                          <Badge key={skill} variant="secondary" sx={{ fontSize: '0.75rem' }}>{skill}</Badge>
                         ))}
-                      </div>
+                      </Box>
                     </div>
                   )}
                   {activity.observations && (
                     <div>
-                      <p className="text-sm font-medium text-muted-foreground mb-1">Observations</p>
-                      <p className="text-sm">{activity.observations}</p>
+                      <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Observations</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem' }}>{activity.observations}</Box>
                     </div>
                   )}
-                  <div className="flex gap-2 pt-2">
-                    <Button variant="outline" size="sm" className="flex-1">
-                      <CameraAltIcon className="h-4 w-4 mr-1" />
+                  <Box sx={{ display: 'flex', gap: 1, pt: 1 }}>
+                    <Button variant="outline" size="sm" sx={{ flex: 1 }}>
+                      <CameraAltIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                       Add Photo
                     </Button>
-                    <Button variant="outline" size="sm" className="flex-1">
+                    <Button variant="outline" size="sm" sx={{ flex: 1 }}>
                       Edit
                     </Button>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
       )}
 
       {/* Record Activity Dialog */}
       <Dialog open={isRecordDialogOpen} onOpenChange={setIsRecordDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent sx={{ maxWidth: 'lg' }}>
           <DialogHeader>
             <DialogTitle>Record Activity Assessment</DialogTitle>
             <DialogDescription>
               Document a child's engagement and skills during an activity
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
               <Label>Child</Label>
               <Select value={newAssessment.student_id} onValueChange={(v) => setNewAssessment(prev => ({ ...prev, student_id: v }))}>
@@ -306,7 +307,7 @@ const ActivityAssessment: React.FC = () => {
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               <div>
                 <Label>Activity Type</Label>
                 <Select value={newAssessment.activity_type} onValueChange={(v) => setNewAssessment(prev => ({ ...prev, activity_type: v as ActivityAssessmentType['activity_type'] }))}>
@@ -336,7 +337,7 @@ const ActivityAssessment: React.FC = () => {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
+            </Box>
             <div>
               <Label>Activity Name</Label>
               <Input 
@@ -362,7 +363,7 @@ const ActivityAssessment: React.FC = () => {
                 onChange={(e) => setNewAssessment(prev => ({ ...prev, observations: e.target.value }))}
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsRecordDialogOpen(false)}>
               Cancel
@@ -376,7 +377,7 @@ const ActivityAssessment: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

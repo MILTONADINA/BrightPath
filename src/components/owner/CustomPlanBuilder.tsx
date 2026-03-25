@@ -4,6 +4,7 @@ import InventoryIcon from "@mui/icons-material/Inventory";
 import SaveIcon from "@mui/icons-material/Save";
 import { useQuery } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
+import { Box } from "@mui/material";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -204,48 +205,48 @@ export function CustomPlanBuilder() {
   };
 
   return (
-    <div className="grid gap-6 sm:gap-5 md:gap-4 lg:grid-cols-3">
+    <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5, md: 2 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
       {/* Configuration Panel */}
-      <div className="lg:col-span-2 space-y-6 sm:space-y-5 md:space-y-4">
+      <Box sx={{ gridColumn: { lg: 'span 2' }, display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2.5, md: 2 } }}>
         {/* Features */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-xl sm:text-lg md:text-base">
-              <InventoryIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 0.75 }, fontSize: { xs: '1.25rem', sm: '1.125rem', md: '1rem' } }}>
+              <InventoryIcon sx={{ height: { xs: 20, sm: 16 }, width: { xs: 20, sm: 16 } }} />
               Features
             </CardTitle>
-            <CardDescription className="text-sm sm:text-xs">Select capabilities for this plan</CardDescription>
+            <CardDescription sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' } }}>Select capabilities for this plan</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 sm:space-y-3 md:space-y-2">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 1.5, md: 1 } }}>
             {features?.map((feature) => (
-              <div key={feature.id} className="flex items-start space-x-3">
+              <Box key={feature.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                 <Checkbox
                   id={feature.key}
                   checked={config.features[feature.key] || false}
                   onCheckedChange={() => toggleFeature(feature.key)}
                 />
-                <div className="flex-1">
+                <Box sx={{ flex: 1 }}>
                   <Label
                     htmlFor={feature.key}
-                    className="text-sm font-medium cursor-pointer"
+                    sx={{ fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer' }}
                   >
                     {feature.name}
                     {feature.base_price !== null && feature.base_price !== undefined && feature.base_price > 0 && (
-                      <Badge variant="outline" className="ml-2">
+                      <Badge variant="outline" sx={{ ml: 1 }}>
                         +KES {Number(feature.base_price).toLocaleString()}
                       </Badge>
                     )}
                   </Label>
-                  <p className="text-xs text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     {feature.description}
-                  </p>
+                  </Box>
                   {feature.dependencies && feature.dependencies.length > 0 && (
-                    <p className="text-xs text-amber-600 mt-1">
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'warning.dark', mt: 0.5 }}>
                       Requires: {feature.dependencies.join(", ")}
-                    </p>
+                    </Box>
                   )}
-                </div>
-              </div>
+                </Box>
+              </Box>
             ))}
           </CardContent>
         </Card>
@@ -253,12 +254,12 @@ export function CustomPlanBuilder() {
         {/* Parameters */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl sm:text-lg md:text-base">Capacity Parameters</CardTitle>
-            <CardDescription className="text-sm sm:text-xs">Set usage limits and quotas</CardDescription>
+            <CardTitle sx={{ fontSize: { xs: '1.25rem', sm: '1.125rem', md: '1rem' } }}>Capacity Parameters</CardTitle>
+            <CardDescription sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' } }}>Set usage limits and quotas</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 sm:space-y-3 md:space-y-2">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 1.5, md: 1 } }}>
             {parameters?.map((param) => (
-              <div key={param.id} className="space-y-2">
+              <Box key={param.id} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor={param.key}>
                   {param.name} ({param.unit})
                 </Label>
@@ -276,10 +277,10 @@ export function CustomPlanBuilder() {
                     })
                   }
                 />
-                <p className="text-xs text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   {param.description}
-                </p>
-              </div>
+                </Box>
+              </Box>
             ))}
           </CardContent>
         </Card>
@@ -287,32 +288,32 @@ export function CustomPlanBuilder() {
         {/* Add-ons */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-xl sm:text-lg md:text-base">Add-ons</CardTitle>
-            <CardDescription className="text-sm sm:text-xs">Optional extras for enhanced capabilities</CardDescription>
+            <CardTitle sx={{ fontSize: { xs: '1.25rem', sm: '1.125rem', md: '1rem' } }}>Add-ons</CardTitle>
+            <CardDescription sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' } }}>Optional extras for enhanced capabilities</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4 sm:space-y-3 md:space-y-2">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 1.5, md: 1 } }}>
             {addons?.map((addon) => (
-              <div key={addon.id} className="flex items-start space-x-3">
+              <Box key={addon.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                 <Checkbox
                   id={addon.key}
                   checked={config.addons.includes(addon.key)}
                   onCheckedChange={() => toggleAddon(addon.key)}
                 />
-                <div className="flex-1">
+                <Box sx={{ flex: 1 }}>
                   <Label
                     htmlFor={addon.key}
-                    className="text-sm font-medium cursor-pointer"
+                    sx={{ fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer' }}
                   >
                     {addon.name}
-                    <Badge variant="outline" className="ml-2">
+                    <Badge variant="outline" sx={{ ml: 1 }}>
                       +KES {Number(addon.price).toLocaleString()}
                     </Badge>
                   </Label>
-                  <p className="text-xs text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     {addon.description}
-                  </p>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             ))}
           </CardContent>
         </Card>
@@ -323,8 +324,8 @@ export function CustomPlanBuilder() {
             <CardTitle>Business Rules</CardTitle>
             <CardDescription>Billing and organization settings</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Billing Cadence</Label>
               <Select
                 value={config.cadence}
@@ -340,9 +341,9 @@ export function CustomPlanBuilder() {
                   <SelectItem value="annual">Annual (15% discount)</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Institution Level</Label>
               <Select
                 value={config.institutionLevel}
@@ -354,15 +355,15 @@ export function CustomPlanBuilder() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="primary">Primary (×1.00)</SelectItem>
-                  <SelectItem value="secondary">Secondary (×1.05)</SelectItem>
-                  <SelectItem value="tvet">TVET (×1.10)</SelectItem>
-                  <SelectItem value="university">University (×1.20)</SelectItem>
+                  <SelectItem value="primary">Primary (x1.00)</SelectItem>
+                  <SelectItem value="secondary">Secondary (x1.05)</SelectItem>
+                  <SelectItem value="tvet">TVET (x1.10)</SelectItem>
+                  <SelectItem value="university">University (x1.20)</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Number of Schools</Label>
               <Input
                 type="number"
@@ -376,52 +377,52 @@ export function CustomPlanBuilder() {
                 }
               />
               {config.numSchools > 1 && (
-                <p className="text-xs text-green-600">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'success.main' }}>
                   Multi-school discount applied
-                </p>
+                </Box>
               )}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Pricing Summary */}
-      <div className="space-y-6 sm:space-y-5 md:space-y-4">
-        <Card className="sticky top-4">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2.5, md: 2 } }}>
+        <Card sx={{ position: 'sticky', top: 16 }}>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-xl sm:text-lg md:text-base">
-              <CalculateIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 0.75 }, fontSize: { xs: '1.25rem', sm: '1.125rem', md: '1rem' } }}>
+              <CalculateIcon sx={{ height: { xs: 20, sm: 16 }, width: { xs: 20, sm: 16 } }} />
               Live Pricing
             </CardTitle>
-            <CardDescription className="text-sm sm:text-xs">Calculated in real-time</CardDescription>
+            <CardDescription sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' } }}>Calculated in real-time</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6 sm:space-y-5 md:space-y-4">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Monthly</span>
-                <span className="text-2xl font-bold">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2.5, md: 2 } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly</Box>
+                <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                   KES {pricing.monthly.toLocaleString()}
-                </span>
-              </div>
+                </Box>
+              </Box>
               <Separator />
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Annual</span>
-                <div className="text-right">
-                  <div className="text-2xl font-bold">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Annual</Box>
+                <Box sx={{ textAlign: 'right' }}>
+                  <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                     KES {pricing.annual.toLocaleString()}
-                  </div>
-                  <div className="text-xs text-green-600">
+                  </Box>
+                  <Box sx={{ fontSize: '0.75rem', color: 'success.main' }}>
                     Save KES{" "}
                     {(pricing.monthly * 12 - pricing.annual).toLocaleString()}
-                  </div>
-                </div>
-              </div>
-            </div>
+                  </Box>
+                </Box>
+              </Box>
+            </Box>
 
             <Separator />
 
-            <div className="space-y-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="plan-name">Plan Template Name</Label>
                 <Input
                   id="plan-name"
@@ -429,26 +430,26 @@ export function CustomPlanBuilder() {
                   value={planName}
                   onChange={(e) => setPlanName(e.target.value)}
                 />
-              </div>
+              </Box>
 
               <Button
                 onClick={handleSaveTemplate}
                 disabled={!planName}
-                className="w-full"
+                sx={{ width: '100%' }}
               >
-                <SaveIcon className="mr-2 h-4 w-4" />
+                <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Save as Template
               </Button>
-            </div>
+            </Box>
 
-            <div className="text-xs text-muted-foreground space-y-1">
-              <p>• Pricing includes all discounts</p>
-              <p>• Templates can be assigned to organizations</p>
-              <p>• Prices are in {config.cadence === "annual" ? "annual" : "monthly"} terms</p>
-            </div>
+            <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              <p>- Pricing includes all discounts</p>
+              <p>- Templates can be assigned to organizations</p>
+              <p>- Prices are in {config.cadence === "annual" ? "annual" : "monthly"} terms</p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

@@ -36,6 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { format, formatDistanceToNow } from "date-fns";
+import Box from "@mui/material/Box";
 
 export default function ImpersonationAuditPage() {
   const [period, setPeriod] = useState<"7d" | "30d" | "90d">("30d");
@@ -73,20 +74,20 @@ export default function ImpersonationAuditPage() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Impersonation Audit</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Impersonation Audit</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Monitor and review admin impersonation sessions for security
             compliance
-          </p>
+          </Box>
         </div>
         <Select
           value={period}
           onValueChange={(v) => setPeriod(v as typeof period)}
         >
-          <SelectTrigger className="w-32">
+          <SelectTrigger sx={{ width: 128 }}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -95,60 +96,60 @@ export default function ImpersonationAuditPage() {
             <SelectItem value="90d">Last 90 days</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </Box>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
               Total Sessions
             </CardTitle>
-            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {stats?.totalSessions || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Active Now</CardTitle>
-            <ErrorIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Now</CardTitle>
+            <ErrorIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
               {stats?.activeSessions || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Unique Admins</CardTitle>
-            <SecurityIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Unique Admins</CardTitle>
+            <SecurityIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {stats?.uniqueImpersonators || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Avg Duration</CardTitle>
-            <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Duration</CardTitle>
+            <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {stats?.averageDuration || 0} min
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Filters */}
       <Card>
@@ -159,18 +160,18 @@ export default function ImpersonationAuditPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex gap-4 mb-4">
+          <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
             <Input
               placeholder="Search by email or reason..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="max-w-sm"
+              sx={{ maxWidth: '24rem' }}
             />
             <Select
               value={statusFilter}
               onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}
             >
-              <SelectTrigger className="w-40">
+              <SelectTrigger sx={{ width: 160 }}>
                 <SelectValue placeholder="Filter status" />
               </SelectTrigger>
               <SelectContent>
@@ -179,12 +180,12 @@ export default function ImpersonationAuditPage() {
                 <SelectItem value="completed">Completed</SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {logsLoading ? (
-            <div className="text-center py-8 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               Loading...
-            </div>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -212,42 +213,42 @@ export default function ImpersonationAuditPage() {
                   return (
                     <TableRow key={log.id}>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <PersonIcon className="h-4 w-4" />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <PersonIcon sx={{ height: 16, width: 16 }} />
                           <div>
-                            <div className="font-medium">
+                            <Box sx={{ fontWeight: 500 }}>
                               {log.impersonator?.first_name}{" "}
                               {log.impersonator?.last_name}
-                            </div>
-                            <div className="text-sm text-muted-foreground">
+                            </Box>
+                            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                               {log.impersonator?.email}
-                            </div>
+                            </Box>
                           </div>
-                        </div>
+                        </Box>
                       </TableCell>
                       <TableCell>
                         <div>
-                          <div className="font-medium">
+                          <Box sx={{ fontWeight: 500 }}>
                             {log.impersonated?.first_name}{" "}
                             {log.impersonated?.last_name}
-                          </div>
-                          <div className="text-sm text-muted-foreground">
+                          </Box>
+                          <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             {log.impersonated?.role} • {log.impersonated?.email}
-                          </div>
+                          </Box>
                         </div>
                       </TableCell>
-                      <TableCell className="max-w-xs truncate">
+                      <TableCell sx={{ maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {log.reason || "-"}
                       </TableCell>
                       <TableCell>
                         <div>
                           {format(new Date(log.started_at), "MMM d, HH:mm")}
                         </div>
-                        <div className="text-sm text-muted-foreground">
+                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {formatDistanceToNow(new Date(log.started_at), {
                             addSuffix: true,
                           })}
-                        </div>
+                        </Box>
                       </TableCell>
                       <TableCell>
                         {duration ? `${duration} min` : "-"}
@@ -265,7 +266,7 @@ export default function ImpersonationAuditPage() {
                             onClick={() => handleEndSession(log.id)}
                             disabled={endImpersonation.isPending}
                           >
-                            <CancelIcon className="h-4 w-4 mr-1" />
+                            <CancelIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                             End
                           </Button>
                         )}
@@ -277,7 +278,7 @@ export default function ImpersonationAuditPage() {
                   <TableRow>
                     <TableCell
                       colSpan={7}
-                      className="text-center py-8 text-muted-foreground"
+                      sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}
                     >
                       No impersonation sessions found
                     </TableCell>
@@ -288,6 +289,6 @@ export default function ImpersonationAuditPage() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

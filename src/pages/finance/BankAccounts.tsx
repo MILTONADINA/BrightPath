@@ -38,6 +38,7 @@ import type { BankTransaction } from "@/types/database";
 import { BankAccountDetailsDialog } from "@/components/finance/BankAccountDetailsDialog";
 import { ConnectBankAccountDialog } from "@/components/finance/ConnectBankAccountDialog";
 import ExcelJS from "exceljs";
+import Box from "@mui/material/Box";
 
 const BankAccounts = () => {
   const { profile } = useAuth();
@@ -158,12 +159,12 @@ const BankAccounts = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Bank Accounts"
         description="Manage bank accounts and view transactions"
         actions={
-          <div className="flex gap-2">
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Button
               variant="outline"
               onClick={handleRefresh}
@@ -177,44 +178,44 @@ const BankAccounts = () => {
               Sync
             </Button>
             <Button onClick={() => setConnectDialogOpen(true)}>
-              <AddIcon className="mr-2 h-4 w-4" />
+              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Add Account
             </Button>
-          </div>
+          </Box>
         }
       />
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Total Balance
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{formatCurrency(totalBalance)}</p>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalBalance)}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Across {accounts?.length || 0}{" "}
               {accounts?.length === 1 ? "account" : "accounts"}
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Active Accounts
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{activeAccounts.length}</p>
-            <p className="text-xs text-success mt-1">All synced</p>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{activeAccounts.length}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'success.main', mt: 0.5 }}>All synced</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               This Month
             </CardTitle>
           </CardHeader>
@@ -227,45 +228,45 @@ const BankAccounts = () => {
               {thisMonthChange >= 0 ? "+" : ""}
               {formatCurrency(thisMonthChange)}
             </p>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5, display: 'flex', alignItems: 'center', gap: 0.5 }}>
               {thisMonthChange >= 0 ? (
-                <TrendingUpIcon className="h-3 w-3" />
+                <TrendingUpIcon sx={{ height: 12, width: 12 }} />
               ) : (
-                <TrendingDownIcon className="h-3 w-3" />
+                <TrendingDownIcon sx={{ height: 12, width: 12 }} />
               )}
               This month
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Pending
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{unreconciledCount}</p>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{unreconciledCount}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               Unreconciled transactions
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <BusinessIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <BusinessIcon sx={{ height: 20, width: 20 }} />
             Connected Accounts
           </CardTitle>
           <CardDescription>Your linked bank accounts</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoadingAccounts ? (
-            <div className="flex items-center justify-center py-8">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
               <LoadingSpinner />
-            </div>
+            </Box>
           ) : accounts && accounts.length > 0 ? (
             <Table>
               <TableHeader>
@@ -273,23 +274,23 @@ const BankAccounts = () => {
                   <TableHead>Account Name</TableHead>
                   <TableHead>Bank</TableHead>
                   <TableHead>Account Number</TableHead>
-                  <TableHead className="text-right">Balance</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Balance</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Last Sync</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {accounts.map((account) => (
                   <TableRow key={account.id}>
-                    <TableCell className="font-medium">
+                    <TableCell sx={{ fontWeight: 500 }}>
                       {account.name || "N/A"}
                     </TableCell>
                     <TableCell>{account.bank_name || "N/A"}</TableCell>
-                    <TableCell className="font-mono text-sm">
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                       •••• {account.account_number?.slice(-4) || "N/A"}
                     </TableCell>
-                    <TableCell className="text-right font-semibold">
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 600 }}>
                       {formatCurrency(
                         account.balance || 0,
                         account.currency || "KES"
@@ -302,7 +303,7 @@ const BankAccounts = () => {
                         {account.is_active ? "Active" : "Inactive"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {account.last_sync_at
                         ? format(
                             new Date(account.last_sync_at),
@@ -310,7 +311,7 @@ const BankAccounts = () => {
                           )
                         : "Never"}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -324,16 +325,16 @@ const BankAccounts = () => {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               <p>No bank accounts found. Add an account to get started.</p>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <CardTitle>Recent Transactions</CardTitle>
               <CardDescription>
@@ -351,7 +352,7 @@ const BankAccounts = () => {
               />
               {isExporting ? "Exporting..." : "Export"}
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           <Table>
@@ -361,14 +362,14 @@ const BankAccounts = () => {
                 <TableHead>Description</TableHead>
                 <TableHead>Account</TableHead>
                 <TableHead>Reference</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead className="text-right">Balance</TableHead>
+                <TableHead sx={{ textAlign: 'right' }}>Amount</TableHead>
+                <TableHead sx={{ textAlign: 'right' }}>Balance</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoadingTransactions ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8">
+                  <TableCell colSpan={6} sx={{ textAlign: 'center', py: 4 }}>
                     <LoadingSpinner />
                   </TableCell>
                 </TableRow>
@@ -376,7 +377,7 @@ const BankAccounts = () => {
                 transactions.map((txn: BankTransaction) => {
                   return (
                     <TableRow key={txn.id}>
-                      <TableCell className="text-sm">
+                      <TableCell sx={{ fontSize: '0.875rem' }}>
                         {txn.transaction_date
                           ? format(
                               new Date(txn.transaction_date),
@@ -384,26 +385,26 @@ const BankAccounts = () => {
                             )
                           : "N/A"}
                         <br />
-                        <span className="text-xs text-muted-foreground">
+                        <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {txn.transaction_date
                             ? format(new Date(txn.transaction_date), "HH:mm")
                             : ""}
-                        </span>
+                        </Box>
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           {txn.type === "credit" ? (
-                            <TrendingUpIcon className="h-4 w-4 text-success" />
+                            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                           ) : (
-                            <TrendingDownIcon className="h-4 w-4 text-destructive" />
+                            <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                           )}
                           <span>{txn.description || "N/A"}</span>
-                        </div>
+                        </Box>
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
+                      <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {txn.bank_accounts?.name || "N/A"}
                       </TableCell>
-                      <TableCell className="font-mono text-xs">
+                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
                         {txn.reference_number || "N/A"}
                       </TableCell>
                       <TableCell
@@ -416,7 +417,7 @@ const BankAccounts = () => {
                         {txn.type === "credit" ? "+" : "-"}
                         {formatCurrency(txn.amount || 0)}
                       </TableCell>
-                      <TableCell className="text-right font-medium">
+                      <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
                         {formatCurrency(txn.balance_after || 0)}
                       </TableCell>
                     </TableRow>
@@ -426,7 +427,7 @@ const BankAccounts = () => {
                 <TableRow>
                   <TableCell
                     colSpan={6}
-                    className="text-center py-8 text-muted-foreground"
+                    sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}
                   >
                     <p>No transactions found.</p>
                   </TableCell>
@@ -455,7 +456,7 @@ const BankAccounts = () => {
         open={connectDialogOpen}
         onOpenChange={setConnectDialogOpen}
       />
-    </div>
+    </Box>
   );
 };
 

@@ -168,6 +168,7 @@ export class ItSupportService {
         setting_category: { startsWith: 'it_device_' },
       },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
 
     return records.map((r) => {

@@ -1,9 +1,10 @@
 import { PaymentHistoryView } from '@/components/finance/PaymentHistoryView';
+import Box from "@mui/material/Box";
 
 export default function PaymentHistoryPage() {
   return (
-    <div className="container mx-auto py-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3 }}>
       <PaymentHistoryView />
-    </div>
+    </Box>
   );
 }

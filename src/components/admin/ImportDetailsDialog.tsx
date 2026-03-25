@@ -32,6 +32,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchImportDetails } from "@/lib/api/imports";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
+import { Box } from "@mui/material";
 
 interface ImportDetailsDialogProps {
   importId: string;
@@ -80,12 +81,12 @@ export function ImportDetailsDialog({
 
   const getStatusIcon = (status: string) => {
     if (status === "completed") {
-      return <CheckCircleIcon className="h-4 w-4 text-success" />;
+      return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
     }
     if (status === "failed") {
-      return <CancelIcon className="h-4 w-4 text-destructive" />;
+      return <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
     }
-    return <ErrorIcon className="h-4 w-4 text-warning" />;
+    return <ErrorIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
   };
 
   // Download failed rows as CSV for re-import
@@ -139,10 +140,10 @@ export function ImportDetailsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: { sm: '800px' }, maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <DescriptionIcon className="h-5 w-5" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <DescriptionIcon sx={{ height: 20, width: 20 }} />
             Import Details
           </DialogTitle>
           <DialogDescription>
@@ -151,40 +152,40 @@ export function ImportDetailsDialog({
         </DialogHeader>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
             <LoadingSpinner />
-          </div>
+          </Box>
         ) : !importDetails ? (
-          <div className="text-center py-12 text-muted-foreground">
+          <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
             <p>Import details not found</p>
-          </div>
+          </Box>
         ) : (
-          <div className="space-y-6">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {/* Summary Section */}
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <DescriptionIcon className="h-4 w-4" />
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                  <DescriptionIcon sx={{ height: 16, width: 16 }} />
                   <span>File Name</span>
-                </div>
-                <p className="font-medium">{importDetails.file_name}</p>
-              </div>
+                </Box>
+                <Box component="p" sx={{ fontWeight: 500 }}>{importDetails.file_name}</Box>
+              </Box>
 
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Badge variant="outline" className="capitalize">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                  <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>
                     {importDetails.entity_type}
                   </Badge>
                   <span>Type</span>
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CheckCircleIcon className="h-4 w-4" />
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                  <CheckCircleIcon sx={{ height: 16, width: 16 }} />
                   <span>Status</span>
-                </div>
-                <div className="flex items-center gap-2">
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   {getStatusIcon(importDetails.status ?? "pending")}
                   <Badge
                     variant={getStatusVariant(
@@ -193,30 +194,30 @@ export function ImportDetailsDialog({
                   >
                     {importDetails.status ?? "pending"}
                   </Badge>
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="space-y-2">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <AccessTimeIcon className="h-4 w-4" />
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                  <AccessTimeIcon sx={{ height: 16, width: 16 }} />
                   <span>Started</span>
-                </div>
-                <p className="text-sm">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>
                   {format(
                     new Date(importDetails.created_at || new Date()),
                     "PPpp"
                   )}
-                </p>
+                </Box>
                 {importDetails.completed_at && (
                   <>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground mt-2">
-                      <AccessTimeIcon className="h-4 w-4" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
+                      <AccessTimeIcon sx={{ height: 16, width: 16 }} />
                       <span>Completed</span>
-                    </div>
-                    <p className="text-sm">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem' }}>
                       {format(new Date(importDetails.completed_at), "PPpp")}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                       Duration:{" "}
                       {Math.round(
                         (new Date(importDetails.completed_at).getTime() -
@@ -226,55 +227,55 @@ export function ImportDetailsDialog({
                           1000
                       )}{" "}
                       seconds
-                    </p>
+                    </Box>
                   </>
                 )}
-              </div>
-            </div>
+              </Box>
+            </Box>
 
             {/* Statistics */}
-            <div className="grid gap-4 md:grid-cols-4 border-t pt-4">
-              <div className="text-center">
-                <div className="text-2xl font-bold text-primary">
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' }, borderTop: 1, borderColor: 'divider', pt: 2 }}>
+              <Box sx={{ textAlign: 'center' }}>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'primary.main' }}>
                   {importDetails.total_records ?? 0}
-                </div>
-                <div className="text-sm text-muted-foreground">
+                </Box>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Total Records
-                </div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-success">
+                </Box>
+              </Box>
+              <Box sx={{ textAlign: 'center' }}>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
                   {importDetails.processed_records ?? 0}
-                </div>
-                <div className="text-sm text-muted-foreground">Processed</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-destructive">
+                </Box>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Processed</Box>
+              </Box>
+              <Box sx={{ textAlign: 'center' }}>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
                   {importDetails.failed_records ?? 0}
-                </div>
-                <div className="text-sm text-muted-foreground">Failed</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl font-bold text-muted-foreground">
+                </Box>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Failed</Box>
+              </Box>
+              <Box sx={{ textAlign: 'center' }}>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'text.secondary' }}>
                   {importDetails.file_size
                     ? `${Math.round(importDetails.file_size / 1024)} KB`
                     : "N/A"}
-                </div>
-                <div className="text-sm text-muted-foreground">File Size</div>
-              </div>
-            </div>
+                </Box>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>File Size</Box>
+              </Box>
+            </Box>
 
             {/* Error Details */}
             {errors.length > 0 && (
-              <Tabs defaultValue="errors" className="border-t pt-4">
+              <Tabs defaultValue="errors" sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}>
                 <TabsList>
                   <TabsTrigger value="errors">
                     Errors ({errors.length})
                   </TabsTrigger>
                   <TabsTrigger value="summary">Summary</TabsTrigger>
                 </TabsList>
-                <TabsContent value="errors" className="space-y-4">
-                  <div className="rounded-md border">
+                <TabsContent value="errors" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}>
                     <Table>
                       <TableHeader>
                         <TableRow>
@@ -288,38 +289,38 @@ export function ImportDetailsDialog({
                       <TableBody>
                         {errors.map((error, index) => (
                           <TableRow key={`${error.row}-${error.field || 'unknown'}-${index}`}>
-                            <TableCell className="font-mono text-sm">
+                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                               {error.row}
                             </TableCell>
-                            <TableCell className="font-medium">
+                            <TableCell sx={{ fontWeight: 500 }}>
                               {error.field || "N/A"}
                             </TableCell>
-                            <TableCell className="font-mono text-xs max-w-[150px] truncate">
+                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem', maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {error.value || "N/A"}
                             </TableCell>
-                            <TableCell className="text-destructive">
+                            <TableCell sx={{ color: 'error.main' }}>
                               {error.error}
                             </TableCell>
-                            <TableCell className="text-sm text-muted-foreground">
+                            <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                               {error.reason || "—"}
                             </TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
                     </Table>
-                  </div>
+                  </Box>
                 </TabsContent>
-                <TabsContent value="summary" className="space-y-4">
-                  <div className="rounded-lg bg-muted p-4">
-                    <h4 className="font-medium mb-2">Import Summary</h4>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between">
+                <TabsContent value="summary" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ borderRadius: 2, bgcolor: 'grey.100', p: 2 }}>
+                    <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Import Summary</Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span>Total Records:</span>
                         <strong>{importDetails.total_records ?? 0}</strong>
-                      </div>
-                      <div className="flex justify-between">
+                      </Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span>Processed:</span>
-                        <strong className="text-success">
+                        <strong sx={{ color: 'success.main' }}>
                           {importDetails.processed_records ?? 0} (
                           {(importDetails.total_records ?? 0) > 0
                             ? Math.round(
@@ -330,10 +331,10 @@ export function ImportDetailsDialog({
                             : 0}
                           %)
                         </strong>
-                      </div>
-                      <div className="flex justify-between">
+                      </Box>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span>Failed:</span>
-                        <strong className="text-destructive">
+                        <strong sx={{ color: 'error.main' }}>
                           {importDetails.failed_records ?? 0} (
                           {(importDetails.total_records ?? 0) > 0
                             ? Math.round(
@@ -344,25 +345,25 @@ export function ImportDetailsDialog({
                             : 0}
                           %)
                         </strong>
-                      </div>
-                    </div>
-                  </div>
+                      </Box>
+                    </Box>
+                  </Box>
                 </TabsContent>
               </Tabs>
             )}
 
             {errors.length === 0 && (
-              <div className="border-t pt-4">
-                <div className="rounded-lg bg-muted p-4">
-                  <h4 className="font-medium mb-2">Import Summary</h4>
-                  <div className="space-y-2 text-sm">
-                    <div className="flex justify-between">
+              <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}>
+                <Box sx={{ borderRadius: 2, bgcolor: 'grey.100', p: 2 }}>
+                  <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Import Summary</Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span>Total Records:</span>
                       <strong>{importDetails.total_records ?? 0}</strong>
-                    </div>
-                    <div className="flex justify-between">
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span>Processed:</span>
-                      <strong className="text-success">
+                      <strong sx={{ color: 'success.main' }}>
                         {importDetails.processed_records ?? 0} (
                         {(importDetails.total_records ?? 0) > 0
                           ? Math.round(
@@ -373,46 +374,42 @@ export function ImportDetailsDialog({
                           : 0}
                         %)
                       </strong>
-                    </div>
+                    </Box>
                     {(importDetails.failed_records ?? 0) > 0 && (
-                      <div className="flex justify-between">
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span>Failed:</span>
-                        <strong className="text-destructive">
+                        <strong sx={{ color: 'error.main' }}>
                           {importDetails.failed_records ?? 0}
                         </strong>
-                      </div>
+                      </Box>
                     )}
-                  </div>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             )}
 
             {/* Action Buttons */}
             {errors.length > 0 && (
-              <div className="border-t pt-4 flex gap-2 justify-end">
+              <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2, display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
                 <Button
                   variant="outline"
                   onClick={handleDownloadFailedRows}
                   disabled={isDownloading}
                 >
                   <DownloadIcon
-                    className={`mr-2 h-4 w-4 ${
-                      isDownloading ? "animate-spin" : ""
-                    }`}
+                    sx={{ mr: 1, height: 16, width: 16, ...(isDownloading && { animation: 'spin 1s linear infinite' }) }}
                   />
                   {isDownloading ? "Downloading..." : "Download Failed Rows"}
                 </Button>
                 <Button onClick={handleReimportFailed} disabled={isDownloading}>
                   <RefreshIcon
-                    className={`mr-2 h-4 w-4 ${
-                      isDownloading ? "animate-spin" : ""
-                    }`}
+                    sx={{ mr: 1, height: 16, width: 16, ...(isDownloading && { animation: 'spin 1s linear infinite' }) }}
                   />
                   Re-import Failed Records
                 </Button>
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

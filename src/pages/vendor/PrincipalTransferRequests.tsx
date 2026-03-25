@@ -39,6 +39,7 @@ import {
 } from "@/hooks/usePrincipalTransfer";
 import { format, formatDistanceToNow } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface DecisionDialog {
   requestId: string;
@@ -67,9 +68,9 @@ export default function PrincipalTransferRequests() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -85,47 +86,47 @@ export default function PrincipalTransferRequests() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Principal Transfer Requests"
         description="Manage pending principal transfer requests from schools"
       />
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Pending Requests</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Requests</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{requests?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{requests?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-yellow-600">Oldest Request</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Oldest Request</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-sm font-medium">
+            <Box sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
               {requests && requests.length > 0
                 ? formatDistanceToNow(new Date(requests[requests.length - 1].created_at), {
                     addSuffix: true,
                   })
                 : "-"}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Action Required</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Action Required</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-xl font-bold text-orange-600">
+            <Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'orange.600' }}>
               {requests?.length || 0} pending
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Requests Table */}
       <Card>
@@ -143,8 +144,8 @@ export default function PrincipalTransferRequests() {
                   <TableHead>New Principal Email</TableHead>
                   <TableHead>Reason</TableHead>
                   <TableHead>Submitted</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -158,19 +159,19 @@ export default function PrincipalTransferRequests() {
                   status: string;
                 }) => (
                   <TableRow key={request.id}>
-                    <TableCell className="font-medium">
+                    <TableCell sx={{ fontWeight: 500 }}>
                       {request.tenant?.name || "Unknown School"}
                     </TableCell>
                     <TableCell>
                       <div>
-                        <div className="font-medium">{request.requester?.full_name || "Unknown"}</div>
-                        <div className="text-xs text-muted-foreground">
+                        <Box sx={{ fontWeight: 500 }}>{request.requester?.full_name || "Unknown"}</Box>
+                        <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {request.requester?.email}
-                        </div>
+                        </Box>
                       </div>
                     </TableCell>
-                    <TableCell className="font-mono text-sm">{request.new_email}</TableCell>
-                    <TableCell className="max-w-[200px] truncate text-muted-foreground">
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{request.new_email}</TableCell>
+                    <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'text.secondary' }}>
                       {request.reason || "-"}
                     </TableCell>
                     <TableCell>
@@ -178,14 +179,14 @@ export default function PrincipalTransferRequests() {
                         {formatDistanceToNow(new Date(request.created_at), { addSuffix: true })}
                       </span>
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Badge variant="secondary">{request.status}</Badge>
                     </TableCell>
-                    <TableCell className="text-right space-x-2">
+                    <TableCell sx={{ textAlign: 'right', display: 'flex', flexDirection: 'row', gap: 1 }}>
                       <Button
                         variant="outline"
                         size="sm"
-                        className="text-green-600"
+                        sx={{ color: 'success.main' }}
                         onClick={() =>
                           setDecisionDialog({
                             requestId: request.id,
@@ -195,13 +196,13 @@ export default function PrincipalTransferRequests() {
                           })
                         }
                       >
-                        <CheckIcon className="h-4 w-4 mr-1" />
+                        <CheckIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         Approve
                       </Button>
                       <Button
                         variant="outline"
                         size="sm"
-                        className="text-red-600"
+                        sx={{ color: 'error.main' }}
                         onClick={() =>
                           setDecisionDialog({
                             requestId: request.id,
@@ -211,7 +212,7 @@ export default function PrincipalTransferRequests() {
                           })
                         }
                       >
-                        <CloseIcon className="h-4 w-4 mr-1" />
+                        <CloseIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         Reject
                       </Button>
                     </TableCell>
@@ -267,6 +268,6 @@ export default function PrincipalTransferRequests() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }

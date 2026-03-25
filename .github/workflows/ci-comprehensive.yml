@@ -73,7 +73,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --no-frozen-lockfile
       - name: Run ESLint (allowing intentional warnings)
-        run: pnpm run lint -- --max-warnings=200
+        run: npx eslint . --max-warnings=200
 
   # Job 4: Unit & Integration Tests
   test:

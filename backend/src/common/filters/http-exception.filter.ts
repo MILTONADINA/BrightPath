@@ -5,9 +5,11 @@ import {
   HttpException,
   HttpStatus,
   Logger,
+  Optional,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { DomainException } from '../errors/domain.exception';
+import { SentryService } from '../monitoring/sentry.service';
 
 /**
  * Global exception filter — formats all errors in standard API response format.
@@ -19,6 +21,8 @@ import { DomainException } from '../errors/domain.exception';
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name);
+
+  constructor(@Optional() private readonly sentryService?: SentryService) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
@@ -71,6 +75,15 @@ export class HttpExceptionFilter implements ExceptionFilter {
         exception.stack,
         `${request.method} ${request.url}`,
       );
+    }
+
+    // Forward 5xx (unexpected) errors to Sentry for alerting
+    if (status >= 500 && this.sentryService) {
+      this.sentryService.captureException(exception, {
+        url: request.url,
+        method: request.method,
+        statusCode: status,
+      });
     }
 
     // Don't expose internal error details in production

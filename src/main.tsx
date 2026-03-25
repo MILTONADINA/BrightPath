@@ -110,10 +110,11 @@ if (typeof crypto.randomUUID === "undefined") {
   };
 }
 
-// Initialize Sentry in production
-if (import.meta.env.PROD) {
-  import("./lib/monitoring/sentry").then(({ initSentry }) => initSentry());
-}
+// Initialize Sentry in production and in any non-development build (staging, preview, etc.)
+// In development, initSentry() is a no-op unless VITE_SENTRY_FORCE_DEV=true
+import("./lib/monitoring/sentry").then(({ initSentry }) => initSentry()).catch(() => {
+  // Sentry init failure must never crash the app
+});
 
 // Initialize Core Web Vitals monitoring
 if (import.meta.env.PROD || import.meta.env.VITE_ENABLE_WEB_VITALS === "true") {

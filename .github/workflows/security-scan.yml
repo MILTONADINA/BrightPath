@@ -34,17 +34,22 @@ jobs:
           languages: ${{ matrix.language }}
           queries: security-extended
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
       - name: Setup Node.js for build
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          cache: 'npm'
+          cache: 'pnpm'
 
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --no-frozen-lockfile
 
       - name: Build for CodeQL
-        run: npm run build
+        run: pnpm run build
         env:
           CI: false
           NODE_ENV: production
@@ -67,21 +72,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Run npm audit
-        run: npm audit --audit-level=high
+      - name: Run pnpm audit
+        run: pnpm audit --audit-level=high
 
       - name: Install dependencies for detailed scan
-        run: npm ci
+        run: pnpm install --no-frozen-lockfile
 
       - name: Check for known vulnerabilities
         run: |
           echo "Checking for known vulnerabilities..."
-          npm audit --json > audit-report.json || true
+          pnpm audit --json > audit-report.json || true
 
           # Count high and critical vulnerabilities
           HIGH_VULNS=$(jq '.metadata.vulnerabilities.high // 0' audit-report.json)
@@ -129,19 +139,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - run: npm ci
+      - run: pnpm install --no-frozen-lockfile
 
       - name: Check licenses
         run: |
           echo "Checking dependency licenses..."
           # Install license-checker if not available
           if ! command -v license-checker &> /dev/null; then
-            npm install -g license-checker || npm install --save-dev license-checker
+            pnpm add -g license-checker || pnpm add --save-dev license-checker
           fi
 
           npx license-checker --summary

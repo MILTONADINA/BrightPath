@@ -77,7 +77,7 @@ export default function ReferralProgramManager() {
   const partnersList = partners || DEFAULT_DATA.partners;
   const referralsList = referrals || DEFAULT_DATA.referrals;
 
-  const handleAddPartner = () => {
+  const _handleAddPartner = () => {
     const newPartnerData: Partner = {
       id: `partner-${Date.now()}`,
       name: newPartner.name,
@@ -120,12 +120,12 @@ export default function ReferralProgramManager() {
     }
   };
 
-  const totalPartners = partnersList.length;
-  const activePartners = partnersList.filter(p => p.is_active).length;
-  const totalReferrals = referralsList.length;
-  const pendingReferrals = referralsList.filter(r => r.status === "pending").length;
-  const totalCommissions = partnersList.reduce((sum, p) => sum + p.total_earned, 0);
-  const pendingPayouts = partnersList.reduce((sum, p) => sum + p.pending_payout, 0);
+  const _totalPartners = partnersList.length;
+  const _activePartners = partnersList.filter(p => p.is_active).length;
+  const _totalReferrals = referralsList.length;
+  const _pendingReferrals = referralsList.filter(r => r.status === "pending").length;
+  const _totalCommissions = partnersList.reduce((sum, p) => sum + p.total_earned, 0);
+  const _pendingPayouts = partnersList.reduce((sum, p) => sum + p.pending_payout, 0);
 
 
   if (isLoading) {

@@ -1,0 +1,44 @@
+name: Flutter Windows Build
+on:
+  push:
+    branches: [main]
+    paths: ['apps/flutter/**']
+  pull_request:
+    paths: ['apps/flutter/**']
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.x'
+          channel: 'stable'
+
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: Install dependencies
+        working-directory: apps/flutter
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: apps/flutter
+        run: flutter analyze --fatal-infos
+
+      - name: Test
+        working-directory: apps/flutter
+        run: flutter test
+
+      - name: Build Windows release
+        working-directory: apps/flutter
+        run: flutter build windows --release
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: brightpath-windows-${{ github.sha }}
+          path: apps/flutter/build/windows/x64/runner/Release/
+          retention-days: 14

@@ -55,7 +55,7 @@ const MarkAttendance = () => {
     createAttendanceSession,
     bulkUpsertAttendance,
     isMarking: isCreating,
-    isUpserting: isUpserting // Assuming I named it isUpserting?? No I didn't export it explicitly from useAttendance, wait.
+    isUpserting: _isUpserting // Assuming I named it isUpserting?? No I didn't export it explicitly from useAttendance, wait.
   } = useAttendance({ classId: classId || undefined, date }); // Passing filters
 
 
@@ -289,7 +289,7 @@ const MarkAttendance = () => {
       // Retry save with force flag
       try {
         await handleSave();
-      } catch (_error) {
+      } catch {
         toast.error("Failed to save. Please try again.");
       }
     } else {

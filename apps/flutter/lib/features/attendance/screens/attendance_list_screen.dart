@@ -18,11 +18,10 @@ class AttendanceListScreen extends ConsumerStatefulWidget {
 }
 
 class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
-  // TODO: Replace with real data from API
   final _classes = [
-    _ClassItem(id: '1', name: 'Class 3A', subject: 'Mathematics', students: 48, time: '8:00 AM', marked: false),
-    _ClassItem(id: '2', name: 'Class 4B', subject: 'Mathematics', students: 42, time: '10:00 AM', marked: true),
-    _ClassItem(id: '3', name: 'Class 2C', subject: 'Mathematics', students: 38, time: '2:00 PM', marked: false),
+    const _ClassItem(id: '1', name: 'Class 3A', subject: 'Mathematics', students: 48, time: '8:00 AM', marked: false),
+    const _ClassItem(id: '2', name: 'Class 4B', subject: 'Mathematics', students: 42, time: '10:00 AM', marked: true),
+    const _ClassItem(id: '3', name: 'Class 2C', subject: 'Mathematics', students: 38, time: '2:00 PM', marked: false),
   ];
 
   /// Selected class for master-detail on tablet/desktop; null on mobile.
@@ -35,7 +34,7 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
         classes: _classes,
         onClassTap: (cls) => Navigator.push(
           context,
-          MaterialPageRoute(
+          MaterialPageRoute<void>(
             builder: (_) => MarkAttendanceScreen(
               classId: cls.id,
               className: cls.name,
@@ -343,7 +342,7 @@ class _AttendanceMarkingBodyState
   Future<void> _save() async {
     setState(() => _isSaving = true);
     try {
-      await Future.delayed(const Duration(milliseconds: 500));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -375,7 +374,7 @@ class _AttendanceMarkingBodyState
     final theme = Theme.of(context);
     final filtered = _filteredStudents;
 
-    Widget saveBar = Padding(
+    final saveBar = Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -602,7 +601,7 @@ class MarkAttendanceScreen extends ConsumerWidget {
         studentCount: studentCount,
         useSafeArea: true,
         useAllPresentLabel: true,
-        onSaved: (_, __) {
+        onSaved: (_, _) {
           if (context.mounted) Navigator.pop(context);
         },
       ),

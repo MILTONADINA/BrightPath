@@ -27,7 +27,7 @@ export default function StripePaymentsManager() {
   const [paymentId, setPaymentId] = useState<string | null>(null);
 
   const initiatePayment = useInitiateStripePayment();
-  const { data: paymentStatus, isLoading: paymentStatusLoading, } = useStripePaymentStatus(paymentId);
+  const { data: paymentStatus } = useStripePaymentStatus(paymentId);
 
   const handleInitiate = () => {
     if (!invoiceId || !amount) return;

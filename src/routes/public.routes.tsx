@@ -3,7 +3,7 @@
  * These routes do not require authentication.
  */
 
-import React, { Suspense, lazy } from "react";
+import React, { Suspense } from "react";
 import { RouteObject, Navigate } from "react-router-dom";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";

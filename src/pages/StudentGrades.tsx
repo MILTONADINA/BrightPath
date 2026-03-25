@@ -23,7 +23,7 @@ export default function StudentGrades() {
     enabled: !!profile?.id,
   });
 
-  const { data: grades, isLoading: gradesLoading, error: gradesError } = useQuery({
+  const { isLoading: gradesLoading, error: gradesError } = useQuery({
     queryKey: ["student-grades", studentData?.id],
     queryFn: async () => {
       if (!studentData?.id) return [];

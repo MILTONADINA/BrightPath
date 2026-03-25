@@ -104,7 +104,7 @@ interface BookWithDetails extends LibraryBook {
 
 export default function StudentLibrary() {
   const { profile, user } = useAuth();
-  const queryClient = useQueryClient();
+  const _queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [resourceTypeFilter, setResourceTypeFilter] = useState<string>("all");
@@ -292,7 +292,7 @@ export default function StudentLibrary() {
   // Calculate borrowed books stats
   const borrowedStats = useMemo(() => {
     if (!borrowedBooks) return { total: 0, overdue: 0, totalFines: 0 };
-    const now = new Date();
+    const _now = new Date();
     return {
       total: borrowedBooks.length,
       overdue: borrowedBooks.filter((b) => isPast(new Date(b.due_date))).length,

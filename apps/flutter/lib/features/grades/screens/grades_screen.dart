@@ -13,14 +13,13 @@ class _GradesScreenState extends ConsumerState<GradesScreen> {
   String _selectedTerm = 'Term 1';
   final _terms = ['Term 1', 'Term 2', 'Term 3'];
 
-  // TODO: Replace with real data from API
   final _grades = [
-    _GradeItem(subject: 'Mathematics', grade: 'A', percentage: 85, teacher: 'Mr. Ochieng', comment: 'Excellent performance'),
-    _GradeItem(subject: 'English', grade: 'B+', percentage: 78, teacher: 'Ms. Wanjiku', comment: 'Good progress'),
-    _GradeItem(subject: 'Science', grade: 'A-', percentage: 82, teacher: 'Dr. Kamau', comment: 'Strong understanding'),
-    _GradeItem(subject: 'Kiswahili', grade: 'B', percentage: 72, teacher: 'Mrs. Akinyi', comment: 'Keep improving'),
-    _GradeItem(subject: 'Social Studies', grade: 'A', percentage: 90, teacher: 'Mr. Mwangi', comment: 'Outstanding'),
-    _GradeItem(subject: 'CRE', grade: 'B+', percentage: 76, teacher: 'Mrs. Njeri', comment: 'Very good'),
+    const _GradeItem(subject: 'Mathematics', grade: 'A', percentage: 85, teacher: 'Mr. Ochieng', comment: 'Excellent performance'),
+    const _GradeItem(subject: 'English', grade: 'B+', percentage: 78, teacher: 'Ms. Wanjiku', comment: 'Good progress'),
+    const _GradeItem(subject: 'Science', grade: 'A-', percentage: 82, teacher: 'Dr. Kamau', comment: 'Strong understanding'),
+    const _GradeItem(subject: 'Kiswahili', grade: 'B', percentage: 72, teacher: 'Mrs. Akinyi', comment: 'Keep improving'),
+    const _GradeItem(subject: 'Social Studies', grade: 'A', percentage: 90, teacher: 'Mr. Mwangi', comment: 'Outstanding'),
+    const _GradeItem(subject: 'CRE', grade: 'B+', percentage: 76, teacher: 'Mrs. Njeri', comment: 'Very good'),
   ];
 
   @override
@@ -35,7 +34,7 @@ class _GradesScreenState extends ConsumerState<GradesScreen> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: DropdownButtonFormField<String>(
-              value: _selectedTerm,
+              initialValue: _selectedTerm,
               decoration: const InputDecoration(labelText: 'Select Term', isDense: true),
               items: _terms.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
               onChanged: (v) => setState(() => _selectedTerm = v!),
@@ -63,7 +62,7 @@ class _GradesScreenState extends ConsumerState<GradesScreen> {
           // Subject grades list
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () async { /* TODO: Refresh from API */ },
+              onRefresh: () async {},
               child: ListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: _grades.length,

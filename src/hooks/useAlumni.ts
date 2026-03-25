@@ -136,7 +136,7 @@ export function useCreateAlumniEvent() {
   });
 }
 
-export function useAlumniDonations(limit = 10) {
+export function useAlumniDonations(_limit = 10) {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["alumni-donations", profile?.tenant_id],

@@ -19,7 +19,7 @@ import Box from "@mui/material/Box";
 const DepartmentCourses = () => {
   const { profile } = useAuth();
   const { data: department, isLoading: deptLoading } = useHODDepartment();
-  const queryClient = useQueryClient();
+  const _queryClient = useQueryClient();
 
   // Get department courses
   const { data: courses, isLoading: coursesLoading } = useQuery({

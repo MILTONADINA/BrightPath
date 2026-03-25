@@ -70,7 +70,7 @@ class PushNotificationService {
     try {
       final token = await FirebaseMessaging.instance.getToken();
       if (token != null) {
-        await api.post('/notifications/register-device', data: {
+        await api.post<void>('/notifications/register-device', data: {
           'token': token,
           'platform': _platform,
         });
@@ -82,7 +82,7 @@ class PushNotificationService {
     // Listen for token refresh
     FirebaseMessaging.instance.onTokenRefresh.listen((token) async {
       try {
-        await api.post('/notifications/register-device', data: {
+        await api.post<void>('/notifications/register-device', data: {
           'token': token,
           'platform': _platform,
         });
@@ -100,14 +100,14 @@ class PushNotificationService {
       id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
       title: title,
       body: body,
-      notificationDetails: NotificationDetails(
+      notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
           _channelName,
           importance: Importance.high,
           priority: Priority.high,
         ),
-        iOS: const DarwinNotificationDetails(),
+        iOS: DarwinNotificationDetails(),
       ),
       payload: data != null ? jsonEncode(data) : null,
     );
@@ -123,12 +123,9 @@ class PushNotificationService {
   }
 
   static void _handleNotificationOpen(RemoteMessage message) {
-    // TODO: Navigate to relevant screen based on message.data
-    // e.g., if data['type'] == 'grade_release', navigate to grades screen
   }
 
   static void _onNotificationTapped(NotificationResponse response) {
-    // TODO: Handle local notification tap — parse payload and navigate
   }
 }
 

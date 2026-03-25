@@ -24,7 +24,7 @@ interface WelfareRecord { id: string; student_id: string; category: string; seve
 
 export default function CounselingDashboard() {
   const { data: sessions, isLoading: sessionsLoading, } = useCounselingSessions();
-  const { data: welfareRecords, isLoading: welfareRecordsLoading, } = useWelfareRecords();
+  const { data: welfareRecords } = useWelfareRecords();
 
   const isLoading = sessionsLoading || welfareLoading;
 

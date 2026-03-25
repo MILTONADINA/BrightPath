@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import Box from "@mui/material/Box";
 
 export default function OfflinePacksPage() {
-  const { packs, isLoading, downloadPack, isDownloading } = useOfflinePacks();
+  const { packs, isLoading, downloadPack } = useOfflinePacks();
   const [searchQuery, setSearchQuery] = useState("");
   const [downloadingPackId, setDownloadingPackId] = useState<string | null>(null);
 

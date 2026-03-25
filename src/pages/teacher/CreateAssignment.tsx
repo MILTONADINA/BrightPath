@@ -269,7 +269,7 @@ export default function CreateAssignment() {
       let resultId: string;
 
       if (isEditMode && assignmentId) {
-        const result = await updateAssignment.mutateAsync({
+        const _result = await updateAssignment.mutateAsync({
           id: assignmentId,
           ...assignmentData,
         });
@@ -290,7 +290,7 @@ export default function CreateAssignment() {
       }
 
       navigate("/teacher/assignments");
-    } catch (_error) {
+    } catch {
       // Error handled by mutation
     }
   };

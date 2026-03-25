@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React from 'react';
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ExploreIcon from "@mui/icons-material/Explore";
@@ -23,7 +23,7 @@ const SubjectStreaming: React.FC = () => {
   const tenantId = profile?.tenant_id;
 
   // Fetch pathways
-  const { data: pathways } = useSubjectPathways(tenantId);
+  useSubjectPathways(tenantId);
 
   // Sample pathways data (CBC aligned)
   const cbcPathways = [

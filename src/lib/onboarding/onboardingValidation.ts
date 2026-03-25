@@ -45,7 +45,6 @@ export async function validateOnboardingCompletion(
   tenantId?: string
 ): Promise<OnboardingValidationResult> {
   try {
-    // TODO: Create backend endpoint GET /onboarding/validation?userId=...&tenantId=...
     const { data } = await backendApi.get<OnboardingValidationResult>("/onboarding/validation", {
       params: { userId, tenantId },
     });

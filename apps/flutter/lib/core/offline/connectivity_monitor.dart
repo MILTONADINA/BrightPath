@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,6 +19,6 @@ final isOnlineProvider = Provider<bool>((ref) {
   return ref.watch(connectivityProvider).when(
     data: (isOnline) => isOnline,
     loading: () => true, // Assume online until proven otherwise
-    error: (_, __) => true,
+    error: (_, _) => true,
   );
 });

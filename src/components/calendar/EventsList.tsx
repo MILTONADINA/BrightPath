@@ -21,7 +21,7 @@ interface EventsListProps {
 }
 
 export default function EventsList({ selectedDate }: EventsListProps) {
-  const { profile } = useAuth();
+  useAuth();
   
   const dateStr = selectedDate ? format(selectedDate, "yyyy-MM-dd") : undefined;
   const { data: events, isLoading } = useCalendarEvents(

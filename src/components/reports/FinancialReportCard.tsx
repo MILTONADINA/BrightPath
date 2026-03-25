@@ -74,7 +74,7 @@ export function FinancialReportCard() {
         "Financial Report"
       );
       toast.success("Financial report exported successfully");
-    } catch (_error) {
+    } catch {
       toast.error("Failed to export report");
     }
   };

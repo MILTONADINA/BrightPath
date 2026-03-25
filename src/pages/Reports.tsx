@@ -30,7 +30,7 @@ const Reports = () => {
   const { profile } = useAuth();
   const [selectedStudent, setSelectedStudent] = useState("");
   const [selectedTerm, setSelectedTerm] = useState("");
-  const [reportType, setReportType] = useState("student");
+  useState("student");
 
   // Fetch students
   const { data: students } = useQuery({

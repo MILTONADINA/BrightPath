@@ -28,8 +28,8 @@ import { format, addDays } from 'date-fns';
 import Box from "@mui/material/Box";
 
 const HomeworkTracker: React.FC = () => {
-  const { user, tenantId, error: authError } = useAuth();
-  const queryClient = useQueryClient();
+  const { user, tenantId } = useAuth();
+  const _queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [selectedClass, setSelectedClass] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -44,11 +44,11 @@ const HomeworkTracker: React.FC = () => {
   });
 
   // Use existing hooks instead of inline queries
-  const { classes, error } = useClasses();
-  const { data: subjects, error: subjectsError } = useSubjects();
+  const { classes } = useClasses();
+  const { data: subjects } = useSubjects();
 
   // Use hook instead of inline query
-  const { data: homeworkList, isLoading, error: homeworkListError } = useHomeworkAssignments(tenantId, selectedClass);
+  const { data: homeworkList, isLoading } = useHomeworkAssignments(tenantId, selectedClass);
 
   // Create homework mutation
   const createHomeworkMutation = useCreateHomeworkAssignment();

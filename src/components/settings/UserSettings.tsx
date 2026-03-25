@@ -153,7 +153,7 @@ export function UserSettings() {
         </CardHeader>
         <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, p: { md: 3 } }}>
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'center', sm: 'flex-start' }, gap: { xs: 2, sm: 1.5 } }}>
-            {/* TODO: bg-primary/10 alpha color - approximated */}
+
             <Box sx={{ height: { xs: 64, sm: 56, md: 80 }, width: { xs: 64, sm: 56, md: 80 }, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, bgcolor: 'primary.light', opacity: 0.8 }}>
               <PersonIcon sx={{ height: { md: 40 }, width: { md: 40 }, color: 'primary.main' }} />
             </Box>
@@ -485,7 +485,7 @@ export function UserSettings() {
       </Card>
 
       {/* Save Button */}
-      {/* TODO: bg-background/95 backdrop-blur - complex Tailwind glass effect, use bgcolor approximation */}
+
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', position: 'sticky', bottom: 0, py: 2, bgcolor: 'background.paper' }}>
         <Button 
           onClick={handleSave} 

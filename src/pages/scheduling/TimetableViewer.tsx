@@ -29,8 +29,8 @@ export default function TimetableViewer() {
   const [classId, setClassId] = useState("");
   const [teacherId, setTeacherId] = useState("");
 
-  const { data: classEntries, isLoading: classEntriesLoading, } = useTimetableSlots(classId || undefined);
-  const { data: teacherEntries, isLoading: teacherEntriesLoading, } = useTimetableSlots(undefined, teacherId || undefined);
+  const { data: classEntries } = useTimetableSlots(classId || undefined);
+  const { data: teacherEntries } = useTimetableSlots(undefined, teacherId || undefined);
 
   const typedClassEntries = (classEntries || []) as TimetableEntry[];
   const typedTeacherEntries = (teacherEntries || []) as TimetableEntry[];

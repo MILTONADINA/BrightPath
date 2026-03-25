@@ -28,7 +28,7 @@ export function PlanBar({ planName, renewalDate, metrics }: PlanBarProps) {
 
   return (
     <>
-      {/* TODO: border-primary/20 - alpha border color, approximated */}
+
       <Card sx={{ borderColor: 'primary.light', border: 1 }}>
         <CardContent sx={{ p: 2 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

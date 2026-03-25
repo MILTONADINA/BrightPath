@@ -50,7 +50,7 @@ export function MTNMoMoIntegration({
     const {
         register,
         handleSubmit,
-        setValue,
+        _setValue,
         watch,
         formState: { errors },
     } = useForm<MTNMoMoForm>({
@@ -61,8 +61,8 @@ export function MTNMoMoIntegration({
         },
     });
 
-    const environment = watch("environment");
-    const product = watch("product");
+    const _environment = watch("environment");
+    const _product = watch("product");
 
     const testConnection = async (_data: MTNMoMoForm) => {
         setIsTestingConnection(true);

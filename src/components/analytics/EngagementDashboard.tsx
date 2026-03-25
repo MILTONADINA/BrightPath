@@ -39,7 +39,7 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
     }
 
     // Calculate metrics
-    const totalActiveUsers = engagementData.reduce((sum, d) => sum + d.active_users, 0);
+    const _totalActiveUsers = engagementData.reduce((sum, d) => sum + d.active_users, 0);
     const avgSessionDuration = Math.round(
         engagementData.reduce((sum, d) => sum + d.avg_session_duration, 0) / engagementData.length
     );

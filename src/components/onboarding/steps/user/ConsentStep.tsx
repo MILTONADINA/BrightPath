@@ -44,7 +44,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
     const { toast } = useToast();
 
     const {
-        register,
+        _register,
         handleSubmit,
         watch,
         setValue,

@@ -34,7 +34,7 @@ async function checkBackendHealth(): Promise<BackendHealthStatus> {
       timestamp: response.data.timestamp,
       latencyMs,
     };
-  } catch (_error) {
+  } catch {
     return {
       status: 'offline',
       latencyMs: Math.round(performance.now() - startTime),
@@ -65,7 +65,7 @@ async function checkBackendDeepHealth(): Promise<BackendHealthStatus> {
       timestamp: response.data.timestamp,
       latencyMs,
     };
-  } catch (_error) {
+  } catch {
     return {
       status: 'offline',
       latencyMs: Math.round(performance.now() - startTime),

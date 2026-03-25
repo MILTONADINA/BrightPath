@@ -79,7 +79,7 @@ class FileUploadService {
     // --- Offline guard ---
     if (!_isOnline()) {
       await _queueForLater(file, context: context);
-      throw FileUploadOfflineException(
+      throw const FileUploadOfflineException(
         'No connection — upload queued and will retry automatically.',
       );
     }
@@ -124,12 +124,12 @@ class FileUploadService {
         data: {
           'fileName': fileName,
           'mimeType': mimeType,
-          if (context != null) 'context': context,
+          'context': ?context,
         },
       );
 
       final body = response.data;
-      if (body == null) throw FileUploadException('Empty response from upload-url endpoint');
+      if (body == null) throw const FileUploadException('Empty response from upload-url endpoint');
 
       // Unwrap { data: { uploadUrl, fileId } } or flat { uploadUrl, fileId }
       final payload = body['data'] is Map<String, dynamic>
@@ -137,7 +137,7 @@ class FileUploadService {
           : body;
 
       if (payload['uploadUrl'] == null || payload['fileId'] == null) {
-        throw FileUploadException(
+        throw const FileUploadException(
           'upload-url response missing uploadUrl or fileId',
         );
       }
@@ -190,14 +190,14 @@ class FileUploadService {
       );
 
       final body = response.data;
-      if (body == null) throw FileUploadException('Empty response from confirm endpoint');
+      if (body == null) throw const FileUploadException('Empty response from confirm endpoint');
 
       final payload = body['data'] is Map<String, dynamic>
           ? body['data'] as Map<String, dynamic>
           : body;
 
       final fileUrl = payload['fileUrl'] as String?;
-      if (fileUrl == null) throw FileUploadException('confirm response missing fileUrl');
+      if (fileUrl == null) throw const FileUploadException('confirm response missing fileUrl');
       return fileUrl;
     } on DioException catch (e) {
       throw FileUploadException('Failed to confirm upload: ${e.message}');
@@ -218,7 +218,7 @@ class FileUploadService {
       tenantId: '', // populated by sync service on retry
       data: {
         'filePath': file.path,
-        if (context != null) 'context': context,
+        'context': ?context,
       },
     );
     await _syncQueue.enqueue(operation);

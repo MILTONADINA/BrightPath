@@ -26,7 +26,7 @@ interface Department { id: string; name: string; code?: string; description?: st
 export default function StaffDashboard() {
   const { data: staff, isLoading: staffLoading, error: staffError } = useStaff();
   const { data: departments, isLoading: departmentsLoading, error: departmentsError } = useDepartments();
-  const { data: staffStats, isLoading: staffStatsLoading, error: statsError } = useStaffStats(); // Renamed isLoading to staffStatsLoading to avoid conflict
+  const { isLoading: staffStatsLoading, error: statsError } = useStaffStats(); // Renamed isLoading to staffStatsLoading to avoid conflict
   const deleteStaff = useDeleteStaff();
 
   // Use a fallback or remove deptLoading if not available

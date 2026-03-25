@@ -28,7 +28,7 @@ import { fetchCareerExplorationActivities, createCareerExplorationActivity, type
 import Box from "@mui/material/Box";
 
 const CareerExploration: React.FC = () => {
-  const { profile, error: authError } = useAuth();
+  const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -64,14 +64,14 @@ const CareerExploration: React.FC = () => {
   ];
 
   // Fetch activities using service layer
-  const { data: activities, isLoading, error: activitiesError } = useQuery({
+  const { data: activities, isLoading } = useQuery({
     queryKey: ['career-activities', tenantId],
     queryFn: () => fetchCareerExplorationActivities(tenantId!),
     enabled: !!tenantId
   });
 
   // Fetch upcoming activities
-  const { data: upcomingActivities, error: upcomingActivitiesError } = useQuery({
+  const { data: upcomingActivities } = useQuery({
     queryKey: ['career-activities-upcoming', tenantId],
     queryFn: () => fetchCareerExplorationActivities(tenantId!, true),
     enabled: !!tenantId

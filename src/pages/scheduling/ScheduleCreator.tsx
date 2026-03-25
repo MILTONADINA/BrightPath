@@ -43,7 +43,7 @@ const TIME_SLOTS = [
 ];
 
 const ScheduleCreator = () => {
-  const { profile } = useAuth();
+  useAuth();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 

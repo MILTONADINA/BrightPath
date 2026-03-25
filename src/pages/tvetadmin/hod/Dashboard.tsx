@@ -34,7 +34,7 @@ interface CompetencyUnit { id: string; name: string; code?: string; description?
 export default function HODTVETDashboard() {
 
   const { tenantId, } = useAuth();
-  const { toast, } = useToast();
+  useToast();
   const [activeTab, setActiveTab] = useState("overview");
 
   // Use hooks instead of inline queries
@@ -42,7 +42,7 @@ export default function HODTVETDashboard() {
   const { data: units, isLoading: unitsLoading, } = useTVETCompetencyUnits(tenantId);
   const { data: instructorWorkload, } = useTVETInstructorWorkload(tenantId);
   const { data: passRates, } = useTVETCompetencyPassRates(tenantId);
-  const assignInstructorMutation = useTVETAssignInstructor();
+  const _assignInstructorMutation = useTVETAssignInstructor();
 
   const statCards = [
     { label: "Competency Units", value: stats?.units || 0, icon: MenuBookIcon, color: "text-blue-600" },

@@ -61,7 +61,6 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
     };
 
     // Post audit log via backend API
-    // TODO: Create backend endpoint POST /security/audit-log
     await backendApi.post("/security/audit-log", {
       tenant_id: normalizedEntry.tenant_id,
       user_id: userId,

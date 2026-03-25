@@ -37,7 +37,7 @@ export default function WorkshopSupervisorDashboard() {
   const { data: equipment, isLoading: equipmentLoading, } = useTVETEquipment(tenantId);
 
   // Filter equipment by search term client-side
-  const filteredEquipment = equipment?.filter(item => 
+  const _filteredEquipment = equipment?.filter(item => 
     !searchTerm || 
     item.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     item.equipment_code?.toLowerCase().includes(searchTerm.toLowerCase())

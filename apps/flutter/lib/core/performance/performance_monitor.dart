@@ -325,7 +325,7 @@ class _HudPanel extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('FPS ', style: ts),
+              const Text('FPS ', style: ts),
               Text('$fps', style: ts.copyWith(color: _fpsColor(), fontWeight: FontWeight.bold)),
             ],
           ),

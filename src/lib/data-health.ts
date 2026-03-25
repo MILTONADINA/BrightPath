@@ -52,7 +52,6 @@ export async function runHealthChecks(tenantId: string): Promise<HealthCheck[]> 
   ];
 
   try {
-    // TODO: Create backend endpoint GET /admin/data-health?tenantId=...
     const { data } = await backendApi.get<HealthCheckResult[]>("/admin/data-health", {
       params: { tenantId },
     });

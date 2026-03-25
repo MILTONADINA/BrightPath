@@ -23,10 +23,10 @@ import Box from "@mui/material/Box";
 
 export default function DeanDashboard() {
 
-  const { user, profile, } = useAuth();
+  const { profile } = useAuth();
   const tenantId = profile?.tenant_id || "";
   const [activeTab, setActiveTab] = useState("overview");
-  const [courseSearch, setCourseSearch] = useState("");
+  const [courseSearch] = useState("");
 
   // Use hooks instead of inline queries
   const { data: facultyStats, isLoading, } = useDeanStats(tenantId);

@@ -154,7 +154,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
       // Step 1: Create Invitation (which creates the User account)
       let _userId: string | undefined;
       let tempPassword = "";
-      let inviteSuccess = false;
+      let _inviteSuccess = false;
 
       // Prepare invitation data
       const inviteData = {
@@ -174,7 +174,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
           throw new Error(inviteResult.error || "Failed to create user invitation");
         }
 
-        inviteSuccess = true;
+        _inviteSuccess = true;
         tempPassword = inviteResult.tempPassword || "";
         // Assuming invitation creation might return a user or we relay on email lookup.
         // If inviteResult.invitation has a userId, we'd use it. But interface doesn't show it.

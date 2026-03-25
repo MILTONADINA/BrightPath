@@ -316,10 +316,9 @@ class _SectionEntry<T> {
       : isHeader = true,
         item = null;
 
-  const _SectionEntry.item(T item)
+  const _SectionEntry.item(this.item)
       : isHeader = false,
-        key = '',
-        item = item;
+        key = '';
 }
 
 class _SectionHeader extends StatelessWidget {

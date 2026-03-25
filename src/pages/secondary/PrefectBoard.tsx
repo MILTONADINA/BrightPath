@@ -22,7 +22,7 @@ import { fetchPrefectBoard, appointPrefectBoardMember, removePrefectBoardMember,
 import Box from "@mui/material/Box";
 
 const PrefectBoard: React.FC = () => {
-  const { profile, error: authError } = useAuth();
+  const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
   const [isAppointDialogOpen, setIsAppointDialogOpen] = useState(false);
@@ -63,14 +63,14 @@ const PrefectBoard: React.FC = () => {
   const houses = ['Eagles', 'Hawks', 'Falcons', 'Lions'];
 
   // Fetch students using service layer
-  const { data: students, error: studentsError } = useQuery({
+  const { data: students } = useQuery({
     queryKey: ['secondary-students', tenantId],
     queryFn: () => fetchActiveStudents(tenantId!),
     enabled: !!tenantId
   });
 
   // Fetch prefects using service layer
-  const { data: prefects, isLoading, error: prefectsError } = useQuery({
+  const { data: prefects, isLoading } = useQuery({
     queryKey: ['prefect-board', tenantId, academicYearId, selectedCategory],
     queryFn: () => fetchPrefectBoard(
       tenantId!, 
@@ -81,7 +81,7 @@ const PrefectBoard: React.FC = () => {
   });
 
   // Fetch duty roster using service layer
-  const { data: dutyRoster, error: dutyRosterError } = useQuery({
+  const { data: dutyRoster } = useQuery({
     queryKey: ['prefect-duty-roster', tenantId],
     queryFn: () => fetchPrefectDutyRoster(tenantId!),
     enabled: !!tenantId

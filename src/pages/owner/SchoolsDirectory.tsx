@@ -55,7 +55,7 @@ const SchoolsDirectory = () => {
     queryFn: async () => {
       try {
         return await fetchOwnerContext();
-      } catch (_error) {
+      } catch {
         toast.error("Failed to load organization context");
         return null;
       }
@@ -71,7 +71,7 @@ const SchoolsDirectory = () => {
     queryFn: async (): Promise<SchoolDirectoryItem[]> => {
       try {
         return await fetchSchoolsDirectoryList(searchQuery || undefined);
-      } catch (_error) {
+      } catch {
         toast.error("Failed to load schools directory");
         return [];
       }

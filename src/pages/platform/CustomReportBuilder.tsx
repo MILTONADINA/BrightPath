@@ -42,7 +42,7 @@ const DATA_SOURCES = [
 export default function CustomReportBuilder() {
 
   const { toast, } = useToast();
-  const queryClient = useQueryClient();
+  const _queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ReportDefinition | null>(null);
   const [previewData, setPreviewData] = useState<Record<string, unknown>[] | null>(null);
@@ -74,7 +74,7 @@ export default function CustomReportBuilder() {
       // Update last_run_at
       const updated = { ...report, last_run_at: new Date().toISOString() };
       saveMutation.mutate(updated);
-    } catch (_error) {
+    } catch {
       toast({ title: "Error running report", variant: "destructive" });
     } finally {
       setPreviewLoading(false);

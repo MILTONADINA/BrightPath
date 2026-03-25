@@ -61,7 +61,7 @@ export default function BroadcastLogs() {
   }
   const totalSent = logs?.reduce((sum, log) => sum + log.sent_count, 0) || 0;
   const totalDelivered = logs?.reduce((sum, log) => sum + log.delivered_count, 0) || 0;
-  const totalFailed = logs?.reduce((sum, log) => sum + log.failed_count, 0) || 0;
+  const _totalFailed = logs?.reduce((sum, log) => sum + log.failed_count, 0) || 0;
   const deliveryRate = totalSent > 0 ? Math.round((totalDelivered / totalSent) * 100) : 0;
 
   return (

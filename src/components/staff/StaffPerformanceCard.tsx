@@ -69,7 +69,7 @@ export function StaffPerformanceCard({
             <Box key={metric.label} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  {/* TODO: metric.color is a Tailwind class string - requires refactoring callers to use MUI theme tokens */}
+
                   <Icon className={`h-4 w-4 ${metric.color}`} />
                   <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{metric.label}</Box>
                 </Box>

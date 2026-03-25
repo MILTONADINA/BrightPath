@@ -28,7 +28,7 @@ const Calendar = () => {
   const monthEnd = format(endOfMonth(selectedMonth), "yyyy-MM-dd");
   
   const { data: events = [], isLoading, error: eventsError } = useCalendarEvents(monthStart, monthEnd);
-  const { data: calendarSettings, error: settingsError } = useCalendarSettings();
+  const { data: calendarSettings } = useCalendarSettings();
   const deleteMutation = useDeleteCalendarEvent();
 
   const canManage = hasRole('admin') || hasRole('principal');

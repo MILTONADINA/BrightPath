@@ -89,7 +89,7 @@ export async function getInvitationByToken(token: string): Promise<Invitation | 
   try {
     const { data } = await backendApi.get<Invitation>(`/invitations/token/${token}`);
     return data;
-  } catch (_error) {
+  } catch {
     return null;
   }
 }

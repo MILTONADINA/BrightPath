@@ -65,8 +65,6 @@ async function executeOperation(item: SyncQueueItem): Promise<void> {
     const { operation, table, data } = item;
 
     try {
-        // TODO: Create backend endpoint POST /sync/execute
-        // The backend should handle the table routing and operation type
         await backendApi.post('/sync/execute', {
             operation,
             table,

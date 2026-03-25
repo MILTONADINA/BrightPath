@@ -62,7 +62,6 @@ export class OTPService {
         const result = await provider.sendOTP(cleanPhone, code);
         if (result.success) {
           // Store verification via backend API
-          // TODO: Create backend endpoint POST /auth/otp/send
           const { data: otpData } = await backendApi.post<{ id: string }>("/auth/otp/send", {
             phone: cleanPhone,
             provider: provider.constructor.name,
@@ -96,7 +95,6 @@ export class OTPService {
   async verifyOTP(verificationId: string, code: string): Promise<{ success: boolean; error?: string }> {
     try {
       // Verify OTP via backend API
-      // TODO: Create backend endpoint POST /auth/otp/verify
       const { data } = await backendApi.post<{ success: boolean; error?: string }>("/auth/otp/verify", {
         verificationId,
         code,
@@ -114,7 +112,6 @@ export class OTPService {
    */
   async isPhoneVerified(userId: string): Promise<boolean> {
     try {
-      // TODO: Create backend endpoint GET /auth/otp/phone-verified/:userId
       const { data } = await backendApi.get<{ phone_verified: boolean }>(`/auth/otp/phone-verified/${userId}`);
       return data?.phone_verified === true;
     } catch {
@@ -126,7 +123,6 @@ export class OTPService {
    * Mark phone as verified for user
    */
   async markPhoneVerified(userId: string, phone: string): Promise<void> {
-    // TODO: Create backend endpoint POST /auth/otp/mark-phone-verified
     await backendApi.post("/auth/otp/mark-phone-verified", {
       userId,
       phone,

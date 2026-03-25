@@ -21,7 +21,6 @@ export async function checkStudentExists(
   tenantId: string
 ): Promise<{ exists: boolean; id?: string }> {
   try {
-    // TODO: Create backend endpoint GET /import/check-student?admissionNumber=...&tenantId=...
     const { data } = await backendApi.get<{ exists: boolean; id?: string }>("/import/check-student", {
       params: { admissionNumber, tenantId },
     });
@@ -47,7 +46,6 @@ export async function checkStaffExists(
   }
 
   try {
-    // TODO: Create backend endpoint GET /import/check-staff?email=...&employeeNumber=...
     const { data } = await backendApi.get<{ exists: boolean; id?: string }>("/import/check-staff", {
       params: { email, employeeNumber },
     });

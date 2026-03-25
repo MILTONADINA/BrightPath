@@ -85,7 +85,7 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
 
   return (
     <>
-      {/* Overlay — TODO: backdrop-blur-sm requires CSS backdrop-filter support; use a plain semi-transparent overlay as fallback */}
+      {/* Overlay */}
       <Box
         sx={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, bgcolor: 'background.paper', opacity: 0.8 }}
         onClick={handleSkip}

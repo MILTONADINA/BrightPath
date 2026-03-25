@@ -101,7 +101,7 @@ export function PendingInvitationsTab() {
         description: "Temporary password copied to clipboard",
       });
       setTimeout(() => setCopiedId(null), 2000);
-    } catch (_error) {
+    } catch {
       toast({
         title: "Failed to copy",
         description: "Could not copy to clipboard",

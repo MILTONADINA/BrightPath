@@ -48,12 +48,13 @@
     "@mui/material": "^7.3.6",
     "@mui/x-data-grid": "^8.23.0",
     "@reduxjs/toolkit": "^2.11.2",
+    "@sentry/browser": "^10.45.0",
     "@sentry/react": "^10.20.0",
     "@supabase/supabase-js": "^2.84.0",
     "@tanstack/react-query": "^5.90.10",
     "@tanstack/react-table": "^8.21.3",
     "@types/papaparse": "^5.5.2",
-    "axios": "^1.13.2",
+    "axios": "^1.13.6",
     "date-fns": "^3.6.0",
     "date-fns-tz": "^3.2.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
@@ -99,7 +100,7 @@
     "eslint": "^9.32.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.20",
-    "glob": "^13.0.0",
+    "glob": "^13.0.6",
     "globals": "^15.15.0",
     "husky": "^9.1.7",
     "jest-axe": "^9.0.0",
@@ -122,13 +123,11 @@
     "@rollup/rollup-linux-x64-gnu": "^4.53.2",
     "@swc/core-linux-x64-gnu": "^1.15.2"
   },
-  "overrides": {
-    "glob": "^13.0.0",
-    "serialize-javascript": ">=7.0.3"
-  },
   "pnpm": {
     "overrides": {
-      "serialize-javascript": ">=7.0.3"
+      "serialize-javascript": ">=7.0.3",
+      "@isaacs/brace-expansion": ">=5.0.1",
+      "minimatch": ">=3.1.3"
     }
   }
 }

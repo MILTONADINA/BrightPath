@@ -56,12 +56,22 @@ class ErrorBoundaryComponent extends Component<Props, State> {
   }
 
   logErrorToService = (error: Error, errorInfo: ErrorInfo) => {
-    // Integrate with error tracking service (e.g., Sentry)
-    prodConsole.error('Error logged to monitoring service:', {
-      error: error.toString(),
-      componentStack: errorInfo.componentStack,
-      timestamp: new Date().toISOString(),
-    });
+    // Forward to Sentry if initialised
+    import('@sentry/react')
+      .then((Sentry) => {
+        Sentry.withScope((scope) => {
+          scope.setExtras({ componentStack: errorInfo.componentStack });
+          Sentry.captureException(error);
+        });
+      })
+      .catch(() => {
+        // Sentry not available — fall back to console logging
+        prodConsole.error('Error logged to monitoring service:', {
+          error: error.toString(),
+          componentStack: errorInfo.componentStack,
+          timestamp: new Date().toISOString(),
+        });
+      });
   };
 
   handleReset = () => {

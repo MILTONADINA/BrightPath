@@ -18,11 +18,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAISettings, useAIMessageDraft, useAIHomeworkCreator, useAITranslation, SUPPORTED_LANGUAGES } from "@/hooks/useAI";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function AIToolsPage() {
-  const { t } = useTranslation('pages');
   const { isAIEnabled, isLoading: settingsLoading } = useAISettings();
   const { suggestMessage, isLoading: msgLoading, suggestion } = useAIMessageDraft();
   const { generateHomework, isLoading: hwLoading, homework } = useAIHomeworkCreator();

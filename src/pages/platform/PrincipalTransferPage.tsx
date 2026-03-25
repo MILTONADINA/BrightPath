@@ -4,7 +4,7 @@
  */
 
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import PersonIcon from "@mui/icons-material/Person";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -16,15 +16,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCurrentTransferRequest, usePendingTransferRequests, useCancelTransferRequest } from "@/hooks/usePrincipalTransfer";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface TransferRequest { id: string; new_email?: string; reason?: string; status: string; created_at?: string; requester?: { full_name?: string }; tenant?: { name?: string } }
 
 export default function PrincipalTransferPage() {
-  const { t } = useTranslation('pages');
-  const { data: currentRequest, isLoading, error: currentRequestError } = useCurrentTransferRequest();
-  const { data: pendingRequests, isLoading: pendingRequestsLoading, error: pendingRequestsError } = usePendingTransferRequests();
+  const { data: currentRequest, isLoading, } = useCurrentTransferRequest();
+  const { data: pendingRequests, isLoading: pendingRequestsLoading, } = usePendingTransferRequests();
   const cancelRequest = useCancelTransferRequest();
 
   if (isLoading && pendingLoading) {

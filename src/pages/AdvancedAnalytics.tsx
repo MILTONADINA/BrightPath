@@ -20,7 +20,7 @@ export default function AdvancedAnalytics() {
   const { templates, isLoading, deleteTemplate } = useReportTemplates();
   const [selectedTab, setSelectedTab] = useState("templates");
 
-  const getTypeIcon = (type: string) => {
+  const getTypeIcon = (_type: string) => {
     return <BarChartIcon sx={{ height: 16, width: 16 }} />;
   };
 

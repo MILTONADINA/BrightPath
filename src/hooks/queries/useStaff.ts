@@ -24,8 +24,7 @@ import {
     type StaffListParams,
     type CreateStaffInput,
     type UpdateStaffInput,
-    type Department,
-} from '@/lib/api/staff';
+    _type } from '@/lib/api/staff';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 

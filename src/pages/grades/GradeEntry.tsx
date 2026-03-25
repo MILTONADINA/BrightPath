@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import GradeIcon from "@mui/icons-material/Grade";
 
 import BarChartIcon from "@mui/icons-material/BarChart";
@@ -16,20 +16,20 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useClassGrades, useGradeStatistics } from "@/hooks/queries/useGrades";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface GradeEntry { id: string; student_id: string; student_name?: string; score: number; max_score: number; grade_letter?: string; }
 interface GradeStats { average: number; highest: number; lowest: number; passRate: number; }
 
 export default function GradeEntry() {
-  const { t } = useTranslation('pages');
+
   const [classId, setClassId] = useState("");
   const [subjectId, setSubjectId] = useState("");
   const [assessmentId, setAssessmentId] = useState("");
 
-  const { data: grades, isLoading, error: gradesError } = useClassGrades(classId, subjectId, assessmentId);
-  const { data: stats, error: statsError } = useGradeStatistics(classId, subjectId, assessmentId);
+  const { data: grades, isLoading, } = useClassGrades(classId, subjectId, assessmentId);
+  const { data: stats, } = useGradeStatistics(classId, subjectId, assessmentId);
 
   const typedGrades = (grades || []) as unknown as GradeEntry[];
   const typedStats = (stats || { average: 0, highest: 0, lowest: 0, passRate: 0 }) as unknown as GradeStats;

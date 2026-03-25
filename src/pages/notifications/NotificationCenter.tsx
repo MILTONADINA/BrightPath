@@ -35,7 +35,7 @@ import {
   useDeleteNotification,
 } from "@/hooks/useNotifications";
 import { format, formatDistanceToNow } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const channelIcons: Record<string, React.ElementType> = {
@@ -46,12 +46,12 @@ const channelIcons: Record<string, React.ElementType> = {
 };
 
 export default function NotificationCenter() {
-  const { t } = useTranslation('pages');
+
   const [deleteNotificationId, setDeleteNotificationId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("all");
 
-  const { data: notifications, isLoading, error: notificationsError } = useNotifications(100);
-  const { data: unreadCount, error: unreadCountError } = useUnreadNotificationsCount();
+  const { data: notifications, isLoading, } = useNotifications(100);
+  const { data: unreadCount, } = useUnreadNotificationsCount();
   const markAsReadMutation = useMarkNotificationAsRead();
   const markAllAsReadMutation = useMarkAllNotificationsAsRead();
   const deleteMutation = useDeleteNotification();
@@ -84,7 +84,6 @@ export default function NotificationCenter() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

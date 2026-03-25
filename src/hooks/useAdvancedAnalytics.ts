@@ -8,11 +8,11 @@ import {
 } from "@/lib/api/analytics";
 import type {
   AdvancedAnalyticsData,
-  StudentRanking,
+  _StudentRanking,
   StudentAtRisk,
   ClassPerformance,
-  FeeCollectionAnalytics,
-  StudentEngagement,
+  _FeeCollectionAnalytics,
+  _StudentEngagement,
   ClassComparison,
 } from "@/types/analytics";
 

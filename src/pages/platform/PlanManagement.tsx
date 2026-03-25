@@ -5,8 +5,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
-import BoltIcon from "@mui/icons-material/Bolt";
-import PeopleIcon from "@mui/icons-material/People";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

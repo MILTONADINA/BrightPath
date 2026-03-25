@@ -12,7 +12,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import { IconButton, Tooltip } from "@mui/material";
 import WarningIcon from "@mui/icons-material/Warning";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,7 +28,7 @@ import {
   usePlatformSettingsValue,
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Contract {
@@ -65,13 +65,13 @@ const DEFAULT_CONTRACTS: Contract[] = [
 ];
 
 export default function LicenseContractManagement() {
-  const { t } = useTranslation('pages');
-  const { toast, error: toastError } = useToast();
+
+  const { toast, } = useToast();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Contract | null>(null);
 
   // Use hooks instead of inline Supabase calls
-  const { data: savedContracts, isLoading, error: savedContractsError } = usePlatformSettingsValue<Contract[]>("contracts");
+  const { data: savedContracts, isLoading, } = usePlatformSettingsValue<Contract[]>("contracts");
   const saveMutation = useSavePlatformSettingsValue();
 
   const contracts = savedContracts || DEFAULT_CONTRACTS;
@@ -88,7 +88,6 @@ export default function LicenseContractManagement() {
       },
     });
   };
-
 
   const handleNew = () => {
     setEditing({
@@ -135,7 +134,6 @@ export default function LicenseContractManagement() {
       </DashboardLayout>
     );
   }
-
 
   // Error state
   if (error) {

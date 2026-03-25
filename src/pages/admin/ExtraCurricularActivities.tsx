@@ -44,7 +44,7 @@ import {
   useCreateActivity,
   useActivitiesStats,
 } from "@/hooks/useExtraCurricular";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const categoryOptions = [
@@ -63,7 +63,7 @@ const statusColors: Record<string, string> = {
 };
 
 export default function ExtraCurricularActivities() {
-  const { t } = useTranslation('pages');
+
   const [category, setCategory] = useState("all");
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newActivity, setNewActivity] = useState({
@@ -75,10 +75,10 @@ export default function ExtraCurricularActivities() {
     max_participants: 30,
   });
 
-  const { data: activities, isLoading, error: activitiesError } = useActivities(
+  const { data: activities, isLoading, } = useActivities(
     category !== "all" ? { category } : undefined
   );
-  const { data: stats, error: statsError } = useActivitiesStats();
+  const { data: stats, } = useActivitiesStats();
   const createActivity = useCreateActivity();
 
   const handleCreate = () => {
@@ -104,7 +104,6 @@ export default function ExtraCurricularActivities() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

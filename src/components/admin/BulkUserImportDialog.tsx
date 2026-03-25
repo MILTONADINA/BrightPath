@@ -314,7 +314,7 @@ export function BulkUserImportDialog({
 
           // Call backend to create invitations with hashed passwords
           const data = await createBulkInvitations({
-            users: batchData.map(({ globalIndex, ...user }) => user),
+            users: batchData.map(({ _globalIndex, ...user }) => user),
             tenantId: profile.tenant_id!,
             schoolId: profile.school_id!,
             invitedBy: profile.id,

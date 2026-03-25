@@ -13,17 +13,16 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useSchoolAttendanceStats } from "@/hooks/useAttendanceStats";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function AttendanceStatsDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: stats, isLoading, error: statsError } = useSchoolAttendanceStats();
+
+  const { data: stats, isLoading, } = useSchoolAttendanceStats();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

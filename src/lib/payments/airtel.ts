@@ -5,7 +5,7 @@
  */
 
 import axios from 'axios';
-import { supabase } from '@/integrations/supabase/client';
+
 import { prodConsole } from "@/lib/production-logger";
 
 // Configuration

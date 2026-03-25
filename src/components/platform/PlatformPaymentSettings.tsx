@@ -73,7 +73,7 @@ export function PlatformPaymentSettings() {
     try {
        await updateSettings.mutateAsync(formData);
        refetch();
-    } catch (error) {
+    } catch (_error) {
       // Toast handled by mutation
     }
   };

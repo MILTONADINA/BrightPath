@@ -12,12 +12,11 @@ import PersonIcon from "@mui/icons-material/Person";
 import SupervisorAccountIcon from "@mui/icons-material/SupervisorAccount";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import SearchIcon from "@mui/icons-material/Search";
-import FilterListIcon from "@mui/icons-material/FilterList";
-import DescriptionIcon from "@mui/icons-material/Description";
+
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PendingIcon from "@mui/icons-material/Pending";
 import ArticleIcon from "@mui/icons-material/Article";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,9 +32,6 @@ import {
   useSaveResearchProject,
   useDeleteResearchProject,
   type ResearchProject,
-  type StaffSupervisor,
-  type ProgramEnrollment,
-  type ResearchProjectInput,
 } from "@/hooks/useResearchProjects";
 import { format } from "date-fns";
 import {
@@ -112,14 +108,14 @@ interface ResearchProject {
   };
 }
 
-interface Staff {
+interface _Staff {
   id: string;
   profiles?: {
     full_name: string;
   };
 }
 
-interface Enrollment {
+interface _Enrollment {
   id: string;
   registration_number: string;
   students?: {

@@ -30,11 +30,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useClasses, CreateClassInput, Class as ClassType } from "@/hooks/useClasses";
+import { useClasses } from "@/hooks/useClasses";
 import { useAcademicYears } from "@/hooks/useAcademicData";
 import { useGradeLevels } from "@/hooks/useGradeLevels";
 import { useStaff } from "@/hooks/queries/useStaff";
-import { toast } from "sonner";
+
 import { prodConsole } from "@/lib/production-logger";
 import type { Class } from "@/hooks/useClasses";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";

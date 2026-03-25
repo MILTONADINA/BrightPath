@@ -20,7 +20,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStudentTimetable } from "@/hooks/useTimetable";
 import { studentPortalService } from "@/lib/api/student-portal";
-import { format } from "date-fns";
+
 import Box from "@mui/material/Box";
 
 interface TimetableSlot {

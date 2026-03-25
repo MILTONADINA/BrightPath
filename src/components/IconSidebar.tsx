@@ -180,7 +180,7 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
               style={{ textDecoration: 'none' }}
               aria-label={item.title}
             >
-            {({ isActive: navActive }) => (
+            {({ isActive: _navActive }) => (
             <Box
               component="span"
               sx={{

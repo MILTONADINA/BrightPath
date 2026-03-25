@@ -111,7 +111,7 @@ export interface RecordPaymentInput {
 /**
  * Create invoice for a student
  */
-export async function createInvoice(input: CreateInvoiceInput, userId: string) {
+export async function createInvoice(input: CreateInvoiceInput, _userId: string) {
     const { data } = await backendApi.post<{ invoice: Invoice, items: InvoiceItem[] }>('/finance/invoices', input);
     return data;
 }
@@ -119,7 +119,7 @@ export async function createInvoice(input: CreateInvoiceInput, userId: string) {
 /**
  * Record a payment
  */
-export async function recordPayment(input: RecordPaymentInput, userId: string) {
+export async function recordPayment(input: RecordPaymentInput, _userId: string) {
     const { data } = await backendApi.post<Payment>('/finance/payments', input);
     return data;
 }
@@ -149,7 +149,7 @@ export async function getPaymentById(id: string): Promise<Payment | null> {
   try {
     const { data } = await backendApi.get<Payment>(`/finance/payments/${id}`);
     return data;
-  } catch (error) {
+  } catch (_error) {
     return null;
   }
 }
@@ -268,7 +268,7 @@ export interface FeeStats {
 /**
  * Get overall fee statistics
  */
-export async function getFeeStats(tenantId: string): Promise<FeeStats> {
+export async function getFeeStats(_tenantId: string): Promise<FeeStats> {
     const { data } = await backendApi.get<{
         totalInvoiced: number;
         totalCollected: number;
@@ -297,7 +297,7 @@ export async function getFeeStats(tenantId: string): Promise<FeeStats> {
 /**
  * Cancel invoice
  */
-export async function cancelInvoice(invoiceId: string, tenantId: string) {
+export async function cancelInvoice(invoiceId: string, _tenantId: string) {
     await backendApi.patch(`/finance/invoices/${invoiceId}`, { status: 'canceled' });
 }
 

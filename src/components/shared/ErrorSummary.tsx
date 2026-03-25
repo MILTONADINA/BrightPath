@@ -8,7 +8,7 @@ import { useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import ErrorIcon from "@mui/icons-material/Error";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { cn } from "@/lib/utils";
+
 import { useTranslation } from "react-i18next";
 
 interface FormError {
@@ -69,7 +69,8 @@ export function ErrorSummary({ errors, title, className }: ErrorSummaryProps) {
                     field.focus();
                     field.scrollIntoView({ behavior: "smooth", block: "center" });
                   }
-                ,  textDecoration: 'underline', '&:hover': { textDecoration: 'none' } }}
+                }}
+                sx={{ textDecoration: 'underline', '&:hover': { textDecoration: 'none' } }}
               >
                 {error.message}
               </Box>

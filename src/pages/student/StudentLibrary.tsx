@@ -91,7 +91,7 @@ interface BorrowedBook {
   book?: LibraryBook;
 }
 
-interface ResourceAccess {
+interface _ResourceAccess {
   resource_id: string;
   resource_type: string;
   accessed_at: string;
@@ -157,7 +157,7 @@ export default function StudentLibrary() {
   });
 
   const trackAccess = useMutation({
-    mutationFn: async (data: { resourceId: string; resourceType: string }) => {
+    mutationFn: async (_data: { resourceId: string; resourceType: string }) => {
       // In production, this would send to analytics API
       toast.info("Resource access tracked");
     },

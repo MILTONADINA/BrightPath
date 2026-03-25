@@ -12,14 +12,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useDepartments } from "@/hooks/useDepartments";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Department { id: string; name: string; code: string; description?: string; head_id?: string }
 
 export default function DepartmentsManager() {
-  const { t } = useTranslation('pages');
-  const { data: departments, isLoading, error: departmentsError } = useDepartments();
+  const { data: departments, isLoading, } = useDepartments();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

@@ -9,7 +9,7 @@ import ErrorIcon from "@mui/icons-material/Error";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -41,11 +41,11 @@ import {
   LibraryBook,
   LibraryBorrowing,
 } from "@/hooks/queries/useLibrary";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function LibrarianDashboard() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("catalog");
   const [searchTerm, setSearchTerm] = useState("");
   const [isIssueDialogOpen, setIsIssueDialogOpen] = useState(false);
@@ -56,10 +56,10 @@ export default function LibrarianDashboard() {
   });
 
   // Use hooks instead of direct Supabase calls
-  const { data: stats, isLoading: statsLoading, error: statsError } = useLibraryStats();
-  const { data: catalog, isLoading: catalogLoading, error: catalogError } = useLibraryBooks({ search: searchTerm || undefined });
-  const { data: recentLoans, error: recentLoansError } = useLibraryBorrowings({ status: 'active' });
-  const { data: overdueLoans, error: overdueLoansError } = useOverdueBooks();
+  const { data: stats, isLoading: statsLoading, } = useLibraryStats();
+  const { data: catalog, isLoading: catalogLoading, } = useLibraryBooks({ search: searchTerm || undefined });
+  const { data: recentLoans, } = useLibraryBorrowings({ status: 'active' });
+  const { data: overdueLoans, } = useOverdueBooks();
   
   const borrowBookMutation = useBorrowBook();
   const returnBookMutation = useReturnBook();

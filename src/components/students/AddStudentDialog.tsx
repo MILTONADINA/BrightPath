@@ -1,9 +1,9 @@
 import Box from "@mui/material/Box";
 import { useForm } from "react-hook-form";
-import WarningIcon from "@mui/icons-material/Warning";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
   DialogContent,
@@ -34,7 +34,7 @@ import { useToast } from "@/hooks/useToast";
 import { useClassSections, useAcademicYears } from "@/hooks/useAcademicData";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+
 import { useCreateStudent } from "@/hooks/useStudents";
 
 const formSchema = z.object({
@@ -180,7 +180,7 @@ export function AddStudentDialog({
         form.reset();
         onOpenChange(false);
       },
-      onError: (error) => {
+      onError: (_error) => {
         // toast handling is already in the hook but we can override or add extra
         // The hook shows error toast. 
       }

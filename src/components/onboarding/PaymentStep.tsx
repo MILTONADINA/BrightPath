@@ -110,7 +110,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
               { invoiceId, phoneNumber: phone, amount: Math.ceil(amount) },
               `${Date.now()}-${Math.random().toString(36).substring(7)}`
             );
-          } catch (mpesaError) {
+          } catch (_mpesaError) {
             // Handle mpesa error below
           }
 

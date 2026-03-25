@@ -30,7 +30,7 @@ import {
   type CareerAssessment 
 } from '@/lib/api/institution';
 import { backendApi } from '@/lib/backend-api';
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 // Hook to fetch all career counseling sessions

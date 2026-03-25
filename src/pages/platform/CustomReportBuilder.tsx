@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
-import AssessmentIcon from "@mui/icons-material/Assessment";
+
 import AddIcon from "@mui/icons-material/Add";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import SaveIcon from "@mui/icons-material/Save";
@@ -15,7 +15,7 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import { IconButton, Tooltip } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import { runCustomReport } from "@/lib/api/platform";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,7 +28,7 @@ import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { format } from "date-fns";
 import { useCustomReports, useCustomReportMutations, type ReportDefinition } from "@/hooks/usePlatform";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const DATA_SOURCES = [
@@ -40,8 +40,8 @@ const DATA_SOURCES = [
 ];
 
 export default function CustomReportBuilder() {
-  const { t } = useTranslation('pages');
-  const { toast, error: toastError } = useToast();
+
+  const { toast, } = useToast();
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ReportDefinition | null>(null);
@@ -49,7 +49,7 @@ export default function CustomReportBuilder() {
   const [previewLoading, setPreviewLoading] = useState(false);
 
   // Use hook instead of inline query
-  const { data: reports, isLoading, error: reportsError } = useCustomReports();
+  const { data: reports, isLoading, } = useCustomReports();
   const { saveReport, deleteReport } = useCustomReportMutations();
 
   // Save report
@@ -74,7 +74,7 @@ export default function CustomReportBuilder() {
       // Update last_run_at
       const updated = { ...report, last_run_at: new Date().toISOString() };
       saveMutation.mutate(updated);
-    } catch (error) {
+    } catch (_error) {
       toast({ title: "Error running report", variant: "destructive" });
     } finally {
       setPreviewLoading(false);
@@ -132,7 +132,6 @@ export default function CustomReportBuilder() {
       </DashboardLayout>
     );
   }
-
 
   // Error state
   if (error) {

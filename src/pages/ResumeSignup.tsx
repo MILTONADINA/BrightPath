@@ -291,7 +291,7 @@ export default function ResumeSignup() {
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completed Steps:</Box>
                 <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                  {SIGNUP_STEPS.slice(0, currentStep).map((step, idx) => (
+                  {SIGNUP_STEPS.slice(0, currentStep).map((step, _idx) => (
                     <Box component="li" key={step.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
                       <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                       {step.name}

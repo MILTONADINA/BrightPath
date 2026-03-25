@@ -15,13 +15,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useAuditLogs } from "@/hooks/useAuditLogs";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface AuditLog { id: string; action?: string; entity_type?: string; entity_id?: string; user_id?: string; ip_address?: string; created_at: string }
 
 export default function AuditLogsDashboard() {
-  const { t } = useTranslation('pages');
   const { logs, isLoading, error } = useAuditLogs();
 
   if (isLoading) {

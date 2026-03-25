@@ -10,10 +10,9 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import HomeIcon from "@mui/icons-material/Home";
 import PeopleIcon from "@mui/icons-material/People";
 import SettingsIcon from "@mui/icons-material/Settings";
-import { cn } from "@/lib/utils";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { Box } from "@mui/material";
-import { prodConsole } from "@/lib/production-logger";
 
 interface NavItem {
   id: string;

@@ -48,8 +48,7 @@ class AnalyticsService {
       if (!user?.id) {
         // For non-authenticated events, just log in development
         if (import.meta.env.DEV) {
-          // eslint-disable-next-line no-console
-          console.info(`[Analytics] ${eventName} (unauthenticated)`, properties);
+          prodConsole.info(`[Analytics] ${eventName} (unauthenticated)`, properties);
         }
         return;
       }
@@ -68,7 +67,7 @@ class AnalyticsService {
             metadata: properties,
           });
           return;
-        } catch (backendError) {
+        } catch (_backendError) {
           // Fall back to general tracking if preferred, but usually we just return
           return;
         }
@@ -89,13 +88,13 @@ class AnalyticsService {
         // we don't await this so it doesn't block the caller
         supabase.functions.invoke('track-analytics-event', {
           body: eventData,
-        }).catch((e) => {
+        }).catch((_e) => {
           // Suppress expected 404s/CORS errors if the function isn't deployed yet to avoid console spam
           if (import.meta.env.DEV) {
              prodConsole.warn('[Analytics] Edge function tracking skipped (not deployed/reachable)');
           }
         });
-      } catch (e) {
+      } catch (_e) {
         // Ignore sync errors
       }
     } catch {

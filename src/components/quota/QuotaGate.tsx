@@ -132,7 +132,8 @@ export function QuotaGate({
                     })
                     .catch(() => {});
                 }
-              ,  flex: 1 }}
+              }}
+              sx={{ flex: 1 }}
             >
               <TrendingUpIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Upgrade Plan

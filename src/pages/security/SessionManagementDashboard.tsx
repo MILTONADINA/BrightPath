@@ -16,13 +16,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSessionManagement } from "@/hooks/useSessionManagement";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Session { id: string; device_type?: string; browser?: string; os?: string; ip_address?: string; last_activity_at: string; is_current: boolean }
 
 export default function SessionManagementDashboard() {
-  const { t } = useTranslation('pages');
   const { sessions, isLoading, settings, revokeSession, logoutAllDevices, error } = useSessionManagement();
 
   if (isLoading) {

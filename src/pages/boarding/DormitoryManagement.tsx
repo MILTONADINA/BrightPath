@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDormitories, useDormitoryRooms, useBoardingStats } from "@/hooks/useBoarding";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Dormitory { id: string; name: string; dormitory_type: string; capacity: number; status: string; location?: string; }
@@ -24,10 +24,9 @@ interface Room { id: string; room_number: string; floor?: number; capacity: numb
 interface BoardingStats { totalDormitories: number; totalRooms: number; totalCapacity: number; occupiedBeds: number; availableBeds: number; occupancyRate: number; pendingExeats: number; studentsOnExeat: number; }
 
 export default function DormitoryManagement() {
-  const { t } = useTranslation('pages');
-  const { data: dormitories, isLoading, error: dormitoriesError } = useDormitories();
-  const { data: rooms, error: roomsError } = useDormitoryRooms();
-  const { data: stats, error: statsError } = useBoardingStats();
+  const { data: dormitories, isLoading, } = useDormitories();
+  const { data: rooms, } = useDormitoryRooms();
+  const { data: stats, } = useBoardingStats();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

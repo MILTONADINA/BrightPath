@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import PersonIcon from "@mui/icons-material/Person";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
@@ -17,16 +17,16 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useStaffAssignments } from "@/hooks/queries/useStaff";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Assignment { id: string; subject_name: string; class_name: string; academic_year?: string; periods_per_week?: number; room?: string; }
 
 export default function StaffAssignmentsPage() {
-  const { t } = useTranslation('pages');
+
   const [staffId, setStaffId] = useState("");
 
-  const { data: assignments, isLoading, error: assignmentsError } = useStaffAssignments(staffId);
+  const { data: assignments, isLoading, } = useStaffAssignments(staffId);
 
   const typedAssignments = (assignments || []) as unknown as Assignment[];
   const totalPeriods = typedAssignments.reduce((sum, a) => sum + (a.periods_per_week || 0), 0);

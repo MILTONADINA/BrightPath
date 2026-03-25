@@ -14,18 +14,17 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useNetworkAnalytics, useOrganizations, useOrganizationTenants } from "@/hooks/useNetworkAnalytics";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Organization { id: string; role: string; organization_id: string; organizations?: { id: string; name: string } }
 interface Tenant { id: string; name: string; institution_level?: string; plan_instances?: { status: string }[] }
 
 export default function NetworkAnalyticsDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: orgsData, isLoading: orgsDataLoading, error: orgsDataError } = useOrganizations();
+  const { data: orgsData, isLoading: orgsDataLoading, } = useOrganizations();
   const orgId = (orgsData as Organization[] | undefined)?.[0]?.organization_id;
-  const { data: analytics, isLoading: analyticsLoading, error: analyticsError } = useNetworkAnalytics(orgId);
-  const { data: tenants, isLoading: tenantsLoading, error: tenantsError } = useOrganizationTenants(orgId);
+  const { data: analytics, isLoading: analyticsLoading, } = useNetworkAnalytics(orgId);
+  const { data: tenants, isLoading: tenantsLoading, } = useOrganizationTenants(orgId);
 
   const isLoading = orgsLoading || analyticsLoading || tenantsLoading;
 

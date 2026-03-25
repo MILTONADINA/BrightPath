@@ -171,7 +171,9 @@
       "Bash(python -c \"import yaml; yaml.safe_load\\(open\\(''.github/workflows/test.yml''\\)\\)\")",
       "Bash(npx yaml-lint:*)",
       "Bash(gh api:*)",
-      "Bash(npx pnpm:*)"
+      "Bash(npx pnpm:*)",
+      "Bash(npx eslint:*)",
+      "Bash(sed 's/\\\\\\\\//g')"
     ]
   }
 }

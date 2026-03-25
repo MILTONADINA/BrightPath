@@ -16,17 +16,16 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLibraryBooks, useLibraryBorrowings, useLibraryStats } from "@/hooks/useLibrary";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Book { id: string; title: string; author: string; isbn?: string; category?: string; total_copies: number; available_copies: number; }
 interface Borrowing { id: string; borrowed_at: string; due_date: string; returned_at?: string; library_books?: { title: string } }
 
 export default function LibraryDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: books, isLoading: booksLoading, error: booksError } = useLibraryBooks();
-  const { data: borrowings, isLoading: borrowingsLoading, error: borrowingsError } = useLibraryBorrowings();
-  const { data: stats, error: statsError } = useLibraryStats();
+  const { data: books, isLoading: booksLoading, } = useLibraryBooks();
+  const { data: borrowings, isLoading: borrowingsLoading, } = useLibraryBorrowings();
+  const { data: stats, } = useLibraryStats();
 
   const isLoading = booksLoading || borrowingsLoading;
 

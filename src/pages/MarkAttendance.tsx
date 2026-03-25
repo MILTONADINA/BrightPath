@@ -27,7 +27,7 @@ import {
   useAttendance,
 } from "@/hooks/useAttendance";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
-import { useOfflineSync } from "@/hooks/useOfflineSync";
+
 import { ConflictResolutionDialog } from "@/components/attendance/ConflictResolutionDialog";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -289,7 +289,7 @@ const MarkAttendance = () => {
       // Retry save with force flag
       try {
         await handleSave();
-      } catch (error) {
+      } catch (_error) {
         toast.error("Failed to save. Please try again.");
       }
     } else {

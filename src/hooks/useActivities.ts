@@ -52,7 +52,7 @@ interface Activity {
     };
 }
 
-interface ActivityInsert {
+interface _ActivityInsert {
     activity_name: string;
     activity_type: string;
     description?: string;

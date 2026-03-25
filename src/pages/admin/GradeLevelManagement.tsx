@@ -24,13 +24,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useGradeLevels, type GradeLevel, type CreateGradeLevelInput } from "@/hooks/useGradeLevels";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const educationLevels = ["primary", "secondary", "tertiary", "tvet"];
 
 export default function GradeLevelManagement() {
-  const { t } = useTranslation('pages');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newGrade, setNewGrade] = useState<CreateGradeLevelInput>({
     name: "", code: "", level: 1, education_level: "primary",

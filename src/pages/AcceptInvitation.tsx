@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -118,8 +118,6 @@ const setupSchema = z.object({
         setSubmitting(false);
         return;
       }
-
-
 
       toast.success("Account created successfully!");
 

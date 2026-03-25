@@ -17,8 +17,8 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
-import { useOnboardingStatus, type OnboardingStep, type TenantOnboarding } from "@/hooks/usePlatform";
-import { useTranslation } from "react-i18next";
+import { useOnboardingStatus, type type } from "@/hooks/usePlatform";
+
 import Box from "@mui/material/Box";
 
 const ONBOARDING_STEPS = [
@@ -31,11 +31,10 @@ const ONBOARDING_STEPS = [
 ];
 
 export default function OnboardingStatusTracker() {
-  const { t } = useTranslation('pages');
-  const { toast, error: toastError } = useToast();
+  const { toast, } = useToast();
 
   // Use hook instead of inline query
-  const { data: onboardingData, isLoading, error: onboardingDataError } = useOnboardingStatus();
+  const { data: onboardingData, isLoading, } = useOnboardingStatus();
 
   const completeCount = onboardingData?.filter(t => t.status === "complete").length || 0;
   const inProgressCount = onboardingData?.filter(t => t.status === "in_progress").length || 0;

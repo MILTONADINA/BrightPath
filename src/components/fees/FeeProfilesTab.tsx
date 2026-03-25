@@ -54,7 +54,7 @@ export function FeeProfilesTab() {
       }
       exportFeeProfiles(feeProfiles);
       toast.success(`Exported ${feeProfiles.length} fee profiles`);
-    } catch (error) {
+    } catch (_error) {
       toast.error("Failed to export fee profiles");
     }
   };

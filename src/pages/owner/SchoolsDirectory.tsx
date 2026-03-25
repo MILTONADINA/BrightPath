@@ -4,7 +4,7 @@ import BlockIcon from "@mui/icons-material/Block";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -55,7 +55,7 @@ const SchoolsDirectory = () => {
     queryFn: async () => {
       try {
         return await fetchOwnerContext();
-      } catch (error) {
+      } catch (_error) {
         toast.error("Failed to load organization context");
         return null;
       }
@@ -71,7 +71,7 @@ const SchoolsDirectory = () => {
     queryFn: async (): Promise<SchoolDirectoryItem[]> => {
       try {
         return await fetchSchoolsDirectoryList(searchQuery || undefined);
-      } catch (error) {
+      } catch (_error) {
         toast.error("Failed to load schools directory");
         return [];
       }

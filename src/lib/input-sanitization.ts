@@ -4,7 +4,7 @@
  */
 
 import { z } from 'zod';
-import { sanitizeString, isValidEmail, isValidPhone, sanitizeUrl, escapeSQLWildcards } from './security';
+import { sanitizeString, isValidEmail, sanitizeUrl, escapeSQLWildcards } from './security';
 
 /**
  * Sanitize user input by removing potentially harmful content

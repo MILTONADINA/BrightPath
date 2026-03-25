@@ -15,16 +15,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useFeeStructures, useFeeStats } from "@/hooks/queries/useFinancial";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface FeeStructure { id: string; name: string; description?: string; amount: number; category?: string; academic_year_id?: string; created_at?: string; }
 interface FeeStats { totalInvoiced: number; totalCollected: number; totalOutstanding: number; collectionRate: number; invoiceCount: number; paidInvoices: number; overdueInvoices: number; }
 
 export default function FeeStructuresPage() {
-  const { t } = useTranslation('pages');
-  const { data: structures, isLoading, error: structuresError } = useFeeStructures();
-  const { data: stats, error: statsError } = useFeeStats();
+  const { data: structures, isLoading, } = useFeeStructures();
+  const { data: stats, } = useFeeStats();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

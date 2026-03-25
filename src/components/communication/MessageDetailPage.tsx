@@ -113,7 +113,7 @@ export function MessageDetailPage() {
             onClick={() => {
               try {
                 navigate(-1);
-              } catch (error) {
+              } catch (_error) {
                 // Ignore navigation errors
               }
             }}

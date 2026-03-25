@@ -51,7 +51,7 @@ import {
   useUpcomingEvents,
 } from "@/hooks/queries/useEvents";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const eventTypeColors: Record<string, string> = {
@@ -64,7 +64,7 @@ const eventTypeColors: Record<string, string> = {
 };
 
 export default function EventManagement() {
-  const { t } = useTranslation('pages');
+
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [deleteEventId, setDeleteEventId] = useState<string | null>(null);
   const [newEvent, setNewEvent] = useState({
@@ -77,7 +77,7 @@ export default function EventManagement() {
     is_all_day: false,
   });
 
-  const { data: events, isLoading, error: eventsError } = useEvents();
+  const { data: events, isLoading, } = useEvents();
   const { data: upcomingEvents } = useUpcomingEvents(undefined, 5);
   const createEvent = useCreateEvent();
   const deleteEvent = useDeleteEvent();
@@ -114,7 +114,6 @@ export default function EventManagement() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

@@ -15,15 +15,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useRubrics, useDeleteRubric } from "@/hooks/useRubrics";
-import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface GradingRubric { id: string; name: string; description?: string; max_points?: number; is_template?: boolean; is_active?: boolean; created_at: string }
 
 export default function RubricsManager() {
-  const { t } = useTranslation('pages');
-  const { data: rubrics, isLoading, error: rubricsError } = useRubrics();
+  const { data: rubrics, isLoading, } = useRubrics();
   const deleteRubric = useDeleteRubric();
 
   if (isLoading) {

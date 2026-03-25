@@ -13,14 +13,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useDepartmentPresets } from "@/hooks/useDepartmentPresets";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface DepartmentPreset { id: string; name: string; code: string; type?: string; description?: string; tags?: string[] }
 
 export default function DepartmentPresetsPage() {
-  const { t } = useTranslation('pages');
-  const { data: presets, isLoading, error: presetsError } = useDepartmentPresets();
+  const { data: presets, isLoading, } = useDepartmentPresets();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

@@ -9,7 +9,7 @@ import PaletteIcon from "@mui/icons-material/Palette";
 import SearchIcon from "@mui/icons-material/Search";
 import StarIcon from "@mui/icons-material/Star";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useAuth } from '@/contexts/AuthContext';
 import {
   useECDChildren,
@@ -24,11 +24,11 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { useState } from 'react';
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Milestone {
@@ -41,7 +41,7 @@ interface Milestone {
   is_active?: boolean;
 }
 
-interface ProgressData {
+interface _ProgressData {
   status: string;
   notes: string;
 }

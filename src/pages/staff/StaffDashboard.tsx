@@ -17,14 +17,13 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStaff, useDepartments, useStaffStats, useDeleteStaff } from "@/hooks/queries/useStaff";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface StaffMember { id: string; first_name?: string; last_name?: string; email?: string; phone?: string; department?: { name?: string }; hire_date?: string; employment_status?: string }
 interface Department { id: string; name: string; code?: string; description?: string; head?: { first_name?: string; last_name?: string } }
 
 export default function StaffDashboard() {
-  const { t } = useTranslation('pages');
   const { data: staff, isLoading: staffLoading, error: staffError } = useStaff();
   const { data: departments, isLoading: departmentsLoading, error: departmentsError } = useDepartments();
   const { data: staffStats, isLoading: staffStatsLoading, error: statsError } = useStaffStats(); // Renamed isLoading to staffStatsLoading to avoid conflict

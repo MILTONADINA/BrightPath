@@ -97,11 +97,11 @@ export function UpdateNotification() {
         updateIntervalId = setInterval(async () => {
           try {
             await reg?.update();
-          } catch (error) {
+          } catch (_error) {
             // Silently fail - update check is non-critical
           }
         }, 5 * 60 * 1000);
-      } catch (error) {
+      } catch (_error) {
         // Service worker not available or error
       }
     };

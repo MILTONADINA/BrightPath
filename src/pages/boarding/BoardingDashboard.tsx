@@ -16,16 +16,15 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDormitories, useExeatRequests } from "@/hooks/useBoarding";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Dormitory { id: string; name: string; dormitory_type: string; capacity: number; status: string; warden_id?: string; location?: string }
 interface ExeatRequest { id: string; student_id: string; departure_date: string; expected_return_date: string; actual_return_date?: string; reason: string; status: string; students?: { first_name: string; last_name: string } }
 
 export default function BoardingDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: dormitories, isLoading: dormitoriesLoading, error: dormitoriesError } = useDormitories();
-  const { data: exeatRequests, isLoading: exeatRequestsLoading, error: exeatRequestsError } = useExeatRequests();
+  const { data: dormitories, isLoading: dormitoriesLoading, } = useDormitories();
+  const { data: exeatRequests, isLoading: exeatRequestsLoading, } = useExeatRequests();
 
   const isLoading = dormLoading || exeatLoading;
 

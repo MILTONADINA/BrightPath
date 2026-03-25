@@ -178,7 +178,7 @@ export function GradeScaleSettings() {
         <Box sx={{ mt: 3, p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
           <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Preview</Box>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1 }}>
-            {gradeScale.map((item, index) => (
+            {gradeScale.map((item, _index) => (
               <Box
                 key={item.id}
                 sx={{ p: 1, bgcolor: 'background.default', borderRadius: 1, textAlign: 'center', border: 1, borderColor: 'divider' }}

@@ -4,9 +4,9 @@
  */
 
 import WebhookIcon from "@mui/icons-material/Webhook";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ErrorIcon from "@mui/icons-material/Error";
+
 import HistoryIcon from "@mui/icons-material/History";
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -18,14 +18,13 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { useWebhooks, useWebhookDeliveries } from "@/hooks/useWebhooks";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Webhook { id: string; name: string; url: string; events: string[]; is_active: boolean; created_at: string; }
 interface Delivery { id: string; event_type: string; status: string; response_code?: number; attempts: number; created_at: string; }
 
 export default function WebhooksManager() {
-  const { t } = useTranslation('pages');
   const { webhooks, isLoading, updateWebhook } = useWebhooks();
   const [selectedWebhook, setSelectedWebhook] = useState<string>("");
   const { deliveries } = useWebhookDeliveries(selectedWebhook);

@@ -5,7 +5,7 @@ import GppMaybeIcon from "@mui/icons-material/GppMaybe";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+
 import { useToast } from "@/hooks/useToast";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { updatePassword } from "@/lib/auth/authService";

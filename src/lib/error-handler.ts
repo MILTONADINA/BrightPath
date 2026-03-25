@@ -395,7 +395,7 @@ export function setupGlobalErrorHandlers(): void {
         }
         // Call original console.error for real errors
         originalConsoleError.apply(console, args);
-      } catch (error) {
+      } catch (_error) {
         // If override fails, fall back to original console.error
         // This prevents the override from blocking execution
         try {
@@ -405,7 +405,7 @@ export function setupGlobalErrorHandlers(): void {
         }
       }
     };
-  } catch (error) {
+  } catch (_error) {
     // Silently fail if console.error override setup fails
     // This prevents blocking app initialization
   }

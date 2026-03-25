@@ -74,7 +74,7 @@ export function AttendanceStatsCard({
         </Box>
 
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1.5 }}>
-          {stats.map((stat, index) => {
+          {stats.map((stat, _index) => {
             const Icon = stat.icon;
             return (
               <Box

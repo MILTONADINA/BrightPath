@@ -44,7 +44,7 @@ import {
   type CreateGuardianInput,
   type Guardian,
 } from "@/hooks/useGuardians";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const titleOptions = ["Mr", "Mrs", "Ms", "Dr", "Prof", "Rev"];
@@ -57,7 +57,7 @@ const contactMethods = [
 ];
 
 export default function GuardianManagement() {
-  const { t } = useTranslation('pages');
+
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newGuardian, setNewGuardian] = useState<CreateGuardianInput>({
     first_name: "",
@@ -69,7 +69,7 @@ export default function GuardianManagement() {
     email_opt_in: true,
   });
 
-  const { data: guardians, isLoading, error: guardiansError } = useGuardians();
+  const { data: guardians, isLoading, } = useGuardians();
   const createGuardian = useCreateGuardian();
 
   const handleCreate = () => {
@@ -96,7 +96,6 @@ export default function GuardianManagement() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

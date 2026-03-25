@@ -4,7 +4,7 @@
  */
 
 import PaymentsIcon from "@mui/icons-material/Payments";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PendingIcon from "@mui/icons-material/Pending";
@@ -17,17 +17,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useInitiateStripePayment, useStripePaymentStatus } from "@/hooks/useStripe";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function StripePaymentsManager() {
-  const { t } = useTranslation('pages');
+
   const [invoiceId, setInvoiceId] = useState("");
   const [amount, setAmount] = useState("");
   const [paymentId, setPaymentId] = useState<string | null>(null);
 
   const initiatePayment = useInitiateStripePayment();
-  const { data: paymentStatus, isLoading: paymentStatusLoading, error: paymentStatusError } = useStripePaymentStatus(paymentId);
+  const { data: paymentStatus, isLoading: paymentStatusLoading, } = useStripePaymentStatus(paymentId);
 
   const handleInitiate = () => {
     if (!invoiceId || !amount) return;

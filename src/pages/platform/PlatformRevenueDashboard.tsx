@@ -27,22 +27,21 @@ import {
   useTopPayingTenants,
   useOutstandingInvoices,
 } from "@/hooks/usePlatformRevenue";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8"];
 
 export default function PlatformRevenueDashboard() {
-  const { t } = useTranslation('pages');
   const [timeRange, setTimeRange] = useState<"6m" | "12m" | "all">("6m");
 
   // Use hooks instead of inline queries
-  const { data: mrrData, isLoading: mrrDataLoading, error: mrrDataError } = useMrrData();
-  const { data: monthlyRevenue, isLoading: monthlyRevenueLoading, error: monthlyRevenueError } = useMonthlyRevenue();
-  const { data: revenueByPlan, isLoading: revenueByPlanLoading, error: revenueByPlanError } = useRevenueByPlan();
-  const { data: revenueByCountry, isLoading: revenueByCountryLoading, error: revenueByCountryError } = useRevenueByCountry();
-  const { data: topTenants, isLoading: topTenantsLoading, error: topTenantsError } = useTopPayingTenants();
-  const { data: outstandingData, isLoading: outstandingDataLoading, error: outstandingDataError } = useOutstandingInvoices();
+  const { data: mrrData, isLoading: mrrDataLoading, } = useMrrData();
+  const { data: monthlyRevenue, isLoading: monthlyRevenueLoading, } = useMonthlyRevenue();
+  const { data: revenueByPlan, isLoading: revenueByPlanLoading, } = useRevenueByPlan();
+  const { data: revenueByCountry, isLoading: revenueByCountryLoading, } = useRevenueByCountry();
+  const { data: topTenants, isLoading: topTenantsLoading, } = useTopPayingTenants();
+  const { data: outstandingData, isLoading: outstandingDataLoading, } = useOutstandingInvoices();
 
   const isLoading = mrrLoading || revenueLoading || planLoading || countryLoading || tenantsLoading || outstandingLoading;
 

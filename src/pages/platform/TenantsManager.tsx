@@ -14,16 +14,15 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+
 import { useTenants } from "@/hooks/useTenants";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Tenant { id: string; name: string; subdomain?: string; tier?: string; institution_level?: string; active?: boolean; country_code?: string; created_at: string }
 
 export default function TenantsManager() {
-  const { t } = useTranslation('pages');
   const { tenants, isLoading, deleteTenant, error } = useTenants();
 
   if (isLoading) {

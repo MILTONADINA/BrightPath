@@ -57,7 +57,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { useDropzone } from "react-dropzone";
-import { toast } from "sonner";
+
 import type { AssignmentType } from "@/types/database";
 import Box from "@mui/material/Box";
 
@@ -290,7 +290,7 @@ export default function CreateAssignment() {
       }
 
       navigate("/teacher/assignments");
-    } catch (error) {
+    } catch (_error) {
       // Error handled by mutation
     }
   };

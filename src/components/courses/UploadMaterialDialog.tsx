@@ -1,6 +1,6 @@
 import { useState } from "react";
 import UploadIcon from "@mui/icons-material/Upload";
-import WarningIcon from "@mui/icons-material/Warning";
+
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -35,7 +35,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { Box } from "@mui/material";
 

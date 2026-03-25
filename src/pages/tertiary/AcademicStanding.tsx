@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/table";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStudentGPARecords } from "@/hooks/useGrades";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface GPARecord {
@@ -47,18 +47,17 @@ const standingConfig: Record<string, { label: string; color: string; icon: React
 };
 
 export default function AcademicStanding() {
-  const { t } = useTranslation('pages');
-  const { user, error: authError } = useAuth();
+
+  const { user, } = useAuth();
 
   // Use existing hook instead of inline query
-  const { data: gpaRecordsData, isLoading, error: gpaRecordsDataError } = useStudentGPARecords(user?.id);
+  const { data: gpaRecordsData, isLoading, } = useStudentGPARecords(user?.id);
   
   // Transform data to include term_name from joined terms
   const gpaRecords: GPARecord[] = (gpaRecordsData || []).map((record: GPARecord) => ({
     ...record,
     term_name: record.terms?.name,
   }));
-
 
   const cumulativeGPA = gpaRecords?.find((r) => r.gpa_type === "cumulative");
   const termGPAs = gpaRecords?.filter((r) => r.gpa_type === "term") || [];
@@ -72,7 +71,6 @@ export default function AcademicStanding() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

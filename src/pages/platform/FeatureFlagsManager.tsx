@@ -3,7 +3,7 @@
  * Platform Console - Toggle feature flags
  */
 
-import { useState } from "react";
+
 import CircularProgress from "@mui/material/CircularProgress";
 import FlagIcon from "@mui/icons-material/Flag";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";

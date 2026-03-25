@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import GradeIcon from "@mui/icons-material/Grade";
@@ -21,18 +21,18 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Textarea } from "@/components/ui/textarea";
 import { useAssignmentSubmissions, useGradeSubmission } from "@/hooks/queries/useLMS";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Submission { id: string; student_name: string; submitted_at: string; status: string; score?: number; max_score?: number; feedback?: string; file_urls?: string[]; submission_text?: string; }
 
 export default function AssignmentSubmissions() {
-  const { t } = useTranslation('pages');
+
   const [assignmentId, setAssignmentId] = useState("");
   const [gradeDialog, setGradeDialog] = useState<{ show: boolean; submission?: Submission }>({ show: false });
   const [gradeInput, setGradeInput] = useState({ score: 0, feedback: "" });
 
-  const { data: submissions, isLoading, error: submissionsError } = useAssignmentSubmissions(assignmentId);
+  const { data: submissions, isLoading, } = useAssignmentSubmissions(assignmentId);
   const gradeSubmission = useGradeSubmission();
 
   const typedSubmissions = (submissions || []) as unknown as Submission[];

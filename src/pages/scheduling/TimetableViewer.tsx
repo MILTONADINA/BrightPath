@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import ClassIcon from "@mui/icons-material/Class";
@@ -18,7 +18,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTimetableSlots } from "@/hooks/useTimetable";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface TimetableEntry { id: string; day_of_week: string; period_number: number; start_time: string; end_time: string; room?: string | null; subjects?: { name: string; code: string } | null; classes?: { name: string } | null; staff?: { profiles?: { full_name: string } | null } | null; }
@@ -26,12 +26,11 @@ interface TimetableEntry { id: string; day_of_week: string; period_number: numbe
 const DAY_ORDER = ["monday", "tuesday", "wednesday", "thursday", "friday"];
 
 export default function TimetableViewer() {
-  const { t } = useTranslation('pages');
   const [classId, setClassId] = useState("");
   const [teacherId, setTeacherId] = useState("");
 
-  const { data: classEntries, isLoading: classEntriesLoading, error: classEntriesError } = useTimetableSlots(classId || undefined);
-  const { data: teacherEntries, isLoading: teacherEntriesLoading, error: teacherEntriesError } = useTimetableSlots(undefined, teacherId || undefined);
+  const { data: classEntries, isLoading: classEntriesLoading, } = useTimetableSlots(classId || undefined);
+  const { data: teacherEntries, isLoading: teacherEntriesLoading, } = useTimetableSlots(undefined, teacherId || undefined);
 
   const typedClassEntries = (classEntries || []) as TimetableEntry[];
   const typedTeacherEntries = (teacherEntries || []) as TimetableEntry[];

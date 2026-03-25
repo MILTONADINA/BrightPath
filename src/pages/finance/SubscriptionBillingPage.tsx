@@ -16,14 +16,13 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface SubscriptionInvoice { id: string; amount: number; status: string; billing_period_start?: string; billing_period_end?: string; created_at: string; due_date?: string; }
 interface Payment { id: string; amount: number; status: string; payment_method?: string; created_at: string; }
 
 export default function SubscriptionBillingPage() {
-  const { t } = useTranslation('pages');
   const { subscription, invoices, payments, isLoadingSubscription, isLoadingInvoices, isLoadingPayments, error } = useSubscriptionBilling();
 
   const isLoading = isLoadingSubscription || isLoadingInvoices || isLoadingPayments;

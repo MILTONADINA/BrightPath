@@ -7,7 +7,7 @@ import VerifiedIcon from "@mui/icons-material/Verified";
 import { ErrorState } from "@/components/shared/ErrorState";
 import PendingIcon from "@mui/icons-material/Pending";
 import PublishIcon from "@mui/icons-material/Publish";
-import CancelIcon from "@mui/icons-material/Cancel";
+
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -16,14 +16,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useVerifyAsHOD, useVerifyAsExamOfficer, useReleaseGrades } from "@/hooks/useGradeVerification";
 import { useAssessments } from "@/hooks/queries/useGrades";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Assessment { id: string; name?: string; status?: string; class_id?: string; submitted_at?: string }
 
 export default function GradeVerificationPage() {
-  const { t } = useTranslation('pages');
-  const { data: assessments, isLoading, error: assessmentsError } = useAssessments();
+  const { data: assessments, isLoading, } = useAssessments();
   const verifyHOD = useVerifyAsHOD();
   const verifyExam = useVerifyAsExamOfficer();
   const releaseGrades = useReleaseGrades();

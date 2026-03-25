@@ -23,7 +23,7 @@ import {
   usePlatformSettingsValue,
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Integration {
@@ -49,7 +49,7 @@ const DEFAULT_INTEGRATIONS: Integration[] = [
 ];
 
 export default function IntegrationStatusMonitor() {
-  const { t } = useTranslation('pages');
+
   const { toast } = useToast();
   const [checking, setChecking] = useState<string | null>(null);
 
@@ -98,7 +98,6 @@ export default function IntegrationStatusMonitor() {
       setChecking(null);
     }
   };
-
 
   const getStatusIcon = (status: string) => {
     switch (status) {

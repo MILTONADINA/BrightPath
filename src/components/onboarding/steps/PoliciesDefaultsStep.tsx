@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/useToast";
-import { setupGradingSystems, GradingSystem } from "@/lib/api/grades";
+import { setupGradingSystems } from "@/lib/api/grades";
 import { updateMyOnboardingState } from "@/lib/api/onboarding";
 import {
   Card,

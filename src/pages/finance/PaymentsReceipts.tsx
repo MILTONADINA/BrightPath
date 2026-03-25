@@ -82,7 +82,7 @@ const PaymentsReceipts = () => {
         delete updated[paymentId];
         return updated;
       });
-    } catch (error) {
+    } catch (_error) {
       // Error handled in mutation
     } finally {
       setIsReconciling(false);

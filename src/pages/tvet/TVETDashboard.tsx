@@ -23,11 +23,11 @@ import {
 } from "@/hooks/useTvet";
 import { TradeList } from "@/components/tvet/TradeList";
 import { PartnerList } from "@/components/tvet/PartnerList";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function TVETDashboard() {
-  const { t } = useTranslation('pages');
+
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
   const { data: units, isLoading: unitsLoading, error: unitsError } = useCompetencyUnits();
@@ -55,7 +55,6 @@ export default function TVETDashboard() {
       </Box>
     );
   }
-
 
   // Error state
   const error = unitsError || assessmentsError || attachmentsError;

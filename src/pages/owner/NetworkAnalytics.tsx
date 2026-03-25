@@ -7,12 +7,12 @@ import { useState } from "react";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import BusinessIcon from "@mui/icons-material/Business";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+
 import CircularProgress from "@mui/material/CircularProgress";
-import DescriptionIcon from "@mui/icons-material/Description";
+
 import DownloadIcon from "@mui/icons-material/Download";
 import PeopleIcon from "@mui/icons-material/People";
-import SchoolIcon from "@mui/icons-material/School";
+
 import ShareIcon from "@mui/icons-material/Share";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery } from "@tanstack/react-query";
@@ -25,13 +25,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -75,7 +69,7 @@ export default function NetworkAnalytics() {
     queryFn: async () => {
       try {
         return await fetchOwnerContext();
-      } catch (error) {
+      } catch (_error) {
         toast.error("Failed to load organization context");
         return null;
       }
@@ -106,7 +100,7 @@ export default function NetworkAnalytics() {
     queryFn: async (): Promise<SchoolComparisonData[]> => {
       try {
         return await fetchSchoolComparison(dateRange);
-      } catch (error) {
+      } catch (_error) {
         toast.error("Failed to load school comparison data");
         return [];
       }
@@ -120,7 +114,7 @@ export default function NetworkAnalytics() {
     queryFn: async (): Promise<AggregatedReportData> => {
       try {
         return await fetchAggregatedReport(dateRange);
-      } catch (error) {
+      } catch (_error) {
         toast.error("Failed to load aggregated report");
         return {
           total_schools: 0,

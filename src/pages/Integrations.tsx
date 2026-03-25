@@ -1,7 +1,7 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import SettingsIcon from "@mui/icons-material/Settings";
-import { MpesaIntegrationCard } from "@/components/integrations/MpesaIntegrationCard";
+
 import { SMSIntegrationCard } from "@/components/integrations/SMSIntegrationCard";
 import { WhatsAppIntegrationCard } from "@/components/integrations/WhatsAppIntegrationCard";
 import { PaymentGatewayCard } from "@/components/integrations/PaymentGatewayCard";

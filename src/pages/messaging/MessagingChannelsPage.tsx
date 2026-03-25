@@ -7,7 +7,7 @@ import EmailIcon from "@mui/icons-material/Email";
 import SmsIcon from "@mui/icons-material/Sms";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import NotificationsIcon from "@mui/icons-material/Notifications";
-import CircularProgress from "@mui/material/CircularProgress";
+
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -15,14 +15,12 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { useMessaging } from "@/hooks/useMessaging";
 
-import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 interface MessageChannel { id: string; channel_type: string; provider?: string; is_active?: boolean }
 interface MessageOptIn { id: string; channel_type: string; opted_in?: boolean }
 
 export default function MessagingChannelsPage() {
-  const { t } = useTranslation('pages');
+
   const { channels, optIns, updateOptIn, isUpdating } = useMessaging();
 
   const typedChannels = (channels || []) as MessageChannel[];

@@ -118,7 +118,7 @@ export default function PlatformAuditLogs() {
       downloadBlob(blob, `audit-logs-${format(new Date(), "yyyy-MM-dd")}.csv`);
 
       toast.success("Audit logs exported successfully");
-    } catch (error) {
+    } catch (_error) {
       toast.error("Failed to export audit logs");
     }
   };

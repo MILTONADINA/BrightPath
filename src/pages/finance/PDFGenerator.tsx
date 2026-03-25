@@ -17,11 +17,9 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGenerateReceiptPDF, useGenerateInvoicePDF } from "@/hooks/usePdf";
 
-import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 export default function PDFGenerator() {
-  const { t } = useTranslation('pages');
   const [paymentId, setPaymentId] = useState("");
   const [invoiceId, setInvoiceId] = useState("");
   const [email, setEmail] = useState("");

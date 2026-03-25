@@ -18,7 +18,7 @@ import PersonIcon from "@mui/icons-material/Person";
 import SchoolIcon from "@mui/icons-material/School";
 import SendIcon from "@mui/icons-material/Send";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import WarningIcon from "@mui/icons-material/Warning";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
 import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -40,7 +40,7 @@ import { useSMS } from "@/hooks/useSMS";
 import { useWhatsApp } from "@/hooks/useWhatsApp";
 import { useQuota } from "@/hooks/useQuota";
 import { useTeacherCourses } from "@/hooks/useTeacherCourses";
-import { useDeliveryTracking } from "@/hooks/useDeliveryTracking";
+
 import { QuotaWarningBanner } from "@/components/quota/QuotaWarningBanner";
 import { useAIMessageDraft } from "@/hooks/useAI";
 import { fetchClassParents, fetchAllParents } from "@/lib/api/students";
@@ -58,14 +58,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 type MessageChannel = "email" | "sms" | "whatsapp";
 type RecipientType = "all_parents" | "class" | "individual";

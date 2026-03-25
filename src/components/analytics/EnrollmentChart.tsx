@@ -10,7 +10,6 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
-import { format } from "date-fns";
 
 export default function EnrollmentChart() {
   const { data: enrollmentData } = useQuery({

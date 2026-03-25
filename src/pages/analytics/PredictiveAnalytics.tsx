@@ -32,7 +32,7 @@ import {
   useAcknowledgeAlert,
 } from "@/hooks/usePredictiveAnalytics";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const riskColors: Record<string, string> = {
@@ -57,11 +57,11 @@ const severityColors: Record<string, string> = {
 };
 
 export default function PredictiveAnalytics() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("overview");
 
-  const { data: riskScores, isLoading: riskScoresLoading, error: riskScoresError } = useStudentRiskScores();
-  const { data: alerts, isLoading: alertsLoading, error: alertsError } = useRiskAlerts({ status: ["active", "acknowledged"] });
+  const { data: riskScores, isLoading: riskScoresLoading, } = useStudentRiskScores();
+  const { data: alerts, isLoading: alertsLoading, } = useRiskAlerts({ status: ["active", "acknowledged"] });
   const bulkCalculateMutation = useBulkCalculateRiskScores();
   const acknowledgeMutation = useAcknowledgeAlert();
 
@@ -92,7 +92,6 @@ export default function PredictiveAnalytics() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

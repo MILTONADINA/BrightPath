@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { OnboardingStepProps } from "@/types/onboarding";
+import { Box } from "@mui/material";
 
 const TOUR_STEPS = [
   {
@@ -55,22 +56,22 @@ export function TourStep({ onSkip }: OnboardingStepProps) {
 
   if (completed) {
     return (
-      <Card className="max-w-md mx-auto">
-        <CardHeader className="text-center">
-          <div className="flex justify-center mb-4">
-            <div className="rounded-full bg-primary/10 p-6">
-              <CheckCircleIcon className="h-12 w-12 text-primary" />
-            </div>
-          </div>
+      <Card sx={{ maxWidth: 'md', mx: 'auto' }}>
+        <CardHeader sx={{ textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+            <Box sx={{ borderRadius: '50%', p: 3, bgcolor: 'action.selected' }}>
+              <CheckCircleIcon sx={{ height: 48, width: 48, color: 'primary.main' }} />
+            </Box>
+          </Box>
           <CardTitle>You're All Set!</CardTitle>
           <CardDescription>
             You've completed the tour. Ready to get started?
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <Button onClick={handleComplete} className="w-full" size="lg">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Button onClick={handleComplete} sx={{ width: '100%' }} size="lg">
             Go to Dashboard
-            <ArrowForwardIcon className="ml-2 h-4 w-4" />
+            <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
           </Button>
         </CardContent>
       </Card>
@@ -80,10 +81,10 @@ export function TourStep({ onSkip }: OnboardingStepProps) {
   const step = TOUR_STEPS[currentStep];
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <Box sx={{ maxWidth: '2xl', mx: 'auto', display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between mb-2">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
             <Badge variant="outline">
               Step {currentStep + 1} of {TOUR_STEPS.length}
             </Badge>
@@ -93,63 +94,62 @@ export function TourStep({ onSkip }: OnboardingStepProps) {
                 size="sm"
                 onClick={() => onSkip("Already familiar")}
               >
-                <SkipNextIcon className="h-4 w-4 mr-2" />
+                <SkipNextIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Skip Tour
               </Button>
             )}
-          </div>
-          <CardTitle className="flex items-center gap-3">
-            <span className="text-4xl">{step.icon}</span>
+          </Box>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Box component="span" sx={{ fontSize: '2.25rem' }}>{step.icon}</Box>
             {step.title}
           </CardTitle>
           <CardDescription>{step.description}</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="aspect-video bg-muted rounded-lg flex items-center justify-center">
-            <div className="text-center space-y-2">
-              <div className="text-6xl">{step.icon}</div>
-              <p className="text-sm text-muted-foreground">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          {/* TODO: aspect-video requires CSS aspect-ratio: 16/9 — use style prop or sx aspectRatio when supported */}
+          <Box sx={{ bgcolor: 'grey.100', borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', aspectRatio: '16/9' }}>
+            <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ fontSize: '3.75rem' }}>{step.icon}</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Interactive demo would be displayed here
-              </p>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
 
-          <div className="grid grid-cols-4 gap-2">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1 }}>
             {TOUR_STEPS.map((s, index) => (
-              <div
+              <Box
                 key={s.id}
-                className={`h-2 rounded-full ${
-                  index <= currentStep ? "bg-primary" : "bg-muted"
-                }`}
+                sx={{ height: 8, borderRadius: '9999px', bgcolor: index <= currentStep ? 'primary.main' : 'action.disabledBackground' }}
               />
             ))}
-          </div>
+          </Box>
 
-          <div className="flex gap-2 justify-end">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
             <Button onClick={handleNext} size="lg">
               {currentStep < TOUR_STEPS.length - 1 ? (
                 <>
                   Next
-                  <ArrowForwardIcon className="ml-2 h-4 w-4" />
+                  <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
                 </>
               ) : (
                 <>
                   Finish Tour
-                  <CheckCircleIcon className="ml-2 h-4 w-4" />
+                  <CheckCircleIcon sx={{ ml: 1, height: 16, width: 16 }} />
                 </>
               )}
             </Button>
-          </div>
+          </Box>
 
           {currentStep === 0 && (
-            <div className="text-center">
-              <p className="text-sm text-muted-foreground">
+            <Box sx={{ textAlign: 'center' }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 💡 Tip: You can revisit this tour anytime from Settings
-              </p>
-            </div>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

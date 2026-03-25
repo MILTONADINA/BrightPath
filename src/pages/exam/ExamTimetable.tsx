@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -151,36 +152,36 @@ const ExamTimetable = () => {
 
   if (!currentTerm) {
     return (
-      <div className="space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Exam Timetable</h1>
-          <p className="text-muted-foreground">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Exam Timetable</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Create and manage exam schedules
-          </p>
-        </div>
+          </Box>
+        </Box>
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             No active term found. Please set a current term to manage exams.
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Exam Timetable</h1>
-          <p className="text-muted-foreground">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Exam Timetable</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             {currentTerm.name} - Create and manage exam schedules
-          </p>
-        </div>
+          </Box>
+        </Box>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={() => handleOpenDialog()}>
-              <AddIcon className="mr-2 h-4 w-4" />
+              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Add Exam
             </Button>
           </DialogTrigger>
@@ -192,8 +193,8 @@ const ExamTimetable = () => {
                   Schedule an exam for {currentTerm.name}
                 </DialogDescription>
               </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid gap-2">
+              <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+                <Box sx={{ display: 'grid', gap: 1 }}>
                   <Label htmlFor="course_id">Course *</Label>
                   <Select
                     value={formData.course_id}
@@ -211,9 +212,9 @@ const ExamTimetable = () => {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
 
-                <div className="grid gap-2">
+                <Box sx={{ display: 'grid', gap: 1 }}>
                   <Label htmlFor="exam_date">Exam Date *</Label>
                   <Input
                     id="exam_date"
@@ -222,10 +223,10 @@ const ExamTimetable = () => {
                     onChange={(e) => setFormData({ ...formData, exam_date: e.target.value })}
                     required
                   />
-                </div>
+                </Box>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                  <Box sx={{ display: 'grid', gap: 1 }}>
                     <Label htmlFor="start_time">Start Time *</Label>
                     <Input
                       id="start_time"
@@ -234,8 +235,8 @@ const ExamTimetable = () => {
                       onChange={(e) => setFormData({ ...formData, start_time: e.target.value })}
                       required
                     />
-                  </div>
-                  <div className="grid gap-2">
+                  </Box>
+                  <Box sx={{ display: 'grid', gap: 1 }}>
                     <Label htmlFor="end_time">End Time *</Label>
                     <Input
                       id="end_time"
@@ -244,10 +245,10 @@ const ExamTimetable = () => {
                       onChange={(e) => setFormData({ ...formData, end_time: e.target.value })}
                       required
                     />
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className="grid gap-2">
+                <Box sx={{ display: 'grid', gap: 1 }}>
                   <Label htmlFor="venue">Venue</Label>
                   <Input
                     id="venue"
@@ -255,8 +256,8 @@ const ExamTimetable = () => {
                     onChange={(e) => setFormData({ ...formData, venue: e.target.value })}
                     placeholder="e.g., Main Hall, Room 101"
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={handleCloseDialog}>
                   Cancel
@@ -268,14 +269,14 @@ const ExamTimetable = () => {
             </form>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
 
       {/* Summary Card */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardHeader className="space-y-0" sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <div>
-            <CardTitle className="flex items-center gap-2">
-              <CalendarTodayIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
               Scheduled Exams
             </CardTitle>
             <CardDescription>{currentTerm.name}</CardDescription>
@@ -288,16 +289,16 @@ const ExamTimetable = () => {
 
       {/* Exam Table */}
       <Card>
-        <CardContent className="pt-6">
+        <CardContent sx={{ pt: 3 }}>
           {isLoading ? (
-            <div className="space-y-2">
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-            </div>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Skeleton sx={{ height: 48, width: '100%' }} />
+              <Skeleton sx={{ height: 48, width: '100%' }} />
+              <Skeleton sx={{ height: 48, width: '100%' }} />
+            </Box>
           ) : !examSlots || examSlots.length === 0 ? (
             <Alert>
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 No exams scheduled yet. Click "Add Exam" to create your first exam slot.
               </AlertDescription>
@@ -311,7 +312,7 @@ const ExamTimetable = () => {
                   <TableHead>Time</TableHead>
                   <TableHead>Duration</TableHead>
                   <TableHead>Venue</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -320,30 +321,30 @@ const ExamTimetable = () => {
                   return (
                     <TableRow key={exam.id}>
                       <TableCell>
-                        <div className="space-y-1">
-                          <div className="font-medium">{exam.courses?.code}</div>
-                          <div className="text-sm text-muted-foreground">{exam.courses?.name}</div>
-                        </div>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                          <Box sx={{ fontWeight: 500 }}>{exam.courses?.code}</Box>
+                          <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{exam.courses?.name}</Box>
+                        </Box>
                       </TableCell>
                       <TableCell>{format(new Date(exam.exam_date), "EEE, MMM d, yyyy")}</TableCell>
                       <TableCell className="font-mono text-sm">
                         {exam.start_time} - {exam.end_time}
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline" className="flex items-center gap-1 w-fit">
-                          <AccessTimeIcon className="h-3 w-3" />
+                        <Badge variant="outline" className="w-fit" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <AccessTimeIcon sx={{ height: 12, width: 12 }} />
                           {duration}
                         </Badge>
                       </TableCell>
                       <TableCell>{exam.venue || "—"}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
+                      <TableCell sx={{ textAlign: 'right' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleOpenDialog(exam)}
                           >
-                            <EditIcon className="h-4 w-4" />
+                            <EditIcon sx={{ height: 16, width: 16 }} />
                           </Button>
                           <Button
                             variant="ghost"
@@ -354,9 +355,9 @@ const ExamTimetable = () => {
                               }
                             }}
                           >
-                            <DeleteIcon className="h-4 w-4 text-destructive" />
+                            <DeleteIcon className="text-destructive" sx={{ height: 16, width: 16 }} />
                           </Button>
-                        </div>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   );
@@ -366,7 +367,7 @@ const ExamTimetable = () => {
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 };
 

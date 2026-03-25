@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { useNotifications, useUnreadNotificationsCount, useMarkAllNotificationsAsRead, useMarkNotificationAsRead, useDeleteNotification } from "@/hooks/useNotifications";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Notification { id: string; subject: string | null; body: string; channel: string; status: string; sent_at: string | null; created_at: string; }
 
@@ -27,7 +28,7 @@ export default function NotificationCenter() {
   const deleteNotification = useDeleteNotification();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -48,78 +49,78 @@ export default function NotificationCenter() {
   const channelColors: Record<string, string> = { email: "bg-blue-100 text-blue-800", sms: "bg-green-100 text-green-800", push: "bg-purple-100 text-purple-800", in_app: "bg-orange-100 text-orange-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Notification Center" description="View and manage your notifications" />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total</CardTitle>
-            <NotificationsIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total</CardTitle>
+            <NotificationsIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedNotifications.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedNotifications.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Unread</CardTitle>
-            <NotificationsIcon className="h-4 w-4 text-red-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Unread</CardTitle>
+            <NotificationsIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-red-600">{(unreadCount as number) || unread.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{(unreadCount as number) || unread.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Read</CardTitle>
-            <MarkEmailReadIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Read</CardTitle>
+            <MarkEmailReadIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{read.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{read.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <div className="flex justify-end">
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button variant="outline" onClick={() => markAllRead.mutate()} disabled={markAllRead.isPending || unread.length === 0}>
-          <MarkEmailReadIcon className="h-4 w-4 mr-2" />Mark All as Read
+          <MarkEmailReadIcon sx={{ height: 16, width: 16, mr: 1 }} />Mark All as Read
         </Button>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Notifications</CardTitle><CardDescription>{typedNotifications.length} total notifications</CardDescription></CardHeader>
         <CardContent>
           {typedNotifications.length > 0 ? (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {typedNotifications.map((notif) => (
-                <div key={notif.id} className={`p-4 border rounded-lg ${notif.status === "pending" ? "bg-blue-50 border-blue-200" : "bg-muted/30"}`}>
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 space-y-1">
-                      <div className="flex items-center gap-2">
-                        {notif.status === "pending" && <span className="h-2 w-2 rounded-full bg-blue-500" />}
-                        <span className="font-medium">{notif.subject || "Notification"}</span>
+                <Box key={notif.id} sx={{ p: 2, border: 1, borderColor: notif.status === "pending" ? 'primary.light' : 'divider', borderRadius: 1, bgcolor: notif.status === "pending" ? 'primary.50' : 'action.hover' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+                    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        {notif.status === "pending" && <Box component="span" sx={{ height: 8, width: 8, borderRadius: '50%', bgcolor: 'primary.main' }} />}
+                        <Box component="span" sx={{ fontWeight: 500 }}>{notif.subject || "Notification"}</Box>
                         <Badge className={channelColors[notif.channel] || ""} variant="outline">{notif.channel}</Badge>
-                      </div>
-                      <p className="text-sm text-muted-foreground">{notif.body}</p>
-                      <p className="text-xs text-muted-foreground">{format(new Date(notif.sent_at || notif.created_at), "MMM d, yyyy h:mm a")}</p>
-                    </div>
-                    <div className="flex gap-1">
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{notif.body}</Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{format(new Date(notif.sent_at || notif.created_at), "MMM d, yyyy h:mm a")}</Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', gap: 0.5 }}>
                       {notif.status === "pending" && (
                         <Button size="icon" variant="ghost" onClick={() => markRead.mutate(notif.id)} disabled={markRead.isPending}>
-                          <MarkEmailReadIcon className="h-4 w-4" />
+                          <MarkEmailReadIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                       )}
                       <Button size="icon" variant="ghost" onClick={() => deleteNotification.mutate(notif.id)} disabled={deleteNotification.isPending}>
-                        <DeleteIcon className="h-4 w-4 text-red-500" />
+                        <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                       </Button>
-                    </div>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <NotificationsIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <NotificationsIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No notifications</p>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

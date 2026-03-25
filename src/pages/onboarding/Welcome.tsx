@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
+import Box from "@mui/material/Box";
 
 export default function OnboardingWelcome() {
   const [searchParams] = useSearchParams();
@@ -40,67 +41,67 @@ export default function OnboardingWelcome() {
 
   if (!choice) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background p-4">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-muted-foreground">Loading...</p>
-        </div>
-      </div>
+      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default', p: 2 }}>
+        <Box sx={{ textAlign: 'center' }}>
+          <Box sx={{ animation: 'spin 1s linear infinite', borderRadius: '9999px', height: '32px', width: '32px', borderColor: 'primary.main', borderBottom: 2, mx: 'auto' }}></Box>
+          <Box component="p" sx={{ mt: 2, color: 'text.secondary' }}>Loading...</Box>
+        </Box>
+      </Box>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-4xl">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold mb-2">Welcome to SchoolHub{fullName ? `, ${fullName}` : ""}!</h1>
-          <p className="text-muted-foreground">Let's get you set up</p>
-        </div>
+    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default', p: 2 }}>
+      <Box sx={{ width: '100%', maxWidth: '56rem' }}>
+        <Box sx={{ textAlign: 'center', mb: 4 }}>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, mb: 1 }}>Welcome to SchoolHub{fullName ? `, ${fullName}` : ""}!</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>Let's get you set up</Box>
+        </Box>
 
         {choice === "standalone" ? (
-          <div className="max-w-2xl mx-auto">
-            <Card className="border-2 border-primary/20 hover:border-primary/40 transition-colors cursor-pointer" onClick={() => handleChoice("standalone")}>
+          <Box sx={{ maxWidth: '42rem', mx: 'auto' }}>
+            <Card sx={{ transition: 'color 150ms, background-color 150ms', cursor: 'pointer', border: 2, borderColor: 'primary.light', '&:hover': { borderColor: 'primary.main' } }} onClick={() => handleChoice("standalone")}>
               <CardHeader>
-                <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-lg bg-primary/10">
-                    <SchoolIcon className="h-8 w-8 text-primary" />
-                  </div>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                  <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'primary.light', opacity: 0.1 }}>
+                    <SchoolIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
+                  </Box>
                   <div>
                     <CardTitle>Set up your school</CardTitle>
                     <CardDescription>Configure your school's basic information</CardDescription>
                   </div>
-                </div>
+                </Box>
               </CardHeader>
               <CardContent>
-                <Button className="w-full" size="lg">
+                <Button sx={{ width: '100%' }} size="lg">
                   Continue Setup
                 </Button>
               </CardContent>
             </Card>
-          </div>
+          </Box>
         ) : (
-          <div className="max-w-2xl mx-auto">
-            <Card className="border-2 border-primary/20 hover:border-primary/40 transition-colors cursor-pointer" onClick={() => handleChoice("group")}>
+          <Box sx={{ maxWidth: '42rem', mx: 'auto' }}>
+            <Card sx={{ transition: 'color 150ms, background-color 150ms', cursor: 'pointer', border: 2, borderColor: 'primary.light', '&:hover': { borderColor: 'primary.main' } }} onClick={() => handleChoice("group")}>
               <CardHeader>
-                <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-lg bg-primary/10">
-                    <BusinessIcon className="h-8 w-8 text-primary" />
-                  </div>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                  <Box sx={{ p: 1.5, borderRadius: '8px', bgcolor: 'primary.light', opacity: 0.1 }}>
+                    <BusinessIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
+                  </Box>
                   <div>
                     <CardTitle>Create your organization</CardTitle>
                     <CardDescription>Set up your group and add schools</CardDescription>
                   </div>
-                </div>
+                </Box>
               </CardHeader>
               <CardContent>
-                <Button className="w-full" size="lg">
+                <Button sx={{ width: '100%' }} size="lg">
                   Continue Setup
                 </Button>
               </CardContent>
             </Card>
-          </div>
+          </Box>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

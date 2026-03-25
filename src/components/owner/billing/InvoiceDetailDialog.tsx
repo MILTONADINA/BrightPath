@@ -9,6 +9,7 @@ import { format } from "date-fns";
 import { usePDFInvoiceGeneration } from "@/hooks/usePDFInvoiceGeneration";
 import { toast } from "sonner";
 import { BillingInvoice } from "@/types/common";
+import { Box } from "@mui/material";
 
 interface InvoiceDetailDialogProps {
   invoice: BillingInvoice;
@@ -47,135 +48,135 @@ export function InvoiceDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <DialogTitle>Invoice Details</DialogTitle>
             <Badge variant={statusColors[invoice.status] || "default"}>
               {invoice.status}
             </Badge>
-          </div>
+          </Box>
         </DialogHeader>
 
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
             <div>
-              <p className="text-sm text-muted-foreground">Invoice Number</p>
-              <p className="font-mono font-medium">{invoice.invoice_number}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Invoice Number</Box>
+              <Box component="p" sx={{ fontFamily: 'monospace', fontWeight: 500 }}>{invoice.invoice_number}</Box>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Issue Date</p>
-              <p className="font-medium">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Issue Date</Box>
+              <Box component="p" sx={{ fontWeight: 500 }}>
                 {format(new Date(invoice.created_at), "MMM d, yyyy")}
-              </p>
+              </Box>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Due Date</p>
-              <p className="font-medium">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Due Date</Box>
+              <Box component="p" sx={{ fontWeight: 500 }}>
                 {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "N/A"}
-              </p>
+              </Box>
             </div>
             <div>
-              <p className="text-sm text-muted-foreground">Billing Period</p>
-              <p className="font-medium">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Billing Period</Box>
+              <Box component="p" sx={{ fontWeight: 500 }}>
                 {format(new Date(invoice.billing_period_start), "MMM d")} -{" "}
                 {format(new Date(invoice.billing_period_end), "MMM d, yyyy")}
-              </p>
+              </Box>
             </div>
-          </div>
+          </Box>
 
           <Separator />
 
-          <div className="space-y-4">
-            <h4 className="font-medium">Items</h4>
-            <div className="space-y-2">
-              <div className="flex justify-between py-2 border-b">
-                <div className="flex-1">
-                  <p className="font-medium">Base Subscription</p>
-                  <p className="text-sm text-muted-foreground">Monthly plan</p>
-                </div>
-                <p className="font-medium">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box component="h4" sx={{ fontWeight: 500 }}>Items</Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+                <Box sx={{ flex: 1 }}>
+                  <Box component="p" sx={{ fontWeight: 500 }}>Base Subscription</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly plan</Box>
+                </Box>
+                <Box component="p" sx={{ fontWeight: 500 }}>
                   {new Intl.NumberFormat("en-KE", {
                     style: "currency",
                     currency: "KES",
                   }).format(invoice.base_amount || invoice.total_amount || 0)}
-                </p>
-              </div>
+                </Box>
+              </Box>
 
               {(invoice.usage_charges || 0) > 0 && (
-                <div className="flex justify-between py-2 border-b">
-                  <div className="flex-1">
-                    <p className="font-medium">Usage Charges</p>
-                    <p className="text-sm text-muted-foreground">Overage fees</p>
-                  </div>
-                  <p className="font-medium">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+                  <Box sx={{ flex: 1 }}>
+                    <Box component="p" sx={{ fontWeight: 500 }}>Usage Charges</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Overage fees</Box>
+                  </Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>
                     {new Intl.NumberFormat("en-KE", {
                       style: "currency",
                       currency: "KES",
                     }).format(invoice.usage_charges || 0)}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
               )}
 
               {(invoice.addon_charges || 0) > 0 && (
-                <div className="flex justify-between py-2 border-b">
-                  <div className="flex-1">
-                    <p className="font-medium">Add-on Services</p>
-                    <p className="text-sm text-muted-foreground">Additional features</p>
-                  </div>
-                  <p className="font-medium">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+                  <Box sx={{ flex: 1 }}>
+                    <Box component="p" sx={{ fontWeight: 500 }}>Add-on Services</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Additional features</Box>
+                  </Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>
                     {new Intl.NumberFormat("en-KE", {
                       style: "currency",
                       currency: "KES",
                     }).format(invoice.addon_charges || 0)}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
               )}
 
               {(invoice.discount_amount || 0) > 0 && (
-                <div className="flex justify-between py-2 border-b text-green-600">
-                  <div className="flex-1">
-                    <p className="font-medium">Discount</p>
-                    <p className="text-sm text-muted-foreground">Promotional discount</p>
-                  </div>
-                  <p className="font-medium">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider', color: 'success.main' }}>
+                  <Box sx={{ flex: 1 }}>
+                    <Box component="p" sx={{ fontWeight: 500 }}>Discount</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Promotional discount</Box>
+                  </Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>
                     -{new Intl.NumberFormat("en-KE", {
                       style: "currency",
                       currency: "KES",
                     }).format(invoice.discount_amount || 0)}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
               )}
 
               {(invoice.tax_amount || 0) > 0 && (
-                <div className="flex justify-between py-2 border-b">
-                  <div className="flex-1">
-                    <p className="font-medium">Tax (16% VAT)</p>
-                  </div>
-                  <p className="font-medium">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+                  <Box sx={{ flex: 1 }}>
+                    <Box component="p" sx={{ fontWeight: 500 }}>Tax (16% VAT)</Box>
+                  </Box>
+                  <Box component="p" sx={{ fontWeight: 500 }}>
                     {new Intl.NumberFormat("en-KE", {
                       style: "currency",
                       currency: "KES",
                     }).format(invoice.tax_amount || 0)}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           <Separator />
 
-          <div className="space-y-2">
-            <div className="flex justify-between">
-              <p className="text-muted-foreground">Subtotal</p>
-              <p className="font-medium">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+              <Box component="p" sx={{ color: 'text.secondary' }}>Subtotal</Box>
+              <Box component="p" sx={{ fontWeight: 500 }}>
                 {new Intl.NumberFormat("en-KE", {
                   style: "currency",
                   currency: "KES",
                 }).format(invoice.subtotal || invoice.total_amount)}
-              </p>
-            </div>
-            <div className="flex justify-between text-lg font-bold">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.125rem', fontWeight: 700 }}>
               <p>Total</p>
               <p>
                 {new Intl.NumberFormat("en-KE", {
@@ -183,10 +184,10 @@ export function InvoiceDetailDialog({
                   currency: "KES",
                 }).format(invoice.total_amount)}
               </p>
-            </div>
+            </Box>
             {invoice.paid_amount > 0 && (
               <>
-                <div className="flex justify-between text-green-600">
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', color: 'success.main' }}>
                   <p>Paid</p>
                   <p>
                     {new Intl.NumberFormat("en-KE", {
@@ -194,8 +195,8 @@ export function InvoiceDetailDialog({
                       currency: "KES",
                     }).format(invoice.paid_amount)}
                   </p>
-                </div>
-                <div className="flex justify-between text-lg font-bold">
+                </Box>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '1.125rem', fontWeight: 700 }}>
                   <p>Balance Due</p>
                   <p>
                     {new Intl.NumberFormat("en-KE", {
@@ -203,42 +204,42 @@ export function InvoiceDetailDialog({
                       currency: "KES",
                     }).format(balance)}
                   </p>
-                </div>
+                </Box>
               </>
             )}
-          </div>
+          </Box>
 
-          <div className="flex gap-2">
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Button
               variant="outline"
               onClick={handleDownloadPDF}
               disabled={generatePDF.isPending}
             >
-              <DownloadIcon className="mr-2 h-4 w-4" />
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Download PDF
             </Button>
             <Button variant="outline" onClick={handleSendEmail}>
-              <MailIcon className="mr-2 h-4 w-4" />
+              <MailIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Send Email
             </Button>
             {balance > 0 && onRecordPayment && (
               <Button onClick={() => onRecordPayment(invoice)}>
-                <CreditCardIcon className="mr-2 h-4 w-4" />
+                <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Record Payment
               </Button>
             )}
-          </div>
+          </Box>
 
           {invoice.notes && (
             <>
               <Separator />
               <div>
-                <h4 className="font-medium mb-2">Notes</h4>
-                <p className="text-sm text-muted-foreground">{invoice.notes}</p>
+                <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Notes</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{invoice.notes}</Box>
               </div>
             </>
           )}
-        </div>
+        </Box>
       </DialogContent>
     </Dialog>
   );

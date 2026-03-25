@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
 import React from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { SvgIconComponent } from "@mui/icons-material";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -14,7 +16,7 @@ interface EmptyStateProps {
   className?: string;
 }
 
-export function EmptyState({
+export const EmptyState = React.memo(function EmptyState({
   icon: Icon,
   title,
   description,
@@ -25,40 +27,42 @@ export function EmptyState({
   className = "",
 }: EmptyStateProps) {
   return (
-    <Card className={`border-dashed ${className}`}>
-      <CardContent className="flex flex-col items-center justify-center py-12 px-6 text-center">
-        {Icon && (
-          <div className="mb-4 rounded-full bg-muted p-3">
-            <Icon className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-          </div>
-        )}
+    <Card className={className} sx={{ borderStyle: 'dashed' }}>
+      <CardContent>
+        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 6, px: 3, textAlign: 'center' }}>
+          {Icon && (
+            <Box sx={{ mb: 2, borderRadius: '50%', bgcolor: 'action.hover', p: 1.5 }}>
+              <Icon sx={{ height: '2rem', width: '2rem', color: 'text.secondary' }} aria-hidden="true" />
+            </Box>
+          )}
 
-        <h3 className="text-lg font-semibold mb-2">{title}</h3>
+          <Typography variant="h6" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>{title}</Typography>
 
-        {description && (
-          <p className="text-sm text-muted-foreground mb-6 max-w-md">
-            {description}
-          </p>
-        )}
+          {description && (
+            <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 3, maxWidth: '28rem' }}>
+              {description}
+            </Typography>
+          )}
 
-        {(actionLabel || secondaryActionLabel) && (
-          <div className="flex flex-col sm:flex-row gap-3">
-            {actionLabel && onAction && (
-              <Button onClick={onAction} size="sm">
-                {actionLabel}
-              </Button>
-            )}
-            {secondaryActionLabel && onSecondaryAction && (
-              <Button onClick={onSecondaryAction} variant="outline" size="sm">
-                {secondaryActionLabel}
-              </Button>
-            )}
-          </div>
-        )}
+          {(actionLabel || secondaryActionLabel) && (
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5 }}>
+              {actionLabel && onAction && (
+                <Button onClick={onAction} size="sm">
+                  {actionLabel}
+                </Button>
+              )}
+              {secondaryActionLabel && onSecondaryAction && (
+                <Button onClick={onSecondaryAction} variant="outline" size="sm">
+                  {secondaryActionLabel}
+                </Button>
+              )}
+            </Box>
+          )}
+        </Box>
       </CardContent>
     </Card>
   );
-}
+});
 
 // Preset empty states for common scenarios
 export function NoDataEmptyState({

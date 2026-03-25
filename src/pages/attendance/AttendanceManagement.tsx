@@ -9,6 +9,7 @@ import { CreateSessionDialog } from "@/components/attendance/CreateSessionDialog
 import { AttendanceSummaryCards } from "@/components/attendance/AttendanceSummaryCards";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
+import Box from "@mui/material/Box";
 
 const AttendanceManagement = () => {
   const { hasRole } = useAuth();
@@ -20,30 +21,30 @@ const AttendanceManagement = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Attendance Management</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Attendance Management</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Track and manage student attendance
-            </p>
+            </Box>
           </div>
           {canMarkAttendance && (
-            <div className="flex gap-2">
+            <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
                 variant="outline"
                 onClick={() => navigate("/attendance/calendar")}
               >
-                <CalendarIcon className="mr-2 h-4 w-4" />
+                <CalendarIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 View Calendar
               </Button>
               <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <AddIcon className="mr-2 h-4 w-4" />
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 New Session
               </Button>
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
 
         <AttendanceSummaryCards />
 
@@ -53,11 +54,11 @@ const AttendanceManagement = () => {
             <TabsTrigger value="reports">Reports</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="sessions" className="mt-6">
+          <TabsContent value="sessions" sx={{ mt: 3 }}>
             <AttendanceSessionsList />
           </TabsContent>
 
-          <TabsContent value="reports" className="mt-6">
+          <TabsContent value="reports" sx={{ mt: 3 }}>
             <AttendanceReports />
           </TabsContent>
         </Tabs>
@@ -66,7 +67,7 @@ const AttendanceManagement = () => {
           open={isCreateDialogOpen}
           onOpenChange={setIsCreateDialogOpen}
         />
-      </div>
+      </Box>
     </DashboardLayout>
   );
 };

@@ -14,6 +14,7 @@ import {
   OpenInNew as OpenInNewIcon,
 } from "@mui/icons-material";
 import { BookWithDetails } from "./types";
+import { Box } from "@mui/material";
 
 interface DigitalResourceCardProps {
   resource: BookWithDetails;
@@ -28,23 +29,23 @@ export function DigitalResourceCard({
     switch (resourceType) {
       case "pdf":
       case "ebook":
-        return <DescriptionIcon className="h-4 w-4" />;
+        return <DescriptionIcon sx={{ height: 16, width: 16 }} />;
       case "video":
-        return <VideocamIcon className="h-4 w-4" />;
+        return <VideocamIcon sx={{ height: 16, width: 16 }} />;
       default:
-        return <InsertDriveFileIcon className="h-4 w-4" />;
+        return <InsertDriveFileIcon sx={{ height: 16, width: 16 }} />;
     }
   };
 
   return (
     <Card className="hover:shadow-md transition-shadow">
       <CardHeader>
-        <div className="flex items-start gap-3">
-          <div className="p-3 bg-primary/10 rounded-lg">
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+          <Box className="bg-primary/10" sx={{ p: 1.5, borderRadius: 2 }}>
             {getResourceIcon(resource.resource_type)}
-          </div>
-          <div className="flex-1 min-w-0">
-            <CardTitle className="text-base line-clamp-2">
+          </Box>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <CardTitle className="line-clamp-2" sx={{ fontSize: '1rem' }}>
               {resource.title}
             </CardTitle>
             <CardDescription className="line-clamp-1">
@@ -52,19 +53,19 @@ export function DigitalResourceCard({
                 resource.authors?.join(", ") ||
                 "Unknown Author"}
             </CardDescription>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardHeader>
       <CardContent>
-        <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Badge variant="outline">
             {resource.resource_type?.toUpperCase() || "DOCUMENT"}
           </Badge>
           <Button size="sm" onClick={() => onOpen(resource)}>
-            <OpenInNewIcon className="h-4 w-4 mr-1" />
+            <OpenInNewIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
             Open
           </Button>
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

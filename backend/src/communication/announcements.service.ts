@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -11,7 +11,7 @@ export class AnnouncementsService {
       where: { id: userId },
     });
     if (!user?.tenant_id)
-      throw new Error('User not found or no tenant assigned');
+      throw new ForbiddenException('User not found or no tenant assigned');
 
     return this.prisma.announcements.create({
       data: {
@@ -27,7 +27,7 @@ export class AnnouncementsService {
       where: { id: userId },
     });
     if (!user?.tenant_id)
-      throw new Error('User not found or no tenant assigned');
+      throw new ForbiddenException('User not found or no tenant assigned');
 
     const where: Prisma.announcementsWhereInput = {
       tenant_id: user.tenant_id,
@@ -36,6 +36,7 @@ export class AnnouncementsService {
 
     return this.prisma.announcements.findMany({
       where,
+      take: 100,
       orderBy: { created_at: 'desc' },
       include: {
         users: { select: { first_name: true, last_name: true } },
@@ -47,7 +48,7 @@ export class AnnouncementsService {
     const announcement = await this.prisma.announcements.findFirst({
       where: { id, tenant_id: tenantId },
     });
-    if (!announcement) throw new Error('Announcement not found');
+    if (!announcement) throw new NotFoundException('Announcement not found');
     return announcement;
   }
 

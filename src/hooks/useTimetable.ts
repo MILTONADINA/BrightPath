@@ -18,6 +18,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as timetableApi from "@/lib/api/timetable";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { prodConsole } from "@/lib/production-logger";
 
 // Re-export types from API
 export type {
@@ -202,7 +203,7 @@ export function useCreateTimetableSlot() {
         user_id: profile.id,
         tenant_id: profile.tenant_id,
       }).catch((err) => {
-        console.error("Failed to log audit event:", err);
+        prodConsole.error("Failed to log audit event:", err);
       });
 
       return result;
@@ -277,7 +278,7 @@ export function useUpdateTimetableSlot() {
         user_id: profile.id,
         tenant_id: profile.tenant_id,
       }).catch((err) => {
-        console.error("Failed to log audit event:", err);
+        prodConsole.error("Failed to log audit event:", err);
       });
 
       return result;
@@ -372,7 +373,7 @@ export function useBulkCreateTimetableSlots() {
         user_id: profile.id,
         tenant_id: profile.tenant_id,
       }).catch((err) => {
-        console.error("Failed to log audit event:", err);
+        prodConsole.error("Failed to log audit event:", err);
       });
 
       return results;

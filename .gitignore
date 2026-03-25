@@ -22,7 +22,16 @@ build/
 # Environment — NEVER commit secrets
 .env.local
 .env.*.local
-# .env is committed with safe defaults only (no secrets)
+.env.production
+.env.*.production
+*.env.bak
+backend/.env
+backend/.env.bak
+backend/.env.development
+backend/.env.local
+backend/.env.production
+server/.env
+# .env at root is committed with safe defaults only (no secrets)
 
 # IDE
 .vscode/
@@ -57,7 +66,24 @@ verification_report*.md
 migrate-*.ps1
 replace-*.ps1
 verify_*.cjs
+_*.mjs
+_*.js
 
-# Package locks (keep only one)
-# package-lock.json is kept in root
+# Package locks — project uses pnpm, ignore npm lock files
+package-lock.json
 .auth/
+
+# Flutter generated files
+*.g.dart
+*.freezed.dart
+apps/flutter/build/
+apps/flutter/.dart_tool/
+
+# Firebase config (contains project-specific keys)
+**/google-services.json
+**/GoogleService-Info.plist
+
+# Android signing
+key.properties
+*.jks
+*.keystore

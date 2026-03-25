@@ -38,6 +38,7 @@ import {
     SubjectWithUI
 } from "@/hooks/useSubjectCatalog";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Box } from "@mui/material";
 
 // Subject category options matching DB constraint
 const SUBJECT_CATEGORIES = [
@@ -117,16 +118,16 @@ export function SubjectsTab() {
         }
     };
 
-    const getCategoryBadgeStyle = (category: SubjectCategory) => {
+    const getCategoryBadgeSx = (category: SubjectCategory) => {
         switch (category) {
             case 'core':
-                return 'bg-blue-100 text-blue-800';
+                return { bgcolor: 'primary.light', color: 'primary.dark' };
             case 'elective':
-                return 'bg-green-100 text-green-800';
+                return { bgcolor: 'success.light', color: 'success.dark' };
             case 'co-curricular':
-                return 'bg-purple-100 text-purple-800';
+                return { bgcolor: 'secondary.light', color: 'secondary.dark' };
             default:
-                return 'bg-gray-100 text-gray-800';
+                return { bgcolor: 'grey.100', color: 'grey.800' };
         }
     };
 
@@ -142,29 +143,29 @@ export function SubjectsTab() {
         <>
             <Card>
                 <CardHeader>
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-2">
+                    <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1 } }}>
                         <div>
-                            <CardTitle className="text-2xl sm:text-xl md:text-lg">Subjects (Basic Ed)</CardTitle>
+                            <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Subjects (Basic Ed)</CardTitle>
                         </div>
-                        <Button onClick={handleCreate} className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation">
-                            <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                        <Button onClick={handleCreate} sx={{ width: { sm: 'auto' }, height: { md: 36 } }}>
+                            <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
                             Add Subject
                         </Button>
-                    </div>
+                    </Box>
                 </CardHeader>
                 <CardContent>
                     {!subjects || subjects.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-                            <MenuBookIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
-                            <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Subjects</h3>
-                            <p className="text-base sm:text-sm text-muted-foreground mb-6 sm:mb-4">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
+                            <MenuBookIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+                            <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Subjects</Box>
+                            <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
                                 Create your first subject (e.g., Mathematics, English, Science)
-                            </p>
-                            <Button onClick={handleCreate} className="h-12 sm:h-10 md:h-9 touch-manipulation">
-                                <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                            </Box>
+                            <Button onClick={handleCreate} sx={{ height: { md: 36 } }}>
+                                <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
                                 Add Subject
                             </Button>
-                        </div>
+                        </Box>
                     ) : (
                         <Table>
                             <TableHeader>
@@ -172,38 +173,38 @@ export function SubjectsTab() {
                                     <TableHead>Code</TableHead>
                                     <TableHead>Name</TableHead>
                                     <TableHead>Category</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
+                                    <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {subjects.map((subject) => (
                                     <TableRow key={subject.id}>
-                                        <TableCell className="font-medium">{subject.subject_code}</TableCell>
+                                        <TableCell sx={{ fontWeight: 500 }}>{subject.subject_code}</TableCell>
                                         <TableCell>{subject.name}</TableCell>
                                         <TableCell>
-                                            <span className={`px-2 py-1 rounded-full text-xs ${getCategoryBadgeStyle(subject.category)}`}>
+                                            <Box component="span" sx={{ px: 1, py: 0.5, borderRadius: '999px', fontSize: '0.75rem', ...getCategoryBadgeSx(subject.category) }}>
                                                 {getCategoryLabel(subject.category)}
-                                            </span>
+                                            </Box>
                                         </TableCell>
-                                        <TableCell className="text-right">
-                                            <div className="flex justify-end gap-2 sm:gap-1">
+                                        <TableCell sx={{ textAlign: 'right' }}>
+                                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { sm: 0.5 } }}>
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
                                                     onClick={() => handleEdit(subject)}
-                                                    className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                                                    sx={{ height: { md: 36 }, width: { md: 36 } }}
                                                 >
-                                                    <EditIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                                                    <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                                                 </Button>
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
                                                     onClick={() => handleDelete(subject.id)}
-                                                    className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                                                    sx={{ height: { md: 36 }, width: { md: 36 } }}
                                                 >
-                                                    <DeleteIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                                                    <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                                                 </Button>
-                                            </div>
+                                            </Box>
                                         </TableCell>
                                     </TableRow>
                                 ))}
@@ -226,8 +227,8 @@ export function SubjectsTab() {
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleSubmit}>
-                        <div className="space-y-4 py-4">
-                            <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="subject_code">Subject Code *</Label>
                                 <Input
                                     id="subject_code"
@@ -238,8 +239,8 @@ export function SubjectsTab() {
                                     }
                                     required
                                 />
-                            </div>
-                            <div className="space-y-2">
+                            </Box>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="name">Subject Name *</Label>
                                 <Input
                                     id="name"
@@ -250,8 +251,8 @@ export function SubjectsTab() {
                                     }
                                     required
                                 />
-                            </div>
-                            <div className="space-y-2">
+                            </Box>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="description">Description</Label>
                                 <Input
                                     id="description"
@@ -261,8 +262,8 @@ export function SubjectsTab() {
                                         setFormData({ ...formData, description: e.target.value })
                                     }
                                 />
-                            </div>
-                            <div className="space-y-2">
+                            </Box>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="category">Category *</Label>
                                 <Select
                                     value={formData.category}
@@ -281,8 +282,8 @@ export function SubjectsTab() {
                                         ))}
                                     </SelectContent>
                                 </Select>
-                            </div>
-                        </div>
+                            </Box>
+                        </Box>
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                                 Cancel

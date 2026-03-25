@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/useToast";
 import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
+import { Box } from "@mui/material";
 
 export function UserGuideSection() {
   const [isGenerating, setIsGenerating] = useState(false);
@@ -51,18 +52,18 @@ export function UserGuideSection() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center gap-2">
-          <MenuBookIcon className="h-5 w-5 text-primary" />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <MenuBookIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
           <CardTitle>User Guide</CardTitle>
-        </div>
+        </Box>
         <CardDescription>
           Download a comprehensive PDF guide for using School Hub, customized with your school's branding
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="rounded-lg border p-4 space-y-3">
-          <h4 className="font-medium">What's Included:</h4>
-          <ul className="space-y-2 text-sm text-muted-foreground">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ borderRadius: 2, border: 1, borderColor: 'divider', p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Box component="h4" sx={{ fontWeight: 500 }}>What's Included:</Box>
+          <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
             <li>• Getting Started - Navigation and dashboard overview</li>
             <li>• Student Management - Adding and managing student data</li>
             <li>• Timetable & Scheduling - Creating and exporting timetables</li>
@@ -71,43 +72,44 @@ export function UserGuideSection() {
             <li>• Attendance Tracking - Daily attendance and reporting</li>
             <li>• Communication - Messaging students, parents, and staff</li>
             <li>• Analytics & Reports - Performance insights and exports</li>
-          </ul>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="flex items-center gap-3 p-4 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
-          <MenuBookIcon className="h-8 w-8 text-blue-600 dark:text-blue-400" />
-          <div className="flex-1">
-            <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
+        {/* TODO: dark:bg-blue-950 dark:border-blue-800 dark:text-blue-* - dark mode Tailwind classes, use MUI theme.palette when dark theme is configured */}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 2, bgcolor: 'primary.light', borderRadius: 2, border: 1, borderColor: 'divider' }}>
+          <MenuBookIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
+          <Box sx={{ flex: 1 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'primary.main' }}>
               Personalized for Your School
-            </p>
-            <p className="text-xs text-blue-700 dark:text-blue-300">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'primary.main' }}>
               Guide includes your school name and is generated fresh with the latest features
-            </p>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         <Button
           onClick={handleDownloadGuide}
           disabled={isGenerating}
-          className="w-full"
+          sx={{ width: '100%' }}
           size="lg"
         >
           {isGenerating ? (
             <>
-              <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+              <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
               Generating Guide...
             </>
           ) : (
             <>
-              <DownloadIcon className="mr-2 h-4 w-4" />
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Download PDF User Guide
             </>
           )}
         </Button>
 
-        <p className="text-xs text-muted-foreground text-center">
+        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', textAlign: 'center' }}>
           The guide is generated dynamically and includes up-to-date instructions for all features
-        </p>
+        </Box>
       </CardContent>
     </Card>
   );

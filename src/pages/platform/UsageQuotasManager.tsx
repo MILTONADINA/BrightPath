@@ -26,6 +26,7 @@ import {
 } from "@/hooks/usePlatformSettings";
 import type { PlanQuota } from "@/lib/api/platform";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const DEFAULT_QUOTAS: PlanQuota[] = [
   { plan_tier: "starter", max_students: 100, max_staff: 10, max_storage_gb: 5, max_sms_monthly: 500, max_api_calls_daily: 1000 },
@@ -79,9 +80,9 @@ export default function UsageQuotasManager() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -99,52 +100,52 @@ export default function UsageQuotasManager() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Usage Quotas</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Usage Quotas</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Set and monitor resource limits per plan
-            </p>
+            </Box>
           </div>
           <Button onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending}>
-            {saveMutation.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : null}
+            {saveMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
             Save Quotas
           </Button>
-        </div>
+        </Box>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Tenants</CardTitle>
-              <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Tenants</CardTitle>
+              <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{data?.usage.length || 0}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data?.usage.length || 0}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Near Limit</CardTitle>
-              <WarningIcon className="h-4 w-4 text-yellow-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Near Limit</CardTitle>
+              <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-yellow-600">{tenantsNearLimit}</div>
-              <p className="text-xs text-muted-foreground">&gt;80% usage</p>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{tenantsNearLimit}</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>&gt;80% usage</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Plan Tiers</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Plan Tiers</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{quotas.length}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{quotas.length}</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
-        <Tabs defaultValue="quotas" className="space-y-4">
+        <Tabs defaultValue="quotas" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TabsList>
             <TabsTrigger value="quotas">Plan Quotas</TabsTrigger>
             <TabsTrigger value="usage">Tenant Usage</TabsTrigger>
@@ -172,7 +173,7 @@ export default function UsageQuotasManager() {
                   <TableBody>
                     {quotas.map((quota) => (
                       <TableRow key={quota.plan_tier}>
-                        <TableCell className="font-medium capitalize">
+                        <TableCell sx={{ fontWeight: 500, textTransform: 'capitalize' }}>
                           <Badge variant="outline">{quota.plan_tier}</Badge>
                         </TableCell>
                         <TableCell>
@@ -180,7 +181,7 @@ export default function UsageQuotasManager() {
                             type="number"
                             value={quota.max_students}
                             onChange={(e) => updateQuota(quota.plan_tier, "max_students", parseInt(e.target.value) || 0)}
-                            className="w-24"
+                            sx={{ width: 96 }}
                           />
                         </TableCell>
                         <TableCell>
@@ -188,7 +189,7 @@ export default function UsageQuotasManager() {
                             type="number"
                             value={quota.max_staff}
                             onChange={(e) => updateQuota(quota.plan_tier, "max_staff", parseInt(e.target.value) || 0)}
-                            className="w-24"
+                            sx={{ width: 96 }}
                           />
                         </TableCell>
                         <TableCell>
@@ -196,7 +197,7 @@ export default function UsageQuotasManager() {
                             type="number"
                             value={quota.max_storage_gb}
                             onChange={(e) => updateQuota(quota.plan_tier, "max_storage_gb", parseInt(e.target.value) || 0)}
-                            className="w-24"
+                            sx={{ width: 96 }}
                           />
                         </TableCell>
                         <TableCell>
@@ -204,7 +205,7 @@ export default function UsageQuotasManager() {
                             type="number"
                             value={quota.max_sms_monthly}
                             onChange={(e) => updateQuota(quota.plan_tier, "max_sms_monthly", parseInt(e.target.value) || 0)}
-                            className="w-24"
+                            sx={{ width: 96 }}
                           />
                         </TableCell>
                         <TableCell>
@@ -212,7 +213,7 @@ export default function UsageQuotasManager() {
                             type="number"
                             value={quota.max_api_calls_daily}
                             onChange={(e) => updateQuota(quota.plan_tier, "max_api_calls_daily", parseInt(e.target.value) || 0)}
-                            className="w-28"
+                            sx={{ width: 112 }}
                           />
                         </TableCell>
                       </TableRow>
@@ -251,43 +252,43 @@ export default function UsageQuotasManager() {
 
                       return (
                         <TableRow key={tenant.tenant_id}>
-                          <TableCell className="font-medium">{tenant.tenant_name}</TableCell>
+                          <TableCell sx={{ fontWeight: 500 }}>{tenant.tenant_name}</TableCell>
                           <TableCell>
-                            <Badge variant="outline" className="capitalize">{tenant.plan_tier}</Badge>
+                            <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>{tenant.plan_tier}</Badge>
                           </TableCell>
                           <TableCell>
-                            <div className="space-y-1">
-                              <div className="flex justify-between text-xs">
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                              <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem' }}>
                                 <span className={getUsageColor(studentPercent)}>
                                   {tenant.students_used}/{tenant.students_limit === -1 ? "∞" : tenant.students_limit}
                                 </span>
-                              </div>
-                              <Progress value={studentPercent} className="h-1" />
-                            </div>
+                              </Box>
+                              <Progress value={studentPercent} sx={{ height: 4 }} />
+                            </Box>
                           </TableCell>
                           <TableCell>
-                            <div className="space-y-1">
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                               <span className={`text-xs ${getUsageColor(staffPercent)}`}>
                                 {tenant.staff_used}/{tenant.staff_limit === -1 ? "∞" : tenant.staff_limit}
                               </span>
-                              <Progress value={staffPercent} className="h-1" />
-                            </div>
+                              <Progress value={staffPercent} sx={{ height: 4 }} />
+                            </Box>
                           </TableCell>
                           <TableCell>
-                            <div className="space-y-1">
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                               <span className={`text-xs ${getUsageColor(storagePercent)}`}>
                                 {tenant.storage_used_gb.toFixed(1)}/{tenant.storage_limit_gb}GB
                               </span>
-                              <Progress value={storagePercent} className="h-1" />
-                            </div>
+                              <Progress value={storagePercent} sx={{ height: 4 }} />
+                            </Box>
                           </TableCell>
                           <TableCell>
-                            <div className="space-y-1">
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                               <span className={`text-xs ${getUsageColor(smsPercent)}`}>
                                 {tenant.sms_used}/{tenant.sms_limit}
                               </span>
-                              <Progress value={smsPercent} className="h-1" />
-                            </div>
+                              <Progress value={smsPercent} sx={{ height: 4 }} />
+                            </Box>
                           </TableCell>
                         </TableRow>
                       );
@@ -298,7 +299,7 @@ export default function UsageQuotasManager() {
             </Card>
           </TabsContent>
         </Tabs>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

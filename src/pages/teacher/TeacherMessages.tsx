@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
@@ -429,14 +430,14 @@ export default function TeacherMessages() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Send Messages"
         description="Communicate with parents and guardians"
@@ -465,9 +466,9 @@ export default function TeacherMessages() {
         />
       )}
 
-      <div className="grid gap-6 md:grid-cols-3">
+      <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
         {/* Message Composer */}
-        <div className="md:col-span-2 space-y-6">
+        <Box sx={{ gridColumn: { md: 'span 2' }, display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Card>
             <CardHeader>
               <CardTitle>Compose Message</CardTitle>
@@ -477,7 +478,7 @@ export default function TeacherMessages() {
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Channel Selection */}
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Message Channel</Label>
                 <Select
                   value={channel}
@@ -488,29 +489,29 @@ export default function TeacherMessages() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="email">
-                      <div className="flex items-center gap-2">
-                        <MailIcon className="h-4 w-4" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <MailIcon sx={{ height: 16, width: 16 }} />
                         Email
-                      </div>
+                      </Box>
                     </SelectItem>
                     <SelectItem value="sms">
-                      <div className="flex items-center gap-2">
-                        <SmartphoneIcon className="h-4 w-4" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <SmartphoneIcon sx={{ height: 16, width: 16 }} />
                         SMS
-                      </div>
+                      </Box>
                     </SelectItem>
                     <SelectItem value="whatsapp">
-                      <div className="flex items-center gap-2">
-                        <ChatBubbleIcon className="h-4 w-4" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <ChatBubbleIcon sx={{ height: 16, width: 16 }} />
                         WhatsApp
-                      </div>
+                      </Box>
                     </SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
               {/* Recipient Type */}
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Recipients</Label>
                 <Select
                   value={recipientType}
@@ -521,30 +522,30 @@ export default function TeacherMessages() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all_parents">
-                      <div className="flex items-center gap-2">
-                        <PeopleIcon className="h-4 w-4" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <PeopleIcon sx={{ height: 16, width: 16 }} />
                         All Parents
-                      </div>
+                      </Box>
                     </SelectItem>
                     <SelectItem value="class">
-                      <div className="flex items-center gap-2">
-                        <SchoolIcon className="h-4 w-4" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <SchoolIcon sx={{ height: 16, width: 16 }} />
                         Specific Class
-                      </div>
+                      </Box>
                     </SelectItem>
                     <SelectItem value="individual">
-                      <div className="flex items-center gap-2">
-                        <PersonIcon className="h-4 w-4" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <PersonIcon sx={{ height: 16, width: 16 }} />
                         Individual
-                      </div>
+                      </Box>
                     </SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
               {/* Class Selector */}
               {recipientType === "class" && (
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Select Class</Label>
                   <Select
                     value={selectedClassId}
@@ -571,23 +572,23 @@ export default function TeacherMessages() {
                     </SelectContent>
                   </Select>
                   {classParents && (
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {classParents.length} parent(s) will receive this message
-                    </p>
+                    </Box>
                   )}
-                </div>
+                </Box>
               )}
 
               {/* Individual Recipients */}
               {recipientType === "individual" && (
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Select Recipients</Label>
-                  <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
+                  <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1.5, maxHeight: 192, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
                     {(allParents || []).map(
                       (parent: { id: string;[key: string]: unknown }) => (
-                        <div
+                        <Box
                           key={parent.id}
-                          className="flex items-center space-x-2"
+                          sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
                         >
                           <Checkbox
                             checked={selectedRecipients.includes(parent.id)}
@@ -606,19 +607,19 @@ export default function TeacherMessages() {
                               }
                             }}
                           />
-                          <Label className="font-normal cursor-pointer">
+                          <Label sx={{ fontWeight: 400, cursor: 'pointer' }}>
                             {parent.full_name}{" "}
                             {parent.email && `(${parent.email})`}
                           </Label>
-                        </div>
+                        </Box>
                       )
                     )}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               )}
 
               {/* Template Selection */}
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Message Template (Optional)</Label>
                 <Select
                   value={selectedTemplate}
@@ -632,18 +633,18 @@ export default function TeacherMessages() {
                       (t) => t.channel === channel || channel === "email"
                     ).map((template) => (
                       <SelectItem key={template.id} value={template.id}>
-                        <div className="flex items-center gap-2">
-                          <DescriptionIcon className="h-4 w-4" />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <DescriptionIcon sx={{ height: 16, width: 16 }} />
                           {template.name}
-                        </div>
+                        </Box>
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
               {/* Subject */}
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Subject</Label>
                 <Input
                   value={subject}
@@ -651,11 +652,11 @@ export default function TeacherMessages() {
                   placeholder="Enter message subject"
                   className="min-h-[44px]"
                 />
-              </div>
+              </Box>
 
               {/* Message Body */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Label>Message</Label>
                   <Button
                     type="button"
@@ -665,10 +666,10 @@ export default function TeacherMessages() {
                     disabled={aiLoading || !subject.trim()}
                     className="text-xs"
                   >
-                    <AutoAwesomeIcon className="mr-1 h-3 w-3" />
+                    <AutoAwesomeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                     {aiLoading ? "Generating..." : "AI Suggest"}
                   </Button>
-                </div>
+                </Box>
                 <Textarea
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
@@ -677,17 +678,17 @@ export default function TeacherMessages() {
                   className="min-h-[200px]"
                 />
                 {channel === "sms" && (
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Character count: {body.length} / 160 (SMS limit)
-                  </p>
+                  </Box>
                 )}
-              </div>
+              </Box>
 
               {/* Recipient Count */}
-              <div className="flex items-center justify-between p-3 bg-muted rounded-md">
-                <span className="text-sm font-medium">Recipients:</span>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'action.hover', borderRadius: 1 }}>
+                <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Recipients:</Box>
                 <Badge variant="secondary">{recipientCount}</Badge>
-              </div>
+              </Box>
 
               {/* Send Button */}
               <Button
@@ -699,17 +700,17 @@ export default function TeacherMessages() {
                   !body.trim() ||
                   recipientCount === 0
                 }
-                className="w-full min-h-[44px]"
+                className="min-h-[44px]" sx={{ width: '100%' }}
                 size="lg"
               >
                 {isSendingMessage ? (
                   <>
-                    <AccessTimeIcon className="mr-2 h-4 w-4 animate-spin" />
+                    <AccessTimeIcon sx={{ height: 16, width: 16, mr: 1.0 }} />
                     Sending...
                   </>
                 ) : (
                   <>
-                    <SendIcon className="mr-2 h-4 w-4" />
+                    <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Send to {recipientCount}{" "}
                     {recipientCount === 1 ? "recipient" : "recipients"}
                   </>
@@ -717,10 +718,10 @@ export default function TeacherMessages() {
               </Button>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Templates & Info Sidebar */}
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Card>
             <CardHeader>
               <CardTitle>Quick Templates</CardTitle>
@@ -733,10 +734,10 @@ export default function TeacherMessages() {
                 <Button
                   key={template.id}
                   variant="outline"
-                  className="w-full justify-start"
+                  sx={{ width: '100%', justifyContent: 'flex-start' }}
                   onClick={() => handleTemplateSelect(template.id)}
                 >
-                  <DescriptionIcon className="mr-2 h-4 w-4" />
+                  <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   {template.name}
                 </Button>
               ))}
@@ -754,42 +755,42 @@ export default function TeacherMessages() {
                 </CardHeader>
                 <CardContent className="space-y-2">
                   {quotaStatus.unlimited ? (
-                    <p className="text-sm text-muted-foreground">Unlimited</p>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Unlimited</Box>
                   ) : (
                     <>
-                      <div className="flex items-center justify-between text-sm">
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                         <span>Used</span>
-                        <span className="font-medium">
+                        <Box component="span" sx={{ fontWeight: 500 }}>
                           {quotaStatus.current} / {quotaStatus.limit}
-                        </span>
-                      </div>
+                        </Box>
+                      </Box>
                       <Progress value={quotaStatus.percentUsed || 0} />
                       {quotaStatus.available !== undefined && (
-                        <p className="text-xs text-muted-foreground">
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {quotaStatus.available} remaining
-                        </p>
+                        </Box>
                       )}
                     </>
                   )}
                 </CardContent>
               </Card>
             )}
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Sent Messages with Delivery Tracking */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <HistoryIcon className="h-5 w-5" />
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box>
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <HistoryIcon sx={{ height: 20, width: 20 }} />
                 Sent Messages
               </CardTitle>
               <CardDescription>
                 Track delivery status of your messages
               </CardDescription>
-            </div>
+            </Box>
             <Button
               variant="outline"
               size="sm"
@@ -797,16 +798,16 @@ export default function TeacherMessages() {
             >
               {showSentMessages ? "Hide" : "Show"} History
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         {showSentMessages && (
           <CardContent>
             {messagesLoading || notificationsLoading ? (
-              <div className="text-center py-8">
+              <Box sx={{ textAlign: 'center', py: 4 }}>
                 <LoadingSpinner />
-              </div>
+              </Box>
             ) : allSentMessages && allSentMessages.length > 0 ? (
-              <div className="space-y-3">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {allSentMessages.map(
                   (message: {
                     id: string;
@@ -820,28 +821,28 @@ export default function TeacherMessages() {
                         case "delivered":
                           return (
                             <Badge variant="default" className="bg-green-500">
-                              <CheckCircleIcon className="h-3 w-3 mr-1" />
+                              <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                               Delivered
                             </Badge>
                           );
                         case "pending":
                           return (
                             <Badge variant="secondary">
-                              <AccessTimeIcon className="h-3 w-3 mr-1" />
+                              <AccessTimeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                               Pending
                             </Badge>
                           );
                         case "failed":
                           return (
                             <Badge variant="destructive">
-                              <WarningIcon className="h-3 w-3 mr-1" />
+                              <WarningIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                               Failed
                             </Badge>
                           );
                         case "read":
                           return (
                             <Badge variant="default" className="bg-blue-500">
-                              <VisibilityIcon className="h-3 w-3 mr-1" />
+                              <VisibilityIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                               Read
                             </Badge>
                           );
@@ -853,34 +854,34 @@ export default function TeacherMessages() {
                     const getChannelIcon = (channel: string) => {
                       switch (channel) {
                         case "email":
-                          return <MailIcon className="h-4 w-4" />;
+                          return <MailIcon sx={{ height: 16, width: 16 }} />;
                         case "sms":
-                          return <SmartphoneIcon className="h-4 w-4" />;
+                          return <SmartphoneIcon sx={{ height: 16, width: 16 }} />;
                         case "whatsapp":
-                          return <ChatBubbleIcon className="h-4 w-4" />;
+                          return <ChatBubbleIcon sx={{ height: 16, width: 16 }} />;
                         default:
-                          return <ChatIcon className="h-4 w-4" />;
+                          return <ChatIcon sx={{ height: 16, width: 16 }} />;
                       }
                     };
 
                     return (
-                      <div
+                      <Box
                         key={message.id}
-                        className="border rounded-lg p-4 space-y-2"
+                        sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}
                       >
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                          <Box sx={{ flex: 1 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                               {getChannelIcon(message.channel)}
-                              <h3 className="font-semibold">
+                              <Box component="h3" sx={{ fontWeight: 600 }}>
                                 {message.subject || "No subject"}
-                              </h3>
+                              </Box>
                               {getStatusBadge(message.status)}
-                            </div>
-                            <p className="text-sm text-muted-foreground line-clamp-2">
+                            </Box>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                               {message.body}
-                            </p>
-                            <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
+                            </Box>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1, fontSize: '0.75rem', color: 'text.secondary' }}>
                               <span>
                                 Sent:{" "}
                                 {format(
@@ -908,23 +909,23 @@ export default function TeacherMessages() {
                                   )}
                                 </span>
                               )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+                            </Box>
+                          </Box>
+                        </Box>
+                      </Box>
                     );
                   }
                 )}
-              </div>
+              </Box>
             ) : (
-              <div className="text-center py-8 text-muted-foreground">
-                <ChatIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                <ChatIcon sx={{ height: 48, width: 48, mx: "auto", mb: 2, opacity: 0.5 }} />
                 <p>No sent messages yet</p>
-              </div>
+              </Box>
             )}
           </CardContent>
         )}
       </Card>
-    </div>
+    </Box>
   );
 }

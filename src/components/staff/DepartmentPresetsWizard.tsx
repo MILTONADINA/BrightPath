@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -84,7 +85,7 @@ export function DepartmentPresetsWizard({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl max-h-[80vh]">
+      <DialogContent sx={{ maxWidth: '3xl', maxHeight: '80vh' }}>
         <DialogHeader>
           <DialogTitle>Set Up Your Departments</DialogTitle>
           <DialogDescription>
@@ -93,8 +94,8 @@ export function DepartmentPresetsWizard({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 overflow-y-auto py-4 max-h-[50vh]">
-          <div className="flex gap-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, overflowY: 'auto', py: 2, maxHeight: '50vh' }}>
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Button
               type="button"
               variant="outline"
@@ -109,13 +110,13 @@ export function DepartmentPresetsWizard({
             <Button type="button" variant="outline" size="sm" onClick={clearAll}>
               Clear All
             </Button>
-            <div className="ml-auto text-sm text-muted-foreground">
+            <Box sx={{ ml: 'auto', fontSize: '0.875rem', color: 'text.secondary' }}>
               {selectedIds.length} selected
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           <Tabs defaultValue="academic">
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
               <TabsTrigger value="academic">
                 Academic ({academicPresets.length})
               </TabsTrigger>
@@ -124,68 +125,68 @@ export function DepartmentPresetsWizard({
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="academic" className="space-y-3 mt-4">
+            <TabsContent value="academic" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mt: 2 }}>
               {academicPresets.map((preset) => (
-                <div
+                <Box
                   key={preset.id}
-                  className="flex items-start space-x-3 rounded-lg border p-3 hover:bg-accent/50"
+                  sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, borderRadius: 2, border: 1, borderColor: 'divider', p: 1.5, '&:hover': { bgcolor: 'action.selected' } }}
                 >
                   <Checkbox
                     id={preset.id}
                     checked={selectedIds.includes(preset.id)}
                     onCheckedChange={() => togglePreset(preset.id)}
                   />
-                  <div className="flex-1">
+                  <Box sx={{ flex: 1 }}>
                     <Label
                       htmlFor={preset.id}
-                      className="cursor-pointer font-medium"
+                      sx={{ cursor: 'pointer', fontWeight: 500 }}
                     >
                       {preset.name}
                     </Label>
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Code: {preset.code}
-                    </p>
+                    </Box>
                     {preset.tags.length > 0 && (
-                      <div className="flex gap-1 mt-1">
+                      <Box sx={{ display: 'flex', gap: 0.5, mt: 0.5 }}>
                         {preset.tags.map((tag) => (
-                          <Badge key={tag} variant="secondary" className="text-xs">
+                          <Badge key={tag} variant="secondary" sx={{ fontSize: '0.75rem' }}>
                             {tag}
                           </Badge>
                         ))}
-                      </div>
+                      </Box>
                     )}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ))}
             </TabsContent>
 
-            <TabsContent value="administrative" className="space-y-3 mt-4">
+            <TabsContent value="administrative" sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mt: 2 }}>
               {administrativePresets.map((preset) => (
-                <div
+                <Box
                   key={preset.id}
-                  className="flex items-start space-x-3 rounded-lg border p-3 hover:bg-accent/50"
+                  sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, borderRadius: 2, border: 1, borderColor: 'divider', p: 1.5, '&:hover': { bgcolor: 'action.selected' } }}
                 >
                   <Checkbox
                     id={preset.id}
                     checked={selectedIds.includes(preset.id)}
                     onCheckedChange={() => togglePreset(preset.id)}
                   />
-                  <div className="flex-1">
+                  <Box sx={{ flex: 1 }}>
                     <Label
                       htmlFor={preset.id}
-                      className="cursor-pointer font-medium"
+                      sx={{ cursor: 'pointer', fontWeight: 500 }}
                     >
                       {preset.name}
                     </Label>
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Code: {preset.code}
-                    </p>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                </Box>
               ))}
             </TabsContent>
           </Tabs>
-        </div>
+        </Box>
 
         <DialogFooter>
           <Button

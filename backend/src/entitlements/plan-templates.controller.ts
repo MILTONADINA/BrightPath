@@ -1,0 +1,81 @@
+import { Controller, Get, Post, Body, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { PrismaService } from '../prisma/prisma.service';
+import { CurrentUser } from '../auth/current-user.decorator';
+
+
+/**
+ * Plan Templates Controller
+ * Handles plan template CRUD for the pricing page and owner plan builder.
+ */
+@ApiTags('Plan Templates')
+@ApiBearerAuth('supabase-jwt')
+@Controller('plan-templates')
+@UseGuards(SupabaseGuard)
+export class PlanTemplatesController {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Get active plan templates.
+   * Used by Index.tsx pricing section and UpgradeRequestDialog.
+   */
+  @Get()
+  @ApiOperation({ summary: 'Get active plan templates' })
+  async findAll(@Query('status') status?: string) {
+    try {
+      const where: Record<string, unknown> = {};
+      if (status) where.status = status;
+
+      const templates = await this.prisma.plan_templates.findMany({
+        where,
+        orderBy: { created_at: 'asc' },
+      });
+      return templates;
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * Create a new plan template.
+   * Used by owner CustomPlanBuilder.
+   */
+  @Post()
+  @ApiOperation({ summary: 'Create a new plan template' })
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
+  async create(
+    @CurrentUser() user: { userId: string },
+    @Body()
+    data: {
+      name: string;
+      version?: number;
+      status?: string;
+      features?: Record<string, unknown>;
+      parameters?: Record<string, unknown>;
+      pricing?: Record<string, unknown>;
+    },
+  ) {
+    try {
+      const template = await this.prisma.plan_templates.create({
+        data: {
+          name: data.name,
+          version: data.version || 1,
+          status: data.status || 'draft',
+          features: (data.features || {}) as any,
+          parameters: (data.parameters || {}) as any,
+          pricing: (data.pricing || {}) as any,
+        },
+      });
+      return template;
+    } catch (error) {
+      return {
+        error: 'Failed to create plan template',
+        details: String(error),
+      };
+    }
+  }
+}

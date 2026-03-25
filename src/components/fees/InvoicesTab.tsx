@@ -1,4 +1,5 @@
 ﻿import { useState } from "react";
+import Box from "@mui/material/Box";
 import ErrorIcon from "@mui/icons-material/Error";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
@@ -32,6 +33,7 @@ import { CreateInvoiceDialog } from "./InvoiceDialog";
 import { useNavigate } from "react-router-dom";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { prodConsole } from "@/lib/production-logger";
 
 // Define the shape of invoice data returned by the API
 interface InvoiceWithDetails {
@@ -78,7 +80,7 @@ export function InvoicesTab() {
              setDeleteConfirmation({ open: false, id: null });
         },
         onError: (error) => {
-            console.error("Failed to delete invoice:", error);
+            prodConsole.error("Failed to delete invoice:", error);
         }
       });
     }
@@ -106,11 +108,11 @@ export function InvoicesTab() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-2">
-            <CardTitle className="text-2xl sm:text-xl md:text-lg">Invoices</CardTitle>
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-2 w-full sm:w-auto">
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', gap: { xs: 2, sm: 1 } }}>
+            <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Invoices</CardTitle>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1.5, sm: 1 }, width: { xs: '100%', sm: 'auto' } }}>
               <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-full sm:w-[150px] h-12 sm:h-10">
+                <SelectTrigger sx={{ width: { sm: '150px' }, height: { sm: 40 } }}>
                   <SelectValue placeholder="All Status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -124,41 +126,41 @@ export function InvoicesTab() {
               <Button
                 variant="outline"
                 onClick={() => setExportDialogOpen(true)}
-                className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation"
+                sx={{ width: { sm: 'auto' }, height: { md: 36 } }}
               >
-                <DownloadIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                <DownloadIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
                 Export
               </Button>
-              <Button onClick={() => setIsCreateDialogOpen(true)} className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation">
-                <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+              <Button onClick={() => setIsCreateDialogOpen(true)} sx={{ width: { sm: 'auto' }, height: { md: 36 } }}>
+                <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
                 Create Invoice
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardHeader>
         <CardContent>
           {isError ? (
-            <Alert variant="destructive" className="my-4">
-              <ErrorIcon className="h-4 w-4" />
+            <Alert variant="destructive" sx={{ my: 2 }}>
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertTitle>Error</AlertTitle>
               <AlertDescription>
                 {error instanceof Error ? error.message : "Failed to load invoices. Please try again."}
               </AlertDescription>
             </Alert>
           ) : isLoading ? (
-            <div className="flex justify-center p-8">Loading...</div>
+            <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>Loading...</Box>
           ) : !typedInvoices || typedInvoices.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-              <DescriptionIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
-              <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Invoices</h3>
-              <p className="text-base sm:text-sm text-muted-foreground mb-6 sm:mb-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
+              <DescriptionIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+              <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Invoices</Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
                 Create your first invoice for a student
-              </p>
-              <Button onClick={() => setIsCreateDialogOpen(true)} className="h-12 sm:h-10 md:h-9 touch-manipulation">
-                <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+              </Box>
+              <Button onClick={() => setIsCreateDialogOpen(true)} sx={{ height: { md: 36 } }}>
+                <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
                 Create Invoice
               </Button>
-            </div>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -171,7 +173,7 @@ export function InvoicesTab() {
                   <TableHead>Balance</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Due Date</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -183,22 +185,22 @@ export function InvoicesTab() {
                     
                   return (
                     <TableRow key={invoice.id}>
-                      <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{invoice.invoice_number}</TableCell>
                       <TableCell>
                         <button
                           onClick={() => navigate(`/students/${invoice.students?.id}`)}
-                          className="text-primary hover:underline font-medium transition-colors"
+                          style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit' }}
                         >
                           {studentName}
                         </button>
                       </TableCell>
                       <TableCell>{invoice.terms?.name || "-"}</TableCell>
                       <TableCell>KES {invoice.total_amount.toLocaleString()}</TableCell>
-                      <TableCell className="text-success">
+                      <TableCell sx={{ color: 'success.main' }}>
                         KES {(invoice.amount_paid || 0).toLocaleString()}
                       </TableCell>
                       <TableCell
-                        className={balance > 0 ? "text-destructive font-medium" : "text-success"}
+                        sx={{ color: balance > 0 ? 'error.main' : 'success.main', fontWeight: balance > 0 ? 500 : undefined }}
                       >
                         KES {balance.toLocaleString()}
                       </TableCell>
@@ -212,36 +214,36 @@ export function InvoicesTab() {
                           ? format(new Date(invoice.due_date), "MMM d, yyyy")
                           : "N/A"}
                       </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2 sm:gap-1">
+                      <TableCell sx={{ textAlign: 'right' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { sm: 0.5 } }}>
                           {balance > 0 && (
                             <Button
                               variant="outline"
                               size="icon"
                               onClick={() => setManualPaymentInvoice(invoice)}
                               title="Record Manual Payment"
-                              className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                              sx={{ height: { md: 36 }, width: { md: 36 } }}
                             >
-                              <ReceiptIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                              <ReceiptIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                             </Button>
                           )}
                           <Button
                             variant="ghost"
                             size="icon"
                             onClick={() => navigate(`/fees/invoice/${invoice.id}`)}
-                            className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                            sx={{ height: { md: 36 }, width: { md: 36 } }}
                           >
-                            <VisibilityIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                            <VisibilityIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                           </Button>
                           <Button
                             variant="ghost"
                             size="icon"
                             onClick={() => handleDelete(invoice.id)}
-                            className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                            sx={{ height: { md: 36 }, width: { md: 36 } }}
                           >
-                            <DeleteIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                            <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                           </Button>
-                        </div>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   );

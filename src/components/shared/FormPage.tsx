@@ -4,10 +4,11 @@
  */
 
 import { ReactNode } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-import { cn } from "@/lib/utils";
 import { COPY } from "@/lib/constants/copy";
 
 interface BreadcrumbItem {
@@ -26,80 +27,57 @@ interface FormPageProps {
   className?: string;
 }
 
-export function FormPage({
-  title,
-  description,
-  breadcrumbs,
-  onBack,
-  backHref,
-  actions,
-  children,
-  className,
-}: FormPageProps) {
+export function FormPage({ title, description, breadcrumbs, onBack, backHref, actions, children, className }: FormPageProps) {
   const navigate = useNavigate();
 
   const handleBack = () => {
-    if (onBack) {
-      onBack();
-    } else if (backHref) {
-      navigate(backHref);
-    } else {
-      navigate(-1);
-    }
+    if (onBack) onBack();
+    else if (backHref) navigate(backHref);
+    else navigate(-1);
   };
 
   return (
-    <div className={cn("space-y-6 sm:space-y-5", className)}>
+    <Box sx={{ '& > * + *': { mt: { xs: 3, sm: 2.5 } } }} className={className}>
       {/* Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-4 flex-1 min-w-0">
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, minWidth: 0 }}>
           {(onBack || backHref) && (
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={handleBack}
-              aria-label={COPY.actions.back}
-              className="shrink-0 min-h-[44px] min-w-[44px] touch-manipulation"
-            >
-              <ArrowBackIcon className="h-4 w-4" aria-hidden="true" />
+            <Button variant="outline" size="icon" onClick={handleBack} aria-label={COPY.actions.back} sx={{ flexShrink: 0, minHeight: '44px', minWidth: '44px', touchAction: 'manipulation' }}>
+              <ArrowBackIcon sx={{ height: '1rem', width: '1rem' }} aria-hidden="true" />
             </Button>
           )}
-          <div className="min-w-0 flex-1">
+          <Box sx={{ minWidth: 0, flex: 1 }}>
             {breadcrumbs && breadcrumbs.length > 0 && (
-              <nav className="mb-2 text-sm text-muted-foreground" aria-label="Breadcrumb">
-                <ol className="flex items-center gap-2">
+              <Box component="nav" sx={{ mb: 1, fontSize: '0.875rem', color: 'text.secondary' }} aria-label="Breadcrumb">
+                <Box component="ol" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   {breadcrumbs.map((crumb, index) => (
-                    <li key={crumb.label} className="flex items-center gap-2">
+                    <Box component="li" key={crumb.label} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       {index > 0 && <span>/</span>}
                       {crumb.href ? (
-                        <a
-                          href={crumb.href}
-                          className="hover:text-foreground transition-colors"
-                        >
+                        <Box component="a" href={crumb.href} sx={{ '&:hover': { color: 'text.primary' }, transition: 'color 150ms' }}>
                           {crumb.label}
-                        </a>
+                        </Box>
                       ) : (
                         <span>{crumb.label}</span>
                       )}
-                    </li>
+                    </Box>
                   ))}
-                </ol>
-              </nav>
+                </Box>
+              </Box>
             )}
-            <h1 className="text-3xl sm:text-2xl font-bold truncate">{title}</h1>
+            <Typography variant="h4" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</Typography>
             {description && (
-              <p className="text-base sm:text-sm text-muted-foreground mt-1 sm:mt-2">
+              <Typography sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary', mt: { xs: 0.5, sm: 1 } }}>
                 {description}
-              </p>
+              </Typography>
             )}
-          </div>
-        </div>
-        {actions && <div className="shrink-0">{actions}</div>}
-      </div>
+          </Box>
+        </Box>
+        {actions && <Box sx={{ flexShrink: 0 }}>{actions}</Box>}
+      </Box>
 
       {/* Content */}
-      <div>{children}</div>
-    </div>
+      <Box>{children}</Box>
+    </Box>
   );
 }
-

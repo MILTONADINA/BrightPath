@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { getConfig } from "@/lib/config";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { prodConsole } from "@/lib/production-logger";
 
 // Re-export types from API
 export type { Notification } from "@/lib/api/notifications";
@@ -166,34 +167,22 @@ export function useSendGradeReleaseNotification() {
       assessmentName: string;
       courseName: string;
       className: string;
-      recipientIds: string[];
     }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       // Authorization check
       await requirePermission(profile.id, "create", "notifications");
 
-      if (data.recipientIds.length === 0) {
-        return { notifiedCount: 0 };
-      }
+      // Rely on the robust backend endpoint to fetch student IDs and fan out
+      const { backendApi } = await import("@/lib/api/backend-api-client");
+      const response = await backendApi.post('/notifications/grade-release', {
+        assessmentId: data.assessmentId,
+        assessmentName: data.assessmentName,
+        courseName: data.courseName,
+        className: data.className,
+      });
 
-      // Create bulk notifications
-      const notifications = data.recipientIds.map((recipientId) => ({
-        tenant_id: profile.tenant_id!,
-        user_id: recipientId,
-        title: "Grades Released",
-        message: `Grades for ${data.assessmentName} (${data.courseName} - ${data.className}) have been released. View your results now.`,
-        type: 'info' as const,
-        metadata: {
-          assessment_id: data.assessmentId,
-          assessment_name: data.assessmentName,
-          course_name: data.courseName,
-          class_name: data.className,
-          type: "grade_release",
-        },
-      }));
-
-      await notificationsApi.createBulkNotifications(notifications);
+      const notifiedCount = response.data?.notifiedCount || 0;
 
       // Audit log
       await logAuditEvent({
@@ -202,10 +191,10 @@ export function useSendGradeReleaseNotification() {
         action: "grades.release_notified",
         entityType: "assessment",
         entityId: data.assessmentId,
-        details: { notifiedCount: data.recipientIds.length },
+        details: { notifiedCount },
       });
 
-      return { notifiedCount: data.recipientIds.length };
+      return { notifiedCount };
     },
     onSuccess: (result) => {
       if (result?.notifiedCount && result.notifiedCount > 0) {
@@ -213,7 +202,7 @@ export function useSendGradeReleaseNotification() {
       }
     },
     onError: (error: Error) => {
-      console.error("Failed to send grade notifications:", error);
+      prodConsole.error("Failed to send grade notifications:", error);
       toast.error("Failed to send notifications");
     },
   });

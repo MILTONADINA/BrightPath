@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import DownloadIcon from "@mui/icons-material/Download";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,6 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { exportInvoices } from "@/lib/exportUtils";
@@ -166,7 +166,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Export Invoices</DialogTitle>
           <DialogDescription>
@@ -174,75 +174,65 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6 py-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
           {/* Date Range */}
-          <div className="space-y-4">
-            <div>
-              <Label className="text-base font-semibold">Date Range</Label>
-              <p className="text-sm text-muted-foreground">Filter invoices by creation date</p>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box>
+              <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>Date Range</Label>
+              <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'text.secondary'  }}>Filter invoices by creation date</Box>
+            </Box>
+            <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Start Date</Label>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !startDate && "text-muted-foreground"
-                      )}
                     >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      <CalendarIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       {startDate ? format(startDate, "PPP") : "Select date"}
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
+                  <PopoverContent sx={{ width: 'auto', p: 0 }} align="start">
                     <Calendar
                       mode="single"
                       selected={startDate}
                       onSelect={setStartDate}
                       initialFocus
-                      className={cn("p-3 pointer-events-auto")}
                     />
                   </PopoverContent>
                 </Popover>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>End Date</Label>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !endDate && "text-muted-foreground"
-                      )}
                     >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      <CalendarIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       {endDate ? format(endDate, "PPP") : "Select date"}
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
+                  <PopoverContent sx={{ width: 'auto', p: 0 }} align="start">
                     <Calendar
                       mode="single"
                       selected={endDate}
                       onSelect={setEndDate}
                       disabled={(date) => startDate ? date < startDate : false}
                       initialFocus
-                      className={cn("p-3 pointer-events-auto")}
                     />
                   </PopoverContent>
                 </Popover>
-              </div>
-            </div>
+              </Box>
+            </Box>
             {validationError && (
-              <p className="text-sm text-destructive">{validationError}</p>
+              <Box component="p" sx={{  fontSize: '0.875rem' ,  color: 'error.main'  }}>{validationError}</Box>
             )}
-          </div>
+          </Box>
 
           {/* Class/Grade Filter */}
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Class/Grade</Label>
             <Select value={selectedClass} onValueChange={setSelectedClass}>
               <SelectTrigger>
@@ -257,10 +247,10 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {/* Term Filter */}
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Term</Label>
             <Select value={selectedTerm} onValueChange={setSelectedTerm}>
               <SelectTrigger>
@@ -275,10 +265,10 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {/* Invoice Status Filter */}
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Invoice Status</Label>
             <Select value={selectedStatus} onValueChange={setSelectedStatus}>
               <SelectTrigger>
@@ -293,13 +283,13 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
                 <SelectItem value="cancelled">Cancelled</SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {/* Additional Options */}
-          <div className="space-y-3 pt-2 border-t">
-            <Label className="text-base font-semibold">Export Options</Label>
-            <div className="space-y-2">
-              <div className="flex items-center space-x-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, pt: 1, borderTop: 1, borderColor: 'divider' }}>
+            <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>Export Options</Label>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Checkbox
                   id="include-guardian-details"
                   checked={includeGuardianDetails}
@@ -307,12 +297,12 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
                 />
                 <label
                   htmlFor="include-guardian-details"
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                  sx={{ fontSize: '0.875rem', fontWeight: 500, lineHeight: 1 }}
                 >
                   Include guardian contact details
                 </label>
-              </div>
-              <div className="flex items-center space-x-2">
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Checkbox
                   id="include-items"
                   checked={includeItems}
@@ -320,24 +310,24 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
                 />
                 <label
                   htmlFor="include-items"
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                  sx={{ fontSize: '0.875rem', fontWeight: 500, lineHeight: 1 }}
                 >
                   Include invoice line items breakdown
                 </label>
-              </div>
-            </div>
-          </div>
-        </div>
+              </Box>
+            </Box>
+          </Box>
+        </Box>
 
-        <div className="flex gap-2 justify-end">
+        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <Button onClick={handleExport} disabled={isExporting}>
-            <DownloadIcon className="mr-2 h-4 w-4" />
+            <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             {isExporting ? "Exporting..." : "Export"}
           </Button>
-        </div>
+        </Box>
       </DialogContent>
     </Dialog>
   );

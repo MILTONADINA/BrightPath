@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -33,6 +34,7 @@ export class FinancialService {
         tenant_id: tenantId,
         is_active: true,
       },
+      take: 100,
       orderBy: { created_at: 'desc' },
       include: {
         grade_levels: true,
@@ -91,7 +93,7 @@ export class FinancialService {
         term_id: data.term_id as string,
         issue_date: new Date(),
         due_date: new Date(data.due_date as string),
-        invoice_number: `INV-${Date.now()}`, // Simple generator for now
+        invoice_number: `INV-${randomUUID().split('-')[0].toUpperCase()}`, // UUID-based to avoid collisions
         status: 'issued',
         created_by: userId,
         total_amount: totalAmount,
@@ -123,6 +125,7 @@ export class FinancialService {
         student_id?: string;
         status?: string;
       },
+      take: 100,
       orderBy: { created_at: 'desc' },
       include: {
         students: { include: { profiles: true } },
@@ -164,30 +167,41 @@ export class FinancialService {
     userId: string,
     data: Record<string, unknown>,
   ) {
-    const payment = await this.prisma.payments.create({
-      data: {
-        tenant_id: tenantId,
-        student_id: data.student_id as string,
-        amount: data.amount as number,
-        payment_method: data.payment_method as string,
-        payment_date: new Date(data.payment_date as string),
-        receipt_number: `RCP-${Date.now()}`,
-        status: 'completed', // Default for recorded payments
-        payment_reference: data.payment_reference as string | undefined,
-        notes: data.notes as string | undefined,
-        invoice_id: data.invoice_id as string | undefined,
-        processed_by: userId,
-      },
+    // Wrap payment creation + invoice update in a transaction for atomicity
+    return this.prisma.$transaction(async (tx) => {
+      const payment = await tx.payments.create({
+        data: {
+          tenant_id: tenantId,
+          student_id: data.student_id as string,
+          amount: data.amount as number,
+          payment_method: data.payment_method as string,
+          payment_date: new Date(data.payment_date as string),
+          receipt_number: `RCP-${randomUUID().split('-')[0].toUpperCase()}`,
+          status: 'completed', // Default for recorded payments
+          payment_reference: data.payment_reference as string | undefined,
+          notes: data.notes as string | undefined,
+          invoice_id: data.invoice_id as string | undefined,
+          processed_by: userId,
+        },
+      });
+
+      // Update invoice balance after payment within the same transaction
+      if (data.invoice_id) {
+        const invoice = await tx.invoices.findFirst({
+          where: { id: data.invoice_id as string, tenant_id: tenantId },
+        });
+        if (invoice) {
+          const newPaidAmount = (Number(invoice.amount_paid) || 0) + (data.amount as number);
+          const newStatus = newPaidAmount >= (Number(invoice.total_amount) || 0) ? 'paid' : 'partial';
+          await tx.invoices.update({
+            where: { id: invoice.id },
+            data: { amount_paid: newPaidAmount, status: newStatus },
+          });
+        }
+      }
+
+      return payment;
     });
-
-    // Update invoice status if paid
-    if (data.invoice_id) {
-      // Basic logic: Fetch invoice, subtract amount, update balance
-      // For now, just a placeholder or simple update
-      // Detailed logic handled by triggers or separate service method
-    }
-
-    return payment;
   }
 
   async findAllPayments(tenantId: string, query: Record<string, unknown>) {
@@ -196,6 +210,7 @@ export class FinancialService {
 
     return this.prisma.payments.findMany({
       where: where as { tenant_id: string; student_id?: string },
+      take: 100,
       orderBy: { payment_date: 'desc' },
       include: {
         students: { include: { profiles: true } },

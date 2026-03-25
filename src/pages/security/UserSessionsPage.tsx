@@ -16,13 +16,14 @@ import { Button } from "@/components/ui/button";
 import { useUserSessions } from "@/hooks/useUserSessions";
 import { formatDistanceToNow } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function UserSessionsPage() {
   const { t } = useTranslation('pages');
   const { sessions, isLoading, revokeSession, revokeAllSessions, error } = useUserSessions();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -40,28 +41,28 @@ export default function UserSessionsPage() {
   const activeSessions = typedSessions.filter(s => !s.revoked_at);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Active Sessions" description="Manage your active sessions" />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active</CardTitle>
-            <DevicesIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+            <DevicesIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{activeSessions.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{activeSessions.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-            <SecurityIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
+            <SecurityIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-xl font-bold text-green-600">Active</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'green.600' }}>Active</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Actions</CardTitle>
-            <LogoutIcon className="h-4 w-4 text-red-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Actions</CardTitle>
+            <LogoutIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
           <CardContent>
             <Button variant="destructive" size="sm" onClick={() => revokeAllSessions()}>
@@ -69,33 +70,33 @@ export default function UserSessionsPage() {
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Sessions</CardTitle><CardDescription>{activeSessions.length} active sessions</CardDescription></CardHeader>
         <CardContent>
           {activeSessions.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Device / Browser</TableHead><TableHead>IP Address</TableHead><TableHead>Last Activity</TableHead><TableHead className="text-center">Status</TableHead><TableHead className="text-center">Actions</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Device / Browser</TableHead><TableHead>IP Address</TableHead><TableHead>Last Activity</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'center' }}>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
                 {activeSessions.map((s) => (
                   <TableRow key={s.id}>
-                    <TableCell className="max-w-[200px] truncate">{s.user_agent || "Unknown device"}</TableCell>
-                    <TableCell className="font-mono">{s.ip_address || "-"}</TableCell>
+                    <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.user_agent || "Unknown device"}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace' }}>{s.ip_address || "-"}</TableCell>
                     <TableCell>{formatDistanceToNow(new Date(s.last_activity), { addSuffix: true })}</TableCell>
-                    <TableCell className="text-center"><Badge className="bg-green-100 text-green-800">Active</Badge></TableCell>
-                    <TableCell className="text-center">
-                      <Button size="sm" variant="outline" className="text-red-600" onClick={() => revokeSession(s.id)}>
-                        <LogoutIcon className="h-4 w-4" />
+                    <TableCell sx={{ textAlign: 'center' }}><Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Active</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
+                      <Button size="sm" variant="outline" sx={{ color: 'error.main' }} onClick={() => revokeSession(s.id)}>
+                        <LogoutIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><DevicesIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No active sessions</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><DevicesIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No active sessions</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

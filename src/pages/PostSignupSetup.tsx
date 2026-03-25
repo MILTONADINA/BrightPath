@@ -9,6 +9,7 @@ import * as z from "zod";
 import { useAuth } from "@/contexts/AuthContext";
 // import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { prodConsole } from "@/lib/production-logger";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -37,6 +38,7 @@ const setupSchema = z.object({
 });
 
 import { useInitializeTenant } from "@/hooks/useSetup";
+import Box from "@mui/material/Box";
 
 // ...
 
@@ -105,7 +107,7 @@ export default function PostSignupSetup() {
       window.location.href = "/";
 
     } catch (error: unknown) {
-      console.error("Setup error:", error);
+      prodConsole.error("Setup error:", error);
       const message = error instanceof Error ? error.message : "Failed to setup school. Please try again.";
       toast.error(message);
     } finally {
@@ -114,19 +116,19 @@ export default function PostSignupSetup() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <Card className="w-full max-w-lg">
+    <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'gray.50', p: 2 }}>
+      <Card sx={{ width: '100%', maxWidth: 'lg' }}>
         <CardHeader>
-          <div className="flex items-center gap-2 mb-2">
-            <SchoolIcon className="h-6 w-6 text-primary" />
-            <CardTitle className="text-2xl">Complete Your School Setup</CardTitle>
-          </div>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+            <SchoolIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
+            <CardTitle sx={{ fontSize: '1.5rem' }}>Complete Your School Setup</CardTitle>
+          </Box>
           <CardDescription>
             You're almost there! We just need a few details to configure your school's workspace.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Alert className="mb-6 bg-blue-50 text-blue-900 border-blue-200">
+          <Alert sx={{ mb: 3, bgcolor: 'primary.light', color: 'primary.main', borderColor: 'primary.light' }}>
              <AlertTitle>Account Created</AlertTitle>
              <AlertDescription>
                You have successfully signed in with {user?.email}. Please verify your school details below.
@@ -134,7 +136,7 @@ export default function PostSignupSetup() {
           </Alert>
 
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <FormField
                 control={form.control}
                 name="schoolName"
@@ -149,7 +151,7 @@ export default function PostSignupSetup() {
                 )}
               />
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
                 <FormField
                   control={form.control}
                   name="schoolType"
@@ -201,7 +203,7 @@ export default function PostSignupSetup() {
                     </FormItem>
                   )}
                 />
-              </div>
+              </Box>
 
               <FormField
                 control={form.control}
@@ -231,20 +233,20 @@ export default function PostSignupSetup() {
                 )}
               />
 
-              <Button type="submit" className="w-full" disabled={isLoading}>
+              <Button type="submit" sx={{ width: '100%' }} disabled={isLoading}>
                 {isLoading ? (
                   <>
-                    <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                    <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                     Setting up your school...
                   </>
                 ) : (
                   "Complete Setup"
                 )}
               </Button>
-            </form>
+            </Box>
           </Form>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

@@ -5,6 +5,7 @@ import UploadIcon from "@mui/icons-material/Upload";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useToast } from "@/hooks/useToast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import Box from "@mui/material/Box";
 
 export default function DataImportPage() {
   const { toast } = useToast();
@@ -35,28 +36,28 @@ export default function DataImportPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Data Import"
         description="Bulk import students, staff, classes, courses, and course units with advanced features"
       />
 
       {/* Feature Highlights */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {features.map((feature) => (
           <Card key={feature.title}>
-            <CardHeader className="pb-3">
-              <feature.icon className="h-8 w-8 text-primary mb-2" />
-              <CardTitle className="text-base">{feature.title}</CardTitle>
+            <CardHeader sx={{ pb: 1.5 }}>
+              <feature.icon sx={{ height: 32, width: 32, color: 'primary.main', mb: 1 }} />
+              <CardTitle sx={{ fontSize: '1rem' }}>{feature.title}</CardTitle>
             </CardHeader>
             <CardContent>
-              <CardDescription className="text-sm">
+              <CardDescription sx={{ fontSize: '0.875rem' }}>
                 {feature.description}
               </CardDescription>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Import Component */}
       <DataImportStep
@@ -66,6 +67,6 @@ export default function DataImportPage() {
         }}
         correlationId={`data-import-${Date.now()}`}
       />
-    </div>
+    </Box>
   );
 }

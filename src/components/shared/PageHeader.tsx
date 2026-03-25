@@ -1,4 +1,6 @@
-import { ReactNode } from "react";
+import React, { ReactNode } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import HomeIcon from "@mui/icons-material/Home";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { Link } from "react-router-dom";
@@ -10,51 +12,46 @@ interface PageHeaderProps {
   actions?: ReactNode;
 }
 
-export function PageHeader({
-  title,
-  description,
-  breadcrumbs,
-  actions,
-}: PageHeaderProps) {
+export const PageHeader = React.memo(function PageHeader({ title, description, breadcrumbs, actions }: PageHeaderProps) {
   return (
-    <div className="space-y-5 sm:space-y-4 md:space-y-4">
+    <Box sx={{ '& > * + *': { mt: { xs: 2.5, sm: 2 } } }}>
       {breadcrumbs && breadcrumbs.length > 0 && (
         <Breadcrumb>
-          <BreadcrumbList className="flex-wrap">
+          <BreadcrumbList sx={{ flexWrap: 'wrap' }}>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/dashboard" className="touch-target-sm sm:min-h-0 flex items-center">
-                  <HomeIcon className="h-5 w-5 sm:h-4.5 sm:w-4.5 md:h-4 md:w-4" />
+                <Link to="/dashboard" sx={{ display: 'flex', alignItems: 'center', minHeight: '44px', touchAction: 'manipulation' }}>
+                  <HomeIcon sx={{ height: { xs: '1.25rem', sm: '1.125rem', md: '1rem' }, width: { xs: '1.25rem', sm: '1.125rem', md: '1rem' } }} />
                 </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
             {breadcrumbs.map((crumb) => (
-              <div key={crumb.label} className="flex items-center gap-2 sm:gap-1.5 md:gap-2">
-                <BreadcrumbSeparator className="text-sm sm:text-xs md:text-sm" />
+              <Box key={crumb.label} sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 0.75 } }}>
+                <BreadcrumbSeparator sx={{ fontSize: { md: '0.875rem' } }} />
                 <BreadcrumbItem>
                   {crumb.href ? (
                     <BreadcrumbLink asChild>
-                      <Link to={crumb.href} className="text-sm sm:text-xs md:text-sm touch-manipulation truncate max-w-[140px] sm:max-w-[120px] md:max-w-none min-h-[44px] sm:min-h-0 flex items-center">{crumb.label}</Link>
+                      <Link to={crumb.href} sx={{ fontSize: { md: '0.875rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: { xs: '120px', md: 'none' }, minHeight: '44px', display: 'flex', alignItems: 'center', touchAction: 'manipulation' }}>{crumb.label}</Link>
                     </BreadcrumbLink>
                   ) : (
-                    <BreadcrumbPage className="text-sm sm:text-xs md:text-sm truncate max-w-[140px] sm:max-w-[120px] md:max-w-none">{crumb.label}</BreadcrumbPage>
+                    <BreadcrumbPage sx={{ fontSize: { md: '0.875rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: { xs: '120px', md: 'none' } }}>{crumb.label}</BreadcrumbPage>
                   )}
                 </BreadcrumbItem>
-              </div>
+              </Box>
             ))}
           </BreadcrumbList>
         </Breadcrumb>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 sm:gap-4 md:gap-4">
-        <div className="space-y-2 sm:space-y-1 md:space-y-1 min-w-0 flex-1">
-          <h1 className="text-3xl sm:text-2xl md:text-3xl font-bold tracking-tight truncate">{title}</h1>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: { xs: 2.5, sm: 2 } }}>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography variant="h4" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.875rem' }, fontWeight: 700, letterSpacing: '-0.025em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</Typography>
           {description && (
-            <p className="text-base sm:text-sm md:text-base text-muted-foreground">{description}</p>
+            <Typography sx={{ fontSize: { xs: '1rem', sm: '0.875rem', md: '1rem' }, color: 'text.secondary', mt: 0.5 }}>{description}</Typography>
           )}
-        </div>
-        {actions && <div className="flex items-center gap-3 sm:gap-2 md:gap-2 shrink-0">{actions}</div>}
-      </div>
-    </div>
+        </Box>
+        {actions && <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, flexShrink: 0 }}>{actions}</Box>}
+      </Box>
+    </Box>
   );
-}
+});

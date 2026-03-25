@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useIntersectionObserver } from "@/hooks/useIntersectionObserver";
 
@@ -32,22 +34,22 @@ export function InfiniteScroll({
   return (
     <>
       {children}
-      
+
       {hasMore && (
-        <div ref={targetRef} className="flex justify-center py-4">
+        <Box ref={targetRef} sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
           {isLoading && (
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <CircularProgress className="h-4 w-4 animate-spin" />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
+              <CircularProgress sx={{  height: '1rem', width: '1rem' ,  animation: 'spin 1s linear infinite'  }} />
               Loading more...
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       )}
 
       {!hasMore && (
-        <div className="text-center py-4 text-muted-foreground text-sm">
+        <Typography sx={{ textAlign: 'center', py: 2, color: 'text.secondary', fontSize: '0.875rem' }}>
           No more items to load
-        </div>
+        </Typography>
       )}
     </>
   );

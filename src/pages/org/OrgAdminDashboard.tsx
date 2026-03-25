@@ -22,6 +22,7 @@ import { fetchOrgSchoolsWithCounts } from "@/lib/api/settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { formatCurrency } from "@/lib/utils";
+import Box from "@mui/material/Box";
 
 interface OrgSchool {
   id: string;
@@ -68,173 +69,172 @@ export default function OrgAdminDashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   if (error) {
     return (
-      <div className="p-6">
+      <Box sx={{ p: 3 }}>
         <PageHeader 
           title="Organization Dashboard" 
           description="Manage your school network"
         />
-        <Card className="mt-6">
-          <CardContent className="py-8 text-center text-muted-foreground">
+        <Card sx={{ mt: 3 }}>
+          <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
             Failed to load organization data. Please try again.
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
       <PageHeader 
         title="Organization Dashboard" 
         description="Manage your schools and view cross-school analytics"
       />
 
       {/* Key Metrics */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Schools</CardTitle>
-            <BusinessIcon className="h-5 w-5 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Schools</CardTitle>
+            <BusinessIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{metrics?.totalSchools || 0}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{metrics?.totalSchools || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               {metrics?.activeSchools || 0} active
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Students</CardTitle>
-            <SchoolIcon className="h-5 w-5 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Students</CardTitle>
+            <SchoolIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{metrics?.totalStudents?.toLocaleString() || 0}</div>
-            <p className="text-xs text-muted-foreground mt-1">across all schools</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{metrics?.totalStudents?.toLocaleString() || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>across all schools</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Staff</CardTitle>
-            <PeopleIcon className="h-5 w-5 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Staff</CardTitle>
+            <PeopleIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{metrics?.totalStaff?.toLocaleString() || 0}</div>
-            <p className="text-xs text-muted-foreground mt-1">teachers & admins</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{metrics?.totalStaff?.toLocaleString() || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>teachers & admins</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Avg Students/School</CardTitle>
-            <TrendingUpIcon className="h-5 w-5 text-amber-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Avg Students/School</CardTitle>
+            <TrendingUpIcon sx={{ height: 20, width: 20, color: 'warning.dark' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {metrics?.totalSchools ? Math.round((metrics.totalStudents || 0) / metrics.totalSchools) : 0}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">per school</p>
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>per school</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Schools List */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <CardTitle>Schools in Network</CardTitle>
               <CardDescription>All schools managed under this organization</CardDescription>
             </div>
             <Button size="sm" onClick={() => navigate("/org/schools/new")}>
-              <PersonAddIcon className="h-4 w-4 mr-2" />
+              <PersonAddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add School
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
-          <div className="space-y-3">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {metrics?.schools?.length ? (
               metrics.schools.map((school) => (
-                <div 
-                  key={school.id} 
-                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 transition-colors cursor-pointer"
+                <Box 
+                  key={school.id} sx={{ transition: 'color 150ms, background-color 150ms', display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                   onClick={() => navigate(`/org/schools/${school.id}`)}
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <BusinessIcon className="h-5 w-5 text-primary" />
-                    </div>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <Box sx={{ width: '40px', height: '40px', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.light', opacity: 0.1 }}>
+                      <BusinessIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+                    </Box>
                     <div>
-                      <p className="font-medium">{school.name}</p>
-                      <p className="text-sm text-muted-foreground">
+                      <Box component="p" sx={{ fontWeight: 500 }}>{school.name}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {school.student_count} students · {school.staff_count} staff
-                      </p>
+                      </Box>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-3">
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                     <Badge variant={school.status === 'active' ? 'default' : 'secondary'}>
                       {school.status}
                     </Badge>
-                    <ArrowForwardIcon className="h-4 w-4 text-muted-foreground" />
-                  </div>
-                </div>
+                    <ArrowForwardIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                  </Box>
+                </Box>
               ))
             ) : (
-              <div className="text-center py-8 text-muted-foreground">
-                <BusinessIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                <BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
                 <p>No schools in this organization yet</p>
-                <Button variant="outline" className="mt-4" onClick={() => navigate("/org/schools/new")}>
+                <Button variant="outline" sx={{ mt: 2 }} onClick={() => navigate("/org/schools/new")}>
                   Add Your First School
                 </Button>
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Quick Actions */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/org/users")}>
-          <CardContent className="py-6 flex items-center gap-4">
-            <PeopleIcon className="h-8 w-8 text-primary" />
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} onClick={() => navigate("/org/users")}>
+          <CardContent sx={{ py: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
+            <PeopleIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             <div>
-              <p className="font-medium">Manage Users</p>
-              <p className="text-sm text-muted-foreground">Across all schools</p>
+              <Box component="p" sx={{ fontWeight: 500 }}>Manage Users</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Across all schools</Box>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/org/billing")}>
-          <CardContent className="py-6 flex items-center gap-4">
-            <CreditCardIcon className="h-8 w-8 text-primary" />
+        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} onClick={() => navigate("/org/billing")}>
+          <CardContent sx={{ py: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
+            <CreditCardIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             <div>
-              <p className="font-medium">Billing & Plans</p>
-              <p className="text-sm text-muted-foreground">Subscription management</p>
+              <Box component="p" sx={{ fontWeight: 500 }}>Billing & Plans</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Subscription management</Box>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/org/settings")}>
-          <CardContent className="py-6 flex items-center gap-4">
-            <SettingsIcon className="h-8 w-8 text-primary" />
+        <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} onClick={() => navigate("/org/settings")}>
+          <CardContent sx={{ py: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
+            <SettingsIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             <div>
-              <p className="font-medium">Organization Settings</p>
-              <p className="text-sm text-muted-foreground">Configure org preferences</p>
+              <Box component="p" sx={{ fontWeight: 500 }}>Organization Settings</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Configure org preferences</Box>
             </div>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

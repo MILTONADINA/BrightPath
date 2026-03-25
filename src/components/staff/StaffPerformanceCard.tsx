@@ -5,6 +5,7 @@ import GpsFixedIcon from "@mui/icons-material/GpsFixed";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@mui/material";
 
 interface StaffPerformanceCardProps {
   staffId: string;
@@ -61,33 +62,34 @@ export function StaffPerformanceCard({
         <CardTitle>Performance Metrics</CardTitle>
         <CardDescription>Key performance indicators</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {performanceMetrics.map((metric) => {
           const Icon = metric.icon;
           return (
-            <div key={metric.label} className="space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
+            <Box key={metric.label} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  {/* TODO: metric.color is a Tailwind class string - requires refactoring callers to use MUI theme tokens */}
                   <Icon className={`h-4 w-4 ${metric.color}`} />
-                  <span className="text-sm font-medium">{metric.label}</span>
-                </div>
-                <span className="text-sm font-bold">{metric.value}</span>
-              </div>
+                  <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{metric.label}</Box>
+                </Box>
+                <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 700 }}>{metric.value}</Box>
+              </Box>
               {metric.progress !== undefined && (
-                <Progress value={metric.progress} className="h-2" />
+                <Progress value={metric.progress} sx={{ height: 8 }} />
               )}
-            </div>
+            </Box>
           );
         })}
 
-        <div className="pt-4 border-t">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Overall Rating</span>
-            <Badge variant="default" className="text-sm">
+        <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overall Rating</Box>
+            <Badge variant="default" sx={{ fontSize: '0.875rem' }}>
               Excellent
             </Badge>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

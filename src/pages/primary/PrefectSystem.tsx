@@ -21,6 +21,7 @@ import { format } from 'date-fns';
 import { appointPrefect } from '@/lib/api/institution';
 import { usePrefects } from "@/hooks/primary/usePrefects";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const PrefectSystem: React.FC = () => {
   const { profile } = useAuth();
@@ -59,77 +60,77 @@ const PrefectSystem: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <EmojiEventsIcon className="h-8 w-8 text-yellow-500" />
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <EmojiEventsIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
             Prefect System
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Student leadership for {academicYear?.name || 'Current'} Academic Year
-          </p>
+          </Box>
         </div>
         <Button onClick={() => setIsAppointDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Appoint Prefect
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Prefects</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Prefects</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{prefects?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{prefects?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Head Prefects</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Head Prefects</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>
               {prefects?.filter(p => p.position?.includes('Head')).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Class Prefects</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Class Prefects</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
               {prefects?.filter(p => p.position?.includes('Class')).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Other Positions</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Other Positions</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {prefects?.filter(p => !p.position?.includes('Head') && !p.position?.includes('Class')).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Leadership Board */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Crown className="h-5 w-5 text-yellow-500" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Crown sx={{ height: 20, width: 20, color: 'warning.main' }} />
             School Leadership Board
           </CardTitle>
           <CardDescription>Key student leadership positions</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
             {prefectPositions.map((position, index) => {
               const holder = prefects?.find(p => p.position === position.title);
               return (
@@ -137,41 +138,41 @@ const PrefectSystem: React.FC = () => {
                   key={position.title} 
                   className={`p-4 rounded-lg border-2 ${position.bgColor} ${holder ? 'border-current' : 'border-dashed border-gray-300'}`}
                 >
-                  <div className="flex items-center gap-2 mb-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                     <position.icon className={`h-5 w-5 ${position.color}`} />
-                    <span className="font-medium text-sm">{position.title}</span>
-                  </div>
+                    <Box component="span" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>{position.title}</Box>
+                  </Box>
                   {holder ? (
-                    <div className="text-center mt-4">
-                      <div className="w-16 h-16 rounded-full bg-gray-200 mx-auto flex items-center justify-center text-2xl">
+                    <Box sx={{ textAlign: 'center', mt: 2 }}>
+                      <Box sx={{ width: '64px', height: '64px', borderRadius: '9999px', bgcolor: 'gray.200', mx: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>
                         {holder.students?.first_name?.[0]}{holder.students?.last_name?.[0]}
-                      </div>
-                      <p className="mt-2 font-medium">
+                      </Box>
+                      <Box component="p" sx={{ mt: 1, fontWeight: 500 }}>
                         {holder.students?.first_name} {holder.students?.last_name}
-                      </p>
-                    </div>
+                      </Box>
+                    </Box>
                   ) : (
-                    <div className="text-center mt-4 py-4 text-muted-foreground text-sm">
+                    <Box sx={{ textAlign: 'center', mt: 2, py: 2, color: 'text.secondary', fontSize: '0.875rem' }}>
                       Position vacant
-                    </div>
+                    </Box>
                   )}
                 </div>
               );
             })}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Search */}
-      <div className="relative">
-        <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <Box sx={{ position: 'relative' }}>
+        <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
         <Input
           placeholder="Search prefects..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="pl-10"
+          sx={{ pl: 5 }}
         />
-      </div>
+      </Box>
 
       {/* All Prefects */}
       <Card>
@@ -180,41 +181,41 @@ const PrefectSystem: React.FC = () => {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="text-center py-8">Loading...</div>
+            <Box sx={{ textAlign: 'center', py: 4 }}>Loading...</Box>
           ) : filteredPrefects?.length ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
               {filteredPrefects.map((prefect) => (
-                <div key={prefect.id} className="flex items-center gap-4 p-4 border rounded-lg">
-                  <div className="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-lg font-bold">
+                <Box key={prefect.id} sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  <Box sx={{ width: '48px', height: '48px', borderRadius: '9999px', bgcolor: 'gray.200', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.125rem', fontWeight: 700 }}>
                     {prefect.students?.first_name?.[0]}{prefect.students?.last_name?.[0]}
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-medium">
+                  </Box>
+                  <Box sx={{ flex: 1 }}>
+                    <Box component="p" sx={{ fontWeight: 500 }}>
                       {prefect.students?.first_name} {prefect.students?.last_name}
-                    </p>
+                    </Box>
                     <Badge variant="secondary">{prefect.position}</Badge>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               No prefects found
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Appoint Dialog */}
       <Dialog open={isAppointDialogOpen} onOpenChange={setIsAppointDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent sx={{ maxWidth: 'lg' }}>
           <DialogHeader>
             <DialogTitle>Appoint New Prefect</DialogTitle>
             <DialogDescription>
               Select a student and assign them a leadership position
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
               <Label>Student</Label>
               <Select>
@@ -246,7 +247,7 @@ const PrefectSystem: React.FC = () => {
               <Label>Appointed Date</Label>
               <Input type="date" defaultValue={format(new Date(), 'yyyy-MM-dd')} />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsAppointDialogOpen(false)}>
               Cancel
@@ -255,7 +256,7 @@ const PrefectSystem: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

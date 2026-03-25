@@ -6,9 +6,9 @@ import { Prisma } from '@prisma/client';
 export class TeacherService {
   constructor(private prisma: PrismaService) {}
 
-  private async getStaffId(userId: string): Promise<string> {
+  private async getStaffId(userId: string, tenantId: string): Promise<string> {
     const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId, deleted_at: null },
+      where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
       select: { id: true },
     });
     if (!staff)
@@ -16,17 +16,17 @@ export class TeacherService {
     return staff.id;
   }
 
-  async getStaffRecord(userId: string) {
+  async getStaffRecord(userId: string, tenantId: string) {
     return this.prisma.staff.findFirst({
-      where: { user_id: userId, deleted_at: null },
+      where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
       include: { profiles: true },
     });
   }
 
-  async getTeacherClasses(userId: string) {
-    const staffId = await this.getStaffId(userId);
+  async getTeacherClasses(userId: string, tenantId: string) {
+    const staffId = await this.getStaffId(userId, tenantId);
     const entries = await this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId },
+      where: { teacher_id: staffId, tenant_id: tenantId },
       select: {
         class_section_id: true,
         subject_id: true,
@@ -40,40 +40,42 @@ export class TeacherService {
         subjects: { select: { id: true, name: true, code: true } },
       },
       distinct: ['class_section_id', 'subject_id'],
+      take: 100,
     });
     return entries;
   }
 
-  async getTimetable(userId: string, date?: string) {
-    const staffId = await this.getStaffId(userId);
+  async getTimetable(userId: string, tenantId: string, date?: string) {
+    const staffId = await this.getStaffId(userId, tenantId);
     const dayOfWeek = date
       ? new Date(date).toLocaleDateString('en-US', { weekday: 'long' })
       : new Date().toLocaleDateString('en-US', { weekday: 'long' });
 
     const entries = await this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId, day_of_week: dayOfWeek },
+      where: { teacher_id: staffId, tenant_id: tenantId, day_of_week: dayOfWeek },
       include: {
         class_sections: { select: { name: true } },
         subjects: { select: { name: true } },
       },
       orderBy: { start_time: 'asc' },
+      take: 100,
     });
     return entries;
   }
 
-  async getTeacherStats(userId: string) {
-    const staffId = await this.getStaffId(userId);
+  async getTeacherStats(userId: string, tenantId: string) {
+    const staffId = await this.getStaffId(userId, tenantId);
 
     const classCount = await this.prisma.timetable_entries
       .groupBy({
         by: ['class_section_id'],
-        where: { teacher_id: staffId },
+        where: { teacher_id: staffId, tenant_id: tenantId },
         _count: true,
       })
       .then((r) => r.length);
 
     const classes = await this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId },
+      where: { teacher_id: staffId, tenant_id: tenantId },
       select: { class_section_id: true },
       distinct: ['class_section_id'],
     });
@@ -81,61 +83,66 @@ export class TeacherService {
     const studentCount = await this.prisma.student_enrollments.count({
       where: {
         class_section_id: { in: classes.map((c) => c.class_section_id) },
+        tenant_id: tenantId,
         status: 'enrolled',
       },
     });
 
     const pendingAssignments = await this.prisma.assignment_submissions.count({
-      where: { lms_assignments: { created_by: userId }, status: 'pending' },
+      where: { lms_assignments: { created_by: userId, tenant_id: tenantId }, status: 'pending' },
     });
 
     const today = new Date().toLocaleDateString('en-US', { weekday: 'long' });
     const upcomingClasses = await this.prisma.timetable_entries.count({
-      where: { teacher_id: staffId, day_of_week: today },
+      where: { teacher_id: staffId, tenant_id: tenantId, day_of_week: today },
     });
 
     return { classCount, studentCount, pendingAssignments, upcomingClasses };
   }
 
-  async getLMSStats(userId: string) {
+  async getLMSStats(userId: string, tenantId: string) {
     const assignments = await this.prisma.lms_assignments.count({
-      where: { created_by: userId },
+      where: { created_by: userId, tenant_id: tenantId },
     });
     const pendingSubmissions = await this.prisma.assignment_submissions.count({
-      where: { lms_assignments: { created_by: userId }, status: 'pending' },
+      where: { lms_assignments: { created_by: userId, tenant_id: tenantId }, status: 'pending' },
     });
     return { assignments, pendingSubmissions, forumPosts: 0, materials: 0 };
   }
 
-  async getTeacherAssignments(userId: string) {
+  async getTeacherAssignments(userId: string, tenantId: string) {
     return this.prisma.lms_assignments.findMany({
-      where: { created_by: userId },
+      where: { created_by: userId, tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
       include: {
         classes: { select: { name: true } },
         subjects: { select: { name: true } },
       },
+      take: 100,
     });
   }
 
-  async getClassEnrollments(classId: string) {
+  async getClassEnrollments(classId: string, tenantId: string) {
     return this.prisma.student_enrollments.findMany({
-      where: { class_section_id: classId, status: 'enrolled' },
+      where: { class_section_id: classId, tenant_id: tenantId, status: 'enrolled' },
       include: {
         students: { include: { profiles: { select: { full_name: true } } } },
       },
+      take: 100,
     });
   }
 
-  async getClassGrades(classId: string, subjectId: string, termId?: string) {
+  async getClassGrades(classId: string, subjectId: string, tenantId: string, termId?: string) {
     const where: Prisma.gradesWhereInput = {
       class_section_id: classId,
       subject_id: subjectId,
+      tenant_id: tenantId,
     };
     if (termId) where.term_id = termId;
     return this.prisma.grades.findMany({
       where,
       include: { students: { include: { profiles: true } } },
+      take: 100,
     });
   }
 
@@ -143,17 +150,17 @@ export class TeacherService {
     return [];
   }
 
-  async getRecentAssignments(userId: string, limit = 5) {
+  async getRecentAssignments(userId: string, tenantId: string, limit = 5) {
     return this.prisma.lms_assignments.findMany({
-      where: { created_by: userId },
+      where: { created_by: userId, tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
       take: limit,
     });
   }
 
-  async getRecentSubmissions(userId: string, limit = 10) {
+  async getRecentSubmissions(userId: string, tenantId: string, limit = 10) {
     return this.prisma.assignment_submissions.findMany({
-      where: { lms_assignments: { created_by: userId } },
+      where: { lms_assignments: { created_by: userId, tenant_id: tenantId } },
       orderBy: { submitted_at: 'desc' },
       take: limit,
       include: {
@@ -179,20 +186,21 @@ export class TeacherService {
   // STUDENTS
   // ============================================
 
-  async getTeacherStudents(userId: string) {
-    const staffId = await this.getStaffId(userId);
+  async getTeacherStudents(userId: string, tenantId: string) {
+    const staffId = await this.getStaffId(userId, tenantId);
     const classes = await this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId },
+      where: { teacher_id: staffId, tenant_id: tenantId },
       select: { class_section_id: true },
       distinct: ['class_section_id'],
     });
     const classIds = classes.map((c) => c.class_section_id);
     return this.prisma.student_enrollments.findMany({
-      where: { class_section_id: { in: classIds }, status: 'enrolled' },
+      where: { class_section_id: { in: classIds }, tenant_id: tenantId, status: 'enrolled' },
       include: {
         students: { include: { profiles: { select: { full_name: true } } } },
         class_sections: { select: { name: true } },
       },
+      take: 100,
     });
   }
 
@@ -200,12 +208,13 @@ export class TeacherService {
   // HOMEWORK
   // ============================================
 
-  async getHomework(userId: string, classId?: string) {
-    const where: Prisma.lms_assignmentsWhereInput = { created_by: userId };
+  async getHomework(userId: string, tenantId: string, classId?: string) {
+    const where: Prisma.lms_assignmentsWhereInput = { created_by: userId, tenant_id: tenantId };
     if (classId) where.class_id = classId;
     return this.prisma.lms_assignments.findMany({
       where,
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -235,10 +244,10 @@ export class TeacherService {
   // MY CLASSES EXTENDED
   // ============================================
 
-  async getMyClasses(userId: string) {
-    const staffId = await this.getStaffId(userId);
+  async getMyClasses(userId: string, tenantId: string) {
+    const staffId = await this.getStaffId(userId, tenantId);
     const entries = await this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId },
+      where: { teacher_id: staffId, tenant_id: tenantId },
       select: {
         class_section_id: true,
         subject_id: true,
@@ -253,6 +262,7 @@ export class TeacherService {
         subjects: { select: { id: true, name: true } },
       },
       distinct: ['class_section_id', 'subject_id'],
+      take: 100,
     });
     return entries.map((e) => ({
       class_id: e.class_section_id,
@@ -264,12 +274,13 @@ export class TeacherService {
     }));
   }
 
-  async getClassRoster(classId: string) {
+  async getClassRoster(classId: string, tenantId: string) {
     const enrollments = await this.prisma.student_enrollments.findMany({
-      where: { class_section_id: classId, status: 'enrolled' },
+      where: { class_section_id: classId, tenant_id: tenantId, status: 'enrolled' },
       include: {
         students: { include: { profiles: { select: { full_name: true } } } },
       },
+      take: 100,
     });
     return enrollments.map((e) => ({
       id: e.id,
@@ -283,23 +294,24 @@ export class TeacherService {
   // SUBJECTS / COURSES
   // ============================================
 
-  async getTeacherSubjects(userId: string) {
-    const staffId = await this.getStaffId(userId);
+  async getTeacherSubjects(userId: string, tenantId: string) {
+    const staffId = await this.getStaffId(userId, tenantId);
     const entries = await this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId },
+      where: { teacher_id: staffId, tenant_id: tenantId },
       select: {
         subject_id: true,
         subjects: { select: { id: true, name: true } },
       },
       distinct: ['subject_id'],
+      take: 100,
     });
     return entries.map((e) => ({ id: e.subject_id, name: e.subjects?.name }));
   }
 
-  async getTeacherCourses(userId: string) {
-    const staffId = await this.getStaffId(userId);
+  async getTeacherCourses(userId: string, tenantId: string) {
+    const staffId = await this.getStaffId(userId, tenantId);
     const entries = await this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId },
+      where: { teacher_id: staffId, tenant_id: tenantId },
       select: {
         subject_id: true,
         subjects: { select: { id: true, name: true } },
@@ -307,6 +319,7 @@ export class TeacherService {
         class_sections: { select: { id: true, name: true } },
       },
       distinct: ['subject_id'],
+      take: 100,
     });
     const map = new Map<
       string,
@@ -339,16 +352,17 @@ export class TeacherService {
   // CLASSES & SUBJECTS COMBINED
   // ============================================
 
-  async getClassesAndSubjects(userId: string) {
-    const staffId = await this.getStaffId(userId);
+  async getClassesAndSubjects(userId: string, tenantId: string) {
+    const staffId = await this.getStaffId(userId, tenantId);
     const entries = await this.prisma.timetable_entries.findMany({
-      where: { teacher_id: staffId },
+      where: { teacher_id: staffId, tenant_id: tenantId },
       select: {
         class_section_id: true,
         class_sections: { select: { id: true, name: true } },
         subject_id: true,
         subjects: { select: { id: true, name: true } },
       },
+      take: 100,
     });
     const classesMap = new Map<string, { id: string; name: string }>();
     const subjectsMap = new Map<string, { id: string; name: string }>();
@@ -376,17 +390,18 @@ export class TeacherService {
   // ASSESSMENTS
   // ============================================
 
-  async getTeacherAssessments(userId: string) {
+  async getTeacherAssessments(userId: string, tenantId: string) {
     // Assessments don't have created_by - fetch by tenant or term
-    const staff = await this.getStaffRecord(userId);
+    const staff = await this.getStaffRecord(userId, tenantId);
     if (!staff) return [];
     return this.prisma.assessments.findMany({
-      where: { tenant_id: staff.tenant_id },
+      where: { tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
       include: {
         classes: { select: { name: true } },
         subjects: { select: { name: true } },
       },
+      take: 100,
     });
   }
 
@@ -414,13 +429,13 @@ export class TeacherService {
     });
   }
 
-  async deleteAssessment(assessmentId: string) {
-    return this.prisma.assessments.delete({ where: { id: assessmentId } });
+  async deleteAssessment(assessmentId: string, tenantId: string) {
+    return this.prisma.assessments.deleteMany({ where: { id: assessmentId, tenant_id: tenantId } });
   }
 
-  async getAssessmentDetail(assessmentId: string) {
-    return this.prisma.assessments.findUnique({
-      where: { id: assessmentId },
+  async getAssessmentDetail(assessmentId: string, tenantId: string) {
+    return this.prisma.assessments.findFirst({
+      where: { id: assessmentId, tenant_id: tenantId },
       include: {
         classes: { select: { name: true } },
         subjects: { select: { name: true } },
@@ -428,9 +443,9 @@ export class TeacherService {
     });
   }
 
-  async getAssessmentRoster(assessmentId: string) {
-    const assessment = await this.prisma.assessments.findUnique({
-      where: { id: assessmentId },
+  async getAssessmentRoster(assessmentId: string, tenantId: string) {
+    const assessment = await this.prisma.assessments.findFirst({
+      where: { id: assessmentId, tenant_id: tenantId },
       select: { class_section_id: true },
     });
     if (!assessment?.class_section_id) return { students: [] };
@@ -438,15 +453,18 @@ export class TeacherService {
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: {
         class_section_id: assessment.class_section_id,
+        tenant_id: tenantId,
         status: 'enrolled',
       },
       include: {
         students: { include: { profiles: { select: { full_name: true } } } },
       },
+      take: 100,
     });
 
     const grades = await this.prisma.grades.findMany({
-      where: { assessment_id: assessmentId },
+      where: { assessment_id: assessmentId, tenant_id: tenantId },
+      take: 100,
     });
     const gradeMap = new Map(grades.map((g) => [g.student_id, g]));
 
@@ -466,9 +484,10 @@ export class TeacherService {
     assessmentId: string,
     grades: { student_id: string; marks: number; grade?: string }[],
     enteredBy: string,
+    tenantId: string,
   ) {
-    const assessment = await this.prisma.assessments.findUnique({
-      where: { id: assessmentId },
+    const assessment = await this.prisma.assessments.findFirst({
+      where: { id: assessmentId, tenant_id: tenantId },
     });
     if (!assessment) throw new NotFoundException('Assessment not found');
     if (
@@ -511,16 +530,16 @@ export class TeacherService {
   // ANALYTICS
   // ============================================
 
-  async getAnalyticsClasses(userId: string) {
-    return this.getMyClasses(userId);
+  async getAnalyticsClasses(userId: string, tenantId: string) {
+    return this.getMyClasses(userId, tenantId);
   }
 
-  async getAnalyticsPerformance(userId: string) {
-    const classes = await this.getMyClasses(userId);
+  async getAnalyticsPerformance(userId: string, tenantId: string) {
+    const classes = await this.getMyClasses(userId, tenantId);
     const results = [];
     for (const c of classes) {
       const grades = await this.prisma.grades.findMany({
-        where: { class_section_id: c.class_id, subject_id: c.subject_id },
+        where: { class_section_id: c.class_id, subject_id: c.subject_id, tenant_id: tenantId },
       });
       const total = grades.length;
       const avgScore =
@@ -550,15 +569,15 @@ export class TeacherService {
     }[];
   }
 
-  async getAssignmentStats(userId: string) {
+  async getAssignmentStats(userId: string, tenantId: string) {
     const total = await this.prisma.lms_assignments.count({
-      where: { created_by: userId },
+      where: { created_by: userId, tenant_id: tenantId },
     });
     const graded = await this.prisma.assignment_submissions.count({
-      where: { lms_assignments: { created_by: userId }, status: 'graded' },
+      where: { lms_assignments: { created_by: userId, tenant_id: tenantId }, status: 'graded' },
     });
     const pending = await this.prisma.assignment_submissions.count({
-      where: { lms_assignments: { created_by: userId }, status: 'pending' },
+      where: { lms_assignments: { created_by: userId, tenant_id: tenantId }, status: 'pending' },
     });
     return { total, graded, pending };
   }
@@ -567,15 +586,17 @@ export class TeacherService {
   // PARENTS
   // ============================================
 
-  async getClassParents(classId: string) {
+  async getClassParents(classId: string, tenantId: string) {
     const enrollments = await this.prisma.student_enrollments.findMany({
-      where: { class_section_id: classId, status: 'enrolled' },
+      where: { class_section_id: classId, tenant_id: tenantId, status: 'enrolled' },
       select: { student_id: true },
+      take: 100,
     });
     const studentIds = enrollments.map((e) => e.student_id);
     const studentGuardians = await this.prisma.student_guardians.findMany({
-      where: { student_id: { in: studentIds } },
+      where: { student_id: { in: studentIds }, tenant_id: tenantId },
       include: { guardians: true },
+      take: 100,
     });
     const parents = new Map<
       string,
@@ -602,8 +623,8 @@ export class TeacherService {
     return Array.from(parents.values());
   }
 
-  async getAllParents(userId: string) {
-    const classes = await this.getMyClasses(userId);
+  async getAllParents(userId: string, tenantId: string) {
+    const classes = await this.getMyClasses(userId, tenantId);
     const allParents = new Map<
       string,
       {
@@ -615,16 +636,16 @@ export class TeacherService {
       }
     >();
     for (const c of classes) {
-      const parents = await this.getClassParents(c.class_id);
+      const parents = await this.getClassParents(c.class_id, tenantId);
       for (const p of parents) allParents.set(p.id, p);
     }
     return Array.from(allParents.values());
   }
 
-  async getParentsByIds(ids: string[]) {
+  async getParentsByIds(ids: string[], tenantId: string) {
     if (!ids.length) return [];
     return this.prisma.guardians.findMany({
-      where: { id: { in: ids } },
+      where: { id: { in: ids }, tenant_id: tenantId },
       select: {
         id: true,
         user_id: true,
@@ -633,6 +654,7 @@ export class TeacherService {
         email: true,
         phone_primary: true,
       },
+      take: 100,
     });
   }
 
@@ -644,12 +666,14 @@ export class TeacherService {
     return this.prisma.assessments.findMany({
       where: { tenant_id: tenantId },
       select: { id: true, term_id: true, name: true, type: true },
+      take: 100,
     });
   }
 
-  async getCATs(classId: string, termId: string) {
+  async getCATs(classId: string, termId: string, tenantId: string) {
     return this.prisma.assessments.findMany({
-      where: { class_section_id: classId, term_id: termId, type: 'CAT' },
+      where: { class_section_id: classId, term_id: termId, tenant_id: tenantId, type: 'CAT' },
+      take: 100,
     });
   }
 
@@ -657,19 +681,19 @@ export class TeacherService {
   // GRADE STATUS
   // ============================================
 
-  async getGradeStatus(classId: string, subjectId: string) {
+  async getGradeStatus(classId: string, subjectId: string, tenantId: string) {
     const total = await this.prisma.student_enrollments.count({
-      where: { class_section_id: classId, status: 'enrolled' },
+      where: { class_section_id: classId, tenant_id: tenantId, status: 'enrolled' },
     });
     const graded = await this.prisma.grades.count({
-      where: { class_section_id: classId, subject_id: subjectId },
+      where: { class_section_id: classId, subject_id: subjectId, tenant_id: tenantId },
     });
     return { graded, total };
   }
 
-  async getClassStudentCount(classId: string) {
+  async getClassStudentCount(classId: string, tenantId: string) {
     return this.prisma.student_enrollments.count({
-      where: { class_section_id: classId, status: 'enrolled' },
+      where: { class_section_id: classId, tenant_id: tenantId, status: 'enrolled' },
     });
   }
 }

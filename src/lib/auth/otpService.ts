@@ -3,7 +3,8 @@
  * Handles phone verification flow with provider fallback
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"; // auth only
+import { backendApi } from "@/lib/api/backendApi";
 import { OTPProvider, AfricasTalkingOTPProvider, InfobipOTPProvider } from "./OTPProvider";
 import { getConfig } from "@/lib/config";
 import { prodConsole } from "@/lib/production-logger";
@@ -60,29 +61,21 @@ export class OTPService {
       try {
         const result = await provider.sendOTP(cleanPhone, code);
         if (result.success) {
-          // SECURITY: Use crypto.randomUUID for verification ID generation
-          const verificationId = crypto.randomUUID();
-          // Store verification in DB
-          const { data, error } = await supabase
-            .from("otp_verifications")
-            .insert({
-              phone: cleanPhone,
-              verification_id: verificationId,
-              provider: provider.constructor.name,
-              code, // Store for verification
-              expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(), // 10 minutes
-            })
-            .select()
-            .maybeSingle();
+          // Store verification via backend API
+          // TODO: Create backend endpoint POST /auth/otp/send
+          const { data: otpData } = await backendApi.post<{ id: string }>("/auth/otp/send", {
+            phone: cleanPhone,
+            provider: provider.constructor.name,
+            code,
+          });
 
-          if (error) throw error;
-          if (!data) {
+          if (!otpData?.id) {
             throw new Error("Failed to create OTP verification record");
           }
 
           return {
             success: true,
-            verificationId: data.id,
+            verificationId: otpData.id,
           };
         }
       } catch (error) {
@@ -102,52 +95,14 @@ export class OTPService {
    */
   async verifyOTP(verificationId: string, code: string): Promise<{ success: boolean; error?: string }> {
     try {
-      // Get verification record
-      const { data: verification, error: fetchError } = await supabase
-        .from("otp_verifications")
-        .select("id, verification_id, phone, code, provider, verified, verified_at, attempts, expires_at, created_at")
-        .eq("id", verificationId)
-        .maybeSingle();
+      // Verify OTP via backend API
+      // TODO: Create backend endpoint POST /auth/otp/verify
+      const { data } = await backendApi.post<{ success: boolean; error?: string }>("/auth/otp/verify", {
+        verificationId,
+        code,
+      });
 
-      if (fetchError || !verification) {
-        return { success: false, error: "Verification not found" };
-      }
-
-      // Check if expired
-      if (new Date(verification.expires_at) < new Date()) {
-        return { success: false, error: "OTP expired. Please request a new code." };
-      }
-
-      // Check if already verified
-      if (verification.verified) {
-        return { success: false, error: "This code has already been used" };
-      }
-
-      // Check attempts
-      if (verification.attempts >= 5) { // Increased attempts for better UX
-        return { success: false, error: "Too many attempts. Please request a new code." };
-      }
-
-      // Verify code
-      const isValid = verification.code === code;
-
-      if (!isValid) {
-        // Increment attempts
-        await supabase
-          .from("otp_verifications")
-          .update({ attempts: verification.attempts + 1 })
-          .eq("id", verificationId);
-
-        return { success: false, error: "Invalid code. Please try again." };
-      }
-
-      // Mark as verified
-      await supabase
-        .from("otp_verifications")
-        .update({ verified: true, verified_at: new Date().toISOString() })
-        .eq("id", verificationId);
-
-      return { success: true };
+      return { success: data?.success ?? false, error: data?.error };
     } catch (error) {
       prodConsole.error("Error verifying OTP:", error);
       return { success: false, error: "Verification failed. Please try again." };
@@ -158,27 +113,24 @@ export class OTPService {
    * Check if phone is verified for user
    */
   async isPhoneVerified(userId: string): Promise<boolean> {
-    const { data } = await supabase
-      .from("profiles")
-      .select("phone_verified")
-      .eq("id", userId)
-      .maybeSingle();
-
-    return data?.phone_verified === true;
+    try {
+      // TODO: Create backend endpoint GET /auth/otp/phone-verified/:userId
+      const { data } = await backendApi.get<{ phone_verified: boolean }>(`/auth/otp/phone-verified/${userId}`);
+      return data?.phone_verified === true;
+    } catch {
+      return false;
+    }
   }
 
   /**
    * Mark phone as verified for user
    */
   async markPhoneVerified(userId: string, phone: string): Promise<void> {
-    await supabase
-      .from("profiles")
-      .update({
-        phone,
-        phone_verified: true,
-        phone_verified_at: new Date().toISOString(),
-      })
-      .eq("id", userId);
+    // TODO: Create backend endpoint POST /auth/otp/mark-phone-verified
+    await backendApi.post("/auth/otp/mark-phone-verified", {
+      userId,
+      phone,
+    });
   }
 }
 

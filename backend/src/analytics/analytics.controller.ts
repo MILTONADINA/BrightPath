@@ -1,16 +1,33 @@
 import { Controller, Get, Post, Body, UseGuards, Query } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsString, IsNotEmpty, IsOptional, IsObject } from 'class-validator';
 import { StatsService } from './stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 
+class TrackOnboardingEventDto {
+  @ApiProperty({ description: 'Event name' })
+  @IsString()
+  @IsNotEmpty()
+  event: string;
+
+  @ApiPropertyOptional({ description: 'Event metadata' })
+  @IsOptional()
+  @IsObject()
+  metadata?: Record<string, unknown>;
+}
+
+@ApiTags('Analytics')
+@ApiBearerAuth('supabase-jwt')
 @Controller('analytics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AnalyticsController {
   constructor(private readonly statsService: StatsService) {}
 
   @Get('dashboard/stats')
+  @ApiOperation({ summary: 'Get dashboard statistics' })
   @Roles(
     UserRole.ADMIN,
     UserRole.TEACHER,
@@ -22,6 +39,7 @@ export class AnalyticsController {
   }
 
   @Get('attendance/trends')
+  @ApiOperation({ summary: 'Get attendance trends' })
   @Roles(
     UserRole.ADMIN,
     UserRole.TEACHER,
@@ -39,6 +57,7 @@ export class AnalyticsController {
   }
 
   @Get('finance/trends')
+  @ApiOperation({ summary: 'Get financial trends' })
   @Roles(
     UserRole.ADMIN,
     UserRole.FINANCE,
@@ -56,6 +75,7 @@ export class AnalyticsController {
   }
 
   @Get('academic/performance')
+  @ApiOperation({ summary: 'Get academic performance data' })
   @Roles(
     UserRole.ADMIN,
     UserRole.TEACHER,
@@ -70,18 +90,21 @@ export class AnalyticsController {
   }
 
   @Get('onboarding/stats')
+  @ApiOperation({ summary: 'Get onboarding statistics' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async getOnboardingStats(@CurrentUser() user: { userId: string }) {
     return this.statsService.getOnboardingStats(user.userId);
   }
 
   @Get('school/stats')
+  @ApiOperation({ summary: 'Get school statistics' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
   async getSchoolStats(@CurrentUser() user: { userId: string }) {
     return this.statsService.getDashboardStats(user.userId);
   }
 
   @Get('signups/recent')
+  @ApiOperation({ summary: 'Get recent signups' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async getRecentSignups(
     @CurrentUser() user: { userId: string },
@@ -94,49 +117,56 @@ export class AnalyticsController {
   }
 
   @Get('validation-rules')
+  @ApiOperation({ summary: 'Fetch validation rules' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async fetchValidationRules(@CurrentUser() user: { userId: string }) {
     return this.statsService.fetchValidationRules(user.userId);
   }
 
   @Get('usage/realtime')
+  @ApiOperation({ summary: 'Calculate real-time usage metrics' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async calculateRealTimeUsage(@CurrentUser() user: { userId: string }) {
     return this.statsService.calculateRealTimeUsage(user.userId);
   }
 
-  // Stubs/Placeholders mapped to endpoints (no async - no await used)
   @Get('system/health')
+  @ApiOperation({ summary: 'Fetch system health metrics' })
   @Roles(UserRole.ADMIN)
-  fetchSystemHealthMetrics() {
-    return [];
+  async fetchSystemHealthMetrics() {
+    return this.statsService.fetchSystemHealthMetrics();
   }
 
   @Get('performance/metrics')
+  @ApiOperation({ summary: 'Fetch performance metrics' })
   @Roles(UserRole.ADMIN)
-  fetchPerformanceMetrics() {
-    return [];
+  async fetchPerformanceMetrics() {
+    return this.statsService.fetchPerformanceMetrics();
   }
 
   @Get('network/analytics')
-  @Roles(UserRole.PLATFORM_ADMIN) // Assuming platform admin
-  getNetworkAnalytics() {
-    return null;
+  @ApiOperation({ summary: 'Get network analytics' })
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async getNetworkAnalytics() {
+    return this.statsService.getNetworkAnalytics();
   }
 
   @Get('student/enrollment-stats')
+  @ApiOperation({ summary: 'Get student enrollment statistics' })
   @Roles(UserRole.ADMIN)
-  getStudentEnrollmentStats() {
-    return { total: 0, byGrade: [] };
+  async getStudentEnrollmentStats() {
+    return this.statsService.getStudentEnrollmentStats();
   }
 
   @Get('onboarding/funnel')
+  @ApiOperation({ summary: 'Get onboarding funnel data' })
   @Roles(UserRole.ADMIN)
-  getOnboardingFunnelData() {
-    return null;
+  async getOnboardingFunnelData() {
+    return this.statsService.getOnboardingFunnelData();
   }
 
   @Get('onboarding/incomplete')
+  @ApiOperation({ summary: 'Get incomplete onboarding status' })
   @Roles(
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN,
@@ -152,38 +182,44 @@ export class AnalyticsController {
   }
 
   @Get('attendance/by-class')
+  @ApiOperation({ summary: 'Get attendance by class' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  getAttendanceByClass() {
-    return [];
+  async getAttendanceByClass() {
+    return this.statsService.getAttendanceByClass();
   }
 
   @Get('finance/revenue-by-method')
+  @ApiOperation({ summary: 'Get revenue by payment method' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  getRevenueByPaymentMethod() {
-    return {};
+  async getRevenueByPaymentMethod() {
+    return this.statsService.getRevenueByPaymentMethod();
   }
 
   @Get('academic/top-performers')
+  @ApiOperation({ summary: 'Get top-performing students' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  getTopPerformers() {
-    return [];
+  async getTopPerformers() {
+    return this.statsService.getTopPerformers();
   }
 
   @Get('engagement/metrics')
+  @ApiOperation({ summary: 'Fetch engagement metrics' })
   @Roles(UserRole.ADMIN)
-  fetchEngagementMetrics() {
-    return [];
+  async fetchEngagementMetrics() {
+    return this.statsService.fetchEngagementMetrics();
   }
 
   @Post('onboarding/events')
+  @ApiOperation({ summary: 'Track onboarding event' })
   @Roles(UserRole.ADMIN)
   trackOnboardingEvent(
-    @Body() _data: { event: string; metadata?: Record<string, unknown> },
+    @Body() _data: TrackOnboardingEventDto,
   ) {
-    return { success: true };
+    return this.statsService.trackOnboardingEvent();
   }
 
   @Post('onboarding/state')
+  @ApiOperation({ summary: 'Create onboarding state' })
   @Roles(
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN,
@@ -217,5 +253,16 @@ export class AnalyticsController {
       last_updated_at: new Date().toISOString(),
       created_at: new Date().toISOString(),
     };
+  }
+
+  /**
+   * Get class-level performance comparisons.
+   * Used by analytics dashboard for comparing metrics across classes.
+   */
+  @Get('class-comparisons')
+  @ApiOperation({ summary: 'Get class-level performance comparisons' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
+  async getClassComparisons(@CurrentUser() user: { userId: string }) {
+    return this.statsService.getClassComparisons(user.userId);
   }
 }

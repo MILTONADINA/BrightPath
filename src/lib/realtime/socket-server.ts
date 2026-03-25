@@ -13,6 +13,7 @@
 import { Server as SocketIOServer } from 'socket.io';
 import type { Server as HttpServer } from 'http';
 import axios from 'axios';
+import { prodConsole } from "@/lib/production-logger";
 
 // Backend API client for server-side usage
 const backendApiServer = axios.create({
@@ -86,7 +87,7 @@ export class RealtimeServer {
                         .to(`org:${userOrg.organization_id}`)
                         .emit('user_online', { userId: data.userId });
                 } catch (error) {
-                    console.error('Socket authentication error:', error);
+                    prodConsole.error('Socket authentication error:', error);
                     socket.emit('auth_error', { message: 'Authentication failed' });
                 }
             });
@@ -121,7 +122,7 @@ export class RealtimeServer {
                     // Confirm to sender
                     socket.emit('message_sent', { messageId: message.id });
                 } catch (error) {
-                    console.error('Error sending message:', error);
+                    prodConsole.error('Error sending message:', error);
                     socket.emit('send_error', { message: 'Failed to send message' });
                 }
             });

@@ -1,5 +1,4 @@
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 
 interface StatusBadgeProps {
   status: string;
@@ -28,27 +27,23 @@ export function StatusBadge({ status, variant, size = "default" }: StatusBadgePr
 
   const variantClass = getVariant();
 
-  const variantStyles = {
-    default: "bg-muted text-muted-foreground",
-    success: "bg-success-subtle text-success",
-    warning: "bg-warning-subtle text-warning",
-    danger: "bg-destructive-subtle text-destructive",
-    info: "bg-primary-subtle text-primary",
+  const variantSx = {
+    default: { bgcolor: 'action.hover', color: 'text.secondary' },
+    success: { bgcolor: 'success.light', color: 'success.dark' },
+    warning: { bgcolor: 'warning.light', color: 'warning.dark' },
+    danger: { bgcolor: 'error.light', color: 'error.dark' },
+    info: { bgcolor: 'primary.light', color: 'primary.dark' },
   };
 
-  const sizeStyles = {
-    sm: "text-xs px-2 py-0.5",
-    default: "text-sm px-2.5 py-0.5",
-    lg: "text-base px-3 py-1",
+  const sizeSx = {
+    sm: { fontSize: '0.75rem', px: 1, py: 0.25 },
+    default: { fontSize: '0.875rem', px: 1.25, py: 0.25 },
+    lg: { fontSize: '1rem', px: 1.5, py: 0.5 },
   };
 
   return (
     <Badge
-      className={cn(
-        variantStyles[variantClass],
-        sizeStyles[size],
-        "font-medium"
-      )}
+      sx={{ fontWeight: 500, ...variantSx[variantClass], ...sizeSx[size] }}
     >
       {status}
     </Badge>

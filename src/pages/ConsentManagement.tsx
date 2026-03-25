@@ -15,6 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
+import { Box } from "@mui/material";
 
 const channelConfig: Record<
   MessageChannel,
@@ -112,12 +113,12 @@ export default function ConsentManagement() {
   });
 
   return (
-    <div className="space-y-8 sm:space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <div>
-          <h1 className="text-5xl sm:text-3xl font-bold">Communication Preferences</h1>
-          <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Communication Preferences</Box>
+          <Box component="p" sx={{ fontSize: '1rem', color: 'text.secondary', mt: 1 }}>
             Control how you receive messages and notifications
-          </p>
+          </Box>
         </div>
 
         <Card>
@@ -127,32 +128,32 @@ export default function ConsentManagement() {
               Choose which channels you'd like to receive messages on
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-8 sm:space-y-6">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {isLoading ? (
-              <p className="text-lg sm:text-sm text-muted-foreground">Loading preferences...</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Loading preferences...</Box>
             ) : (
               Object.entries(channelConfig).map(([channel, config]) => {
                 const consent = consents?.find((c) => c.channel === channel);
                 const Icon = config.icon;
 
                 return (
-                  <div
+                  <Box
                     key={channel}
-                    className="flex items-center justify-between space-x-6 sm:space-x-4 p-6 sm:p-4 rounded-lg border"
+                    sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3, p: 3, borderRadius: '8px', border: 1, borderColor: 'divider' }}
                   >
-                    <div className="flex items-center space-x-6 sm:space-x-4 flex-1 min-w-0">
-                      <div className="p-3 sm:p-2 rounded-lg bg-primary/10 shrink-0">
-                        <Icon className="h-8 w-8 sm:h-5 sm:w-5 text-primary" />
-                      </div>
-                      <div className="min-w-0">
-                        <Label htmlFor={channel} className="font-medium text-lg sm:text-base">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flex: 1, minWidth: 0 }}>
+                      <Box sx={{ p: 1.5, borderRadius: '8px', flexShrink: 0, bgcolor: 'primary.light' }}>
+                        <Icon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+                      </Box>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Label htmlFor={channel} sx={{ fontWeight: 500, fontSize: '1rem' }}>
                           {config.label}
                         </Label>
-                        <p className="text-base sm:text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {config.description}
-                        </p>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                     <Switch
                       id={channel}
                       checked={consent?.consented ?? false}
@@ -163,9 +164,8 @@ export default function ConsentManagement() {
                         })
                       }
                       disabled={toggleMutation.isPending}
-                      className="touch-manipulation"
                     />
-                  </div>
+                  </Box>
                 );
               })
             )}
@@ -179,7 +179,7 @@ export default function ConsentManagement() {
               Your privacy and preferences matter to us
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-3 sm:space-y-2 text-base sm:text-sm text-muted-foreground">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
             <p>
               • You control which channels you receive messages on
             </p>
@@ -194,6 +194,6 @@ export default function ConsentManagement() {
             </p>
           </CardContent>
         </Card>
-    </div>
+    </Box>
   );
 }

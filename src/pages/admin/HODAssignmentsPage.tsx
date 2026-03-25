@@ -16,6 +16,7 @@ import { useHODAssignments } from "@/hooks/useHODAssignment";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface HODAssignment { id: string; department?: { name?: string; code?: string }; old_hod?: { full_name?: string }; new_hod?: { full_name?: string }; assigner?: { full_name?: string }; reason?: string; created_at?: string }
 
@@ -25,7 +26,7 @@ export default function HODAssignmentsPage() {
   const { data: assignments, isLoading, error: assignmentsError } = useHODAssignments(profile?.school_id || undefined);
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -43,32 +44,32 @@ export default function HODAssignmentsPage() {
   const departments = [...new Set(typedAssignments.map(a => a.department?.name).filter(Boolean))];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="HOD Assignments" description="Head of department change history" />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Changes</CardTitle>
-            <HistoryIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Changes</CardTitle>
+            <HistoryIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedAssignments.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedAssignments.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Departments</CardTitle>
-            <BusinessIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Departments</CardTitle>
+            <BusinessIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{departments.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{departments.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">This Month</CardTitle>
-            <PersonIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>This Month</CardTitle>
+            <PersonIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{typedAssignments.filter(a => a.created_at && new Date(a.created_at).getMonth() === new Date().getMonth()).length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedAssignments.filter(a => a.created_at && new Date(a.created_at).getMonth() === new Date().getMonth()).length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Assignment History</CardTitle><CardDescription>{typedAssignments.length} records</CardDescription></CardHeader>
@@ -80,18 +81,18 @@ export default function HODAssignmentsPage() {
                 {typedAssignments.slice(0, 20).map((a) => (
                   <TableRow key={a.id}>
                     <TableCell>{a.created_at ? format(new Date(a.created_at), "MMM d, yyyy") : "-"}</TableCell>
-                    <TableCell><Badge className="bg-blue-100 text-blue-800">{a.department?.name || "-"}</Badge></TableCell>
-                    <TableCell className="text-muted-foreground">{a.old_hod?.full_name || "-"}</TableCell>
-                    <TableCell className="font-medium">{a.new_hod?.full_name || "-"}</TableCell>
+                    <TableCell><Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>{a.department?.name || "-"}</Badge></TableCell>
+                    <TableCell sx={{ color: 'text.secondary' }}>{a.old_hod?.full_name || "-"}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{a.new_hod?.full_name || "-"}</TableCell>
                     <TableCell>{a.assigner?.full_name || "-"}</TableCell>
-                    <TableCell className="max-w-[150px] truncate">{a.reason || "-"}</TableCell>
+                    <TableCell sx={{ maxWidth: '150px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.reason || "-"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><HistoryIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No assignment history</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><HistoryIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No assignment history</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

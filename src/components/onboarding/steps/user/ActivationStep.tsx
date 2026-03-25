@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import MailIcon from "@mui/icons-material/Mail";
@@ -155,7 +156,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
   };
 
   return (
-    <Card className="max-w-md mx-auto">
+    <Card sx={{ maxWidth: 'md', mx: 'auto' }}>
       <CardHeader>
         <CardTitle>Verify Your Account</CardTitle>
         <CardDescription>
@@ -163,8 +164,8 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          <div className="space-y-2">
+        <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="identifier">Email or Phone Number *</Label>
             <Input
               id="identifier"
@@ -174,34 +175,34 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
               aria-invalid={!!errors.identifier}
             />
             {errors.identifier && (
-              <p className="text-sm text-destructive">{errors.identifier.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.identifier.message}</Box>
             )}
             {identifier && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                 {isEmail && (
                   <>
-                    <MailIcon className="h-4 w-4" />
+                    <MailIcon sx={{ height: 16, width: 16 }} />
                     <span>Will send via email</span>
                   </>
                 )}
                 {isPhone && (
                   <>
-                    <PhoneIcon className="h-4 w-4" />
+                    <PhoneIcon sx={{ height: 16, width: 16 }} />
                     <span>Will send via SMS</span>
                   </>
                 )}
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
 
           {!otpSent && (
             <Button
               type="button"
               onClick={sendOTP}
               disabled={isSendingOTP || !identifier}
-              className="w-full"
+              sx={{ width: '100%' }}
             >
-              {isSendingOTP && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isSendingOTP && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Send Verification Code
             </Button>
           )}
@@ -209,15 +210,15 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
           {otpSent && (
             <>
               <Alert>
-                <CheckCircleIcon className="h-4 w-4" />
+                <CheckCircleIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription>
                   Verification code sent to {identifier}. Enter the 6-digit code below.
                 </AlertDescription>
               </Alert>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="otp">Verification Code *</Label>
-                <div className="flex justify-center">
+                <Box sx={{ display: 'flex', justifyContent: 'center' }}>
                   <InputOTP
                     maxLength={6}
                     value={otp}
@@ -232,15 +233,15 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
                       <InputOTPSlot index={5} />
                     </InputOTPGroup>
                   </InputOTP>
-                </div>
+                </Box>
                 {errors.otp && (
-                  <p className="text-sm text-destructive text-center">{errors.otp.message}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main', textAlign: 'center' }}>{errors.otp.message}</Box>
                 )}
-              </div>
+              </Box>
 
-              <div className="space-y-2">
-                <Button type="submit" disabled={isVerifying || otp.length !== 6} className="w-full">
-                  {isVerifying && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Button type="submit" disabled={isVerifying || otp.length !== 6} sx={{ width: '100%' }}>
+                  {isVerifying && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                   Verify & Continue
                 </Button>
                 <Button
@@ -248,18 +249,18 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
                   variant="ghost"
                   onClick={sendOTP}
                   disabled={isSendingOTP}
-                  className="w-full"
+                  sx={{ width: '100%' }}
                 >
                   Resend Code
                 </Button>
-              </div>
+              </Box>
             </>
           )}
 
-          <p className="text-xs text-center text-muted-foreground">
+          <Box component="p" sx={{ fontSize: '0.75rem', textAlign: 'center', color: 'text.secondary' }}>
             A verification code will be sent to your email
-          </p>
-        </form>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

@@ -1,6 +1,10 @@
 // Edge Function: Seed Production Test Data (QA only)
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+// DISABLED: This function must never run in production.
+// Re-enable only in local/staging by removing the guard below.
+import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+throw new Error("seed-production-test-data is disabled. Remove this guard to use in development only.");
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

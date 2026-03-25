@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function DVCDashboard() {
   const { t } = useTranslation('pages');
@@ -58,38 +59,38 @@ export default function DVCDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">DVC Academic Dashboard</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>DVC Academic Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Academic oversight, research coordination, and quality assurance
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <BarChartIcon className="mr-2 h-4 w-4" />
+            <BarChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Analytics
           </Button>
           <Button>
-            <DescriptionIcon className="mr-2 h-4 w-4" />
+            <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Generate Report
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Pending Approvals Alert */}
       {stats?.pendingApprovals && stats.pendingApprovals > 0 && (
-        <Card className="border-orange-200 bg-orange-50">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-orange-800">
-              <AssignmentTurnedInIcon className="h-5 w-5" />
+        <Card className="border-orange-200" sx={{ bgcolor: 'warning.light' }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.main' }}>
+              <AssignmentTurnedInIcon sx={{ height: 20, width: 20 }} />
               {stats.pendingApprovals} Items Pending Approval
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Button size="sm" variant="outline" className="bg-white">
+            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }}>
               Review Now
             </Button>
           </CardContent>
@@ -97,21 +98,21 @@ export default function DVCDashboard() {
       )}
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {isLoading ? "..." : stat.value.toLocaleString()}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -122,11 +123,11 @@ export default function DVCDashboard() {
           <TabsTrigger value="quality">Quality Assurance</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-4">
+        <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BusinessIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <BusinessIcon sx={{ height: 20, width: 20 }} />
                 Faculty Overview
               </CardTitle>
               <CardDescription>Academic structure and department distribution</CardDescription>
@@ -135,35 +136,35 @@ export default function DVCDashboard() {
               {facultiesLoading ? (
                 <p>Loading faculties...</p>
               ) : faculties && faculties.length > 0 ? (
-                <div className="space-y-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {faculties.map((faculty: Faculty) => (
-                    <div key={faculty.id} className="border rounded-lg p-4">
-                      <div className="flex justify-between items-start mb-2">
+                    <Box key={faculty.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                         <div>
-                          <h4 className="font-medium">{faculty.name}</h4>
-                          <p className="text-sm text-muted-foreground">{faculty.code}</p>
+                          <Box component="h4" sx={{ fontWeight: 500 }}>{faculty.name}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{faculty.code}</Box>
                         </div>
                         <Badge variant="outline">
                           {faculty.university_departments?.length || 0} departments
                         </Badge>
-                      </div>
+                      </Box>
                       {faculty.university_departments && faculty.university_departments.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-2">
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
                           {faculty.university_departments.map((dept: Department) => (
-                            <Badge key={dept.id} variant="secondary" className="text-xs">
+                            <Badge key={dept.id} variant="secondary" sx={{ fontSize: '0.75rem' }}>
                               {dept.name}
                             </Badge>
                           ))}
-                        </div>
+                        </Box>
                       )}
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <BusinessIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No faculties configured</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -172,44 +173,42 @@ export default function DVCDashboard() {
         <TabsContent value="research">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <EmojiEventsIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <EmojiEventsIcon sx={{ height: 20, width: 20 }} />
                 Research Projects
               </CardTitle>
               <CardDescription>Active and recent research activities</CardDescription>
             </CardHeader>
             <CardContent>
               {researchProjects && researchProjects.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {researchProjects.map((project: ResearchProject) => (
-                    <div
-                      key={project.id}
-                      className="flex items-center justify-between p-4 border rounded-lg"
-                    >
+                    <Box
+                      key={project.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <div>
-                        <p className="font-medium">{project.title}</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>{project.title}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {project.start_date && format(new Date(project.start_date), "MMM yyyy")} - {project.end_date ? format(new Date(project.end_date), "MMM yyyy") : "Ongoing"}
-                        </p>
+                        </Box>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {project.funding_amount && (
-                          <span className="text-sm font-medium text-green-600">
+                          <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>
                             ${project.funding_amount.toLocaleString()}
-                          </span>
+                          </Box>
                         )}
                         <Badge className={getStatusColor(project.status)}>
                           {project.status?.replace("_", " ")}
                         </Badge>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <EmojiEventsIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <EmojiEventsIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No research projects found</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -218,37 +217,35 @@ export default function DVCDashboard() {
         <TabsContent value="thesis">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <DescriptionIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <DescriptionIcon sx={{ height: 20, width: 20 }} />
                 Thesis Submissions
               </CardTitle>
               <CardDescription>Recent thesis and dissertation submissions</CardDescription>
             </CardHeader>
             <CardContent>
               {thesisSubmissions && thesisSubmissions.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {thesisSubmissions.map((thesis: ThesisSubmission) => (
-                    <div
-                      key={thesis.id}
-                      className="flex items-center justify-between p-4 border rounded-lg"
-                    >
+                    <Box
+                      key={thesis.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <div>
-                        <p className="font-medium">{thesis.title}</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>{thesis.title}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {thesis.students?.first_name} {thesis.students?.last_name} • Submitted: {thesis.submission_date && format(new Date(thesis.submission_date), "PP")}
-                        </p>
+                        </Box>
                       </div>
                       <Badge className={getStatusColor(thesis.status)}>
                         {thesis.status?.replace("_", " ")}
                       </Badge>
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <DescriptionIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No thesis submissions found</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -257,39 +254,39 @@ export default function DVCDashboard() {
         <TabsContent value="quality">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUpIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <TrendingUpIcon sx={{ height: 20, width: 20 }} />
                 Quality Assurance
               </CardTitle>
               <CardDescription>Academic performance and quality metrics</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="p-4 border rounded-lg">
-                  <h4 className="font-medium mb-2">Graduation Rate</h4>
-                  <div className="text-3xl font-bold text-green-600 mb-2">87%</div>
-                  <Progress value={87} className="h-2" />
-                </div>
-                <div className="p-4 border rounded-lg">
-                  <h4 className="font-medium mb-2">Course Completion</h4>
-                  <div className="text-3xl font-bold text-blue-600 mb-2">92%</div>
-                  <Progress value={92} className="h-2" />
-                </div>
-                <div className="p-4 border rounded-lg">
-                  <h4 className="font-medium mb-2">Research Output</h4>
-                  <div className="text-3xl font-bold text-purple-600 mb-2">156</div>
-                  <p className="text-sm text-muted-foreground">Publications this year</p>
-                </div>
-                <div className="p-4 border rounded-lg">
-                  <h4 className="font-medium mb-2">Student Satisfaction</h4>
-                  <div className="text-3xl font-bold text-orange-600 mb-2">4.2/5</div>
-                  <Progress value={84} className="h-2" />
-                </div>
-              </div>
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Graduation Rate</Box>
+                  <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'green.600', mb: 1 }}>87%</Box>
+                  <Progress value={87} sx={{ height: 8 }} />
+                </Box>
+                <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Course Completion</Box>
+                  <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'blue.600', mb: 1 }}>92%</Box>
+                  <Progress value={92} sx={{ height: 8 }} />
+                </Box>
+                <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Research Output</Box>
+                  <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'purple.600', mb: 1 }}>156</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Publications this year</Box>
+                </Box>
+                <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Student Satisfaction</Box>
+                  <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'orange.600', mb: 1 }}>4.2/5</Box>
+                  <Progress value={84} sx={{ height: 8 }} />
+                </Box>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

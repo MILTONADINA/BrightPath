@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Box } from "@mui/material";
 
 const emailSchema = z.object({
   smtpHost: z.string().min(3, "SMTP host is required"),
@@ -179,16 +180,16 @@ export function EmailIntegration({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert>
-            <InfoIcon className="h-4 w-4" />
+            <InfoIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Use a transactional email service like SendGrid, Mailgun, or Amazon SES for best deliverability
             </AlertDescription>
           </Alert>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="smtpHost">SMTP Host *</Label>
               <Input
                 id="smtpHost"
@@ -197,11 +198,11 @@ export function EmailIntegration({
                 aria-invalid={!!errors.smtpHost}
               />
               {errors.smtpHost && (
-                <p className="text-sm text-destructive">{errors.smtpHost.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.smtpHost.message}</Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="smtpPort">SMTP Port *</Label>
               <Input
                 id="smtpPort"
@@ -210,12 +211,12 @@ export function EmailIntegration({
                 aria-invalid={!!errors.smtpPort}
               />
               {errors.smtpPort && (
-                <p className="text-sm text-destructive">{errors.smtpPort.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.smtpPort.message}</Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="smtpUsername">SMTP Username *</Label>
             <Input
               id="smtpUsername"
@@ -224,11 +225,11 @@ export function EmailIntegration({
               aria-invalid={!!errors.smtpUsername}
             />
             {errors.smtpUsername && (
-              <p className="text-sm text-destructive">{errors.smtpUsername.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.smtpUsername.message}</Box>
             )}
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="smtpPassword">SMTP Password *</Label>
             <Input
               id="smtpPassword"
@@ -238,12 +239,12 @@ export function EmailIntegration({
               aria-invalid={!!errors.smtpPassword}
             />
             {errors.smtpPassword && (
-              <p className="text-sm text-destructive">{errors.smtpPassword.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.smtpPassword.message}</Box>
             )}
-          </div>
+          </Box>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="fromEmail">From Email *</Label>
               <Input
                 id="fromEmail"
@@ -253,11 +254,11 @@ export function EmailIntegration({
                 aria-invalid={!!errors.fromEmail}
               />
               {errors.fromEmail && (
-                <p className="text-sm text-destructive">{errors.fromEmail.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.fromEmail.message}</Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="fromName">From Name *</Label>
               <Input
                 id="fromName"
@@ -266,15 +267,15 @@ export function EmailIntegration({
                 aria-invalid={!!errors.fromName}
               />
               {errors.fromName && (
-                <p className="text-sm text-destructive">{errors.fromName.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.fromName.message}</Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="border-t pt-4 space-y-4">
-            <h4 className="font-medium">Test Your Setup</h4>
+          <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box component="h4" sx={{ fontWeight: 500 }}>Test Your Setup</Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="testEmail">Test Email Address *</Label>
               <Input
                 id="testEmail"
@@ -284,11 +285,11 @@ export function EmailIntegration({
                 aria-invalid={!!errors.testEmail}
               />
               {errors.testEmail && (
-                <p className="text-sm text-destructive">{errors.testEmail.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.testEmail.message}</Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="testSubject">Subject *</Label>
               <Input
                 id="testSubject"
@@ -296,11 +297,11 @@ export function EmailIntegration({
                 aria-invalid={!!errors.testSubject}
               />
               {errors.testSubject && (
-                <p className="text-sm text-destructive">{errors.testSubject.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.testSubject.message}</Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="testMessage">Message *</Label>
               <Textarea
                 id="testMessage"
@@ -309,60 +310,60 @@ export function EmailIntegration({
                 aria-invalid={!!errors.testMessage}
               />
               {errors.testMessage && (
-                <p className="text-sm text-destructive">{errors.testMessage.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.testMessage.message}</Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {testResult && (
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Alert variant={testResult.success ? "default" : "destructive"}>
                 {testResult.success ? (
-                  <CheckCircleIcon className="h-4 w-4" />
+                  <CheckCircleIcon sx={{ height: 16, width: 16 }} />
                 ) : (
-                  <CancelIcon className="h-4 w-4" />
+                  <CancelIcon sx={{ height: 16, width: 16 }} />
                 )}
                 <AlertDescription>
                   {testResult.message}
-                  <span className="block text-xs mt-1 opacity-70">
+                  <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', mt: 0.5, opacity: 0.7 }}>
                     {new Date(testResult.timestamp).toLocaleString()}
-                  </span>
+                  </Box>
                 </AlertDescription>
               </Alert>
 
               {testResult.success && (
-                <div className="grid grid-cols-2 gap-2">
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1 }}>
                   <Alert variant={testResult.dkimValid ? "default" : "destructive"}>
-                    <AlertDescription className="text-xs">
+                    <AlertDescription sx={{ fontSize: '0.75rem' }}>
                       DKIM: {testResult.dkimValid ? "✓ Valid" : "✗ Not configured"}
                     </AlertDescription>
                   </Alert>
                   <Alert variant={testResult.spfValid ? "default" : "destructive"}>
-                    <AlertDescription className="text-xs">
+                    <AlertDescription sx={{ fontSize: '0.75rem' }}>
                       SPF: {testResult.spfValid ? "✓ Valid" : "✗ Not configured"}
                     </AlertDescription>
                   </Alert>
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
           )}
 
-          <div className="flex gap-2 justify-end pt-4">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', pt: 2 }}>
             <Button
               type="button"
               variant="outline"
               onClick={handleSubmit(onTest)}
               disabled={isTesting}
             >
-              {isTesting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isTesting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Send Test Email
             </Button>
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Save Settings
             </Button>
-          </div>
-        </form>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

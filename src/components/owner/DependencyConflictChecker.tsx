@@ -3,6 +3,7 @@ import ErrorIcon from "@mui/icons-material/Error";
 import InfoIcon from "@mui/icons-material/Info";
 import WarningIcon from "@mui/icons-material/Warning";
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@mui/material";
 
 interface Dependency {
   feature: string;
@@ -27,7 +28,6 @@ export function DependencyConflictChecker({
   availableFeatures,
   currentTier,
 }: DependencyConflictCheckerProps) {
-  // Define feature dependencies
   const featureDependencies: Record<string, string[]> = {
     whatsapp: ["messaging"],
     sms_advanced: ["messaging"],
@@ -37,7 +37,6 @@ export function DependencyConflictChecker({
     government_exports: ["analytics", "reporting"],
   };
 
-  // Define tier restrictions
   const tierRestrictions: Record<string, string[]> = {
     free: ["api_access", "custom_reports", "government_exports", "whatsapp"],
     starter: ["government_exports", "api_access"],
@@ -47,7 +46,7 @@ export function DependencyConflictChecker({
 
   const checkDependencies = (): Dependency[] => {
     const missing: Dependency[] = [];
-    
+
     selectedFeatures.forEach(feature => {
       const deps = featureDependencies[feature] || [];
       deps.forEach(dep => {
@@ -60,14 +59,14 @@ export function DependencyConflictChecker({
         }
       });
     });
-    
+
     return missing;
   };
 
   const checkConflicts = (): Conflict[] => {
     const conflicts: Conflict[] = [];
     const restricted = tierRestrictions[currentTier] || [];
-    
+
     selectedFeatures.forEach(feature => {
       if (restricted.includes(feature)) {
         conflicts.push({
@@ -77,8 +76,7 @@ export function DependencyConflictChecker({
         });
       }
     });
-    
-    // Check for feature conflicts
+
     if (selectedFeatures.includes("whatsapp") && selectedFeatures.includes("sms_only_mode")) {
       conflicts.push({
         feature: "whatsapp",
@@ -86,13 +84,13 @@ export function DependencyConflictChecker({
         severity: "error",
       });
     }
-    
+
     return conflicts;
   };
 
   const dependencies = checkDependencies();
   const conflicts = checkConflicts();
-  const hasBlockingIssues = conflicts.some(c => c.severity === "error") || 
+  const hasBlockingIssues = conflicts.some(c => c.severity === "error") ||
                              dependencies.some(d => !d.available);
 
   if (dependencies.length === 0 && conflicts.length === 0) {
@@ -100,33 +98,33 @@ export function DependencyConflictChecker({
   }
 
   return (
-    <div className="space-y-3">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       {dependencies.length > 0 && (
         <Alert variant={hasBlockingIssues ? "destructive" : "default"}>
-          <WarningIcon className="h-4 w-4" />
+          <WarningIcon sx={{ height: 16, width: 16 }} />
           <AlertTitle>Missing Dependencies</AlertTitle>
           <AlertDescription>
-            <div className="mt-2 space-y-2">
+            <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
               {dependencies.map((dep) => (
-                <div key={`${dep.feature}-${dep.required}`} className="flex items-center justify-between">
-                  <span className="text-sm">
+                <Box key={`${dep.feature}-${dep.required}`} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box component="span" sx={{ fontSize: '0.875rem' }}>
                     <strong>{dep.feature}</strong> requires <strong>{dep.required}</strong>
-                  </span>
+                  </Box>
                   <Badge variant={dep.available ? "outline" : "destructive"}>
                     {dep.available ? "Enable to continue" : "Not available"}
                   </Badge>
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           </AlertDescription>
         </Alert>
       )}
 
       {conflicts.map((conflict) => (
         <Alert key={`${conflict.feature}-${conflict.reason}`} variant={conflict.severity === "error" ? "destructive" : "default"}>
-          {conflict.severity === "error" && <ErrorIcon className="h-4 w-4" />}
-          {conflict.severity === "warning" && <WarningIcon className="h-4 w-4" />}
-          {conflict.severity === "info" && <InfoIcon className="h-4 w-4" />}
+          {conflict.severity === "error" && <ErrorIcon sx={{ height: 16, width: 16 }} />}
+          {conflict.severity === "warning" && <WarningIcon sx={{ height: 16, width: 16 }} />}
+          {conflict.severity === "info" && <InfoIcon sx={{ height: 16, width: 16 }} />}
           <AlertTitle>
             {conflict.severity === "error" ? "Conflict" : "Warning"}
           </AlertTitle>
@@ -138,12 +136,12 @@ export function DependencyConflictChecker({
 
       {hasBlockingIssues && (
         <Alert variant="destructive">
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             Cannot save with unresolved blocking issues. Please resolve the errors above.
           </AlertDescription>
         </Alert>
       )}
-    </div>
+    </Box>
   );
 }

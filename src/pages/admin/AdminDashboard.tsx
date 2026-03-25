@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { fetchAdminRecentActivity, type ActivityLog } from "@/lib/api/admin";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import Box from "@mui/material/Box";
 
 export default function AdminDashboard() {
   const { data: stats, isLoading: statsLoading, error: statsError } = useSchoolStats();
@@ -28,27 +29,27 @@ export default function AdminDashboard() {
   // Handle loading state for stats (critical for dashboard usage)
   if (statsLoading) {
     return (
-      <div className="flex justify-center items-center h-screen">
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   // Handle error state
   if (statsError) {
     return (
-      <div className="p-6">
+      <Box sx={{ p: 3 }}>
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <ErrorOutlineIcon sx={{ height: 16, width: 16 }} />
           <AlertTitle>Error</AlertTitle>
           <AlertDescription>
             Failed to load dashboard statistics. Please try refreshing the page.
           </AlertDescription>
         </Alert>
-        <Button className="mt-4" onClick={() => window.location.reload()}>
+        <Button sx={{ mt: 2 }} onClick={() => window.location.reload()}>
           Retry
         </Button>
-      </div>
+      </Box>
     );
   }
 
@@ -88,17 +89,17 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
       <PageHeader
         title="Admin Dashboard"
         description="School setup and user management"
       />
 
-      <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(1, minmax(0, 1fr))' }}>
         {statItems.map((stat, index) => (
           <Card key={index}>
-            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-xs sm:text-sm font-medium text-muted-foreground truncate pr-2">
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', pb: 1, gap: 0 }}>
+              <CardTitle sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500, color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', pr: 1 }}>
                 {stat.label}
               </CardTitle>
               <stat.icon
@@ -106,71 +107,71 @@ export default function AdminDashboard() {
               />
             </CardHeader>
             <CardContent>
-              <div className="text-xl sm:text-2xl font-bold">{stat.value}</div>
+              <Box sx={{ fontSize: { sm: '1.5rem' } ,  fontSize: '1.25rem', fontWeight: 700 }}>{stat.value}</Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
-      <div className="grid gap-3 sm:gap-4 grid-cols-1 lg:grid-cols-2">
+      <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { lg: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(1, minmax(0, 1fr))' }}>
         <Card>
           <CardHeader>
-            <CardTitle className="text-base sm:text-lg">
+            <CardTitle sx={{ fontSize: { sm: '1.125rem' } }}>
               Quick Actions
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-xs sm:text-sm text-muted-foreground mb-4">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: 2 }}>
               Add students, staff, and configure your school structure.
-            </p>
-            <div className="grid grid-cols-2 gap-2">
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
               <Button variant="outline" onClick={() => navigate('/students?action=new')}>
-                <PersonAddIcon className="mr-2 h-4 w-4" /> Add Student
+                <PersonAddIcon sx={{ mr: 1, height: 16, width: 16 }} /> Add Student
               </Button>
               <Button variant="outline" onClick={() => navigate('/staff?action=invite')}>
-                <PeopleIcon className="mr-2 h-4 w-4" /> Invite Staff
+                <PeopleIcon sx={{ mr: 1, height: 16, width: 16 }} /> Invite Staff
               </Button>
               <Button variant="outline" onClick={() => navigate('/settings')}>
-                <MenuBookIcon className="mr-2 h-4 w-4" /> School Settings
+                <MenuBookIcon sx={{ mr: 1, height: 16, width: 16 }} /> School Settings
               </Button>
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-base sm:text-lg">
+            <CardTitle sx={{ fontSize: { sm: '1.125rem' } }}>
               Recent Activity
             </CardTitle>
           </CardHeader>
           <CardContent>
             {activityLoading ? (
-              <div className="flex justify-center py-4">
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
                 <LoadingSpinner />
-              </div>
+              </Box>
             ) : activityError ? (
-               <p className="text-xs sm:text-sm text-destructive">Failed to load activity.</p>
+               <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>Failed to load activity.</Box>
             ) : recentActivity && recentActivity.length > 0 ? (
-              <div className="space-y-4">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {recentActivity.map((log: ActivityLog) => (
-                  <div key={log.id} className="flex flex-col space-y-1 pb-2 border-b last:border-0 border-border">
-                    <span className="text-sm font-medium">{log.action}</span>
-                    <div className="flex justify-between text-xs text-muted-foreground">
+                  <Box key={log.id} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, pb: 1, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}>
+                    <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{log.action}</Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}>
                       <span>{log.entity_type}</span>
                       <span>{format(new Date(log.created_at), 'MMM d, HH:mm')}</span>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             ) : (
-              <p className="text-xs sm:text-sm text-muted-foreground">
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
                 No recent activity recorded.
-              </p>
+              </Box>
             )}
 
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

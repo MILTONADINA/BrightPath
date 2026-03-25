@@ -8,6 +8,7 @@ import SecurityIcon from "@mui/icons-material/Security";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useNavigate } from "react-router-dom";
+import Box from "@mui/material/Box";
 
 export default function CounselorDashboard() {
   const navigate = useNavigate();
@@ -20,88 +21,88 @@ export default function CounselorDashboard() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Counselor Dashboard"
         description="Student counseling and welfare management"
       />
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
-            <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Sessions</CardTitle>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalSessions}</div>
-            <p className="text-xs text-muted-foreground">This month</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.totalSessions}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>This month</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Students</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Students</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.activeStudents}</div>
-            <p className="text-xs text-muted-foreground">In counseling</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.activeStudents}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>In counseling</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Upcoming Sessions</CardTitle>
-            <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Upcoming Sessions</CardTitle>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.upcomingSessions}</div>
-            <p className="text-xs text-muted-foreground">This week</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.upcomingSessions}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>This week</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Welfare Reports</CardTitle>
-            <SecurityIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Welfare Reports</CardTitle>
+            <SecurityIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.welfareReports}</div>
-            <p className="text-xs text-muted-foreground">This term</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.welfareReports}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>This term</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Quick Actions */}
-      <div className="grid gap-6 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
         <Card>
           <CardHeader>
             <CardTitle>Quick Actions</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Button
-              className="w-full justify-start"
+              sx={{ width: '100%', justifyContent: 'flex-start' }}
               variant="outline"
               onClick={() => navigate("/counselor/sessions")}
             >
-              <AddIcon className="mr-2 h-4 w-4" />
+              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Schedule Session
             </Button>
             <Button
-              className="w-full justify-start"
+              sx={{ width: '100%', justifyContent: 'flex-start' }}
               variant="outline"
               onClick={() => navigate("/counselor/welfare")}
             >
-              <DescriptionIcon className="mr-2 h-4 w-4" />
+              <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Create Welfare Report
             </Button>
             <Button
-              className="w-full justify-start"
+              sx={{ width: '100%', justifyContent: 'flex-start' }}
               variant="outline"
               onClick={() => navigate("/counselor/sessions?action=checkin")}
             >
-              <FavoriteIcon className="mr-2 h-4 w-4" />
+              <FavoriteIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Student Check-in
             </Button>
           </CardContent>
@@ -112,12 +113,12 @@ export default function CounselorDashboard() {
             <CardTitle>Recent Sessions</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               No recent sessions. Schedule a session to get started.
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

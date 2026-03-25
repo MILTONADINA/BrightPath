@@ -1,64 +1,111 @@
-import { Controller, Get, Post, Body, Param, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  UseGuards,
+  Req,
+  ParseUUIDPipe,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { Request } from 'express';
 import { ParentsService } from './parents.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { RespondToConsentDto } from './dto/respond-to-consent.dto';
+import { GrantConsentDto } from './dto/grant-consent.dto';
 
+@ApiTags('Parents')
+@ApiBearerAuth('supabase-jwt')
 @Controller('parents')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ParentsController {
   constructor(private readonly parentsService: ParentsService) {}
 
   @Get(':parentId/children')
+  @ApiOperation({ summary: 'Get children for a parent' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
-  async getChildren(@Param('parentId') parentId: string) {
-    return this.parentsService.getParentChildren(parentId);
+  async getChildren(
+    @Req() req: Request,
+    @Param('parentId', ParseUUIDPipe) parentId: string,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.parentsService.getParentChildren(tenantId, parentId);
   }
 
   @Get(':parentId/linked-students')
+  @ApiOperation({ summary: 'Get linked students for a parent' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
-  async getLinkedStudents(@Param('parentId') parentId: string) {
-    return this.parentsService.getParentLinkedStudents(parentId);
+  async getLinkedStudents(
+    @Req() req: Request,
+    @Param('parentId', ParseUUIDPipe) parentId: string,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.parentsService.getParentLinkedStudents(tenantId, parentId);
   }
 
   @Get(':parentId/children/active')
+  @ApiOperation({ summary: 'Get active children for a parent' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
-  async getActiveChildren(@Param('parentId') parentId: string) {
-    return this.parentsService.getParentChildrenActive(parentId);
+  async getActiveChildren(
+    @Req() req: Request,
+    @Param('parentId', ParseUUIDPipe) parentId: string,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.parentsService.getParentChildrenActive(tenantId, parentId);
   }
 
   @Get(':parentId/consents')
+  @ApiOperation({ summary: 'Get parental consents' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
-  async getConsents(@Param('parentId') parentId: string) {
-    return this.parentsService.getParentalConsents(parentId);
+  async getConsents(
+    @Req() req: Request,
+    @Param('parentId', ParseUUIDPipe) parentId: string,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.parentsService.getParentalConsents(tenantId, parentId);
   }
 
   @Post('consents/:consentId/respond')
+  @ApiOperation({ summary: 'Respond to a consent request' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
   async respondToConsent(
-    @Param('consentId') consentId: string,
-    @Body() body: { response: 'approved' | 'denied' },
+    @Req() req: Request,
+    @Param('consentId', ParseUUIDPipe) consentId: string,
+    @Body() dto: RespondToConsentDto,
   ) {
-    return this.parentsService.respondToConsent(consentId, body.response);
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.parentsService.respondToConsent(tenantId, consentId, dto.response);
   }
 
   @Get(':parentId/consent-records')
+  @ApiOperation({ summary: 'Get consent records for a parent' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
-  async getConsentRecords(@Param('parentId') parentId: string) {
-    return this.parentsService.getConsentRecords(parentId);
+  async getConsentRecords(
+    @Req() req: Request,
+    @Param('parentId', ParseUUIDPipe) parentId: string,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.parentsService.getConsentRecords(tenantId, parentId);
   }
 
   @Post(':parentId/consents/grant')
+  @ApiOperation({ summary: 'Grant consent for a child' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)
   async grantConsent(
-    @Param('parentId') parentId: string,
-    @Body() body: { studentId: string; consentType: string; granted: boolean },
+    @Req() req: Request,
+    @Param('parentId', ParseUUIDPipe) parentId: string,
+    @Body() dto: GrantConsentDto,
   ) {
+    const tenantId = req.user?.tenant_id ?? '';
     return this.parentsService.grantConsent(
+      tenantId,
       parentId,
-      body.studentId,
-      body.consentType,
-      body.granted,
+      dto.studentId,
+      dto.consentType,
+      dto.granted,
     );
   }
 }

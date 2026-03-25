@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function LiaisonDashboard() {
   const { t } = useTranslation('pages');
@@ -40,43 +41,43 @@ export default function LiaisonDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Industrial Liaison Dashboard</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Industrial Liaison Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage industry partnerships and trainee placements
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <DescriptionIcon className="mr-2 h-4 w-4" />
+            <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
             MOU Templates
           </Button>
           <Button>
-            <AddIcon className="mr-2 h-4 w-4" />
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Add Partner
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {isLoading ? "..." : stat.value}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -87,70 +88,70 @@ export default function LiaisonDashboard() {
           <TabsTrigger value="feedback">Supervisor Feedback</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="partners" className="space-y-4">
+        <TabsContent value="partners" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {partnersLoading ? (
             <Card>
-              <CardContent className="py-8 text-center">Loading partners...</CardContent>
+              <CardContent sx={{ py: 4, textAlign: 'center' }}>Loading partners...</CardContent>
             </Card>
           ) : partners && partners.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
               {partners.map((partner: Partner) => (
                 <Card key={partner.id} className="hover:shadow-md transition-shadow">
                   <CardHeader>
-                    <div className="flex justify-between items-start">
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                       <div>
-                        <CardTitle className="text-lg">{partner.company_name}</CardTitle>
+                        <CardTitle sx={{ fontSize: '1.125rem' }}>{partner.company_name}</CardTitle>
                         <CardDescription>{partner.industry_sector}</CardDescription>
                       </div>
                       <Badge variant={partner.is_active ? "default" : "secondary"}>
                         {partner.is_active ? "Active" : "Inactive"}
                       </Badge>
-                    </div>
+                    </Box>
                   </CardHeader>
-                  <CardContent className="space-y-3">
+                  <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {/* Contact Info */}
-                    <div className="space-y-1 text-sm">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem' }}>
                       {partner.contact_person && (
-                        <div className="flex items-center gap-2">
-                          <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                           <span>{partner.contact_person}</span>
-                        </div>
+                        </Box>
                       )}
                       {partner.contact_email && (
-                        <div className="flex items-center gap-2">
-                          <MailIcon className="h-4 w-4 text-muted-foreground" />
-                          <span className="truncate">{partner.contact_email}</span>
-                        </div>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <MailIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                          <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{partner.contact_email}</Box>
+                        </Box>
                       )}
                       {partner.contact_phone && (
-                        <div className="flex items-center gap-2">
-                          <PhoneIcon className="h-4 w-4 text-muted-foreground" />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <PhoneIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                           <span>{partner.contact_phone}</span>
-                        </div>
+                        </Box>
                       )}
                       {partner.city && (
-                        <div className="flex items-center gap-2">
-                          <PlaceIcon className="h-4 w-4 text-muted-foreground" />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <PlaceIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                           <span>{partner.city}, {partner.country}</span>
-                        </div>
+                        </Box>
                       )}
-                    </div>
+                    </Box>
 
                     {/* Attachment Slots */}
                     <div>
-                      <div className="flex justify-between text-sm mb-1">
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', mb: 0.5 }}>
                         <span>Attachment Slots</span>
                         <span>{partner.current_attachments}/{partner.max_attachment_slots}</span>
-                      </div>
+                      </Box>
                       <Progress
                         value={(partner.current_attachments / partner.max_attachment_slots) * 100}
-                        className="h-2"
+                        sx={{ height: 8 }}
                       />
                     </div>
 
                     {/* Rating */}
                     {partner.rating && (
-                      <div className="flex items-center gap-1">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         {[1, 2, 3, 4, 5].map((starId, i) => (
                           <StarIcon
                             key={starId}
@@ -159,37 +160,37 @@ export default function LiaisonDashboard() {
                             }`}
                           />
                         ))}
-                        <span className="text-sm text-muted-foreground ml-1">
+                        <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary', ml: 0.5 }}>
                           ({partner.rating}/5)
-                        </span>
-                      </div>
+                        </Box>
+                      </Box>
                     )}
 
                     {/* Actions */}
-                    <div className="flex gap-2 pt-2">
-                      <Button variant="outline" size="sm" className="flex-1">
+                    <Box sx={{ display: 'flex', gap: 1, pt: 1 }}>
+                      <Button variant="outline" size="sm" sx={{ flex: 1 }}>
                         View Details
                       </Button>
                       {partner.website && (
                         <Button variant="outline" size="sm">
-                          <OpenInNewIcon className="h-4 w-4" />
+                          <OpenInNewIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                       )}
-                    </div>
+                    </Box>
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </Box>
           ) : (
             <Card>
-              <CardContent className="py-12 text-center">
-                <BusinessIcon className="h-16 w-16 mx-auto mb-4 opacity-50" />
-                <h3 className="text-lg font-medium mb-2">No Industry Partners</h3>
-                <p className="text-muted-foreground mb-4">
+              <CardContent sx={{ py: 6, textAlign: 'center' }}>
+                <BusinessIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 500, mb: 1 }}>No Industry Partners</Box>
+                <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                   Start building your industry network by adding partners.
-                </p>
+                </Box>
                 <Button>
-                  <AddIcon className="mr-2 h-4 w-4" />
+                  <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Add First Partner
                 </Button>
               </CardContent>
@@ -200,39 +201,39 @@ export default function LiaisonDashboard() {
         <TabsContent value="placements">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <WorkIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <WorkIcon sx={{ height: 20, width: 20 }} />
                 Trainee Placements
               </CardTitle>
               <CardDescription>Track and manage industrial attachments</CardDescription>
             </CardHeader>
             <CardContent>
               {placements && placements.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full">
+                <Box sx={{ overflowX: 'auto' }}>
+                  <table sx={{ width: '100%' }}>
                     <thead>
-                      <tr className="border-b">
-                        <th className="text-left py-2 px-4">Trainee</th>
-                        <th className="text-left py-2 px-4">Company</th>
-                        <th className="text-left py-2 px-4">Period</th>
-                        <th className="text-left py-2 px-4">Status</th>
-                        <th className="text-left py-2 px-4">Actions</th>
+                      <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Trainee</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Company</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Period</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {placements.map((placement: Placement) => (
-                        <tr key={placement.id} className="border-b hover:bg-muted/50">
-                          <td className="py-2 px-4">
+                        <tr key={placement.id} className="hover:bg-muted/50" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                          <td sx={{ py: 1, px: 2 }}>
                             {placement.students?.first_name} {placement.students?.last_name}
                           </td>
-                          <td className="py-2 px-4">
+                          <td sx={{ py: 1, px: 2 }}>
                             {placement.industry_partners?.company_name || "N/A"}
                           </td>
-                          <td className="py-2 px-4 text-sm">
+                          <td sx={{ py: 1, px: 2, fontSize: '0.875rem' }}>
                             {placement.start_date && format(new Date(placement.start_date), "PP")} -
                             {placement.end_date && format(new Date(placement.end_date), "PP")}
                           </td>
-                          <td className="py-2 px-4">
+                          <td sx={{ py: 1, px: 2 }}>
                             <Badge
                               variant={
                                 placement.status === "active"
@@ -245,19 +246,19 @@ export default function LiaisonDashboard() {
                               {placement.status}
                             </Badge>
                           </td>
-                          <td className="py-2 px-4">
+                          <td sx={{ py: 1, px: 2 }}>
                             <Button variant="ghost" size="sm">View</Button>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <WorkIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <WorkIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No placements recorded yet</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -270,10 +271,10 @@ export default function LiaisonDashboard() {
               <CardDescription>Manage memoranda of understanding</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-center py-8 text-muted-foreground">
-                <DescriptionIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                 {/* <p>MOU management coming soon</p> */}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -285,14 +286,14 @@ export default function LiaisonDashboard() {
               <CardDescription>Industry supervisor evaluations and feedback</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-center py-8 text-muted-foreground">
-                <PeopleIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                <PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                 {/* <p>Feedback tracking coming soon</p> */}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DownloadIcon from "@mui/icons-material/Download";
 import UploadIcon from "@mui/icons-material/Upload";
@@ -41,7 +43,7 @@ export function ImportDialog({
 
   const handleImport = async () => {
     if (!file) return;
-    
+
     await onImport(file);
     setFile(null);
     setOpen(false);
@@ -62,26 +64,26 @@ export function ImportDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline">
-          <UploadIcon className="h-4 w-4 mr-2" />
+          <UploadIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
           Import
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4">
+        <Box sx={{ '& > * + *': { mt: 2 }, py: 2 }}>
           <Alert>
-            <DescriptionIcon className="h-4 w-4" />
+            <DescriptionIcon sx={{ height: '1rem', width: '1rem' }} />
             <AlertDescription>
               Upload a CSV file with the required columns. Download the template
               below to ensure correct formatting.
             </AlertDescription>
           </Alert>
 
-          <div className="space-y-2">
+          <Box sx={{ '& > * + *': { mt: 1 } }}>
             <Label htmlFor="file">CSV File</Label>
             <Input
               id="file"
@@ -91,22 +93,22 @@ export function ImportDialog({
               disabled={isImporting}
             />
             {file && (
-              <p className="text-sm text-muted-foreground">
+              <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Selected: {file.name}
-              </p>
+              </Typography>
             )}
-          </div>
+          </Box>
 
           <Button
             variant="outline"
             onClick={downloadTemplate}
-            className="w-full"
+            sx={{ width: '100%' }}
           >
-            <DownloadIcon className="h-4 w-4 mr-2" />
+            <DownloadIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
             Download Template
           </Button>
 
-          <div className="flex gap-2 justify-end">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
             <Button
               variant="outline"
               onClick={() => setOpen(false)}
@@ -120,8 +122,8 @@ export function ImportDialog({
             >
               {isImporting ? "Importing..." : "Import"}
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </DialogContent>
     </Dialog>
   );

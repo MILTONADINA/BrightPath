@@ -10,6 +10,7 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { getRecoveryStrategy, retryWithBackoff } from "@/lib/error-recovery";
+import { Box } from "@mui/material";
 
 interface ErrorRecoveryProps {
   error: unknown;
@@ -46,9 +47,7 @@ export function ErrorRecovery({
               .then(({ prodConsole }) => {
                 prodConsole.warn(`[ErrorRecovery] Retry attempt ${attempt}...`);
               })
-              .catch(() =>
-                console.warn("[ErrorRecovery] Logger import failed")
-              );
+              .catch(() => {});
           },
         }
       );
@@ -58,7 +57,7 @@ export function ErrorRecovery({
         .then(({ prodConsole }) => {
           prodConsole.error("[ErrorRecovery] Retry failed:", retryError);
         })
-        .catch(() => console.warn("[ErrorRecovery] Logger import failed"));
+        .catch(() => {});
     } finally {
       setIsRetrying(false);
     }
@@ -69,15 +68,15 @@ export function ErrorRecovery({
   }
 
   return (
-    <Alert variant="destructive" className="mt-4">
-      <ErrorIcon className="h-4 w-4" />
+    <Alert variant="destructive" sx={{ mt: 2 }}>
+      <ErrorIcon sx={{ height: 16, width: 16 }} />
       <AlertTitle>Error</AlertTitle>
-      <AlertDescription className="space-y-3">
+      <AlertDescription sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <p>{strategy.message}</p>
         {context && (
-          <p className="text-xs text-muted-foreground">Context: {context}</p>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Context: {context}</Box>
         )}
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           {strategy.canRetry && onRetry && (
             <Button
               variant="outline"
@@ -87,12 +86,12 @@ export function ErrorRecovery({
             >
               {isRetrying ? (
                 <>
-                  <RefreshIcon className="mr-2 h-4 w-4 animate-spin" />
+                  <RefreshIcon sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   Retrying...
                 </>
               ) : (
                 <>
-                  <RefreshIcon className="mr-2 h-4 w-4" />
+                  <RefreshIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Retry
                 </>
               )}
@@ -110,11 +109,11 @@ export function ErrorRecovery({
               onClick={onDismiss}
               disabled={isRetrying}
             >
-              <CancelIcon className="mr-2 h-4 w-4" />
+              <CancelIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Dismiss
             </Button>
           )}
-        </div>
+        </Box>
       </AlertDescription>
     </Alert>
   );

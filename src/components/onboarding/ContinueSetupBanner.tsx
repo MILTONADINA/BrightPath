@@ -4,7 +4,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { getMyOnboardingState } from "@/lib/api/onboarding";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface ContinueSetupBannerProps {
   persona: "school_admin" | "end_user";
@@ -54,46 +54,42 @@ export function ContinueSetupBanner({
     return null;
   }
 
+  // TODO: animate-in slide-in-from-top requires a custom @keyframes animation — add to global CSS
   return (
-    <div
-      className={cn(
-        "sticky top-0 z-50 w-full border-b bg-primary text-primary-foreground shadow-sm",
-        "animate-in slide-in-from-top duration-300"
-      )}
-    >
-      <div className="container mx-auto px-4 py-3 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3 flex-1">
-          <div className="flex-1">
-            <p className="text-sm font-medium">
+    <Box sx={{ position: 'sticky', top: 0, zIndex: 50, width: '100%', borderBottom: 1, borderColor: 'divider', bgcolor: 'primary.main', color: 'primary.contrastText', boxShadow: 1 }}>
+      <Box sx={{ mx: 'auto', px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flex: 1 }}>
+          <Box sx={{ flex: 1 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
               Continue where you left off
-            </p>
-            <p className="text-xs opacity-90">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', opacity: 0.9 }}>
               Step {progress.current + 1} of {progress.total} complete • Complete your profile to unlock all features
-            </p>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
-        <div className="flex items-center gap-2">
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Button
             variant="secondary"
             size="sm"
             onClick={handleContinue}
-            className="gap-2"
+            sx={{ gap: 1 }}
           >
             Continue Setup
-            <ArrowForwardIcon className="h-4 w-4" />
+            <ArrowForwardIcon sx={{ height: 16, width: 16 }} />
           </Button>
           <Button
             variant="ghost"
             size="icon"
             onClick={handleDismiss}
-            className="h-8 w-8 text-primary-foreground hover:bg-primary-foreground/20"
+            sx={{ height: 32, width: 32, color: 'primary.contrastText', '&:hover': { bgcolor: 'rgba(255,255,255,0.2)' } }}
             aria-label="Dismiss banner"
           >
-            <CloseIcon className="h-4 w-4" />
+            <CloseIcon sx={{ height: 16, width: 16 }} />
           </Button>
-        </div>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

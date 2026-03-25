@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useInitiateMTNPayment, useMTNPaymentStatus } from "@/hooks/useMTNMobileMoney";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function MTNMobileMoneyPayments() {
   const { t } = useTranslation('pages');
@@ -41,63 +42,63 @@ export default function MTNMobileMoneyPayments() {
   const statusColors: Record<string, string> = { pending: "bg-yellow-100 text-yellow-800", completed: "bg-green-100 text-green-800", failed: "bg-red-100 text-red-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="MTN Mobile Money" description="Initiate and track MTN Mobile Money payments" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Provider</CardTitle>
-            <PaymentsIcon className="h-4 w-4 text-yellow-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Provider</CardTitle>
+            <PaymentsIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">MTN MoMo</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>MTN MoMo</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Currency</CardTitle>
-            <PhoneAndroidIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Currency</CardTitle>
+            <PhoneAndroidIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{currency}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{currency}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-            {paymentStatus?.status === "completed" ? <CheckCircleIcon className="h-4 w-4 text-green-500" /> : <PendingIcon className="h-4 w-4 text-yellow-500" />}
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
+            {paymentStatus?.status === "completed" ? <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} /> : <PendingIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />}
           </CardHeader>
           <CardContent>
             {paymentId && paymentStatus ? (
               <Badge className={statusColors[paymentStatus.status] || ""}>{paymentStatus.status}</Badge>
-            ) : (<div className="text-muted-foreground">Not started</div>)}
+            ) : (<Box sx={{ color: 'text.secondary' }}>Not started</Box>)}
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Amount</CardTitle>
-            <PaymentsIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Amount</CardTitle>
+            <PaymentsIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{paymentStatus?.amount?.toLocaleString() || "0"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{paymentStatus?.amount?.toLocaleString() || "0"}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Initiate Payment</CardTitle><CardDescription>Enter payment details</CardDescription></CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-3">
-            <div className="space-y-2">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Invoice ID</Label>
               <Input placeholder="Enter invoice ID" value={invoiceId} onChange={(e) => setInvoiceId(e.target.value)} />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Phone Number</Label>
               <Input placeholder="e.g. 256771234567" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Currency</Label>
               <Input placeholder="UGX" value={currency} onChange={(e) => setCurrency(e.target.value)} />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <Button onClick={handleInitiate} disabled={initiatePayment.isPending || !invoiceId || !phoneNumber}>
-            {initiatePayment.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : null}
+            {initiatePayment.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
             Initiate Payment
           </Button>
         </CardContent>
@@ -108,17 +109,17 @@ export default function MTNMobileMoneyPayments() {
           <CardHeader><CardTitle>Payment Status</CardTitle><CardDescription>Tracking payment: {paymentId.slice(0, 8)}...</CardDescription></CardHeader>
           <CardContent>
             {statusLoading ? (
-              <div className="flex items-center gap-2"><CircularProgress className="h-4 w-4" /> Checking status...</div>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><CircularProgress sx={{ height: 16, width: 16 }} /> Checking status...</Box>
             ) : paymentStatus ? (
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <p><strong>Status:</strong> <Badge className={statusColors[paymentStatus.status] || ""}>{paymentStatus.status}</Badge></p>
                 <p><strong>Amount:</strong> {paymentStatus.amount?.toLocaleString()}</p>
                 <p><strong>Reference:</strong> {paymentStatus.payment_reference || "-"}</p>
-              </div>
-            ) : (<p className="text-muted-foreground">No payment data</p>)}
+              </Box>
+            ) : (<Box component="p" sx={{ color: 'text.secondary' }}>No payment data</Box>)}
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -13,7 +13,23 @@ export class PaymentsService {
     });
 
     if (!user?.tenant_id) {
-      throw new Error('User does not have a tenant assigned');
+      throw new ForbiddenException('User does not have a tenant assigned');
+    }
+
+    // Idempotency: reject duplicate payment_reference within the same tenant
+    if (data.payment_reference) {
+      const existing = await this.prisma.payments.findFirst({
+        where: {
+          payment_reference: data.payment_reference as string,
+          tenant_id: user.tenant_id,
+        },
+        select: { id: true },
+      });
+      if (existing) {
+        throw new BadRequestException(
+          `Duplicate payment: a payment with reference '${data.payment_reference}' already exists`,
+        );
+      }
     }
 
     return this.prisma.payments.create({
@@ -60,6 +76,7 @@ export class PaymentsService {
 
     return this.prisma.payments.findMany({
       where,
+      take: 100,
       orderBy: { created_at: 'desc' },
       include: {
         students: {
@@ -113,7 +130,7 @@ export class PaymentsService {
     });
 
     if (!user?.tenant_id) {
-      throw new Error('User does not have a tenant assigned');
+      throw new ForbiddenException('User does not have a tenant assigned');
     }
 
     return this.prisma.payments.update({
@@ -157,6 +174,7 @@ export class PaymentsService {
         // But the schema implies payment has `invoices` relation if linked?
         // Let's assume unmatched means status != 'completed' or 'reconciled'.
       },
+      take: 100,
       include: {
         students: {
           select: { first_name: true, last_name: true, admission_number: true },
@@ -203,49 +221,59 @@ export class PaymentsService {
     });
 
     if (!user?.tenant_id) {
-      throw new Error('User does not have a tenant assigned');
+      throw new ForbiddenException('User does not have a tenant assigned');
     }
 
-    // 1. Get the payment and related invoice
-    const payment = await this.prisma.payments.findFirst({
-      where: { id: paymentId, tenant_id: user.tenant_id },
-      include: { invoices: true },
+    const tenantId = user.tenant_id;
+
+    // Wrap read-check-update in a transaction to prevent race conditions
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Get the payment and related invoice
+      const payment = await tx.payments.findFirst({
+        where: { id: paymentId, tenant_id: tenantId },
+        include: { invoices: true },
+      });
+
+      if (!payment) {
+        throw new NotFoundException('Payment not found');
+      }
+
+      // Idempotency guard: prevent double reconciliation
+      if (payment.status === 'completed') {
+        return { success: true, message: 'Payment already reconciled' };
+      }
+
+      if (!payment.invoices) {
+        throw new BadRequestException('Payment is not linked to an invoice');
+      }
+
+      // 2. Update the payment
+      await tx.payments.update({
+        where: { id: paymentId },
+        data: {
+          payment_reference: receiptNumber,
+          status: 'completed',
+          payment_date: new Date(),
+        },
+      });
+
+      // 3. Update the invoice balance (only add if not already counted)
+      const invoice = payment.invoices;
+      const newPaidAmount =
+        (Number(invoice.amount_paid) || 0) + (Number(payment.amount) || 0);
+      const newStatus =
+        newPaidAmount >= (Number(invoice.total_amount) || 0) ? 'paid' : 'partial';
+
+      await tx.invoices.update({
+        where: { id: invoice.id },
+        data: {
+          amount_paid: newPaidAmount,
+          status: newStatus,
+        },
+      });
+
+      return { success: true };
     });
-
-    if (!payment) {
-      throw new Error('Payment not found');
-    }
-
-    if (!payment.invoices) {
-      throw new Error('Payment is not linked to an invoice');
-    }
-
-    // 2. Update the payment
-    await this.prisma.payments.update({
-      where: { id: paymentId },
-      data: {
-        payment_reference: receiptNumber,
-        status: 'completed',
-        payment_date: new Date(),
-      },
-    });
-
-    // 3. Update the invoice status logic
-    const invoice = payment.invoices;
-    const newPaidAmount =
-      (Number(invoice.amount_paid) || 0) + (Number(payment.amount) || 0);
-    const newStatus =
-      newPaidAmount >= (Number(invoice.total_amount) || 0) ? 'paid' : 'partial';
-
-    await this.prisma.invoices.update({
-      where: { id: invoice.id },
-      data: {
-        amount_paid: newPaidAmount,
-        status: newStatus,
-      },
-    });
-
-    return { success: true };
   }
 
   async verifyReceiptUniqueness(
@@ -284,45 +312,49 @@ export class PaymentsService {
       endDate.setMonth(endDate.getMonth() + data.installmentsCount * 4);
     }
 
-    const plan = await this.prisma.payment_plans.create({
-      data: {
-        tenant_id: tenantId,
-        student_id: data.studentId,
-        total_amount: data.totalAmount,
-        installments_count: data.installmentsCount,
-        frequency: data.frequency,
-        start_date: startDate,
-        end_date: endDate,
-        currency: data.currency,
-        status: 'active',
-      },
-    });
-
-    // Generate installments
-    const installmentAmount =
-      Math.round((data.totalAmount / data.installmentsCount) * 100) / 100;
-
-    for (let i = 0; i < data.installmentsCount; i++) {
-      const dueDate = new Date(startDate);
-      if (data.frequency === 'monthly') {
-        dueDate.setMonth(dueDate.getMonth() + i);
-      } else if (data.frequency === 'weekly') {
-        dueDate.setDate(dueDate.getDate() + i * 7);
-      } else if (data.frequency === 'termly') {
-        dueDate.setMonth(dueDate.getMonth() + i * 4);
-      }
-
-      await this.prisma.payment_installments.create({
+    // Wrap plan + installment creation in a transaction for atomicity
+    return this.prisma.$transaction(async (tx) => {
+      const plan = await tx.payment_plans.create({
         data: {
-          payment_plan_id: plan.id,
-          installment_number: i + 1,
-          amount: installmentAmount,
-          due_date: dueDate,
-          status: 'pending',
+          tenant_id: tenantId,
+          student_id: data.studentId,
+          total_amount: data.totalAmount,
+          installments_count: data.installmentsCount,
+          frequency: data.frequency,
+          start_date: startDate,
+          end_date: endDate,
+          currency: data.currency,
+          status: 'active',
         },
       });
-    }
 
-    return plan;
+      // Fix floating-point: use floor for base amount, last installment absorbs remainder
+      const baseAmount = Math.floor((data.totalAmount * 100) / data.installmentsCount) / 100;
+      const lastAmount = Math.round((data.totalAmount - baseAmount * (data.installmentsCount - 1)) * 100) / 100;
+
+      for (let i = 0; i < data.installmentsCount; i++) {
+        const dueDate = new Date(startDate);
+        if (data.frequency === 'monthly') {
+          dueDate.setMonth(dueDate.getMonth() + i);
+        } else if (data.frequency === 'weekly') {
+          dueDate.setDate(dueDate.getDate() + i * 7);
+        } else if (data.frequency === 'termly') {
+          dueDate.setMonth(dueDate.getMonth() + i * 4);
+        }
+
+        const isLast = i === data.installmentsCount - 1;
+        await tx.payment_installments.create({
+          data: {
+            payment_plan_id: plan.id,
+            installment_number: i + 1,
+            amount: isLast ? lastAmount : baseAmount,
+            due_date: dueDate,
+            status: 'pending',
+          },
+        });
+      }
+
+      return plan;
+    });
   }
 }

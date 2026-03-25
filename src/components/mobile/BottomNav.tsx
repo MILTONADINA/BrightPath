@@ -6,7 +6,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
@@ -73,40 +73,43 @@ export function BottomNav() {
   }
 
   return (
-    <nav
-      className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t safe-area-bottom"
+    <Box
+      component="nav"
+      sx={{ display: { md: 'none' }, position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50, bgcolor: 'background.default', borderTop: 1, borderColor: 'divider' }}
       role="navigation"
       aria-label="Mobile bottom navigation"
     >
-      <div className="flex items-center justify-around h-16">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-around', height: 64 }}>
         {visibleItems.map((item) => {
           const Icon = item.icon;
           const active = isActive(item.path);
 
           return (
-            <button
+            <Box
+              component="button"
               key={item.path}
               onClick={() => navigate(item.path)}
-              className={cn(
-                "flex flex-col items-center justify-center gap-1 flex-1 h-full transition-colors touch-manipulation",
-                active
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
+              sx={{
+                display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                gap: 0.5, flex: 1, height: '100%', transition: 'color 150ms', touchAction: 'manipulation',
+                color: active ? 'primary.main' : 'text.secondary',
+                '&:hover': { color: 'text.primary' },
+                bgcolor: 'transparent', border: 'none', cursor: 'pointer',
+              }}
               aria-label={item.label}
               aria-current={active ? "page" : undefined}
             >
-              <Icon className={cn("h-5 w-5", active && "scale-110")} aria-hidden="true" />
-              <span className="text-xs font-medium">{item.label}</span>
-            </button>
+              <Icon sx={{ height: 20, width: 20, transform: active ? 'scale(1.1)' : undefined }} aria-hidden="true" />
+              <Box component="span" sx={{ fontSize: '0.75rem', fontWeight: 500 }}>{item.label}</Box>
+            </Box>
           );
         })}
-      </div>
-    </nav>
+      </Box>
+    </Box>
   );
 }
 
 // Add padding to main content to account for bottom nav
 export function MobileNavSpacer() {
-  return <div className="md:hidden h-20" aria-hidden="true" />;
+  return <Box sx={{ display: { md: 'none' }, height: 80 }} aria-hidden="true" />;
 }

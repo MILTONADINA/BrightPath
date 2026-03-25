@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
 
@@ -58,6 +58,7 @@ export class PlatformService {
         features: true,
         settings: true,
       },
+      take: 100,
     });
   }
 
@@ -161,7 +162,8 @@ export class PlatformService {
         `;
       }
       return { success: true };
-    } catch {
+    } catch (error) {
+      this.logger.error('upsertSubscriptionPlan failed', error?.message || error);
       return {
         success: false,
         message: 'Subscription plans table not available',
@@ -212,7 +214,8 @@ export class PlatformService {
         WHERE id = ${id}
       `;
       return { success: true };
-    } catch {
+    } catch (error) {
+      this.logger.error('updateSupportTicket failed', error?.message || error);
       return { success: false, error: 'Support tickets table not available' };
     }
   }
@@ -243,7 +246,8 @@ export class PlatformService {
     try {
       return await this.prisma
         .$queryRaw`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT ${Number(limit)}`;
-    } catch {
+    } catch (error) {
+      this.logger.error('getSecurityAuditLogs raw query failed, falling back to ORM', error?.message || error);
       return this.prisma.audit_log_entries.findMany({
         take: Number(limit),
         orderBy: { created_at: 'desc' },
@@ -259,7 +263,8 @@ export class PlatformService {
     try {
       return await this.prisma
         .$queryRaw`SELECT * FROM scheduled_jobs ORDER BY name`;
-    } catch {
+    } catch (error) {
+      this.logger.error('getScheduledJobs failed', error?.message || error);
       return [];
     }
   }
@@ -278,7 +283,8 @@ export class PlatformService {
         WHERE id = ${id}
       `;
       return { success: true };
-    } catch {
+    } catch (error) {
+      this.logger.error('updateScheduledJob failed', error?.message || error);
       return { success: false, message: 'Scheduled jobs table not available' };
     }
   }
@@ -300,7 +306,8 @@ export class PlatformService {
     try {
       return await this.prisma
         .$queryRaw`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT ${Number(limit)}`;
-    } catch {
+    } catch (error) {
+      this.logger.error('getLiveActivityFeed failed', error?.message || error);
       return [];
     }
   }
@@ -321,6 +328,7 @@ export class PlatformService {
           select: { email: true },
         },
       },
+      take: 100,
     });
 
     // Get profile info for principals using raw query since auth_users doesn't have names
@@ -376,62 +384,65 @@ export class PlatformService {
     });
 
     if (!request) {
-      throw new Error('Transfer request not found');
+      throw new NotFoundException('Transfer request not found');
     }
 
     if (request.status !== 'pending') {
-      throw new Error('Transfer request has already been reviewed');
+      throw new BadRequestException('Transfer request has already been reviewed');
     }
 
     const newStatus = action === 'approve' ? 'approved' : 'rejected';
 
-    // Update the request
-    await this.prisma.principal_transfer_requests.update({
-      where: { id: requestId },
-      data: {
-        status: newStatus,
-        approved_by: reviewerId,
-        approved_at: new Date(),
-      },
-    });
-
-    // If approved, handle role transfer
-    if (action === 'approve') {
-      // Remove principal role from old principal
-      await this.prisma.user_roles.deleteMany({
-        where: {
-          user_id: request.from_principal_id,
-          role: { contains: 'principal' },
-          tenant_id: request.tenant_id,
-        },
-      });
-
-      // Add principal role to new principal
-      await this.prisma.user_roles.create({
+    // Wrap all writes in a transaction to ensure atomicity
+    await this.prisma.$transaction(async (tx) => {
+      // Update the request
+      await tx.principal_transfer_requests.update({
+        where: { id: requestId },
         data: {
-          user_id: request.to_principal_id,
-          role: 'principal',
-          tenant_id: request.tenant_id,
+          status: newStatus,
+          approved_by: reviewerId,
+          approved_at: new Date(),
         },
       });
 
-      // Record audit
-      try {
-        await this.prisma.$executeRaw`
-          INSERT INTO role_assignment_audit (tenant_id, user_id, role, action, granted_by, reason)
-          VALUES (
-            ${request.tenant_id}::uuid, 
-            ${request.to_principal_id}::uuid, 
-            'principal', 
-            'granted', 
-            ${reviewerId}::uuid, 
-            ${`Principal transfer approved: ${request.reason}`}
-          )
-        `;
-      } catch (e) {
-        this.logger.warn('Failed to record audit log', e);
+      // If approved, handle role transfer
+      if (action === 'approve') {
+        // Remove principal role from old principal
+        await tx.user_roles.deleteMany({
+          where: {
+            user_id: request.from_principal_id,
+            role: { contains: 'principal' },
+            tenant_id: request.tenant_id,
+          },
+        });
+
+        // Add principal role to new principal
+        await tx.user_roles.create({
+          data: {
+            user_id: request.to_principal_id,
+            role: 'principal',
+            tenant_id: request.tenant_id,
+          },
+        });
+
+        // Record audit
+        try {
+          await tx.$executeRaw`
+            INSERT INTO role_assignment_audit (tenant_id, user_id, role, action, granted_by, reason)
+            VALUES (
+              ${request.tenant_id}::uuid,
+              ${request.to_principal_id}::uuid,
+              'principal',
+              'granted',
+              ${reviewerId}::uuid,
+              ${`Principal transfer approved: ${request.reason}`}
+            )
+          `;
+        } catch (e) {
+          this.logger.warn('Failed to record audit log', e);
+        }
       }
-    }
+    });
 
     return {
       success: true,
@@ -583,9 +594,36 @@ export class PlatformService {
       );
   }
 
-  getQuotaBreaches(): unknown[] {
-    // Mock implementation as quota checking is complex
-    return [];
+  async getQuotaBreaches() {
+    try {
+      // Check tenants that have exceeded any quota limits
+      const breaches = await this.prisma.$queryRaw<
+        Array<{
+          tenant_id: string;
+          tenant_name: string;
+          counter_key: string;
+          current_value: number;
+          limit_value: number;
+        }>
+      >`
+        SELECT 
+          qc.tenant_id, t.name as tenant_name,
+          qc.counter_key, qc.current_value,
+          pe.limit_value
+        FROM quota_counters qc
+        JOIN tenants t ON qc.tenant_id = t.id
+        JOIN tenant_subscription ts ON ts.tenant_id = qc.tenant_id
+        JOIN plan_catalog pc ON ts.plan_id = pc.id
+        JOIN plan_entitlements pe ON pe.plan_tier = pc.tier AND pe.feature_key = qc.counter_key
+        WHERE qc.current_value > pe.limit_value AND pe.limit_value > 0
+        ORDER BY qc.current_value DESC
+        LIMIT 50
+      `;
+      return breaches;
+    } catch (error) {
+      this.logger.error('getQuotaBreaches failed', error?.message || error);
+      return [];
+    }
   }
 
   // ===========================================
@@ -604,6 +642,7 @@ export class PlatformService {
     return this.prisma.policy_templates.findMany({
       where: { organization_id: org.id },
       orderBy: { created_at: 'desc' },
+      take: 100,
     });
   }
 

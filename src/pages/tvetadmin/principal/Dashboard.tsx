@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function TVETPrincipalDashboard() {
   const { t } = useTranslation('pages');
@@ -41,43 +42,43 @@ export default function TVETPrincipalDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">TVET Principal Dashboard</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>TVET Principal Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Technical and Vocational Education Training overview
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <SettingsIcon className="mr-2 h-4 w-4" />
+            <SettingsIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Institution Settings
           </Button>
           <Button>
-            <AddIcon className="mr-2 h-4 w-4" />
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Add Trade
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <Box sx={{ gridTemplateColumns: { xl: 'repeat(6, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {isLoading ? "..." : stat.value.toLocaleString()}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -88,39 +89,37 @@ export default function TVETPrincipalDashboard() {
           <TabsTrigger value="attachments">Attachments</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
+        <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
             {/* Trade Departments */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BuildIcon className="h-5 w-5" />
+                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <BuildIcon sx={{ height: 20, width: 20 }} />
                   Trade Departments
                 </CardTitle>
                 <CardDescription>Vocational training departments</CardDescription>
               </CardHeader>
               <CardContent>
                 {trades && trades.length > 0 ? (
-                  <div className="space-y-3">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {trades.map((trade: Trade) => (
-                      <div
-                        key={trade.id}
-                        className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50"
-                      >
+                      <Box
+                        key={trade.id} className="hover:bg-muted/50" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                         <div>
-                          <p className="font-medium">{trade.name}</p>
-                          <p className="text-sm text-muted-foreground">{trade.code}</p>
+                          <Box component="p" sx={{ fontWeight: 500 }}>{trade.name}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{trade.code}</Box>
                         </div>
                         <Badge variant="outline">{trade.trade_category || "General"}</Badge>
-                      </div>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
                 ) : (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <BuildIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                    <BuildIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                     <p>No trade departments configured</p>
                     <Button variant="link">Add Trade Department</Button>
-                  </div>
+                  </Box>
                 )}
               </CardContent>
             </Card>
@@ -128,91 +127,89 @@ export default function TVETPrincipalDashboard() {
             {/* Attachment Overview */}
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <WorkIcon className="h-5 w-5" />
+                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <WorkIcon sx={{ height: 20, width: 20 }} />
                   Industrial Attachments
                 </CardTitle>
                 <CardDescription>Trainee placement status</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <AccessTimeIcon className="h-4 w-4 text-yellow-600" />
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
                       <span>Pending Placement</span>
-                    </div>
+                    </Box>
                     <Badge variant="secondary">{attachmentStats?.pending || 0}</Badge>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <TrendingUpIcon className="h-4 w-4 text-blue-600" />
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <TrendingUpIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
                       <span>Currently on Attachment</span>
-                    </div>
+                    </Box>
                     <Badge>{attachmentStats?.active || 0}</Badge>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <CheckCircleIcon className="h-4 w-4 text-green-600" />
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                       <span>Completed</span>
-                    </div>
+                    </Box>
                     <Badge variant="outline">{attachmentStats?.completed || 0}</Badge>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
                 {/* Progress bar */}
                 <div>
-                  <div className="flex justify-between text-sm mb-1">
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', mb: 0.5 }}>
                     <span>Attachment Progress</span>
                     <span>
                       {attachmentStats?.active || 0} active
                     </span>
-                  </div>
+                  </Box>
                   <Progress
                     value={((attachmentStats?.completed || 0) / 
                       ((attachmentStats?.pending || 0) + (attachmentStats?.active || 0) + (attachmentStats?.completed || 0) || 1)) * 100}
-                    className="h-2"
+                    sx={{ height: 8 }}
                   />
                 </div>
               </CardContent>
             </Card>
-          </div>
+          </Box>
 
           {/* Industry Partners */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BusinessIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <BusinessIcon sx={{ height: 20, width: 20 }} />
                 Top Industry Partners
               </CardTitle>
               <CardDescription>Companies partnering for industrial attachments</CardDescription>
             </CardHeader>
             <CardContent>
               {partners && partners.length > 0 ? (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
                   {partners.map((partner: Partner) => (
-                    <div
-                      key={partner.id}
-                      className="p-4 border rounded-lg hover:shadow-md transition-shadow"
-                    >
-                      <h4 className="font-medium">{partner.company_name}</h4>
-                      <p className="text-sm text-muted-foreground">{partner.industry_sector}</p>
-                      <div className="flex items-center justify-between mt-2">
-                        <span className="text-sm">
+                    <Box
+                      key={partner.id} className="hover:shadow-md transition-shadow" sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                      <Box component="h4" sx={{ fontWeight: 500 }}>{partner.company_name}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{partner.industry_sector}</Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1 }}>
+                        <Box component="span" sx={{ fontSize: '0.875rem' }}>
                           {partner.current_attachments}/{partner.max_attachment_slots} slots
-                        </span>
+                        </Box>
                         <Badge variant={partner.is_active ? "default" : "secondary"}>
                           {partner.partnership_type}
                         </Badge>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <BusinessIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No industry partners registered</p>
                   <Button variant="link">Add Industry Partner</Button>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -224,7 +221,7 @@ export default function TVETPrincipalDashboard() {
               <CardTitle>Trade Department Management</CardTitle>
               <CardDescription>Manage vocational training departments and instructors</CardDescription>
             </CardHeader>
-              {/* <p className="text-muted-foreground">Full trade management coming soon...</p> */}
+              {/* <Box component="p" sx={{ color: 'text.secondary' }}>Full trade management coming soon...</Box> */}
           </Card>
         </TabsContent>
 
@@ -234,7 +231,7 @@ export default function TVETPrincipalDashboard() {
               <CardTitle>Industry Partnership Management</CardTitle>
               <CardDescription>Manage partnerships, MOUs, and company relationships</CardDescription>
             </CardHeader>
-              {/* <p className="text-muted-foreground">Partner management coming soon...</p> */}
+              {/* <Box component="p" sx={{ color: 'text.secondary' }}>Partner management coming soon...</Box> */}
           </Card>
         </TabsContent>
 
@@ -244,10 +241,10 @@ export default function TVETPrincipalDashboard() {
               <CardTitle>Industrial Attachment Overview</CardTitle>
               <CardDescription>Track trainee placements and progress</CardDescription>
             </CardHeader>
-              {/* <p className="text-muted-foreground">Attachment tracking coming soon...</p> */}
+              {/* <Box component="p" sx={{ color: 'text.secondary' }}>Attachment tracking coming soon...</Box> */}
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

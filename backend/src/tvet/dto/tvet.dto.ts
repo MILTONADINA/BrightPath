@@ -1,0 +1,188 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsString,
+  IsUUID,
+  IsOptional,
+  IsNumber,
+  IsInt,
+  IsBoolean,
+  IsDateString,
+  IsNotEmpty,
+  IsEmail,
+  Min,
+  Max,
+  MaxLength,
+} from 'class-validator';
+
+// ============ COMPETENCY UNITS ============
+
+export class CreateCompetencyUnitDto {
+  @ApiProperty({ description: 'Unit name', example: 'Electrical Installation' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(200)
+  name: string;
+
+  @ApiPropertyOptional({ description: 'Unit code', example: 'EI-101' })
+  @IsOptional()
+  @IsString()
+  code?: string;
+
+  @ApiPropertyOptional({ description: 'Description' })
+  @IsOptional()
+  @IsString()
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'Program ID', format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  program_id?: string;
+
+  @ApiPropertyOptional({ description: 'Level (1-5)', example: 3 })
+  @IsOptional()
+  @IsInt()
+  level?: number;
+
+  @ApiPropertyOptional({ description: 'Credit hours' })
+  @IsOptional()
+  @IsInt()
+  credit_hours?: number;
+}
+
+export class UpdateCompetencyUnitDto {
+  @ApiPropertyOptional({ description: 'Unit name' }) @IsOptional() @IsString() name?: string;
+  @ApiPropertyOptional({ description: 'Code' }) @IsOptional() @IsString() code?: string;
+  @ApiPropertyOptional({ description: 'Description' }) @IsOptional() @IsString() description?: string;
+  @ApiPropertyOptional({ description: 'Level' }) @IsOptional() @IsInt() level?: number;
+  @ApiPropertyOptional({ description: 'Credit hours' }) @IsOptional() @IsInt() credit_hours?: number;
+  @ApiPropertyOptional({ description: 'Active status' }) @IsOptional() @IsBoolean() is_active?: boolean;
+}
+
+export class CompetencyUnitsQueryDto {
+  @ApiPropertyOptional({ description: 'Filter by program', format: 'uuid' }) @IsOptional() @IsUUID() programId?: string;
+  @ApiPropertyOptional({ description: 'Filter by level' }) @IsOptional() @IsString() level?: string;
+  @ApiPropertyOptional({ description: 'Search by name' }) @IsOptional() @IsString() search?: string;
+}
+
+// ============ COMPETENCY ASSESSMENTS ============
+
+export class CreateCompetencyAssessmentDto {
+  @ApiProperty({ description: 'Student ID', format: 'uuid' }) @IsUUID() student_id: string;
+  @ApiProperty({ description: 'Competency unit ID', format: 'uuid' }) @IsUUID() competency_unit_id: string;
+  @ApiPropertyOptional({ description: 'Result', enum: ['competent', 'not_yet_competent', 'absent'] })
+  @IsOptional() @IsString() result?: string;
+  @ApiPropertyOptional({ description: 'Assessment date' }) @IsOptional() @IsDateString() assessment_date?: string;
+  @ApiPropertyOptional({ description: 'Notes' }) @IsOptional() @IsString() notes?: string;
+  @ApiPropertyOptional({ description: 'Score (0-100)' }) @IsOptional() @IsNumber() @Min(0) @Max(100) score?: number;
+}
+
+export class UpdateCompetencyAssessmentDto {
+  @ApiPropertyOptional({ description: 'Result' }) @IsOptional() @IsString() result?: string;
+  @ApiPropertyOptional({ description: 'Score' }) @IsOptional() @IsNumber() score?: number;
+  @ApiPropertyOptional({ description: 'Notes' }) @IsOptional() @IsString() notes?: string;
+}
+
+export class AssessmentsQueryDto {
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() studentId?: string;
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() unitId?: string;
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() assessorId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() result?: string;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() fromDate?: string;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() toDate?: string;
+}
+
+// ============ INDUSTRY ATTACHMENTS ============
+
+export class CreateAttachmentDto {
+  @ApiProperty({ description: 'Student ID', format: 'uuid' }) @IsUUID() student_id: string;
+  @ApiPropertyOptional({ description: 'Company/organization name' }) @IsOptional() @IsString() company_name?: string;
+  @ApiPropertyOptional({ description: 'Supervisor ID', format: 'uuid' }) @IsOptional() @IsUUID() supervisor_id?: string;
+  @ApiPropertyOptional({ description: 'Start date' }) @IsOptional() @IsDateString() start_date?: string;
+  @ApiPropertyOptional({ description: 'End date' }) @IsOptional() @IsDateString() end_date?: string;
+  @ApiPropertyOptional({ description: 'Status' }) @IsOptional() @IsString() status?: string;
+  @ApiPropertyOptional({ description: 'Notes' }) @IsOptional() @IsString() notes?: string;
+}
+
+export class UpdateAttachmentDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() company_name?: string;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() start_date?: string;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() end_date?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() status?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() notes?: string;
+}
+
+export class AttachmentsQueryDto {
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() studentId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() status?: string;
+  @ApiPropertyOptional({ format: 'uuid' }) @IsOptional() @IsUUID() supervisorId?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() upcoming?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() ongoing?: string;
+}
+
+export class CompleteAttachmentDto {
+  @ApiProperty({ description: 'Final evaluation score (0-100)' }) @IsNumber() @Min(0) @Max(100) evaluationScore: number;
+}
+
+export class GradeAttachmentDto {
+  @ApiProperty({ description: 'Industry supervisor score (0-100)' }) @IsNumber() @Min(0) @Max(100) industry_supervisor_score: number;
+  @ApiProperty({ description: 'Institution assessor score (0-100)' }) @IsNumber() @Min(0) @Max(100) institution_assessor_score: number;
+}
+
+// ============ LOGBOOK ============
+
+export class CreateLogbookEntryDto {
+  @ApiProperty({ description: 'Entry date' }) @IsDateString() entry_date: string;
+  @ApiPropertyOptional({ description: 'Activities performed' }) @IsOptional() @IsString() activities?: string;
+  @ApiPropertyOptional({ description: 'Skills learned' }) @IsOptional() @IsString() skills_learned?: string;
+  @ApiPropertyOptional({ description: 'Challenges faced' }) @IsOptional() @IsString() challenges?: string;
+  @ApiPropertyOptional({ description: 'Supervisor comments' }) @IsOptional() @IsString() supervisor_comments?: string;
+  @ApiPropertyOptional({ description: 'Hours worked' }) @IsOptional() @IsNumber() hours?: number;
+}
+
+export class UpdateLogbookEntryDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() activities?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() skills_learned?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() challenges?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() supervisor_comments?: string;
+  @ApiPropertyOptional() @IsOptional() @IsNumber() hours?: number;
+}
+
+// ============ TRADES ============
+
+export class CreateTradeDto {
+  @ApiProperty({ description: 'Trade name', example: 'Automotive Engineering' }) @IsString() @IsNotEmpty() name: string;
+  @ApiProperty({ description: 'Trade code', example: 'AE' }) @IsString() @IsNotEmpty() code: string;
+  @ApiPropertyOptional({ description: 'Category' }) @IsOptional() @IsString() trade_category?: string;
+  @ApiPropertyOptional({ description: 'Description' }) @IsOptional() @IsString() description?: string;
+}
+
+export class UpdateTradeDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() name?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() code?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() trade_category?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() is_active?: boolean;
+}
+
+// ============ INDUSTRY PARTNERS ============
+
+export class CreatePartnerDto {
+  @ApiProperty({ description: 'Company name' }) @IsString() @IsNotEmpty() company_name: string;
+  @ApiPropertyOptional({ description: 'Industry sector' }) @IsOptional() @IsString() industry_sector?: string;
+  @ApiPropertyOptional({ description: 'Contact person name' }) @IsOptional() @IsString() contact_person?: string;
+  @ApiPropertyOptional({ description: 'Contact email' }) @IsOptional() @IsEmail() contact_email?: string;
+  @ApiPropertyOptional({ description: 'Contact phone' }) @IsOptional() @IsString() contact_phone?: string;
+  @ApiPropertyOptional({ description: 'City' }) @IsOptional() @IsString() city?: string;
+  @ApiPropertyOptional({ description: 'Max attachment slots' }) @IsOptional() @IsInt() max_attachment_slots?: number;
+}
+
+export class UpdatePartnerDto {
+  @ApiPropertyOptional() @IsOptional() @IsString() company_name?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() industry_sector?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() contact_person?: string;
+  @ApiPropertyOptional() @IsOptional() @IsEmail() contact_email?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() contact_phone?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() city?: string;
+  @ApiPropertyOptional() @IsOptional() @IsInt() max_attachment_slots?: number;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() is_active?: boolean;
+}

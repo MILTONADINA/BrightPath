@@ -7,18 +7,19 @@
 import axios from 'axios';
 import { supabase } from '@/integrations/supabase/client';
 import { getConfig } from '../config';
+import { prodConsole } from '@/lib/production-logger';
 
 const config = getConfig();
 
 // Backend API URL - use Vite proxy path to avoid CORS issues during development
 // In production, this should be configured via VITE_API_URL
 const isProd = import.meta.env.PROD;
-const baseURL = isProd 
-  ? (import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api')
-  : '/api'; // Always use Vite proxy in development
+const baseURL = isProd
+  ? (import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api/v1')
+  : '/api/v1'; // Versioned API via Vite proxy (Batch 6.4)
 
 if (!baseURL && isProd) {
-  console.warn('VITE_API_URL not set, defaulting to relative path /api');
+  prodConsole.warn('VITE_API_URL not set, defaulting to relative path /api');
 }
 
 // Fallback to relative path to allow proxying or same-origin in production if var is missing
@@ -39,7 +40,7 @@ backendApi.interceptors.request.use(async (config) => {
 
         // If no session, try refreshing - this handles timing issues during page load
         if (!session) {
-            console.warn('[BackendAPI] No session found, attempting refresh...');
+            prodConsole.warn('[BackendAPI] No session found, attempting refresh...');
             const refreshResult = await supabase.auth.refreshSession();
             session = refreshResult.data.session;
         }
@@ -47,11 +48,11 @@ backendApi.interceptors.request.use(async (config) => {
         if (session?.access_token) {
             config.headers.Authorization = `Bearer ${session.access_token}`;
         } else {
-            console.warn('[BackendAPI] No access token available for request to:', config.url);
+            prodConsole.warn('[BackendAPI] No access token available for request to:', config.url);
         }
     } catch (error) {
         // Log error but don't block the request - let backend handle auth
-        console.warn('[BackendAPI] Failed to get session:', error);
+        prodConsole.warn('[BackendAPI] Failed to get session:', error);
     }
 
     return config;
@@ -72,7 +73,7 @@ backendApi.interceptors.response.use(
     async (error) => {
         // Handle auth errors (401/403)
         if (error.response?.status === 401) {
-            console.warn('[BackendAPI] Unauthorized request - session may have expired');
+            prodConsole.warn('[BackendAPI] Unauthorized request - session may have expired');
             
             // Attempt to refresh the session
             try {
@@ -85,7 +86,7 @@ backendApi.interceptors.response.use(
                     return axios(originalRequest);
                 }
             } catch (refreshError) {
-                console.error('[BackendAPI] Failed to refresh session:', refreshError);
+                prodConsole.error('[BackendAPI] Failed to refresh session:', refreshError);
             }
         }
         

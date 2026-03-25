@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTimetableSlots } from "@/hooks/useTimetable";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface TimetableEntry { id: string; day_of_week: string; period_number: number; start_time: string; end_time: string; room?: string | null; subjects?: { name: string; code: string } | null; classes?: { name: string } | null; staff?: { profiles?: { full_name: string } | null } | null; }
 
@@ -44,51 +45,51 @@ export default function TimetableViewer() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Timetable Viewer" description="View class and teacher schedules" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Class Entries</CardTitle>
-            <ClassIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Class Entries</CardTitle>
+            <ClassIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedClassEntries.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedClassEntries.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Teacher Entries</CardTitle>
-            <PersonIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Teacher Entries</CardTitle>
+            <PersonIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{typedTeacherEntries.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedTeacherEntries.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Days</CardTitle>
-            <CalendarTodayIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Days</CardTitle>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">5</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>5</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Periods</CardTitle>
-            <AccessTimeIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Periods</CardTitle>
+            <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{Math.max(...typedClassEntries.map(e => e.period_number), 0) || 8}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{Math.max(...typedClassEntries.map(e => e.period_number), 0) || 8}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="class" className="space-y-4">
+      <Tabs defaultValue="class" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList><TabsTrigger value="class">By Class</TabsTrigger><TabsTrigger value="teacher">By Teacher</TabsTrigger></TabsList>
 
         <TabsContent value="class">
-          <div className="space-y-4">
-            <div className="space-y-2 max-w-md">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
               <Label>Class ID</Label>
               <Input value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter class ID..." />
-            </div>
+            </Box>
 
-            {classId && classLoading && <div className="flex items-center justify-center min-h-[100px]"><CircularProgress className="h-6 w-6 animate-spin text-primary" /></div>}
+            {classId && classLoading && <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100px' }}><CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>}
 
             {classId && !classLoading && (
               <Card>
@@ -100,7 +101,7 @@ export default function TimetableViewer() {
                       <TableBody>
                         {sortEntries(typedClassEntries).map((entry) => (
                           <TableRow key={entry.id}>
-                            <TableCell className="capitalize">{entry.day_of_week}</TableCell>
+                            <TableCell sx={{ textTransform: 'capitalize' }}>{entry.day_of_week}</TableCell>
                             <TableCell>{entry.period_number}</TableCell>
                             <TableCell>{entry.start_time} - {entry.end_time}</TableCell>
                             <TableCell><Badge variant="outline">{entry.subjects?.name || "-"}</Badge></TableCell>
@@ -110,21 +111,21 @@ export default function TimetableViewer() {
                         ))}
                       </TableBody>
                     </Table>
-                  ) : (<div className="text-center py-8 text-muted-foreground">No entries</div>)}
+                  ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No entries</Box>)}
                 </CardContent>
               </Card>
             )}
-          </div>
+          </Box>
         </TabsContent>
 
         <TabsContent value="teacher">
-          <div className="space-y-4">
-            <div className="space-y-2 max-w-md">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
               <Label>Teacher ID</Label>
               <Input value={teacherId} onChange={(e) => setTeacherId(e.target.value)} placeholder="Enter teacher/staff ID..." />
-            </div>
+            </Box>
 
-            {teacherId && teacherLoading && <div className="flex items-center justify-center min-h-[100px]"><CircularProgress className="h-6 w-6 animate-spin text-primary" /></div>}
+            {teacherId && teacherLoading && <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100px' }}><CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>}
 
             {teacherId && !teacherLoading && (
               <Card>
@@ -136,7 +137,7 @@ export default function TimetableViewer() {
                       <TableBody>
                         {sortEntries(typedTeacherEntries).map((entry) => (
                           <TableRow key={entry.id}>
-                            <TableCell className="capitalize">{entry.day_of_week}</TableCell>
+                            <TableCell sx={{ textTransform: 'capitalize' }}>{entry.day_of_week}</TableCell>
                             <TableCell>{entry.period_number}</TableCell>
                             <TableCell>{entry.start_time} - {entry.end_time}</TableCell>
                             <TableCell><Badge variant="outline">{entry.subjects?.name || "-"}</Badge></TableCell>
@@ -146,13 +147,13 @@ export default function TimetableViewer() {
                         ))}
                       </TableBody>
                     </Table>
-                  ) : (<div className="text-center py-8 text-muted-foreground">No entries</div>)}
+                  ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No entries</Box>)}
                 </CardContent>
               </Card>
             )}
-          </div>
+          </Box>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

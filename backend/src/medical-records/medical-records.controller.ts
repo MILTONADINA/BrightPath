@@ -8,19 +8,37 @@ import {
   Delete,
   UseGuards,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiParam,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { MedicalRecordsService } from './medical-records.service';
 import { CreateMedicalRecordDto } from './dto/create-medical-record.dto';
 import { UpdateMedicalRecordDto } from './dto/update-medical-record.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
 
+@ApiTags('Medical Records')
+@ApiBearerAuth('supabase-jwt')
 @Controller('medical-records')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, RolesGuard)
 export class MedicalRecordsController {
   constructor(private readonly medicalRecordsService: MedicalRecordsService) {}
 
   @Post()
+  @Roles(UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Create a medical record for a student' })
+  @ApiResponse({ status: 201, description: 'Medical record created' })
+  @ApiResponse({ status: 400, description: 'Validation error' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   create(@Body() createDto: CreateMedicalRecordDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id;
     if (tenantId) createDto.tenant_id = tenantId;
@@ -28,26 +46,56 @@ export class MedicalRecordsController {
   }
 
   @Get()
+  @Roles(UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List all medical records for the tenant' })
+  @ApiResponse({ status: 200, description: 'List of medical records' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   findAll(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.medicalRecordsService.findAll(tenantId);
   }
 
   @Get('student/:studentId')
-  findByStudent(@Param('studentId') studentId: string, @Req() req: Request) {
+  @Roles(UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Get medical records for a specific student' })
+  @ApiParam({ name: 'studentId', description: 'Student UUID' })
+  @ApiResponse({ status: 200, description: 'Student medical records returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
+  findByStudent(
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.medicalRecordsService.findByStudent(studentId, tenantId);
   }
 
   @Get('emergency/:studentId')
-  getEmergencyInfo(@Param('studentId') studentId: string, @Req() req: Request) {
+  @Roles(UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Get emergency medical info for a student' })
+  @ApiParam({ name: 'studentId', description: 'Student UUID' })
+  @ApiResponse({ status: 200, description: 'Emergency info returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
+  getEmergencyInfo(
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.medicalRecordsService.getEmergencyInfo(studentId, tenantId);
   }
 
   @Patch('student/:studentId')
+  @Roles(UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Update medical record for a student' })
+  @ApiParam({ name: 'studentId', description: 'Student UUID' })
+  @ApiResponse({ status: 200, description: 'Medical record updated' })
+  @ApiResponse({ status: 400, description: 'Validation error' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   update(
-    @Param('studentId') studentId: string,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
     @Body() updateDto: UpdateMedicalRecordDto,
     @Req() req: Request,
   ) {
@@ -56,7 +104,16 @@ export class MedicalRecordsController {
   }
 
   @Delete('student/:studentId')
-  remove(@Param('studentId') studentId: string, @Req() req: Request) {
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Delete medical record for a student' })
+  @ApiParam({ name: 'studentId', description: 'Student UUID' })
+  @ApiResponse({ status: 200, description: 'Medical record deleted' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
+  remove(
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.medicalRecordsService.remove(studentId, tenantId);
   }

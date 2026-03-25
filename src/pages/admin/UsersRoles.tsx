@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useTenantUsers } from "@/hooks/useAdmin";
 import { useAuth } from "@/contexts/AuthContext";
+import Box from "@mui/material/Box";
 
 export default function UsersRoles() {
   const { profile } = useAuth();
@@ -45,7 +46,7 @@ export default function UsersRoles() {
   );
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Users & Roles"
         description="Invite users and manage role assignments"
@@ -54,8 +55,8 @@ export default function UsersRoles() {
       {/* Invite User Card */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <PersonAddIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <PersonAddIcon sx={{ height: 20, width: 20 }} />
             Add Users
           </CardTitle>
           <CardDescription>
@@ -63,16 +64,16 @@ export default function UsersRoles() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex gap-3">
-            <Button onClick={() => setInviteDialogOpen(true)} className="flex-1">
-              <MailIcon className="mr-2 h-4 w-4" />
+          <Box sx={{ display: 'flex', gap: 1.5 }}>
+            <Button onClick={() => setInviteDialogOpen(true)} sx={{ flex: 1 }}>
+              <MailIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Invite Single User
             </Button>
-            <Button onClick={() => setBulkImportOpen(true)} variant="outline" className="flex-1">
-              <UploadIcon className="mr-2 h-4 w-4" />
+            <Button onClick={() => setBulkImportOpen(true)} variant="outline" sx={{ flex: 1 }}>
+              <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Bulk Import Users
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -85,19 +86,19 @@ export default function UsersRoles() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="mb-4">
-            <div className="relative">
-              <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Box sx={{ mb: 2 }}>
+            <Box sx={{ position: 'relative' }}>
+              <SearchIcon sx={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search users..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-8"
+                sx={{ pl: 4 }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="rounded-md border">
+          <Box sx={{ borderRadius: '6px', border: 1, borderColor: 'divider' }}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -106,35 +107,35 @@ export default function UsersRoles() {
                   <TableHead>Phone</TableHead>
                   <TableHead>Roles</TableHead>
                   <TableHead>Added</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={6} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                       Loading users...
                     </TableCell>
                   </TableRow>
                 ) : filteredUsers && filteredUsers.length > 0 ? (
                   filteredUsers.map((user) => (
                     <TableRow key={user.id}>
-                      <TableCell className="font-medium">{user.full_name || 'N/A'}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{user.full_name || 'N/A'}</TableCell>
                       <TableCell>{user.email || 'N/A'}</TableCell>
                       <TableCell>{user.phone || 'N/A'}</TableCell>
                       <TableCell>
-                        <div className="flex gap-1 flex-wrap">
+                        <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
                           {user.roles?.map((ur, idx: number) => (
                             <Badge key={idx} variant="outline">
                               {ur.role.replaceAll('_', ' ')}
                             </Badge>
                           ))}
-                        </div>
+                        </Box>
                       </TableCell>
                       <TableCell>
                         {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell sx={{ textAlign: 'right' }}>
                         <Button
                           variant="ghost"
                           size="sm"
@@ -156,14 +157,14 @@ export default function UsersRoles() {
                   ))
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                    <TableCell colSpan={6} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                       No users found
                     </TableCell>
                   </TableRow>
                 )}
               </TableBody>
             </Table>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -174,7 +175,7 @@ export default function UsersRoles() {
         onOpenChange={setEditDialogOpen}
         user={selectedUser}
       />
-    </div>
+    </Box>
   );
 }
 

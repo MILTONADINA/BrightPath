@@ -13,6 +13,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from '@/components/ui/button';
 import { Tables } from '@/types/database.types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Box } from "@mui/material";
 
 type Asset = Tables<'assets'>;
 
@@ -21,39 +22,39 @@ interface AssetListProps {
     isLoading: boolean;
 }
 
-const statusColors = {
-    in_use: 'bg-green-500',
-    in_storage: 'bg-blue-500',
-    under_repair: 'bg-yellow-500',
-    disposed: 'bg-red-500',
-    missing: 'bg-gray-500',
+const statusColors: Record<string, string> = {
+    in_use: '#22c55e',
+    in_storage: '#3b82f6',
+    under_repair: '#eab308',
+    disposed: '#ef4444',
+    missing: '#6b7280',
 };
 
-const conditionColors = {
-    new: 'bg-emerald-500',
-    good: 'bg-green-500',
-    fair: 'bg-yellow-500',
-    poor: 'bg-orange-500',
-    damaged: 'bg-red-500',
-    disposed: 'bg-gray-500',
+const conditionColors: Record<string, string> = {
+    new: '#10b981',
+    good: '#22c55e',
+    fair: '#eab308',
+    poor: '#f97316',
+    damaged: '#ef4444',
+    disposed: '#6b7280',
 };
 
 export function AssetList({ assets, isLoading }: AssetListProps) {
     if (isLoading) {
         return (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {[...Array(5)].map((_, i) => (
-                    <Skeleton key={i} className="h-16 w-full" />
+                    <Skeleton key={i} sx={{ height: 64, width: '100%' }} />
                 ))}
-            </div>
+            </Box>
         );
     }
 
     if (!assets?.length) {
         return (
-            <div className="text-center py-12 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
                 No assets found. Add your first asset to get started.
-            </div>
+            </Box>
         );
     }
 
@@ -68,26 +69,26 @@ export function AssetList({ assets, isLoading }: AssetListProps) {
                     <TableHead>Condition</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Value</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
                 {assets.map((asset) => (
                     <TableRow key={asset.id}>
-                        <TableCell className="font-medium">{asset.asset_code}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{asset.asset_code}</TableCell>
                         <TableCell>{asset.asset_name}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
+                        <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             {/* Category will be loaded via relation */}
                             -
                         </TableCell>
-                        <TableCell className="text-sm">{asset.location || '-'}</TableCell>
+                        <TableCell sx={{ fontSize: '0.875rem' }}>{asset.location || '-'}</TableCell>
                         <TableCell>
-                            <Badge className={conditionColors[asset.condition as keyof typeof conditionColors]}>
+                            <Badge style={{ backgroundColor: conditionColors[asset.condition] ?? '#6b7280', color: '#fff' }}>
                                 {asset.condition}
                             </Badge>
                         </TableCell>
                         <TableCell>
-                            <Badge className={statusColors[asset.status as keyof typeof statusColors]}>
+                            <Badge style={{ backgroundColor: statusColors[asset.status] ?? '#6b7280', color: '#fff' }}>
                                 {asset.status?.replace('_', ' ')}
                             </Badge>
                         </TableCell>
@@ -100,18 +101,18 @@ export function AssetList({ assets, isLoading }: AssetListProps) {
                                 : '-'
                             }
                         </TableCell>
-                        <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
+                        <TableCell sx={{ textAlign: 'right' }}>
+                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                                 <Button variant="ghost" size="icon">
-                                    <VisibilityIcon className="h-4 w-4" />
+                                    <VisibilityIcon sx={{ height: 16, width: 16 }} />
                                 </Button>
                                 <Button variant="ghost" size="icon">
-                                    <EditIcon className="h-4 w-4" />
+                                    <EditIcon sx={{ height: 16, width: 16 }} />
                                 </Button>
                                 <Button variant="ghost" size="icon">
-                                    <DeleteIcon className="h-4 w-4 text-destructive" />
+                                    <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                                 </Button>
-                            </div>
+                            </Box>
                         </TableCell>
                     </TableRow>
                 ))}

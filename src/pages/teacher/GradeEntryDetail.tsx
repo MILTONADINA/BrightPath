@@ -28,6 +28,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { backendApi } from "@/lib/backend-api";
 import { fetchAssessmentById } from "@/lib/api/grades";
 import { fetchGradeRoster, saveGrades } from "@/lib/api/teacher";
+import Box from "@mui/material/Box";
 
 interface GradeEntry {
     student_id: string;
@@ -199,17 +200,17 @@ export default function GradeEntryDetail() {
     // NOW we can do early returns after all hooks are declared
     if (hasMissingParams) {
         return (
-            <div className="space-y-6">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 <Alert variant="destructive">
-                    <ErrorIcon className="h-4 w-4" />
+                    <ErrorIcon sx={{ height: 16, width: 16 }} />
                     <AlertDescription>
                         Missing required parameters. Please go back and select class and subject.
                     </AlertDescription>
                 </Alert>
                 <Button onClick={() => navigate("/teacher/grade-entry")}>
-                    <ArrowBackIcon className="mr-2 h-4 w-4" /> Back to Grade Entry
+                    <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} /> Back to Grade Entry
                 </Button>
-            </div>
+            </Box>
         );
     }
 
@@ -217,39 +218,39 @@ export default function GradeEntryDetail() {
 
     if (isLoading) {
         return (
-            <div className="flex items-center justify-center min-h-screen">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
                 <LoadingSpinner />
-            </div>
+            </Box>
         );
     }
 
     if (assessmentError || rosterError) {
         return (
-            <div className="space-y-6 p-6">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
                 <Alert variant="destructive">
-                    <ErrorIcon className="h-4 w-4" />
+                    <ErrorIcon sx={{ height: 16, width: 16 }} />
                     <AlertDescription>
                         {(assessmentError as Error)?.message || (rosterError as Error)?.message || "Error loading data"}
                     </AlertDescription>
                 </Alert>
                 <Button onClick={() => navigate("/teacher/grade-entry")}>
-                    <ArrowBackIcon className="mr-2 h-4 w-4" /> Back to Grade Entry
+                    <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} /> Back to Grade Entry
                 </Button>
-            </div>
+            </Box>
         );
     }
 
     if (!assessment) {
         return (
-            <div className="space-y-6 p-6">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
                 <Alert>
-                    <ErrorIcon className="h-4 w-4" />
+                    <ErrorIcon sx={{ height: 16, width: 16 }} />
                     <AlertDescription>Assessment not found</AlertDescription>
                 </Alert>
                 <Button onClick={() => navigate("/teacher/grade-entry")}>
-                    <ArrowBackIcon className="mr-2 h-4 w-4" /> Back to Grade Entry
+                    <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} /> Back to Grade Entry
                 </Button>
-            </div>
+            </Box>
         );
     }
 
@@ -258,47 +259,47 @@ export default function GradeEntryDetail() {
     const totalStudents = rosterData?.students.length || 0;
 
     return (
-        <div className="space-y-6 pb-20">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, pb: 10 }}>
             {/* Header */}
-            <div className="flex items-center gap-4">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                 <Button variant="ghost" size="icon" onClick={() => navigate("/teacher/grade-entry")}>
-                    <ArrowBackIcon className="h-5 w-5" />
+                    <ArrowBackIcon sx={{ height: 20, width: 20 }} />
                 </Button>
-                <div className="flex-1">
+                <Box sx={{ flex: 1 }}>
                     <PageHeader
                         title={`Grade Entry: ${assessment.name}`}
                         description={`${classSubjectInfo?.subjectCode || ""} ${classSubjectInfo?.subjectName || "Subject"} • ${classSubjectInfo?.className || "Class"} • Max: ${assessment.max_marks} marks`}
                     />
-                </div>
+                </Box>
                 <Button
                     onClick={() => saveMutation.mutate()}
                     disabled={modifiedCount === 0 || saveMutation.isPending}
-                    className="gap-2"
+                    sx={{ gap: 1 }}
                 >
-                    <SaveIcon className="h-4 w-4" />
+                    <SaveIcon sx={{ height: 16, width: 16 }} />
                     {saveMutation.isPending ? "Saving..." : `Save ${modifiedCount > 0 ? `(${modifiedCount})` : ""}`}
                 </Button>
-            </div>
+            </Box>
 
             {/* Progress Card */}
             <Card>
-                <CardContent className="py-4">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4">
-                            <div className="flex items-center gap-2">
-                                <PeopleIcon className="h-4 w-4 text-muted-foreground" />
-                                <span className="text-sm">{totalStudents} students</span>
-                            </div>
+                <CardContent sx={{ py: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                                <Box component="span" sx={{ fontSize: '0.875rem' }}>{totalStudents} students</Box>
+                            </Box>
                             <Badge variant={enteredCount === totalStudents ? "default" : "secondary"}>
                                 {enteredCount === totalStudents ? (
-                                    <><CheckCircleIcon className="h-3 w-3 mr-1" /> Complete</>
+                                    <><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} /> Complete</>
                                 ) : (
                                     <>{enteredCount}/{totalStudents} entered</>
                                 )}
                             </Badge>
-                        </div>
+                        </Box>
                         <Badge variant="outline">{assessment.type}</Badge>
-                    </div>
+                    </Box>
                 </CardContent>
             </Card>
 
@@ -312,23 +313,21 @@ export default function GradeEntryDetail() {
                 </CardHeader>
                 <CardContent>
                     {totalStudents === 0 ? (
-                        <p className="text-muted-foreground py-8 text-center">
+                        <Box component="p" sx={{ color: 'text.secondary', py: 4, textAlign: 'center' }}>
                             No students enrolled in this class.
-                        </p>
+                        </Box>
                     ) : (
-                        <div className="space-y-4">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             {Object.values(grades).map((entry) => (
-                                <div
-                                    key={entry.student_id}
-                                    className="grid grid-cols-1 md:grid-cols-12 gap-4 p-4 border rounded-lg items-center"
-                                >
-                                    <div className="md:col-span-4">
-                                        <p className="font-medium">{entry.student_name}</p>
-                                        <p className="text-xs text-muted-foreground">ADM: {entry.admission_number}</p>
-                                    </div>
+                                <Box
+                                    key={entry.student_id} sx={{ gridTemplateColumns: { md: 'repeat(12, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', alignItems: 'center' }}>
+                                    <Box sx={{ gridColumn: { md: 'span 4' } }}>
+                                        <Box component="p" sx={{ fontWeight: 500 }}>{entry.student_name}</Box>
+                                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>ADM: {entry.admission_number}</Box>
+                                    </Box>
 
-                                    <div className="md:col-span-3">
-                                        <label className="text-xs text-muted-foreground mb-1 block">
+                                    <Box sx={{ gridColumn: { md: 'span 3' } }}>
+                                        <label sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
                                             Marks (Max {assessment.max_marks})
                                         </label>
                                         <Input
@@ -344,12 +343,12 @@ export default function GradeEntryDetail() {
                                             }
                                         />
                                         {Number(entry.marks_obtained) > Number(assessment.max_marks) && (
-                                            <p className="text-xs text-red-500 mt-1">Exceeds max marks</p>
+                                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'error.main', mt: 0.5 }}>Exceeds max marks</Box>
                                         )}
-                                    </div>
+                                    </Box>
 
-                                    <div className="md:col-span-5">
-                                        <label className="text-xs text-muted-foreground mb-1 block">
+                                    <Box sx={{ gridColumn: { md: 'span 5' } }}>
+                                        <label sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
                                             Remarks (Optional)
                                         </label>
                                         <Input
@@ -357,13 +356,13 @@ export default function GradeEntryDetail() {
                                             value={entry.remarks}
                                             onChange={(e) => handleRemarksChange(entry.student_id, e.target.value)}
                                         />
-                                    </div>
-                                </div>
+                                    </Box>
+                                </Box>
                             ))}
-                        </div>
+                        </Box>
                     )}
                 </CardContent>
             </Card>
-        </div>
+        </Box>
     );
 }

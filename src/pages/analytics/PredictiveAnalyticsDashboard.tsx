@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStudentRiskScores, useRiskAlerts } from "@/hooks/usePredictiveAnalytics";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface RiskScore { id: string; student_id: string; overall_risk: number; risk_level?: string; attendance_risk?: number; grade_risk?: number; student?: { first_name: string; last_name: string; class?: { name: string } } }
 interface RiskAlert { id: string; title: string; severity?: string; status?: string; alert_type?: string; student?: { first_name: string; last_name: string } }
@@ -28,7 +29,7 @@ export default function PredictiveAnalyticsDashboard() {
   const isLoading = scoresLoading || alertsLoading;
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -52,41 +53,41 @@ export default function PredictiveAnalyticsDashboard() {
   const alertColors: Record<string, string> = { critical: "bg-red-100 text-red-800", high: "bg-orange-100 text-orange-800", medium: "bg-yellow-100 text-yellow-800", low: "bg-blue-100 text-blue-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Predictive Analytics" description="View risk scores, alerts, and student analytics" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
-            <PersonIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Students</CardTitle>
+            <PersonIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedScores.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedScores.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Critical Risk</CardTitle>
-            <WarningIcon className="h-4 w-4 text-red-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Critical Risk</CardTitle>
+            <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-red-600">{critical.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{critical.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">High Risk</CardTitle>
-            <TrendingDownIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>High Risk</CardTitle>
+            <TrendingDownIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{high.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{high.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Alerts</CardTitle>
-            <NotificationsActiveIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Alerts</CardTitle>
+            <NotificationsActiveIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{activeAlerts.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{activeAlerts.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="scores" className="space-y-4">
+      <Tabs defaultValue="scores" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList><TabsTrigger value="scores">Risk Scores</TabsTrigger><TabsTrigger value="alerts">Alerts</TabsTrigger></TabsList>
 
         <TabsContent value="scores">
@@ -95,21 +96,21 @@ export default function PredictiveAnalyticsDashboard() {
             <CardContent>
               {typedScores.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Class</TableHead><TableHead className="text-center">Overall</TableHead><TableHead className="text-center">Attendance</TableHead><TableHead className="text-center">Grade</TableHead><TableHead className="text-center">Level</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Student</TableHead><TableHead>Class</TableHead><TableHead sx={{ textAlign: 'center' }}>Overall</TableHead><TableHead sx={{ textAlign: 'center' }}>Attendance</TableHead><TableHead sx={{ textAlign: 'center' }}>Grade</TableHead><TableHead sx={{ textAlign: 'center' }}>Level</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedScores.slice(0, 15).map((s) => (
                       <TableRow key={s.id}>
-                        <TableCell className="font-medium">{s.student ? `${s.student.first_name} ${s.student.last_name}` : s.student_id}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{s.student ? `${s.student.first_name} ${s.student.last_name}` : s.student_id}</TableCell>
                         <TableCell>{s.student?.class?.name || "-"}</TableCell>
-                        <TableCell className="text-center font-bold">{s.overall_risk?.toFixed(0)}%</TableCell>
-                        <TableCell className="text-center">{s.attendance_risk?.toFixed(0) || 0}%</TableCell>
-                        <TableCell className="text-center">{s.grade_risk?.toFixed(0) || 0}%</TableCell>
-                        <TableCell className="text-center"><Badge className={riskColors[s.risk_level || ""] || ""}>{s.risk_level || "low"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{s.overall_risk?.toFixed(0)}%</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{s.attendance_risk?.toFixed(0) || 0}%</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{s.grade_risk?.toFixed(0) || 0}%</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={riskColors[s.risk_level || ""] || ""}>{s.risk_level || "low"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-8 text-muted-foreground">No risk scores</div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No risk scores</Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -120,24 +121,24 @@ export default function PredictiveAnalyticsDashboard() {
             <CardContent>
               {typedAlerts.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Student</TableHead><TableHead>Type</TableHead><TableHead className="text-center">Severity</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Title</TableHead><TableHead>Student</TableHead><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Severity</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedAlerts.slice(0, 15).map((a) => (
                       <TableRow key={a.id}>
-                        <TableCell className="font-medium">{a.title}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{a.title}</TableCell>
                         <TableCell>{a.student ? `${a.student.first_name} ${a.student.last_name}` : "-"}</TableCell>
                         <TableCell>{a.alert_type || "-"}</TableCell>
-                        <TableCell className="text-center"><Badge className={alertColors[a.severity || ""] || ""}>{a.severity || "low"}</Badge></TableCell>
-                        <TableCell className="text-center"><Badge className={a.status === "active" ? "bg-red-100 text-red-800" : "bg-gray-100 text-gray-800"}>{a.status || "active"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={alertColors[a.severity || ""] || ""}>{a.severity || "low"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={a.status === "active" ? "bg-red-100 text-red-800" : "bg-gray-100 text-gray-800"}>{a.status || "active"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-8 text-muted-foreground">No alerts</div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No alerts</Box>)}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

@@ -30,6 +30,7 @@ import { createBankAccountManual } from "@/lib/api/financial";
 import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Box } from "@mui/material";
 
 interface ConnectBankAccountDialogProps {
   open: boolean;
@@ -166,10 +167,10 @@ export function ConnectBankAccountDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <BusinessIcon className="h-5 w-5" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <BusinessIcon sx={{ height: 20, width: 20 }} />
             Connect Bank Account
           </DialogTitle>
           <DialogDescription>
@@ -177,21 +178,21 @@ export function ConnectBankAccountDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs value={connectionMethod} onValueChange={(v) => setConnectionMethod(v as ConnectionMethod)} className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+        <Tabs value={connectionMethod} onValueChange={(v) => setConnectionMethod(v as ConnectionMethod)} sx={{ width: '100%' }}>
+          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
             <TabsTrigger value="oauth">OAuth Connection</TabsTrigger>
             <TabsTrigger value="manual">Manual Entry</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="oauth" className="space-y-4">
+          <TabsContent value="oauth" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Alert>
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 Connect your bank account securely using OAuth. Your credentials are never stored - we use secure token-based access.
               </AlertDescription>
             </Alert>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="oauth-provider">OAuth Provider</Label>
               <Select value={oauthProvider} onValueChange={(v) => setOauthProvider(v as OAuthProvider)}>
                 <SelectTrigger id="oauth-provider">
@@ -199,62 +200,62 @@ export function ConnectBankAccountDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="plaid">
-                    <div className="flex items-center gap-2">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <span>Plaid</span>
-                      <Badge variant="outline" className="text-xs">Recommended</Badge>
-                    </div>
+                      <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>Recommended</Badge>
+                    </Box>
                   </SelectItem>
                   <SelectItem value="yodlee">Yodlee</SelectItem>
                   <SelectItem value="teller">Teller</SelectItem>
                   <SelectItem value="other">Other Provider</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 {oauthProvider === "plaid" && "Plaid provides secure bank connections for thousands of financial institutions."}
                 {oauthProvider === "yodlee" && "Yodlee offers comprehensive financial data aggregation services."}
                 {oauthProvider === "teller" && "Teller provides direct bank API connections for select institutions."}
                 {oauthProvider === "other" && "Custom OAuth provider integration."}
-              </p>
-            </div>
+              </Box>
+            </Box>
 
             {oauthProvider === "plaid" && (
               <Alert>
-                <CheckCircleIcon className="h-4 w-4" />
+                <CheckCircleIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription>
-                  <div className="space-y-2">
-                    <p className="font-medium">Plaid Features:</p>
-                    <ul className="list-disc list-inside text-sm space-y-1">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <Box component="p" sx={{ fontWeight: 500 }}>Plaid Features:</Box>
+                    <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                       <li>Secure OAuth-based connection</li>
                       <li>Automatic transaction syncing</li>
                       <li>Real-time balance updates</li>
                       <li>Support for 11,000+ financial institutions</li>
-                    </ul>
-                    <p className="text-xs text-muted-foreground mt-2">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
                       Note: Plaid integration requires API credentials to be configured by your administrator.
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
                 </AlertDescription>
               </Alert>
             )}
 
-            <div className="flex items-center gap-2 p-3 bg-muted rounded-lg">
-              <OpenInNewIcon className="h-4 w-4 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1.5, bgcolor: 'grey.100', borderRadius: 2 }}>
+              <OpenInNewIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 You'll be redirected to your bank's secure login page to authorize the connection.
-              </p>
-            </div>
+              </Box>
+            </Box>
           </TabsContent>
 
-          <TabsContent value="manual" className="space-y-4">
+          <TabsContent value="manual" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Alert>
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 Manually add bank account details. Transactions will need to be imported or synced separately.
               </AlertDescription>
             </Alert>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="account-name">Account Name *</Label>
                 <Input
                   id="account-name"
@@ -263,9 +264,9 @@ export function ConnectBankAccountDialog({
                   placeholder="e.g., Main Operating Account"
                   required
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="bank-name">Bank Name *</Label>
                 <Input
                   id="bank-name"
@@ -274,9 +275,9 @@ export function ConnectBankAccountDialog({
                   placeholder="e.g., Kenya Commercial Bank"
                   required
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="account-number">Account Number *</Label>
                 <Input
                   id="account-number"
@@ -285,9 +286,9 @@ export function ConnectBankAccountDialog({
                   placeholder="Enter account number"
                   required
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="account-type">Account Type *</Label>
                 <Select
                   value={manualFormData.account_type}
@@ -303,9 +304,9 @@ export function ConnectBankAccountDialog({
                     <SelectItem value="other">Other</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="currency">Currency *</Label>
                 <Select
                   value={manualFormData.currency}
@@ -321,9 +322,9 @@ export function ConnectBankAccountDialog({
                     <SelectItem value="EUR">EUR (Euro)</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="balance">Opening Balance</Label>
                 <Input
                   id="balance"
@@ -333,8 +334,8 @@ export function ConnectBankAccountDialog({
                   onChange={(e) => setManualFormData({ ...manualFormData, balance: parseFloat(e.target.value) || 0 })}
                   placeholder="0.00"
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
           </TabsContent>
         </Tabs>
 
@@ -349,12 +350,12 @@ export function ConnectBankAccountDialog({
             >
               {isConnecting || oauthConnectionMutation.isPending ? (
                 <>
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   Connecting...
                 </>
               ) : (
                 <>
-                  <OpenInNewIcon className="mr-2 h-4 w-4" />
+                  <OpenInNewIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Connect via {oauthProvider === "plaid" ? "Plaid" : oauthProvider === "yodlee" ? "Yodlee" : oauthProvider === "teller" ? "Teller" : "OAuth"}
                 </>
               )}
@@ -366,7 +367,7 @@ export function ConnectBankAccountDialog({
             >
               {manualAccountMutation.isPending ? (
                 <>
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   Adding...
                 </>
               ) : (

@@ -26,6 +26,7 @@ import {
   type NapFormData,
 } from '@/hooks/useMealsNaps';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const MealsNaps: React.FC = () => {
   const today = format(new Date(), 'yyyy-MM-dd');
@@ -83,16 +84,16 @@ const MealsNaps: React.FC = () => {
 
   return (
     <>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Utensils className="h-8 w-8 text-orange-500" />
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Utensils sx={{ height: 32, width: 32, color: 'warning.main' }} />
             Meals & Naps
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Track feeding and rest times • {format(new Date(), 'EEEE, MMMM d, yyyy')}
-          </p>
+          </Box>
         </div>
 
         {/* Child Selection */}
@@ -101,36 +102,36 @@ const MealsNaps: React.FC = () => {
             <CardTitle>Select Child</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-wrap gap-2">
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {children?.map(child => (
                 <Button
                   key={child.id}
                   variant={selectedChild === child.id ? 'default' : 'outline'}
                   onClick={() => setSelectedChild(child.id)}
                 >
-                  <ChildCareIcon className="mr-2 h-4 w-4" />
+                  <ChildCareIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   {child.first_name} {child.last_name}
                 </Button>
               ))}
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         {selectedChild && (
           <Tabs defaultValue="meals">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="meals" className="flex items-center gap-2">
-                <Utensils className="h-4 w-4" />
+            <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
+              <TabsTrigger value="meals" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Utensils sx={{ height: 16, width: 16 }} />
                 Meals
               </TabsTrigger>
-              <TabsTrigger value="naps" className="flex items-center gap-2">
-                <DarkModeIcon className="h-4 w-4" />
+              <TabsTrigger value="naps" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <DarkModeIcon sx={{ height: 16, width: 16 }} />
                 Naps
               </TabsTrigger>
             </TabsList>
 
             {/* Meals Tab */}
-            <TabsContent value="meals" className="space-y-4">
+            <TabsContent value="meals" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {/* Today's Meals Status */}
               <Card>
                 <CardHeader>
@@ -138,7 +139,7 @@ const MealsNaps: React.FC = () => {
                   <CardDescription>Quick overview of meal times</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                     {mealTypes.map(meal => {
                       const logged = getMealStatus(meal.value);
                       return (
@@ -146,22 +147,22 @@ const MealsNaps: React.FC = () => {
                           key={meal.value}
                           className={`p-4 rounded-lg border-2 ${logged ? 'border-green-300 bg-green-50' : 'border-gray-200'}`}
                         >
-                          <div className="flex items-center gap-2 mb-2">
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                             <meal.icon className={`h-5 w-5 ${logged ? 'text-green-600' : 'text-gray-400'}`} />
-                            <span className="font-medium">{meal.label}</span>
-                          </div>
-                          <p className="text-sm text-muted-foreground">{meal.time}</p>
+                            <Box component="span" sx={{ fontWeight: 500 }}>{meal.label}</Box>
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{meal.time}</Box>
                           {logged ? (
-                            <Badge className="mt-2" variant="outline">
+                            <Badge sx={{ mt: 1 }} variant="outline">
                               {ateAmounts.find(a => a.value === logged.ate_amount)?.label || 'Logged'}
                             </Badge>
                           ) : (
-                            <Badge className="mt-2" variant="secondary">Not logged</Badge>
+                            <Badge sx={{ mt: 1 }} variant="secondary">Not logged</Badge>
                           )}
                         </div>
                       );
                     })}
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
 
@@ -170,8 +171,8 @@ const MealsNaps: React.FC = () => {
                 <CardHeader>
                   <CardTitle>Log Meal</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                     <div>
                       <Label>Meal Type</Label>
                       <Select 
@@ -208,7 +209,7 @@ const MealsNaps: React.FC = () => {
                         </SelectContent>
                       </Select>
                     </div>
-                  </div>
+                  </Box>
                   <div>
                     <Label>Food Items (optional)</Label>
                     <Input
@@ -228,7 +229,7 @@ const MealsNaps: React.FC = () => {
             </TabsContent>
 
             {/* Naps Tab */}
-            <TabsContent value="naps" className="space-y-4">
+            <TabsContent value="naps" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {/* Today's Naps */}
               <Card>
                 <CardHeader>
@@ -236,29 +237,29 @@ const MealsNaps: React.FC = () => {
                 </CardHeader>
                 <CardContent>
                   {napLogs?.length ? (
-                    <div className="space-y-3">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                       {napLogs.map((nap, index) => (
-                        <div key={nap.id} className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
-                          <div className="flex items-center gap-3">
-                            <DarkModeIcon className="h-5 w-5 text-purple-500" />
+                        <Box key={nap.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'purple.50', borderRadius: '8px' }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                            <DarkModeIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
                             <div>
-                              <p className="font-medium">
+                              <Box component="p" sx={{ fontWeight: 500 }}>
                                 {nap.start_time} - {nap.end_time || 'ongoing'}
-                              </p>
-                              <p className="text-sm text-muted-foreground">
+                              </Box>
+                              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                 {/* duration calc logic might need update if properties change, but assuming simple display for now */}
                                 {nap.start_time ? 'Recorded' : 'In progress'}
-                              </p>
+                              </Box>
                             </div>
-                          </div>
+                          </Box>
                           <Badge>
                             {napQualities.find(q => q.value === nap.quality)?.label || nap.quality}
                           </Badge>
-                        </div>
+                        </Box>
                       ))}
-                    </div>
+                    </Box>
                   ) : (
-                    <p className="text-center text-muted-foreground py-4">No naps logged today</p>
+                    <Box component="p" sx={{ textAlign: 'center', color: 'text.secondary', py: 2 }}>No naps logged today</Box>
                   )}
                 </CardContent>
               </Card>
@@ -268,8 +269,8 @@ const MealsNaps: React.FC = () => {
                 <CardHeader>
                   <CardTitle>Log Nap</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                     <div>
                       <Label>Start Time</Label>
                       <Input
@@ -286,7 +287,7 @@ const MealsNaps: React.FC = () => {
                         onChange={(e) => setNapForm(prev => ({ ...prev, nap_end: e.target.value }))}
                       />
                     </div>
-                  </div>
+                  </Box>
                   <div>
                     <Label>Sleep Quality</Label>
                     <Select 
@@ -327,12 +328,12 @@ const MealsNaps: React.FC = () => {
 
         {!selectedChild && (
           <Card>
-            <CardContent className="py-8 text-center text-muted-foreground">
+            <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
               Please select a child to log meals and naps
             </CardContent>
           </Card>
         )}
-      </div>
+      </Box>
     </>
   );
 };

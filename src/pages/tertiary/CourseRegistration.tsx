@@ -45,6 +45,7 @@ import { useStudentEnrollments, useEnrollInCourse } from "@/hooks/useCourseCredi
 import { useCurrentTerm } from "@/hooks/useTeacher";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface CourseOffering {
   id: string;
@@ -129,9 +130,9 @@ export default function CourseRegistration() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -147,60 +148,60 @@ export default function CourseRegistration() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Course Registration"
         description="Register for courses and manage your academic schedule"
       />
 
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Registered Courses</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Registered Courses</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {registrations?.filter((r) => r.status === "registered").length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Credits</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Credits</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{totalCredits}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalCredits}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Completed</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completed</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {registrations?.filter((r) => r.status === "completed").length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Actions */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-sm">
-          <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+        <Box sx={{ position: 'relative', flex: 1, maxWidth: '24rem' }}>
+          <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
           <Input
             placeholder="Search courses..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            sx={{ pl: 4.5 }}
           />
-        </div>
+        </Box>
         <Button onClick={() => setIsRegisterDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Register Course
         </Button>
-      </div>
+      </Box>
 
       {/* My Registrations */}
       <Card>
@@ -215,23 +216,23 @@ export default function CourseRegistration() {
                 <TableRow>
                   <TableHead>Code</TableHead>
                   <TableHead>Course Name</TableHead>
-                  <TableHead className="text-center">Credits</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
-                  <TableHead className="text-center">Grade</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Credits</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Grade</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {registrations.map((reg) => (
                   <TableRow key={reg.id}>
-                    <TableCell className="font-mono">{reg.course_code}</TableCell>
-                    <TableCell className="font-medium">{reg.course_name}</TableCell>
-                    <TableCell className="text-center">{reg.credit_hours}</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ fontFamily: 'monospace' }}>{reg.course_code}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{reg.course_name}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{reg.credit_hours}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Badge className={statusColors[reg.status] || "bg-gray-100"}>
                         {reg.status}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       {reg.grade || "-"}
                     </TableCell>
                   </TableRow>
@@ -239,32 +240,32 @@ export default function CourseRegistration() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <SchoolIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No courses registered yet</p>
               <Button
                 variant="outline"
-                className="mt-4"
+                sx={{ mt: 2 }}
                 onClick={() => setIsRegisterDialogOpen(true)}
               >
                 Register for courses
               </Button>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Register Dialog */}
       <Dialog open={isRegisterDialogOpen} onOpenChange={setIsRegisterDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
           <DialogHeader>
             <DialogTitle>Register for Course</DialogTitle>
             <DialogDescription>
               Select a course to add to your schedule
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="course">Available Courses</Label>
               <Select value={selectedCourse} onValueChange={setSelectedCourse}>
                 <SelectTrigger>
@@ -278,19 +279,19 @@ export default function CourseRegistration() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsRegisterDialogOpen(false)}>
               Cancel
             </Button>
             <Button onClick={handleRegister}>
-              <CheckCircleIcon className="mr-2 h-4 w-4" />
+              <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Register
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

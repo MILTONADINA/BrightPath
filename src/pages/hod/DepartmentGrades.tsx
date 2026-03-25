@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useHODDepartment } from "@/hooks/useHODDepartment";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import Box from "@mui/material/Box";
 
 const DepartmentGrades = () => {
   const { profile } = useAuth();
@@ -109,127 +110,127 @@ const DepartmentGrades = () => {
 
   if (deptLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-32 w-full" />
-      </div>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Skeleton sx={{ height: 32, width: 256 }} />
+        <Skeleton sx={{ height: 128, width: '100%' }} />
+      </Box>
     );
   }
 
   if (!department) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Department Grades</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Grades</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Verify grades for department subjects
-          </p>
+          </Box>
         </div>
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             No department assigned. Please contact the administrator to assign you to a department.
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Department Grades</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Grades</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             {department.name} - Verify grades and track quality
-          </p>
+          </Box>
         </div>
         <Button
           onClick={handleVerifySelected}
           disabled={selectedGrades.size === 0 || verifyMutation.isPending}
         >
-          <CheckCircleIcon className="mr-2 h-4 w-4" />
+          <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Verify Selected ({selectedGrades.size})
         </Button>
-      </div>
+      </Box>
 
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending Verification</CardTitle>
-            <ErrorIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Verification</CardTitle>
+            <ErrorIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{pendingGrades?.length || 0}</div>
-            <p className="text-xs text-muted-foreground">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{pendingGrades?.length || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Awaiting HOD review
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Selected</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Selected</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{selectedGrades.size}</div>
-            <p className="text-xs text-muted-foreground">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{selectedGrades.size}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Ready to verify
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Assessments</CardTitle>
-            <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Assessments</CardTitle>
+            <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {Object.keys(gradesByAssessment || {}).length}
-            </div>
-            <p className="text-xs text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Unique assessments
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Pending Grades */}
       {gradesLoading ? (
         <Card>
-          <CardContent className="pt-6">
-            <div className="space-y-2">
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-            </div>
+          <CardContent sx={{ pt: 3 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Skeleton sx={{ height: 48, width: '100%' }} />
+              <Skeleton sx={{ height: 48, width: '100%' }} />
+              <Skeleton sx={{ height: 48, width: '100%' }} />
+            </Box>
           </CardContent>
         </Card>
       ) : !pendingGrades || pendingGrades.length === 0 ? (
         <Alert>
-          <CheckCircleIcon className="h-4 w-4" />
+          <CheckCircleIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             No grades pending verification. All department grades are up to date!
           </AlertDescription>
         </Alert>
       ) : (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {Object.entries(gradesByAssessment || {}).map(([assessmentId, { assessment, grades }]) => (
             <Card key={assessmentId}>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
-                    <CardTitle className="flex items-center gap-2">
-                      <DescriptionIcon className="h-5 w-5" />
+                    <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <DescriptionIcon sx={{ height: 20, width: 20 }} />
                       {assessment?.name || "Unknown Assessment"}
                     </CardTitle>
                     <CardDescription>
                       {assessment?.courses?.code} - {assessment?.courses?.name}
                       {assessment?.date && ` • ${format(new Date(assessment.date), "MMM d, yyyy")}`}
-                      <Badge variant="outline" className="ml-2">
+                      <Badge variant="outline" sx={{ ml: 1 }}>
                         {assessment?.assessment_type}
                       </Badge>
                     </CardDescription>
@@ -237,13 +238,13 @@ const DepartmentGrades = () => {
                   <Badge variant="secondary">
                     {grades.length} grade{grades.length !== 1 ? "s" : ""}
                   </Badge>
-                </div>
+                </Box>
               </CardHeader>
               <CardContent>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-12">
+                      <TableHead sx={{ width: 48 }}>
                         <Checkbox
                           checked={grades.every((g: GradeData) => selectedGrades.has(g.id as string))}
                           onCheckedChange={(checked) => {
@@ -253,7 +254,7 @@ const DepartmentGrades = () => {
                       </TableHead>
                       <TableHead>Student</TableHead>
                       <TableHead>Admission #</TableHead>
-                      <TableHead className="text-right">Score</TableHead>
+                      <TableHead sx={{ textAlign: 'right' }}>Score</TableHead>
                       <TableHead>Grade</TableHead>
                       <TableHead>Remarks</TableHead>
                       <TableHead>Submitted</TableHead>
@@ -273,27 +274,27 @@ const DepartmentGrades = () => {
                               onCheckedChange={(checked) => handleSelectGrade(grade.id, checked as boolean)}
                             />
                           </TableCell>
-                          <TableCell className="font-medium">
+                          <TableCell sx={{ fontWeight: 500 }}>
                             {grade.students?.profiles?.full_name || "Unknown"}
                           </TableCell>
-                          <TableCell className="font-mono text-xs">
+                          <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
                             {grade.students?.admission_number || "—"}
                           </TableCell>
-                          <TableCell className="text-right">
-                            <div className="space-y-1">
-                              <div className="font-bold">{score}/{total}</div>
-                              <div className="text-xs text-muted-foreground">{percentage}%</div>
-                            </div>
+                          <TableCell sx={{ textAlign: 'right' }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                              <Box sx={{ fontWeight: 700 }}>{score}/{total}</Box>
+                              <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{percentage}%</Box>
+                            </Box>
                           </TableCell>
                           <TableCell>
                             <Badge variant={percentage >= 70 ? "default" : percentage >= 50 ? "secondary" : "destructive"}>
                               {grade.grade || "—"}
                             </Badge>
                           </TableCell>
-                          <TableCell className="max-w-xs truncate">
+                          <TableCell sx={{ maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {grade.remarks || "—"}
                           </TableCell>
-                          <TableCell className="text-xs text-muted-foreground">
+                          <TableCell sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {grade.submitted_at
                               ? format(new Date(grade.submitted_at), "MMM d, HH:mm")
                               : "—"}
@@ -306,9 +307,9 @@ const DepartmentGrades = () => {
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 };
 

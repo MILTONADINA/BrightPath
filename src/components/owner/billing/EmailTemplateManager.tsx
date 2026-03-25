@@ -9,6 +9,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { upsertNotificationTemplate, sendTestNotification } from "@/lib/api/notifications";
 import { useAuth } from "@/contexts/AuthContext";
+import { Box } from "@mui/material";
 
 const TEMPLATE_TYPES = [
   { id: "subscription-invoice", name: "New Invoice", description: "Sent when a new invoice is generated" },
@@ -139,18 +140,18 @@ export function EmailTemplateManager() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <CardTitle>Email Templates</CardTitle>
             <CardDescription>Customize automated email notifications</CardDescription>
           </div>
-          <MailIcon className="h-5 w-5 text-muted-foreground" />
-        </div>
+          <MailIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+        </Box>
       </CardHeader>
 
       <CardContent>
         <Tabs value={selectedTemplate} onValueChange={setSelectedTemplate}>
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(3, 1fr)' }}>
             {TEMPLATE_TYPES.map((type) => (
               <TabsTrigger key={type.id} value={type.id}>
                 {type.name}
@@ -159,13 +160,13 @@ export function EmailTemplateManager() {
           </TabsList>
 
           {TEMPLATE_TYPES.map((type) => (
-            <TabsContent key={type.id} value={type.id} className="space-y-4">
-              <div className="p-3 bg-muted rounded-lg text-sm">
-                <div className="font-medium mb-1">{type.name}</div>
-                <div className="text-muted-foreground">{type.description}</div>
-              </div>
+            <TabsContent key={type.id} value={type.id} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ p: 1.5, bgcolor: 'grey.100', borderRadius: 2, fontSize: '0.875rem' }}>
+                <Box sx={{ fontWeight: 500, mb: 0.5 }}>{type.name}</Box>
+                <Box sx={{ color: 'text.secondary' }}>{type.description}</Box>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Email Template</Label>
                 <Textarea
                   value={templates[type.id as keyof typeof templates]}
@@ -176,39 +177,39 @@ export function EmailTemplateManager() {
                     })
                   }
                   rows={15}
-                  className="font-mono text-sm"
+                  sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}
                 />
-                <div className="text-xs text-muted-foreground">
+                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   Available variables: {'{{organizationName}}'}, {'{{invoiceNumber}}'}, {'{{totalAmount}}'}, {'{{dueDate}}'}, {'{{currency}}'}
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Send Test Email</Label>
-                <div className="flex gap-2">
+                <Box sx={{ display: 'flex', gap: 1 }}>
                   <input
                     type="email"
                     placeholder="test@example.com"
                     aria-label="Test email address"
                     value={testEmail}
                     onChange={(e) => setTestEmail(e.target.value)}
-                    className="flex-1 px-3 py-2 border rounded-md"
+                    sx={{ flex: 1, px: 1.5, py: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}
                   />
                   <Button onClick={handleSendTest} variant="outline" disabled={isSendingTest}>
-                    <SendIcon className="mr-2 h-4 w-4" />
+                    <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     {isSendingTest ? "Sending..." : "Send Test"}
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="flex gap-2 pt-4">
+              <Box sx={{ display: 'flex', gap: 1, pt: 2 }}>
                 <Button onClick={handleSave} disabled={isSaving}>
                   {isSaving ? "Saving..." : "Save Template"}
                 </Button>
                 <Button variant="outline" onClick={handleReset}>
                   Reset to Default
                 </Button>
-              </div>
+              </Box>
             </TabsContent>
           ))}
         </Tabs>

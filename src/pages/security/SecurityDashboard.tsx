@@ -9,57 +9,58 @@ import { useUserSessions } from "@/hooks/useUserSessions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import Box from "@mui/material/Box";
 
 export default function SecurityDashboard() {
   const { events, resolveEvent } = useSecurityEvents();
   const { sessions, revokeSession } = useUserSessions();
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          <SecurityIcon className="h-8 w-8" />
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <SecurityIcon sx={{ height: 32, width: 32 }} />
           Security Dashboard
-        </h1>
-        <p className="text-muted-foreground">Monitor security events and manage user sessions</p>
+        </Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>Monitor security events and manage user sessions</Box>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Security Events</CardTitle>
-            <TimelineIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Security Events</CardTitle>
+            <TimelineIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{events?.length || 0}</div>
-            <p className="text-xs text-muted-foreground">Total events logged</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{events?.length || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Total events logged</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Sessions</CardTitle>
-            <PersonOffIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Sessions</CardTitle>
+            <PersonOffIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{sessions?.length || 0}</div>
-            <p className="text-xs text-muted-foreground">Currently active</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{sessions?.length || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Currently active</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Critical Alerts</CardTitle>
-            <LockIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Critical Alerts</CardTitle>
+            <LockIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {events?.filter((e) => e.severity === "critical" && !e.resolved).length || 0}
-            </div>
-            <p className="text-xs text-muted-foreground">Require attention</p>
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Require attention</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Tabs defaultValue="events">
         <TabsList>
@@ -67,7 +68,7 @@ export default function SecurityDashboard() {
           <TabsTrigger value="sessions">Active Sessions</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="events" className="space-y-4">
+        <TabsContent value="events" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Recent Security Events</CardTitle>
@@ -87,7 +88,7 @@ export default function SecurityDashboard() {
                 <TableBody>
                   {events?.map((event) => (
                     <TableRow key={event.id}>
-                      <TableCell className="font-medium">{event.event_type}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{event.event_type}</TableCell>
                       <TableCell>
                         <Badge
                           variant={
@@ -128,7 +129,7 @@ export default function SecurityDashboard() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="sessions" className="space-y-4">
+        <TabsContent value="sessions" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Active User Sessions</CardTitle>
@@ -148,7 +149,7 @@ export default function SecurityDashboard() {
                   {sessions?.map((session) => (
                     <TableRow key={session.id}>
                       <TableCell>{session.ip_address || "N/A"}</TableCell>
-                      <TableCell className="font-mono text-sm">
+                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                         {session.user_agent?.substring(0, 50) || "Unknown"}...
                       </TableCell>
                       <TableCell>
@@ -171,6 +172,6 @@ export default function SecurityDashboard() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

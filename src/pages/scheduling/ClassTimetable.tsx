@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useClassTimetable } from "@/hooks/queries/useLibraryTransport";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface TimetableEntry { id: string; day: string; start_time: string; end_time: string; subject_name: string; teacher_name?: string; room?: string; }
 
@@ -29,54 +30,54 @@ export default function ClassTimetable() {
   const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Class Timetable" description="View class schedules" />
 
-      <div className="space-y-2 max-w-md">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
         <Label>Class ID</Label>
         <Input value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter class ID to view timetable..." />
-      </div>
+      </Box>
 
       {classId && isLoading && (
-        <div className="flex items-center justify-center min-h-[200px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>
       )}
 
       {classId && !isLoading && (
-        <div className="grid gap-4 md:grid-cols-5">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
           {days.map(day => {
             const dayEntries = typedTimetable.filter(e => e.day === day);
             return (
               <Card key={day}>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium">{day}</CardTitle>
+                <CardHeader sx={{ pb: 1 }}>
+                  <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{day}</CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-2">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   {dayEntries.length > 0 ? dayEntries
                     .sort((a, b) => a.start_time.localeCompare(b.start_time))
                     .map(entry => (
-                      <div key={entry.id} className="p-2 bg-muted rounded-lg text-sm">
-                        <div className="font-medium">{entry.subject_name}</div>
-                        <div className="text-muted-foreground">{entry.start_time} - {entry.end_time}</div>
-                        {entry.teacher_name && <div className="text-xs text-muted-foreground">{entry.teacher_name}</div>}
-                        {entry.room && <Badge variant="outline" className="mt-1">{entry.room}</Badge>}
-                      </div>
-                    )) : (<div className="text-center text-muted-foreground text-sm py-4">No classes</div>)}
+                      <Box key={entry.id} sx={{ p: 1, bgcolor: 'action.hover', borderRadius: '8px', fontSize: '0.875rem' }}>
+                        <Box sx={{ fontWeight: 500 }}>{entry.subject_name}</Box>
+                        <Box sx={{ color: 'text.secondary' }}>{entry.start_time} - {entry.end_time}</Box>
+                        {entry.teacher_name && <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{entry.teacher_name}</Box>}
+                        {entry.room && <Badge variant="outline" sx={{ mt: 0.5 }}>{entry.room}</Badge>}
+                      </Box>
+                    )) : (<Box sx={{ textAlign: 'center', color: 'text.secondary', fontSize: '0.875rem', py: 2 }}>No classes</Box>)}
                 </CardContent>
               </Card>
             );
           })}
-        </div>
+        </Box>
       )}
 
       {!classId && (
         <Card>
-          <CardContent className="py-12 text-center">
-            <ScheduleIcon className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-30" />
-            <h3 className="text-lg font-semibold mb-2">Enter Class ID</h3>
-            <p className="text-muted-foreground">Enter a class ID above to view its timetable.</p>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <ScheduleIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, color: 'text.secondary', opacity: 0.3 }} />
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>Enter Class ID</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Enter a class ID above to view its timetable.</Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

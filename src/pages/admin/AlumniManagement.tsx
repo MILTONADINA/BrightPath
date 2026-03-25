@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAlumni, useCreateAlumni, useAlumniStats } from "@/hooks/useAlumni";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Alumni {
   id: string; full_name: string; email?: string; phone?: string;
@@ -42,7 +43,7 @@ export default function AlumniManagement() {
   };
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
   // Error state
@@ -58,45 +59,45 @@ export default function AlumniManagement() {
   const typedAlumni = (alumni || []) as Alumni[];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader title="Alumni Management" description="Track and manage school alumni" />
         <Button onClick={() => setShowCreateDialog(true)} aria-label="Register new alumni">
-            <AddIcon className="h-4 w-4 mr-2" />
+            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Add Alumni
         </Button>
-      </div>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Alumni</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Alumni</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{stats?.totalAlumni || typedAlumni.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalAlumni || typedAlumni.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Alumni</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Alumni</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{stats?.activeAlumni || 0}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.activeAlumni || 0}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Employed</CardTitle>
-            <WorkIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Employed</CardTitle>
+            <WorkIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{typedAlumni.filter(a => a.current_employer).length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedAlumni.filter(a => a.current_employer).length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Contributions</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Contributions</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{stats?.totalContributions || 0}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats?.totalContributions || 0}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Alumni Records</CardTitle><CardDescription>{typedAlumni.length} alumni registered</CardDescription></CardHeader>
@@ -106,24 +107,24 @@ export default function AlumniManagement() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead><TableHead>Year</TableHead><TableHead>Occupation</TableHead>
-                  <TableHead>Employer</TableHead><TableHead>Location</TableHead><TableHead className="text-center">Status</TableHead>
+                  <TableHead>Employer</TableHead><TableHead>Location</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {typedAlumni.map((a) => (
                   <TableRow key={a.id}>
-                    <TableCell className="font-medium">{a.full_name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{a.full_name}</TableCell>
                     <TableCell>{a.graduation_year}</TableCell>
                     <TableCell>{a.current_occupation || "-"}</TableCell>
                     <TableCell>{a.current_employer || "-"}</TableCell>
                     <TableCell>{a.location || "-"}</TableCell>
-                    <TableCell className="text-center"><Badge variant={a.status === "active" ? "default" : "secondary"}>{a.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={a.status === "active" ? "default" : "secondary"}>{a.status}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground"><SchoolIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No alumni records</p></div>
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No alumni records</p></Box>
           )}
         </CardContent>
       </Card>
@@ -131,13 +132,13 @@ export default function AlumniManagement() {
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent>
           <DialogHeader><DialogTitle>Add Alumni</DialogTitle></DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2"><Label>Full Name</Label><Input value={newAlumni.full_name} onChange={(e) => setNewAlumni({ ...newAlumni, full_name: e.target.value })} /></div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2"><Label>Email</Label><Input type="email" value={newAlumni.email} onChange={(e) => setNewAlumni({ ...newAlumni, email: e.target.value })} /></div>
-              <div className="space-y-2"><Label>Graduation Year</Label><Input type="number" value={newAlumni.graduation_year} onChange={(e) => setNewAlumni({ ...newAlumni, graduation_year: parseInt(e.target.value) || new Date().getFullYear() })} /></div>
-            </div>
-          </div>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Full Name</Label><Input value={newAlumni.full_name} onChange={(e) => setNewAlumni({ ...newAlumni, full_name: e.target.value })} /></Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Email</Label><Input type="email" value={newAlumni.email} onChange={(e) => setNewAlumni({ ...newAlumni, email: e.target.value })} /></Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Graduation Year</Label><Input type="number" value={newAlumni.graduation_year} onChange={(e) => setNewAlumni({ ...newAlumni, graduation_year: parseInt(e.target.value) || new Date().getFullYear() })} /></Box>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)} aria-label="Cancel addition">Cancel</Button>
             <Button onClick={handleCreate} disabled={!newAlumni.full_name || createAlumni.isPending} aria-label="Confirm add alumni">
@@ -146,6 +147,6 @@ export default function AlumniManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

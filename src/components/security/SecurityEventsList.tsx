@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useSecurityEvents } from "@/hooks/useSecurityEvents";
 import { formatDistanceToNow } from "date-fns";
+import { Box } from "@mui/material";
 
 export function SecurityEventsList() {
   const { events, isLoading, resolveEvent } = useSecurityEvents({ resolved: false });
@@ -13,11 +14,11 @@ export function SecurityEventsList() {
   const getSeverityIcon = (severity: string) => {
     switch (severity) {
       case "critical":
-        return <WarningIcon className="h-4 w-4 text-destructive" />;
+        return <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
       case "warning":
-        return <WarningIcon className="h-4 w-4 text-warning" />;
+        return <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
       default:
-        return <InfoIcon className="h-4 w-4 text-info" />;
+        return <InfoIcon sx={{ height: 16, width: 16, color: 'info.main' }} />;
     }
   };
 
@@ -26,7 +27,7 @@ export function SecurityEventsList() {
       case "critical":
         return <Badge variant="destructive">Critical</Badge>;
       case "warning":
-        return <Badge className="bg-warning">Warning</Badge>;
+        return <Badge sx={{ bgcolor: 'warning.main', color: 'warning.contrastText' }}>Warning</Badge>;
       default:
         return <Badge variant="secondary">Info</Badge>;
     }
@@ -35,8 +36,8 @@ export function SecurityEventsList() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <WarningIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <WarningIcon sx={{ height: 20, width: 20 }} />
           Security Events
         </CardTitle>
         <CardDescription>
@@ -47,40 +48,40 @@ export function SecurityEventsList() {
         {isLoading ? (
           <div>Loading security events...</div>
         ) : events && events.length > 0 ? (
-          <div className="space-y-3">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {events.map((event) => (
-              <div key={event.id} className="p-4 border rounded-lg">
-                <div className="flex items-start justify-between">
-                  <div className="flex gap-3 flex-1">
+              <Box key={event.id} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', gap: 1.5, flex: 1 }}>
                     {getSeverityIcon(event.severity)}
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <p className="font-medium">{event.event_type}</p>
+                    <Box sx={{ flex: 1 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{event.event_type}</Box>
                         {getSeverityBadge(event.severity)}
-                      </div>
-                      <p className="text-sm text-muted-foreground">{event.description}</p>
-                      <p className="text-xs text-muted-foreground mt-1">
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{event.description}</Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                         {formatDistanceToNow(new Date(event.created_at), { addSuffix: true })}
-                      </p>
-                    </div>
-                  </div>
+                      </Box>
+                    </Box>
+                  </Box>
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() => resolveEvent(event.id)}
                   >
-                    <CheckCircleIcon className="h-4 w-4 mr-1" />
+                    <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                     Resolve
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             ))}
-          </div>
+          </Box>
         ) : (
-          <div className="text-center py-8 text-muted-foreground">
-            <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 text-green-500" />
+          <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+            <CheckCircleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, color: 'success.main' }} />
             <p>No active security events</p>
-          </div>
+          </Box>
         )}
       </CardContent>
     </Card>

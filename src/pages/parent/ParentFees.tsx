@@ -44,6 +44,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { PaymentMethodSelector } from "@/components/fees/PaymentMethodSelector";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import Box from "@mui/material/Box";
 
 interface InvoiceWithDetails {
   id: string;
@@ -179,14 +180,14 @@ export default function ParentFees() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Fee Payments"
         description="View and pay fees for your children"
@@ -201,7 +202,7 @@ export default function ParentFees() {
           </CardHeader>
           <CardContent>
             <Select value={selectedChildId || ""} onValueChange={setSelectedChildId}>
-              <SelectTrigger className="min-h-[44px]">
+              <SelectTrigger sx={{ minHeight: '44px' }}>
                 <SelectValue placeholder="Select a child" />
               </SelectTrigger>
               <SelectContent>
@@ -217,41 +218,41 @@ export default function ParentFees() {
       )}
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Total Outstanding
             </CardTitle>
-            <ErrorIcon className="h-5 w-5 text-warning" />
+            <ErrorIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(totalOutstanding, profile?.currency || "KES")}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalOutstanding, profile?.currency || "KES")}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Total Paid
             </CardTitle>
-            <CheckCircleIcon className="h-5 w-5 text-success" />
+            <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-success">{formatCurrency(totalPaid, profile?.currency || "KES")}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{formatCurrency(totalPaid, profile?.currency || "KES")}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Total Invoices
             </CardTitle>
-            <ReceiptIcon className="h-5 w-5 text-muted-foreground" />
+            <ReceiptIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{invoices?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{invoices?.length || 0}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Invoices List */}
       <Card>
@@ -265,22 +266,22 @@ export default function ParentFees() {
         </CardHeader>
         <CardContent>
           {!selectedChildId ? (
-            <div className="text-center py-12 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
               Please select a child to view invoices
-            </div>
+            </Box>
           ) : !invoices || invoices.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
               No invoices found for this child
-            </div>
+            </Box>
           ) : (
-            <div className="space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {invoices.map((invoice) => (
                 <Card key={invoice.id} className="border-l-4 border-l-primary">
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 space-y-2">
-                        <div className="flex items-center gap-2">
-                          <h3 className="font-semibold text-lg">{invoice.invoice_number}</h3>
+                  <CardContent sx={{ p: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+                      <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>{invoice.invoice_number}</Box>
                           <Badge
                             variant={
                               invoice.status === "paid"
@@ -294,54 +295,54 @@ export default function ParentFees() {
                           >
                             {invoice.status}
                           </Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Due: {format(new Date(invoice.due_date), "MMM d, yyyy")}
-                        </p>
-                        <div className="grid grid-cols-3 gap-4 text-sm">
+                        </Box>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2, fontSize: '0.875rem' }}>
                           <div>
-                            <p className="text-muted-foreground">Total</p>
-                            <p className="font-semibold">{formatCurrency(invoice.total_amount, profile?.currency || "KES")}</p>
+                            <Box component="p" sx={{ color: 'text.secondary' }}>Total</Box>
+                            <Box component="p" sx={{ fontWeight: 600 }}>{formatCurrency(invoice.total_amount, profile?.currency || "KES")}</Box>
                           </div>
                           <div>
-                            <p className="text-muted-foreground">Paid</p>
-                            <p className="font-semibold text-success">
+                            <Box component="p" sx={{ color: 'text.secondary' }}>Paid</Box>
+                            <Box component="p" sx={{ fontWeight: 600, color: 'success.main' }}>
                               {formatCurrency(invoice.paid_amount || 0, profile?.currency || "KES")}
-                            </p>
+                            </Box>
                           </div>
                           <div>
-                            <p className="text-muted-foreground">Balance</p>
-                            <p className="font-semibold text-warning">
+                            <Box component="p" sx={{ color: 'text.secondary' }}>Balance</Box>
+                            <Box component="p" sx={{ fontWeight: 600, color: 'warning.main' }}>
                               {formatCurrency(invoice.balance, profile?.currency || "KES")}
-                            </p>
+                            </Box>
                           </div>
-                        </div>
-                      </div>
-                      <div className="flex flex-col gap-2">
+                        </Box>
+                      </Box>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         {invoice.balance > 0 && (
                           <Button
                             onClick={() => handlePayNow(invoice)}
-                            className="min-h-[44px]"
+                            sx={{ minHeight: '44px' }}
                             size="lg"
                           >
-                            <CreditCardIcon className="mr-2 h-4 w-4" />
+                            <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />
                             Pay Now
                           </Button>
                         )}
                         <Button
                           variant="outline"
                           onClick={() => handleDownloadReceipt(invoice.id)}
-                          className="min-h-[44px]"
+                          sx={{ minHeight: '44px' }}
                         >
-                          <DownloadIcon className="mr-2 h-4 w-4" />
+                          <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                           Receipt
                         </Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -370,19 +371,19 @@ export default function ParentFees() {
               Choose how you want to pay invoice {selectedInvoice?.invoice_number}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
             <PaymentMethodSelector
               value={paymentMethod}
               onValueChange={handlePaymentMethodSelect}
               includeManualMethods={true}
             />
             {selectedInvoice && (
-              <div className="p-4 bg-muted rounded-lg">
-                <p className="text-sm text-muted-foreground">Amount to pay:</p>
-                <p className="text-2xl font-bold">{formatCurrency(selectedInvoice.balance, profile?.currency || "KES")}</p>
-              </div>
+              <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount to pay:</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(selectedInvoice.balance, profile?.currency || "KES")}</Box>
+              </Box>
             )}
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPaymentMethodDialogOpen(false)}>
               Cancel
@@ -452,7 +453,7 @@ export default function ParentFees() {
           balance={selectedInvoice.balance}
         />
       )}
-    </div>
+    </Box>
   );
 }
 

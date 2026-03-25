@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { useRefunds, useApproveRefund, useRejectRefund } from '@/hooks/queries/usePayments';
 import type { Refund } from '@/lib/api/financial';
+import { Box } from "@mui/material";
 
 
 export function RefundsManager() {
@@ -47,15 +48,15 @@ export function RefundsManager() {
         const Icon = config.icon;
 
         return (
-            <Badge variant={config.variant} className="gap-1">
-                <Icon className="h-3 w-3" />
+            <Badge variant={config.variant} sx={{ gap: 0.5 }}>
+                <Icon sx={{ height: 12, width: 12 }} />
                 {config.label}
             </Badge>
         );
     };
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Card>
                 <CardHeader>
                     <CardTitle>Refund Management</CardTitle>
@@ -63,12 +64,12 @@ export function RefundsManager() {
                 </CardHeader>
                 <CardContent>
                     {isLoading ? (
-                        <div className="text-center py-8">
-                            <div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full mx-auto" />
-                            <p className="mt-4 text-muted-foreground">Loading refunds...</p>
-                        </div>
+                        <Box sx={{ textAlign: 'center', py: 4 }}>
+                            <Box sx={{ animation: 'spin 1s linear infinite', height: 32, width: 32, border: 4, borderColor: 'primary.main', borderTopColor: 'transparent', borderRadius: '50%', mx: 'auto' }} />
+                            <Box component="p" sx={{ mt: 2, color: 'text.secondary' }}>Loading refunds...</Box>
+                        </Box>
                     ) : refunds && refunds.length > 0 ? (
-                        <div className="overflow-x-auto">
+                        <Box sx={{ overflowX: 'auto' }}>
                             <Table>
                                 <TableHeader>
                                     <TableRow>
@@ -84,24 +85,24 @@ export function RefundsManager() {
                                 <TableBody>
                                     {refunds.map((refund) => (
                                         <TableRow key={refund.id}>
-                                            <TableCell className="font-medium">{refund.student.full_name}</TableCell>
-                                            <TableCell className="font-mono text-sm">{refund.payment.reference}</TableCell>
+                                            <TableCell sx={{ fontWeight: 500 }}>{refund.student.full_name}</TableCell>
+                                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{refund.payment.reference}</TableCell>
                                             <TableCell>
                                                 {refund.currency} {refund.amount.toFixed(2)}
                                             </TableCell>
-                                            <TableCell className="max-w-xs truncate">{refund.reason || '-'}</TableCell>
+                                            <TableCell sx={{ maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{refund.reason || '-'}</TableCell>
                                             <TableCell>{getStatusBadge(refund.status)}</TableCell>
                                             <TableCell>{new Date(refund.created_at).toLocaleDateString()}</TableCell>
                                             <TableCell>
                                                 {refund.status === 'pending' && (
-                                                    <div className="flex gap-2">
+                                                    <Box sx={{ display: 'flex', gap: 1 }}>
                                                         <Button
                                                             size="sm"
                                                             variant="default"
                                                             onClick={() => approveRefund.mutate(refund.id)}
                                                             disabled={approveRefund.isPending}
                                                         >
-                                                            <CheckCircleIcon className="h-3 w-3 mr-1" />
+                                                            <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                                                             Approve
                                                         </Button>
                                                         <Button
@@ -110,25 +111,25 @@ export function RefundsManager() {
                                                             onClick={() => rejectRefund.mutate(refund.id)}
                                                             disabled={rejectRefund.isPending}
                                                         >
-                                                            <CancelIcon className="h-3 w-3 mr-1" />
+                                                            <CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                                                             Reject
                                                         </Button>
-                                                    </div>
+                                                    </Box>
                                                 )}
                                             </TableCell>
                                         </TableRow>
                                     ))}
                                 </TableBody>
                             </Table>
-                        </div>
+                        </Box>
                     ) : (
-                        <div className="text-center py-8 text-muted-foreground">
-                            <AttachMoneyIcon className="h-12 w-12 mx-auto opacity-50 mb-4" />
+                        <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                            <AttachMoneyIcon sx={{ height: 48, width: 48, mx: 'auto', opacity: 0.5, mb: 2 }} />
                             <p>No refund requests</p>
-                        </div>
+                        </Box>
                     )}
                 </CardContent>
             </Card>
-        </div>
+        </Box>
     );
 }

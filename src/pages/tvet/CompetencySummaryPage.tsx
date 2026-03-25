@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useCompetencyUnits } from "@/hooks/queries/useTertiaryTVET";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface CompetencyUnit { id: string; unit_code: string; unit_name: string; status: string; assessed_date?: string; assessor_name?: string; }
 
@@ -36,56 +37,56 @@ export default function CompetencySummaryPage() {
   const statusColors: Record<string, string> = { completed: "bg-green-100 text-green-800", competent: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", "not-yet-competent": "bg-red-100 text-red-800", "in-progress": "bg-blue-100 text-blue-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Competency Summary" description="Track TVET competency completion" />
 
-      <div className="space-y-2 max-w-md">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
         <Label>Program ID</Label>
         <Input value={programId} onChange={(e) => setProgramId(e.target.value)} placeholder="Enter program ID to view competencies..." />
-      </div>
+      </Box>
 
       {programId && isLoading && (
-        <div className="flex items-center justify-center min-h-[200px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>
       )}
 
       {programId && !isLoading && (
         <>
-          <div className="grid gap-4 md:grid-cols-4">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Units</CardTitle>
-                <AssessmentIcon className="h-4 w-4 text-blue-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Units</CardTitle>
+                <AssessmentIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold">{typedCompetencies.length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedCompetencies.length}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Completed</CardTitle>
-                <CheckCircleIcon className="h-4 w-4 text-green-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completed</CardTitle>
+                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-green-600">{completed.length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{completed.length}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Pending</CardTitle>
-                <PendingIcon className="h-4 w-4 text-orange-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending</CardTitle>
+                <PendingIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-orange-600">{pending.length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{pending.length}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Completion</CardTitle>
-                <TrendingUpIcon className="h-4 w-4 text-purple-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completion</CardTitle>
+                <TrendingUpIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-purple-600">{completionRate.toFixed(0)}%</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{completionRate.toFixed(0)}%</Box></CardContent>
             </Card>
-          </div>
+          </Box>
 
           <Card>
             <CardHeader><CardTitle>Progress Overview</CardTitle></CardHeader>
-            <CardContent className="space-y-2">
-              <Progress value={completionRate} className="h-4" />
-              <p className="text-sm text-muted-foreground">{completed.length} of {typedCompetencies.length} competencies completed</p>
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Progress value={completionRate} sx={{ height: 16 }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{completed.length} of {typedCompetencies.length} competencies completed</Box>
             </CardContent>
           </Card>
 
@@ -93,20 +94,20 @@ export default function CompetencySummaryPage() {
             <CardHeader><CardTitle>Competency Units</CardTitle><CardDescription>{typedCompetencies.length} units</CardDescription></CardHeader>
             <CardContent>
               {typedCompetencies.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {typedCompetencies.map((unit) => (
-                    <div key={unit.id} className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                    <Box key={unit.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'action.hover', borderRadius: '8px' }}>
                       <div>
-                        <div className="flex items-center gap-2">
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <Badge variant="outline">{unit.unit_code}</Badge>
-                          <span className="font-medium">{unit.unit_name}</span>
-                        </div>
-                        {unit.assessor_name && <p className="text-sm text-muted-foreground mt-1">Assessed by: {unit.assessor_name}</p>}
+                          <Box component="span" sx={{ fontWeight: 500 }}>{unit.unit_name}</Box>
+                        </Box>
+                        {unit.assessor_name && <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>Assessed by: {unit.assessor_name}</Box>}
                       </div>
                       <Badge className={statusColors[unit.status] || ""}>{unit.status}</Badge>
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
                 <EmptyState
                   icon={AssessmentIcon}
@@ -124,9 +125,9 @@ export default function CompetencySummaryPage() {
           icon={AssessmentIcon}
           title="Enter Program ID"
           description="Enter a program ID above to view competency progress."
-          className="py-12"
+          sx={{ py: 6 }}
         />
       )}
-    </div>
+    </Box>
   );
 }

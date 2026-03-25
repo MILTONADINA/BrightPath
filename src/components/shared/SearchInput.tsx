@@ -1,9 +1,9 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
+import Box from "@mui/material/Box";
 import CloseIcon from "@mui/icons-material/Close";
 import SearchIcon from "@mui/icons-material/Search";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 interface SearchInputProps {
   value: string;
@@ -13,7 +13,7 @@ interface SearchInputProps {
   debounceMs?: number;
 }
 
-export function SearchInput({
+export const SearchInput = React.memo(function SearchInput({
   value,
   onChange,
   placeholder = "Search...",
@@ -35,27 +35,27 @@ export function SearchInput({
   }, [localValue, debounceMs, onChange]);
 
   return (
-    <div className={cn("relative", className)}>
-      <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+    <Box sx={{ position: 'relative' }} className={className}>
+      <SearchIcon sx={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', height: '1rem', width: '1rem', color: 'text.secondary', pointerEvents: 'none' }} />
       <Input
         value={localValue}
         onChange={(e) => setLocalValue(e.target.value)}
         placeholder={placeholder}
-        className="pl-10 pr-10"
+        sx={{ pl: 5, pr: 5 }}
       />
       {localValue && (
         <Button
           variant="ghost"
           size="icon"
-          className="absolute right-1 top-1/2 -translate-y-1/2 h-6 w-6"
+          sx={{ position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)', height: 24, width: 24 }}
           onClick={() => {
             setLocalValue("");
             onChange("");
           }}
         >
-          <CloseIcon className="h-4 w-4" />
+          <CloseIcon sx={{ height: '1rem', width: '1rem' }} />
         </Button>
       )}
-    </div>
+    </Box>
   );
-}
+});

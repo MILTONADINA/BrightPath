@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/useToast";
 import { otpService } from "@/lib/auth/otpService";
 import { signUpWithPhone } from "@/lib/services/authService";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { Box } from "@mui/material";
 
 const phoneSchema = z.object({
   phone: z.string().min(10, "Phone number must be at least 10 digits"),
@@ -121,15 +122,15 @@ export function PhoneOTPSignup() {
 
   if (step === "otp") {
     return (
-      <Card className="w-full max-w-md mx-auto">
+      <Card sx={{ width: '100%', maxWidth: 'md', mx: 'auto' }}>
         <CardHeader>
           <CardTitle>Enter Verification Code</CardTitle>
           <CardDescription>
             We sent a 6-digit code to {phoneNumber}
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex justify-center">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center' }}>
             <InputOTP maxLength={6} value={otpCode} onChange={setOtpCode}>
               <InputOTPGroup>
                 <InputOTPSlot index={0} />
@@ -140,18 +141,18 @@ export function PhoneOTPSignup() {
                 <InputOTPSlot index={5} />
               </InputOTPGroup>
             </InputOTP>
-          </div>
+          </Box>
           <Button
-            className="w-full"
+            sx={{ width: '100%' }}
             onClick={onVerifyOTP}
             disabled={isLoading || otpCode.length !== 6}
           >
-            {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+            {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
             Verify Code
           </Button>
           <Button
             variant="ghost"
-            className="w-full"
+            sx={{ width: '100%' }}
             onClick={() => setStep("phone")}
             disabled={isLoading}
           >
@@ -164,29 +165,29 @@ export function PhoneOTPSignup() {
 
   if (step === "complete") {
     return (
-      <Card className="w-full max-w-md mx-auto">
+      <Card sx={{ width: '100%', maxWidth: 'md', mx: 'auto' }}>
         <CardHeader>
           <CardTitle>Phone Verified ✓</CardTitle>
           <CardDescription>Redirecting to setup...</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex justify-center">
-            <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-          </div>
+          <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+            <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+          </Box>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="w-full max-w-md mx-auto">
+    <Card sx={{ width: '100%', maxWidth: 'md', mx: 'auto' }}>
       <CardHeader>
         <CardTitle>Create Account</CardTitle>
         <CardDescription>Sign up with your phone number</CardDescription>
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmitPhone)} className="space-y-4">
+          <Box component="form" onSubmit={form.handleSubmit(onSubmitPhone)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <FormField
               control={form.control}
               name="fullName"
@@ -207,14 +208,14 @@ export function PhoneOTPSignup() {
                 <FormItem>
                   <FormLabel>Phone Number *</FormLabel>
                   <FormControl>
-                    <div className="relative">
-                      <PhoneIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Box sx={{ position: 'relative' }}>
+                      <PhoneIcon sx={{ position: 'absolute', left: 12, top: 12, height: 16, width: 16, color: 'text.secondary' }} />
                       <Input
                         placeholder="+254712345678"
-                        className="pl-10"
+                        sx={{ pl: 5 }}
                         {...field}
                       />
-                    </div>
+                    </Box>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -227,35 +228,35 @@ export function PhoneOTPSignup() {
                 <FormItem>
                   <FormLabel>Email (Optional)</FormLabel>
                   <FormControl>
-                    <div className="relative">
-                      <MailIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Box sx={{ position: 'relative' }}>
+                      <MailIcon sx={{ position: 'absolute', left: 12, top: 12, height: 16, width: 16, color: 'text.secondary' }} />
                       <Input
                         type="email"
                         placeholder="john@example.com"
-                        className="pl-10"
+                        sx={{ pl: 5 }}
                         {...field}
                       />
-                    </div>
+                    </Box>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+            <Button type="submit" sx={{ width: '100%' }} disabled={isLoading}>
+              {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Send Verification Code
             </Button>
-            <div className="text-center text-sm text-muted-foreground">
+            <Box sx={{ textAlign: 'center', fontSize: '0.875rem', color: 'text.secondary' }}>
               Already have an account?{" "}
               <Button
                 variant="link"
-                className="p-0 h-auto"
+                sx={{ p: 0, height: 'auto' }}
                 onClick={() => navigate("/auth")}
               >
                 Continue with email
               </Button>
-            </div>
-          </form>
+            </Box>
+          </Box>
         </Form>
       </CardContent>
     </Card>

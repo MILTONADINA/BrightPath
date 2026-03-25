@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import SettingsIcon from "@mui/icons-material/Settings";
+import Box from "@mui/material/Box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useWebhooks } from "@/hooks/useWebhooks";
@@ -11,75 +12,75 @@ export function WebhooksTab() {
   const { webhooks, isLoading } = useWebhooks();
 
   return (
-    <div className="space-y-4">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box>
               <CardTitle>Webhook Endpoints</CardTitle>
               <CardDescription>
                 Configure webhooks to receive real-time notifications
               </CardDescription>
-            </div>
+            </Box>
             <Button>
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
               Add Webhook
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div>Loading webhooks...</div>
+            <Box>Loading webhooks...</Box>
           ) : webhooks && webhooks.length > 0 ? (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {webhooks.map((webhook) => (
-                <div key={webhook.id} className="flex items-start justify-between p-4 border rounded-lg">
-                  <div className="flex gap-3 flex-1">
-                    <Webhook className="h-5 w-5 text-muted-foreground mt-1" />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <p className="font-medium">{webhook.name}</p>
+                <Box key={webhook.id} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  <Box sx={{ display: 'flex', gap: 1.5, flex: 1 }}>
+                    <Webhook sx={{ height: '1.25rem', width: '1.25rem', color: 'text.secondary', mt: 0.5 }} />
+                    <Box sx={{ flex: 1 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{webhook.name}</Box>
                         {webhook.is_active ? (
                           <Badge variant="secondary">Active</Badge>
                         ) : (
                           <Badge variant="outline">Inactive</Badge>
                         )}
-                      </div>
-                      <p className="text-sm text-muted-foreground mb-2">
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                         {webhook.url}
-                      </p>
-                      <div className="flex flex-wrap gap-1">
+                      </Box>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {webhook.events.map((event) => (
-                          <Badge key={event} variant="outline" className="text-xs">
+                          <Badge key={event} variant="outline" sx={{ fontSize: '0.75rem' }}>
                             {event}
                           </Badge>
                         ))}
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-2">
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
                         Created {formatDistanceToNow(new Date(webhook.created_at), { addSuffix: true })}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
+                      </Box>
+                    </Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', gap: 1 }}>
                     <Button size="sm" variant="outline">
-                      <SettingsIcon className="h-4 w-4" />
+                      <SettingsIcon sx={{ height: '1rem', width: '1rem' }} />
                     </Button>
                     <Button size="sm" variant="destructive">
-                      <DeleteIcon className="h-4 w-4" />
+                      <DeleteIcon sx={{ height: '1rem', width: '1rem' }} />
                     </Button>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <Webhook className="h-12 w-12 mx-auto mb-2 opacity-50" />
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <Webhook sx={{ height: '3rem', width: '3rem', mx: 'auto', mb: 1, opacity: 0.5 }} />
               <p>No webhooks configured</p>
-              <p className="text-sm">Add a webhook endpoint to receive notifications</p>
-            </div>
+              <Box component="p" sx={{ fontSize: '0.875rem' }}>Add a webhook endpoint to receive notifications</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

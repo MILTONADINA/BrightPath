@@ -16,6 +16,7 @@ import { useDeliveryTracking } from "@/hooks/useDeliveryTracking";
 import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function DeliveryTrackingPage() {
   const { t } = useTranslation('pages');
@@ -24,7 +25,7 @@ export default function DeliveryTrackingPage() {
   const { deliveryStatus, isLoading, error } = useDeliveryTracking(messageId);
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -43,65 +44,65 @@ export default function DeliveryTrackingPage() {
 
   if (!messageId) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader title="Delivery Tracking" description="Track message delivery" />
         <Card>
-          <CardContent className="text-center py-12 text-muted-foreground">
-            <MessageIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+          <CardContent sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+            <MessageIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
             <p>Enter a message ID to track</p>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Delivery Tracking" description={`Message: ${messageId}`} />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Channel</CardTitle>
-            <MessageIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Channel</CardTitle>
+            <MessageIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent><Badge className={channelColors[deliveryStatus?.channel || ""] || ""}>{deliveryStatus?.channel || "-"}</Badge></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
             {deliveryStatus?.status === "delivered" || deliveryStatus?.status === "read" ? (
-              <CheckCircleIcon className="h-4 w-4 text-green-500" />
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             ) : deliveryStatus?.status === "failed" ? (
-              <ErrorIcon className="h-4 w-4 text-red-500" />
+              <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
             ) : (
-              <ScheduleIcon className="h-4 w-4 text-blue-500" />
+              <ScheduleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
             )}
           </CardHeader>
           <CardContent><Badge className={statusColors[deliveryStatus?.status || ""] || ""}>{deliveryStatus?.status || "-"}</Badge></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Delivered At</CardTitle>
-            <ScheduleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Delivered At</CardTitle>
+            <ScheduleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-sm">{deliveryStatus?.deliveredAt ? format(new Date(deliveryStatus.deliveredAt), "MMM d, h:mm a") : "-"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '0.875rem' }}>{deliveryStatus?.deliveredAt ? format(new Date(deliveryStatus.deliveredAt), "MMM d, h:mm a") : "-"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Read At</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Read At</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-sm">{deliveryStatus?.readAt ? format(new Date(deliveryStatus.readAt), "MMM d, h:mm a") : "-"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '0.875rem' }}>{deliveryStatus?.readAt ? format(new Date(deliveryStatus.readAt), "MMM d, h:mm a") : "-"}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       {deliveryStatus?.errorMessage && (
-        <Card className="border-red-200 bg-red-50">
-          <CardHeader><CardTitle className="text-red-700">Error</CardTitle></CardHeader>
-          <CardContent><p className="text-red-600">{deliveryStatus.errorMessage}</p></CardContent>
+        <Card sx={{ bgcolor: 'error.light', borderColor: 'error.light', border: 1 }}>
+          <CardHeader><CardTitle sx={{ color: 'error.main' }}>Error</CardTitle></CardHeader>
+          <CardContent><Box component="p" sx={{ color: 'error.main' }}>{deliveryStatus.errorMessage}</Box></CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

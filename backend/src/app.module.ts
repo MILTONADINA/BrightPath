@@ -1,5 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
@@ -17,10 +21,8 @@ import { NotificationModule } from './notifications/notification.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { StudentsModule } from './students/students.module';
 import { StaffModule } from './staff/staff.module';
-import { AcademicController } from './academic.controller';
 import { ClassesModule } from './classes/classes.module';
 import { AttendanceModule } from './attendance/attendance.module';
-import { FinanceController } from './finance.controller';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { GuardiansModule } from './guardians/guardians.module';
 import { MedicalRecordsModule } from './medical-records/medical-records.module';
@@ -67,10 +69,21 @@ import { ConsentsModule } from './consents/consents.module';
 import { SyncModule } from './sync/sync.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
 import { LmsModule } from './lms/lms.module';
+import { AdminModule } from './admin/admin.module';
+import { FilesModule } from './files/files.module';
+import { RealTimeMessagesModule } from './messages/messages.module';
+import { AppVersionModule } from './app-version/app-version.module';
+import { BackupModule } from './backup/backup.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    // Rate limiting — 3 tiers (Batch 1.2)
+    ThrottlerModule.forRoot([
+      { name: 'short', ttl: 1000, limit: 5 },     // 5 req/sec burst protection
+      { name: 'medium', ttl: 10000, limit: 30 },   // 30 req/10sec
+      { name: 'long', ttl: 60000, limit: 120 },    // 120 req/min sustained
+    ]),
     CommonModule,
     SupabaseModule,
     PrismaModule,
@@ -135,8 +148,24 @@ import { LmsModule } from './lms/lms.module';
     SyncModule,
     EntitlementsModule,
     LmsModule,
+    AdminModule,
+    FilesModule,
+    // Real-time messaging infrastructure (Batch 10.3)
+    RealTimeMessagesModule,
+    // Native app version gating (Batch 11.3)
+    AppVersionModule,
+    // Tenant data backup/restore (P2 fix)
+    BackupModule,
   ],
-  controllers: [AppController, AcademicController, FinanceController],
-  providers: [AppService],
+  controllers: [AppController],
+  providers: [
+    AppService,
+    // Global rate limiting guard (Batch 1.2)
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // Global response format interceptor (A3.3)
+    { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+    // Global idempotency interceptor (Batch 6.5)
+    { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
+  ],
 })
 export class AppModule {}

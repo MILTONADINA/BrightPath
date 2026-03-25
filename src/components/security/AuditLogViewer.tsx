@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuditLogs } from "@/hooks/useAuditLogs";
 import { formatDistanceToNow } from "date-fns";
+import { Box } from "@mui/material";
 
 export function AuditLogViewer() {
   const [action, setAction] = useState<string>();
@@ -14,8 +15,8 @@ export function AuditLogViewer() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <DescriptionIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <DescriptionIcon sx={{ height: 20, width: 20 }} />
           Audit Logs
         </CardTitle>
         <CardDescription>
@@ -23,10 +24,10 @@ export function AuditLogViewer() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          <div className="flex gap-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', gap: 2 }}>
             <Select value={action} onValueChange={setAction}>
-              <SelectTrigger className="w-[200px]">
+              <SelectTrigger sx={{ width: '200px' }}>
                 <SelectValue placeholder="Filter by action" />
               </SelectTrigger>
               <SelectContent>
@@ -39,7 +40,7 @@ export function AuditLogViewer() {
             </Select>
 
             <Select value={entityType} onValueChange={setEntityType}>
-              <SelectTrigger className="w-[200px]">
+              <SelectTrigger sx={{ width: '200px' }}>
                 <SelectValue placeholder="Filter by entity" />
               </SelectTrigger>
               <SelectContent>
@@ -49,35 +50,35 @@ export function AuditLogViewer() {
                 <SelectItem value="invoice">Invoice</SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {isLoading ? (
             <div>Loading audit logs...</div>
           ) : (
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               {logs?.map((log) => (
-                <div key={log.id} className="p-3 border rounded-lg">
-                  <div className="flex justify-between items-start">
+                <Box key={log.id} sx={{ p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <div>
-                      <p className="font-medium">{log.action}</p>
-                      <p className="text-sm text-muted-foreground">
+                      <Box component="p" sx={{ fontWeight: 500 }}>{log.action}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {log.entity_type} {log.entity_id && `• ${log.entity_id}`}
-                      </p>
+                      </Box>
                     </div>
-                    <span className="text-xs text-muted-foreground">
+                    <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       {formatDistanceToNow(new Date(log.created_at), { addSuffix: true })}
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                   {log.ip_address && (
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                       IP: {log.ip_address}
-                    </p>
+                    </Box>
                   )}
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/useToast";
+import { Box } from "@mui/material";
 import {
   useEmailWhitelist,
   useAddEmailWhitelist,
@@ -94,19 +95,19 @@ export default function EmailWhitelistManagement() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-8 sm:space-y-6">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-6 sm:gap-4">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-5xl sm:text-3xl font-bold truncate">Email Whitelist Management</h1>
-            <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-1">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Email Whitelist Management</Box>
+            <Box component="p" sx={{ fontSize: '1rem', color: 'text.secondary', mt: 0.5 }}>
               Manage pre-approved institutional emails for staff and students
-            </p>
-          </div>
+            </Box>
+          </Box>
 
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto shrink-0">
-                <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+              <Button sx={{ minHeight: '44px', flexShrink: 0 }}>
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Add Email
               </Button>
             </DialogTrigger>
@@ -118,8 +119,8 @@ export default function EmailWhitelistManagement() {
                 </DialogDescription>
               </DialogHeader>
 
-              <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-4">
-                <div className="space-y-3 sm:space-y-2">
+              <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   <Label htmlFor="user_type">User Type</Label>
                   <Select
                     value={formData.user_type}
@@ -133,9 +134,9 @@ export default function EmailWhitelistManagement() {
                       <SelectItem value="student">Student</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
 
-                <div className="space-y-3 sm:space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   <Label htmlFor="email">Institutional Email</Label>
                   <Input
                     id="email"
@@ -145,10 +146,10 @@ export default function EmailWhitelistManagement() {
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     required
                   />
-                </div>
+                </Box>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-4">
-                  <div className="space-y-3 sm:space-y-2">
+                <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: 3 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     <Label htmlFor="first_name">First Name</Label>
                     <Input
                       id="first_name"
@@ -157,8 +158,8 @@ export default function EmailWhitelistManagement() {
                       onChange={(e) => setFormData({ ...formData, first_name: e.target.value })}
                       required
                     />
-                  </div>
-                  <div className="space-y-3 sm:space-y-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     <Label htmlFor="last_name">Last Name</Label>
                     <Input
                       id="last_name"
@@ -167,10 +168,10 @@ export default function EmailWhitelistManagement() {
                       onChange={(e) => setFormData({ ...formData, last_name: e.target.value })}
                       required
                     />
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className="space-y-3 sm:space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   <Label htmlFor="expires_days">Expiry (days)</Label>
                   <Input
                     id="expires_days"
@@ -181,33 +182,33 @@ export default function EmailWhitelistManagement() {
                     value={formData.expires_days}
                     onChange={(e) => setFormData({ ...formData, expires_days: e.target.value })}
                   />
-                  <p className="text-sm sm:text-xs text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Leave blank for no expiry
-                  </p>
-                </div>
+                  </Box>
+                </Box>
 
-                <DialogFooter className="gap-3 sm:gap-2">
+                <DialogFooter sx={{ gap: 1 }}>
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => setIsDialogOpen(false)}
-                    className="touch-manipulation min-h-[56px] sm:min-h-[44px] flex-1 sm:flex-initial"
+                    sx={{ minHeight: '44px', flex: 1 }}
                   >
                     Cancel
                   </Button>
                   <Button
                     type="submit"
                     disabled={addEmailMutation.isPending}
-                    className="touch-manipulation min-h-[56px] sm:min-h-[44px] flex-1 sm:flex-initial"
+                    sx={{ minHeight: '44px', flex: 1 }}
                   >
-                    {addEmailMutation.isPending && <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
+                    {addEmailMutation.isPending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                     Add Email
                   </Button>
                 </DialogFooter>
-              </form>
+              </Box>
             </DialogContent>
           </Dialog>
-        </div>
+        </Box>
 
         <Card>
           <CardHeader>
@@ -218,72 +219,72 @@ export default function EmailWhitelistManagement() {
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="flex justify-center py-12 sm:py-8">
-                <CircularProgress className="h-12 w-12 sm:h-8 sm:w-8 animate-spin" />
-              </div>
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+                <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+              </Box>
             ) : whitelistedEmails && whitelistedEmails.length > 0 ? (
-              <div className="overflow-x-auto -mx-8 sm:-mx-6">
+              <Box sx={{ overflowX: 'auto' }}>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="text-lg sm:text-sm">Email</TableHead>
-                      <TableHead className="text-lg sm:text-sm">Name</TableHead>
-                      <TableHead className="text-lg sm:text-sm">Type</TableHead>
-                      <TableHead className="text-lg sm:text-sm">Status</TableHead>
-                      <TableHead className="text-lg sm:text-sm">Expires</TableHead>
-                      <TableHead className="text-right text-lg sm:text-sm">Actions</TableHead>
+                      <TableHead sx={{ fontSize: '0.875rem' }}>Email</TableHead>
+                      <TableHead sx={{ fontSize: '0.875rem' }}>Name</TableHead>
+                      <TableHead sx={{ fontSize: '0.875rem' }}>Type</TableHead>
+                      <TableHead sx={{ fontSize: '0.875rem' }}>Status</TableHead>
+                      <TableHead sx={{ fontSize: '0.875rem' }}>Expires</TableHead>
+                      <TableHead sx={{ textAlign: 'right', fontSize: '0.875rem' }}>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {whitelistedEmails.map((email) => (
                       <TableRow key={email.id}>
-                        <TableCell className="font-medium text-base sm:text-sm">{email.email}</TableCell>
-                        <TableCell className="text-base sm:text-sm">
+                        <TableCell sx={{ fontWeight: 500, fontSize: '0.875rem' }}>{email.email}</TableCell>
+                        <TableCell sx={{ fontSize: '0.875rem' }}>
                           {email.first_name} {email.last_name}
                         </TableCell>
-                        <TableCell className="capitalize text-base sm:text-sm">{email.user_type}</TableCell>
+                        <TableCell sx={{ textTransform: 'capitalize', fontSize: '0.875rem' }}>{email.user_type}</TableCell>
                         <TableCell>
                           {email.used ? (
-                            <span className="flex items-center gap-2 sm:gap-1 text-green-600 text-base sm:text-sm">
-                              <CheckCircleIcon className="h-6 w-6 sm:h-4 sm:w-4" />
+                            <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'success.main', fontSize: '0.875rem' }}>
+                              <CheckCircleIcon sx={{ height: 16, width: 16 }} />
                               Used
-                            </span>
+                            </Box>
                           ) : (
-                            <span className="flex items-center gap-2 sm:gap-1 text-blue-600 text-base sm:text-sm">
-                              <CancelIcon className="h-6 w-6 sm:h-4 sm:w-4" />
+                            <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'primary.main', fontSize: '0.875rem' }}>
+                              <CancelIcon sx={{ height: 16, width: 16 }} />
                               Available
-                            </span>
+                            </Box>
                           )}
                         </TableCell>
-                        <TableCell className="text-base sm:text-sm">
+                        <TableCell sx={{ fontSize: '0.875rem' }}>
                           {email.expires_at
                             ? new Date(email.expires_at).toLocaleDateString()
                             : "Never"}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell sx={{ textAlign: 'right' }}>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => deleteEmailMutation.mutate(email.id)}
                             disabled={deleteEmailMutation.isPending}
-                            className="touch-manipulation min-h-[48px] min-w-[48px] sm:min-h-[36px] sm:min-w-[36px]"
+                            sx={{ minHeight: '36px', minWidth: '36px' }}
                           >
-                            <DeleteIcon className="h-6 w-6 sm:h-4 sm:w-4" />
+                            <DeleteIcon sx={{ height: 16, width: 16 }} />
                           </Button>
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              </div>
+              </Box>
             ) : (
-              <div className="text-center py-12 sm:py-8 text-xl sm:text-base text-muted-foreground">
+              <Box sx={{ textAlign: 'center', py: 6, fontSize: '1.25rem', color: 'text.secondary' }}>
                 No whitelisted emails yet. Add one to get started.
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

@@ -28,7 +28,7 @@ VALUES
     ('66666666-6666-6666-6666-666666666666', '11111111-1111-1111-1111-111111111111', 'teacher', 'Teacher', 'Academic Staff', 'school', 40),
     ('77777777-7777-7777-7777-777777777777', '11111111-1111-1111-1111-111111111111', 'parent', 'Parent', 'Parent or Guardian', 'guardian', 80),
     ('88888888-8888-8888-8888-888888888888', '11111111-1111-1111-1111-111111111111', 'student', 'Student', 'Student', 'learner', 100)
-ON CONFLICT (tenant_id, name) DO UPDATE SET id = EXCLUDED.id;
+ON CONFLICT (tenant_id, name) DO NOTHING;
 
 -- =====================================================
 -- 2. Academic Year (Core dependency for many features)

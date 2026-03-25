@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { useOrganizationBillingContact } from "@/hooks/useOrganizationBillingContact";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function BillingContactPage() {
   const { t } = useTranslation('pages');
@@ -29,7 +30,7 @@ export default function BillingContactPage() {
   });
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -51,62 +52,62 @@ export default function BillingContactPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Billing Contact" description="Manage billing contact info" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Contact</CardTitle>
-            <PersonIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Contact</CardTitle>
+            <PersonIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-lg font-bold truncate">{contact?.billing_contact_name || "-"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{contact?.billing_contact_name || "-"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Email</CardTitle>
-            <EmailIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Email</CardTitle>
+            <EmailIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-lg font-bold truncate">{contact?.billing_email || "-"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{contact?.billing_email || "-"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Phone</CardTitle>
-            <PhoneIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Phone</CardTitle>
+            <PhoneIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-lg font-bold">{contact?.billing_phone || "-"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{contact?.billing_phone || "-"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-            <BusinessIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
+            <BusinessIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-lg font-bold text-green-600">{contact ? "Configured" : "Not Set"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700, color: 'green.600' }}>{contact ? "Configured" : "Not Set"}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Contact Details</CardTitle><CardDescription>Update billing contact information</CardDescription></CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-2">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'grid', gap: 1 }}>
             <Label>Contact Name</Label>
             <Input value={formData.billing_contact_name} onChange={(e) => setFormData({ ...formData, billing_contact_name: e.target.value })} placeholder="John Doe" />
-          </div>
-          <div className="grid gap-2">
+          </Box>
+          <Box sx={{ display: 'grid', gap: 1 }}>
             <Label>Billing Email</Label>
             <Input type="email" value={formData.billing_email} onChange={(e) => setFormData({ ...formData, billing_email: e.target.value })} placeholder="billing@school.com" />
-          </div>
-          <div className="grid gap-2">
+          </Box>
+          <Box sx={{ display: 'grid', gap: 1 }}>
             <Label>Finance Email</Label>
             <Input type="email" value={formData.finance_email} onChange={(e) => setFormData({ ...formData, finance_email: e.target.value })} placeholder="finance@school.com" />
-          </div>
-          <div className="grid gap-2">
+          </Box>
+          <Box sx={{ display: 'grid', gap: 1 }}>
             <Label>Phone</Label>
             <Input value={formData.billing_phone} onChange={(e) => setFormData({ ...formData, billing_phone: e.target.value })} placeholder="+254..." />
-          </div>
+          </Box>
           <Button onClick={handleSave} disabled={upsertContact.isPending}>Save</Button>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

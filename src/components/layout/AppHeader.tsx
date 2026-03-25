@@ -4,6 +4,7 @@
  * Includes impersonation banner for platform admins
  */
 
+import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import CloseIcon from "@mui/icons-material/Close";
 import LogoutIcon from "@mui/icons-material/Logout";
@@ -43,6 +44,7 @@ import {
 } from "@/lib/auth/impersonation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
+import { prodConsole } from "@/lib/production-logger";
 
 export function AppHeader() {
   const { profile, signOut } = useAuth();
@@ -89,7 +91,7 @@ export function AppHeader() {
       window.location.reload();
     } catch (error) {
       toast.error("Failed to exit impersonation");
-      console.error("Exit impersonation error:", error);
+      prodConsole.error("Exit impersonation error:", error);
     } finally {
       setExitingImpersonation(false);
     }
@@ -122,46 +124,46 @@ export function AppHeader() {
     <>
       {/* Impersonation Warning Banner */}
       {impersonationActive && (
-        <div className="fixed top-0 left-0 right-0 z-50 bg-amber-500 text-amber-950 px-4 py-2">
-          <div className="flex items-center justify-between max-w-7xl mx-auto">
-            <div className="flex items-center gap-2">
-              <WarningIcon className="h-5 w-5" />
-              <span className="font-medium text-sm sm:text-base">
+        <Box sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50, bgcolor: 'warning.main', color: 'warning.contrastText', px: 2, py: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: '80rem', mx: 'auto' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <WarningIcon sx={{ height: 20, width: 20 }} />
+              <Box component="span" sx={{ fontWeight: 500, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                 Impersonating: <strong>{impersonationTarget || profile?.full_name}</strong>
-              </span>
-              <span className="text-amber-800 text-xs sm:text-sm hidden sm:inline">
+              </Box>
+              <Box component="span" sx={{ color: 'warning.dark', fontSize: { xs: '0.75rem', sm: '0.875rem' }, display: { xs: 'none', sm: 'inline' } }}>
                 • All actions are logged
-              </span>
-            </div>
+              </Box>
+            </Box>
             <Button
               variant="outline"
               size="sm"
               onClick={handleExitImpersonation}
               disabled={exitingImpersonation}
-              className="bg-amber-100 border-amber-700 text-amber-900 hover:bg-amber-200"
+              sx={{ color: 'warning.dark', bgcolor: 'warning.light', borderColor: 'warning.dark', '&:hover': { bgcolor: 'warning.200' } }}
             >
               {exitingImpersonation ? (
                 "Exiting..."
               ) : (
                 <>
-                  <CloseIcon className="h-4 w-4 mr-1" />
+                  <CloseIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                   Exit Impersonation
                 </>
               )}
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
 
-      <header className={`sticky ${impersonationActive ? 'top-10' : 'top-0'} z-40 w-full border-b bg-background/80 backdrop-blur-sm supports-[backdrop-filter]:bg-background/60`}>
-        <div className="flex h-20 sm:h-16 items-center justify-between px-5 sm:px-4 lg:px-6">
+      <Box component="header" sx={{ position: 'sticky', top: impersonationActive ? 40 : 0, zIndex: 40, width: '100%', borderBottom: 1, borderColor: 'divider', bgcolor: 'background.default', backdropFilter: 'blur(8px)' }}>
+        <Box sx={{ display: 'flex', height: { xs: 80, sm: 64 }, alignItems: 'center', justifyContent: 'space-between', px: { xs: 2.5, sm: 2, lg: 3 } }}>
           {/* Left side - spacing for mobile menu */}
-          <div className="flex items-center gap-5 sm:gap-4 lg:hidden">
-            <div className="w-14 sm:w-12" /> {/* Spacer for mobile menu button */}
-          </div>
+          <Box sx={{ display: { xs: 'flex', lg: 'none' }, alignItems: 'center', gap: { xs: 2.5, sm: 2 } }}>
+            <Box sx={{ width: { xs: 56, sm: 48 } }} /> {/* Spacer for mobile menu button */}
+          </Box>
 
         {/* Right side - Actions */}
-        <div className="flex items-center gap-3 sm:gap-2 ml-auto">
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, ml: 'auto' }}>
           <OfflineIndicator />
           <LanguageSelector />
           <AccessibilityMenu />
@@ -170,89 +172,89 @@ export function AppHeader() {
           <Button
             variant="ghost"
             size="icon"
-            className="relative h-14 w-14 sm:h-10 sm:w-10 touch-manipulation"
+            sx={{ position: 'relative', height: { sm: 40 }, width: { sm: 40 }, touchAction: 'manipulation' }}
             onClick={() => setNotificationsOpen(true)}
           >
-            <NotificationsIcon className="h-7 w-7 sm:h-5 sm:w-5" />
+            <NotificationsIcon sx={{ height: { sm: 20 }, width: { sm: 20 } }} />
             {unreadCount && unreadCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-7 w-7 sm:h-5 sm:w-5 items-center justify-center rounded-full bg-destructive text-xs sm:text-[10px] font-bold text-destructive-foreground animate-bounce-subtle">
+              <Box component="span" sx={{ position: 'absolute', right: -4, top: -4, display: 'flex', height: { xs: 28, sm: 20 }, width: { xs: 28, sm: 20 }, alignItems: 'center', justifyContent: 'center', borderRadius: '50%', bgcolor: 'error.main', fontSize: { xs: '0.75rem', sm: '10px' }, fontWeight: 700, color: 'error.contrastText' }}>
                 {unreadCount > 9 ? "9+" : unreadCount}
-              </span>
+              </Box>
             )}
-            <span className="sr-only">Notifications</span>
+            <Box component="span" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)' }}>Notifications</Box>
           </Button>
 
           {/* Profile Menu */}
           <DropdownMenu>
             <DropdownMenuTrigger
-              className="relative h-14 w-14 sm:h-10 sm:w-10 rounded-full touch-manipulation p-0 bg-transparent hover:bg-accent border-0 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+              sx={{ position: 'relative', height: { sm: 40 }, width: { sm: 40 }, borderRadius: '50%', p: 0, border: 'none', touchAction: 'manipulation', bgcolor: 'transparent' }}
             >
-              <Avatar className="h-14 w-14 sm:h-10 sm:w-10">
+              <Avatar sx={{ height: { sm: 40 }, width: { sm: 40 } }}>
                 <AvatarImage src={profile?.avatar_url || undefined} />
-                <AvatarFallback className="text-lg sm:text-sm">
+                <AvatarFallback sx={{ fontSize: { sm: '0.875rem' } }}>
                   {initials}
                 </AvatarFallback>
               </Avatar>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="w-80 sm:w-64 bg-popover/95 backdrop-blur-sm z-50 p-2 sm:p-1"
+              sx={{ width: { sm: 256 }, zIndex: 50, p: { sm: 0.5 } }}
             >
-              <DropdownMenuLabel className="py-4 sm:py-2">
-                <div className="flex flex-col space-y-2 sm:space-y-1">
-                  <p className="text-lg sm:text-sm font-medium leading-none truncate">
+              <DropdownMenuLabel sx={{ py: { sm: 1 } }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 0.5 } }}>
+                  <Box component="p" sx={{ fontSize: { xs: '1.125rem', sm: '0.875rem' }, fontWeight: 500, lineHeight: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {profile?.full_name || "User"}
-                  </p>
-                  <p className="text-base sm:text-xs leading-none text-muted-foreground truncate">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.75rem' }, lineHeight: 1, color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {profile?.email}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => navigate("/profile")}
-                className="cursor-pointer touch-manipulation py-4 sm:py-2"
+                sx={{ cursor: 'pointer', py: { sm: 1 }, touchAction: 'manipulation' }}
               >
-                <PersonIcon className="mr-4 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
-                <span className="text-lg sm:text-sm">My Profile</span>
+                <PersonIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
+                <Box component="span" sx={{ fontSize: { xs: '1.125rem', sm: '0.875rem' } }}>My Profile</Box>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => navigate("/settings")}
-                className="cursor-pointer touch-manipulation py-4 sm:py-2"
+                sx={{ cursor: 'pointer', py: { sm: 1 }, touchAction: 'manipulation' }}
               >
-                <SettingsIcon className="mr-4 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
-                <span className="text-lg sm:text-sm">Settings</span>
+                <SettingsIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
+                <Box component="span" sx={{ fontSize: { xs: '1.125rem', sm: '0.875rem' } }}>Settings</Box>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={handleSignOut}
-                className="cursor-pointer text-destructive focus:text-destructive touch-manipulation py-4 sm:py-2"
+                sx={{ cursor: 'pointer', color: 'error.main', py: { sm: 1 }, touchAction: 'manipulation' }}
               >
-                <LogoutIcon className="mr-4 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
-                <span className="text-lg sm:text-sm">Sign Out</span>
+                <LogoutIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
+                <Box component="span" sx={{ fontSize: { xs: '1.125rem', sm: '0.875rem' } }}>Sign Out</Box>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Notifications Sheet */}
       <Sheet open={notificationsOpen} onOpenChange={setNotificationsOpen}>
-        <SheetContent className="w-full sm:w-[400px] sm:max-w-[90vw]">
+        <SheetContent sx={{ width: { sm: '400px' }, maxWidth: { sm: '90vw' } }}>
           <SheetHeader>
-            <SheetTitle className="text-2xl sm:text-xl">
+            <SheetTitle sx={{ fontSize: { sm: '1.25rem' } }}>
               Notifications
             </SheetTitle>
-            <SheetDescription className="text-base sm:text-sm">
+            <SheetDescription sx={{ fontSize: { sm: '0.875rem' } }}>
               Stay updated with your latest messages and communications
             </SheetDescription>
           </SheetHeader>
-          <div className="mt-8 sm:mt-6">
+          <Box sx={{ mt: { xs: 4, sm: 3 } }}>
             <NotificationsPanel />
-          </div>
+          </Box>
         </SheetContent>
       </Sheet>
-    </header>
+    </Box>
     </>
   );
 }

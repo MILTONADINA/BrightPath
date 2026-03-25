@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { fetchUpcomingClassesToday, type UpcomingClass } from "@/lib/api/teacher";
 import { useAuth } from "@/contexts/AuthContext";
+import { Box } from "@mui/material";
 
 export function UpcomingClassesWidget() {
   const { user } = useAuth();
@@ -18,7 +19,7 @@ export function UpcomingClassesWidget() {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="p-4 text-center">Loading schedule...</CardContent>
+        <CardContent sx={{ p: 2, textAlign: 'center' }}>Loading schedule...</CardContent>
       </Card>
     );
   }
@@ -32,14 +33,14 @@ export function UpcomingClassesWidget() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <AccessTimeIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <AccessTimeIcon sx={{ height: 20, width: 20 }} />
           Upcoming Classes
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         {upcomingClasses.length === 0 ? (
-          <div className="text-center py-4 text-muted-foreground">No upcoming classes today</div>
+          <Box sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>No upcoming classes today</Box>
         ) : (
           upcomingClasses.map((cls) => {
             const active = isClassNow(cls.start_time, cls.end_time);
@@ -50,27 +51,27 @@ export function UpcomingClassesWidget() {
                   active ? "bg-primary/5 border-primary" : ""
                 }`}
               >
-                <div className="flex items-start justify-between mb-2">
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 1 }}>
                   <div>
-                    <p className="font-semibold">{cls.subject?.name || "Unknown Subject"}</p>
-                    <p className="text-sm text-muted-foreground">{cls.class?.name || "Unknown Class"}</p>
+                    <Box component="p" sx={{ fontWeight: 600 }}>{cls.subject?.name || "Unknown Subject"}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{cls.class?.name || "Unknown Class"}</Box>
                   </div>
                   {active && (
-                    <Badge variant="default" className="animate-pulse">
+                    <Badge variant="default" sx={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}>
                       Now
                     </Badge>
                   )}
-                </div>
-                <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <AccessTimeIcon className="h-3 w-3" />
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <AccessTimeIcon sx={{ height: 12, width: 12 }} />
                     {cls.start_time.slice(0, 5)} - {cls.end_time.slice(0, 5)}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <PlaceIcon className="h-3 w-3" />
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <PlaceIcon sx={{ height: 12, width: 12 }} />
                     {cls.room || "No Room"}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               </div>
             );
           })

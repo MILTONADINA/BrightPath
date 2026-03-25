@@ -4,6 +4,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useState } from "react";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
+import { Box } from "@mui/material";
 import { BillingAnalyticsCard } from "./billing/BillingAnalyticsCard";
 import { InvoiceListCard } from "./billing/InvoiceListCard";
 import { GenerateInvoiceDialog } from "./billing/GenerateInvoiceDialog";
@@ -32,7 +33,6 @@ export function BillingTab() {
   const [selectedTab, setSelectedTab] = useState("overview");
   const { exportInvoices } = useBillingExport();
 
-  // Fetch plan instances for churn analytics
   const { data: planInstances } = useQuery({
     queryKey: ["plan-instances-for-churn"],
     queryFn: async () => {
@@ -42,25 +42,25 @@ export function BillingTab() {
   });
 
   if (isLoading) {
-    return <div className="p-8 text-center">Loading billing data...</div>;
+    return <Box sx={{ p: 4, textAlign: 'center' }}>Loading billing data...</Box>;
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-lg font-medium">Subscription Billing</h3>
-          <p className="text-sm text-muted-foreground">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box>
+          <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 500 }}>Subscription Billing</Box>
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
             Comprehensive billing management and analytics
-          </p>
-        </div>
-        <div className="flex gap-2">
+          </Box>
+        </Box>
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button onClick={() => setShowGenerateDialog(true)}>
-            <AttachMoneyIcon className="mr-2 h-4 w-4" />
+            <AttachMoneyIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Generate Invoice
           </Button>
           <Button variant="outline" onClick={() => setShowBulkDialog(true)}>
-            <FileStack className="mr-2 h-4 w-4" />
+            <FileStack sx={{ mr: 1, height: 16, width: 16 }} />
             Bulk Generate
           </Button>
           <Button
@@ -73,11 +73,11 @@ export function BillingTab() {
               }))
             )}
           >
-            <DownloadIcon className="mr-2 h-4 w-4" />
+            <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Export
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
         <TabsList>
@@ -90,7 +90,7 @@ export function BillingTab() {
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-6">
+        <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <BillingAnalyticsCard
             invoices={(invoices || []).map(inv => ({
               ...inv,
@@ -115,12 +115,12 @@ export function BillingTab() {
           <PaymentHistoryCard payments={(payments as Payment[]) || []} />
         </TabsContent>
 
-        <TabsContent value="dunning" className="space-y-6">
+        <TabsContent value="dunning" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <DunningManagementCard />
           <AutomationSettingsCard />
         </TabsContent>
 
-        <TabsContent value="reports" className="space-y-6">
+        <TabsContent value="reports" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <RevenueReportCard
             invoices={(invoices || []).map(inv => ({
               ...inv,
@@ -138,11 +138,11 @@ export function BillingTab() {
           <ChurnAnalyticsCard planInstances={planInstances || []} />
         </TabsContent>
 
-        <TabsContent value="activity" className="space-y-6">
+        <TabsContent value="activity" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <BillingHistoryCard history={(billingHistory || []) as BillingHistoryItem[]} />
         </TabsContent>
 
-        <TabsContent value="settings" className="space-y-6">
+        <TabsContent value="settings" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <AutomationSettingsCard />
           <PaymentMethodsCard />
           <TaxConfigurationCard />
@@ -154,6 +154,6 @@ export function BillingTab() {
 
       <GenerateInvoiceDialog open={showGenerateDialog} onOpenChange={setShowGenerateDialog} />
       <BulkInvoiceGenerationDialog open={showBulkDialog} onOpenChange={setShowBulkDialog} />
-    </div>
+    </Box>
   );
 }

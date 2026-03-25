@@ -5,6 +5,7 @@ import ErrorIcon from "@mui/icons-material/Error";
 import { PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Box } from "@mui/material";
 
 interface StripeCardFormProps {
   amount: number;
@@ -66,9 +67,9 @@ export function StripeCardForm({ amount, onSuccess, onError }: StripeCardFormPro
 
   if (paymentComplete) {
     return (
-      <Alert className="border-green-200 bg-green-50">
-        <CheckCircleIcon className="h-4 w-4 text-green-600" />
-        <AlertDescription className="text-green-900">
+      <Alert sx={{ bgcolor: 'success.light', border: 1, borderColor: 'success.light' }}>
+        <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+        <AlertDescription sx={{ color: 'success.main' }}>
           Payment successful! Redirecting...
         </AlertDescription>
       </Alert>
@@ -76,31 +77,31 @@ export function StripeCardForm({ amount, onSuccess, onError }: StripeCardFormPro
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {errorMessage && (
         <Alert variant="destructive">
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>{errorMessage}</AlertDescription>
         </Alert>
       )}
 
-      <div className="p-4 border rounded-lg bg-card">
+      <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}>
         <PaymentElement />
-      </div>
+      </Box>
 
-      <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
-        <span className="text-sm text-muted-foreground">Amount to pay:</span>
-        <span className="text-lg font-bold">{amount.toLocaleString()} KES</span>
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
+        <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Amount to pay:</Box>
+        <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{amount.toLocaleString()} KES</Box>
+      </Box>
 
       <Button
         type="submit"
-        className="w-full"
+        sx={{ width: '100%' }}
         disabled={!stripe || isProcessing}
       >
         {isProcessing ? (
           <>
-            <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+            <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
             Processing Payment...
           </>
         ) : (
@@ -108,9 +109,9 @@ export function StripeCardForm({ amount, onSuccess, onError }: StripeCardFormPro
         )}
       </Button>
 
-      <p className="text-xs text-center text-muted-foreground">
+      <Box component="p" sx={{ fontSize: '0.75rem', textAlign: 'center', color: 'text.secondary' }}>
         Your payment is secured by Stripe. We never store your card details.
-      </p>
-    </form>
+      </Box>
+    </Box>
   );
 }

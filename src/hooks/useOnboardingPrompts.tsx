@@ -137,15 +137,15 @@ export function useOnboardingPrompts() {
       <Dialog open={promptOpen} onOpenChange={setPromptOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <SettingsIcon className="h-5 w-5" />
+            <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <SettingsIcon sx={{ width: 20, height: 20 }} />
               {currentPrompt.featureName} Not Configured
             </DialogTitle>
             <DialogDescription>{currentPrompt.description}</DialogDescription>
           </DialogHeader>
 
           <Alert>
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ width: 16, height: 16 }} />
             <AlertDescription>
               This feature requires setup that was skipped during onboarding. You can configure it now or continue using the system with default settings.
             </AlertDescription>
@@ -155,9 +155,9 @@ export function useOnboardingPrompts() {
             <Button variant="outline" onClick={handleSkip}>
               Not Now
             </Button>
-            <Button onClick={handleSetup} className="flex items-center gap-2">
+            <Button onClick={handleSetup} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               {currentPrompt.setupButtonLabel}
-              <ArrowForwardIcon className="h-4 w-4" />
+              <ArrowForwardIcon sx={{ width: 16, height: 16 }} />
             </Button>
           </DialogFooter>
         </DialogContent>

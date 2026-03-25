@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useQuery } from "@tanstack/react-query";
 import { fetchRoleDescriptions } from "@/lib/api/settings";
+import { Box } from "@mui/material";
 
 interface RoleDescription {
   role: string;
@@ -30,82 +31,82 @@ export function RolePermissionsReference() {
   });
 
   if (isLoading) {
-    return <div className="text-center p-8">Loading role definitions...</div>;
+    return <Box sx={{ textAlign: 'center', p: 4 }}>Loading role definitions...</Box>;
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2 mb-4">
-        <SecurityIcon className="h-5 w-5" />
-        <h2 className="text-2xl font-bold">Role Definitions & Permissions</h2>
-      </div>
-      <p className="text-muted-foreground mb-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+        <SecurityIcon sx={{ height: 20, width: 20 }} />
+        <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Role Definitions & Permissions</Box>
+      </Box>
+      <Box component="p" sx={{ color: 'text.secondary', mb: 3 }}>
         Clear role hierarchy and permissions for your school management system.
         Users can be assigned multiple roles simultaneously.
-      </p>
+      </Box>
 
-      <ScrollArea className="h-[600px] pr-4">
-        <div className="space-y-4">
+      <ScrollArea sx={{ height: '600px', pr: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {roles?.map((role) => (
             <Card key={role.role} className="border-l-4 border-l-primary">
               <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="space-y-1">
-                    <CardTitle className="flex items-center gap-2">
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                    <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       {role.display_name}
                       <Badge variant="outline">Level {role.hierarchy_level}</Badge>
                     </CardTitle>
                     <CardDescription>{role.description}</CardDescription>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               </CardHeader>
               <CardContent>
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   <div>
-                    <p className="text-sm font-medium mb-2">Key Permissions:</p>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>Key Permissions:</Box>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: 1 }}>
                       {role.permissions.map((permission, idx) => (
-                        <div key={idx} className="flex items-center gap-2 text-sm">
-                          <CheckCircleIcon className="h-4 w-4 text-green-600" />
-                          <span className="text-muted-foreground">
+                        <Box key={idx} sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
+                          <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+                          <Box component="span" sx={{ color: 'text.secondary' }}>
                             {permission.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}
-                          </span>
-                        </div>
+                          </Box>
+                        </Box>
                       ))}
-                    </div>
+                    </Box>
                   </div>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
       </ScrollArea>
 
-      <Card className="mt-6 bg-muted/50">
+      <Card className="bg-muted/50" sx={{ mt: 3 }}>
         <CardHeader>
-          <CardTitle className="text-lg">Multi-Role Users</CardTitle>
+          <CardTitle sx={{ fontSize: '1.125rem' }}>Multi-Role Users</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           <div>
-            <p className="font-medium">Standalone School Principal</p>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontWeight: 500 }}>Standalone School Principal</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Automatically assigned <Badge variant="outline">Admin</Badge> + <Badge variant="outline">Principal</Badge> roles for complete control
-            </p>
+            </Box>
           </div>
           <div>
-            <p className="font-medium">Teacher + HOD</p>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontWeight: 500 }}>Teacher + HOD</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Regular teaching duties plus department-wide management and grade verification
-            </p>
+            </Box>
           </div>
           <div>
-            <p className="font-medium">Admin + Principal</p>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontWeight: 500 }}>Admin + Principal</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Common in small schools: Technical administration combined with academic leadership
-            </p>
+            </Box>
           </div>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

@@ -3,6 +3,7 @@ import {
   Inject,
   BadRequestException,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -126,11 +127,49 @@ export class StaffService {
 
     // Fallback: This is risky if strict constraints.
     // E2E Note: Ensure Tenant has Organization.
-    throw new Error('Tenant has no organization defined.');
+    throw new NotFoundException('Tenant has no organization defined.');
+  }
+
+  async getStats(tenantId: string) {
+    const where: Prisma.staffWhereInput = { tenant_id: tenantId };
+
+    const [total, active, onLeave, teaching, fullTime, partTime, contract] =
+      await Promise.all([
+        this.prisma.staff.count({ where }),
+        this.prisma.staff.count({
+          where: { ...where, employment_status: 'active' },
+        }),
+        this.prisma.staff.count({
+          where: { ...where, employment_status: 'on_leave' },
+        }),
+        this.prisma.staff.count({
+          where: { ...where, staff_subject_assignments: { some: {} } },
+        }),
+        this.prisma.staff.count({
+          where: { ...where, employee_type: 'full_time' },
+        }),
+        this.prisma.staff.count({
+          where: { ...where, employee_type: 'part_time' },
+        }),
+        this.prisma.staff.count({
+          where: { ...where, employee_type: 'contract' },
+        }),
+      ]);
+
+    return {
+      total,
+      active,
+      onLeave,
+      teaching,
+      nonTeaching: total - teaching,
+      fullTime,
+      partTime,
+      contract,
+    };
   }
 
   async findAll(params: {
-    tenantId?: string;
+    tenantId: string;
     organizationId?: string;
     employmentType?: string;
     employmentStatus?: string;
@@ -203,9 +242,9 @@ export class StaffService {
     return { data, meta: { total, page, limit } };
   }
 
-  async findOne(id: string) {
-    return this.prisma.staff.findUnique({
-      where: { id },
+  async findOne(id: string, tenantId: string) {
+    return this.prisma.staff.findFirst({
+      where: { id, tenant_id: tenantId },
       include: {
         users: true,
         profiles: true,
@@ -214,14 +253,28 @@ export class StaffService {
     });
   }
 
-  async update(id: string, data: Prisma.staffUpdateInput) {
+  async update(id: string, tenantId: string, data: Prisma.staffUpdateInput) {
+    // Verify record belongs to tenant before updating
+    const existing = await this.prisma.staff.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!existing) {
+      throw new BadRequestException('Staff member not found');
+    }
     return this.prisma.staff.update({
       where: { id },
       data,
     });
   }
 
-  async remove(id: string) {
+  async remove(id: string, tenantId: string) {
+    // Verify record belongs to tenant before deleting
+    const existing = await this.prisma.staff.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!existing) {
+      throw new BadRequestException('Staff member not found');
+    }
     return this.prisma.staff.delete({
       where: { id },
     });
@@ -242,7 +295,7 @@ export class StaffService {
     });
 
     if (!staff) {
-      throw new Error('Staff not found');
+      throw new NotFoundException('Staff not found');
     }
 
     return this.prisma.subject_assignments.create({
@@ -257,16 +310,23 @@ export class StaffService {
     });
   }
 
-  async removeSubjectAssignment(assignmentId: string) {
+  async removeSubjectAssignment(assignmentId: string, tenantId: string) {
+    // Verify record belongs to tenant before deleting
+    const existing = await this.prisma.subject_assignments.findFirst({
+      where: { id: assignmentId, tenant_id: tenantId },
+    });
+    if (!existing) {
+      throw new BadRequestException('Subject assignment not found');
+    }
     return this.prisma.subject_assignments.delete({
       where: { id: assignmentId },
     });
   }
 
-  async getAssignments(staffId: string, academicYearId?: string) {
-    // Resolve user_id from staffId
-    const staff = await this.prisma.staff.findUnique({
-      where: { id: staffId },
+  async getAssignments(staffId: string, tenantId: string, academicYearId?: string) {
+    // Resolve user_id from staffId, scoped to tenant
+    const staff = await this.prisma.staff.findFirst({
+      where: { id: staffId, tenant_id: tenantId },
       select: { user_id: true },
     });
 
@@ -276,6 +336,7 @@ export class StaffService {
 
     const where: Prisma.subject_assignmentsWhereInput = {
       teacher_user_id: staff.user_id,
+      tenant_id: tenantId,
     };
     if (academicYearId) where.academic_year_id = academicYearId;
 
@@ -285,6 +346,7 @@ export class StaffService {
         subjects: true,
         classes: true,
       },
+      take: 100,
     });
   }
 }

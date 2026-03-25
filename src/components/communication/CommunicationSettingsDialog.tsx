@@ -24,6 +24,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchTenantInstitutionLevel } from "@/lib/api/communication";
+import { Box } from "@mui/material";
 
 interface CommunicationSettingsDialogProps {
   open: boolean;
@@ -134,7 +135,7 @@ export function CommunicationSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh]">
+      <DialogContent sx={{ maxWidth: '4xl', maxHeight: '90vh' }}>
         <DialogHeader>
           <DialogTitle>Communication Settings</DialogTitle>
           <DialogDescription>
@@ -142,32 +143,32 @@ export function CommunicationSettingsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs defaultValue="general" className="w-full">
-          <TabsList className="grid w-full grid-cols-2">
+        <Tabs defaultValue="general" sx={{ width: '100%' }}>
+          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
             <TabsTrigger value="general">
-              <SecurityIcon className="mr-2 h-4 w-4" />
+              <SecurityIcon sx={{ mr: 1, height: 16, width: 16 }} />
               General Policies
             </TabsTrigger>
             <TabsTrigger value="permissions">
-              <PeopleIcon className="mr-2 h-4 w-4" />
+              <PeopleIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Role Permissions
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="general">
-            <ScrollArea className="h-[50vh] pr-4">
-              <div className="space-y-6 py-4">
-                <div className="space-y-4">
-                  <h3 className="text-lg font-semibold">Global Policies</h3>
+            <ScrollArea sx={{ height: '50vh', pr: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Global Policies</Box>
 
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                       <Label>Require Global Approval</Label>
-                      <p className="text-sm text-muted-foreground">
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         If enabled, all communication requires approval by an
                         admin unless exempted by role
-                      </p>
-                    </div>
+                      </Box>
+                    </Box>
                     <Switch
                       checked={globalSettings.require_approval}
                       onCheckedChange={(checked) =>
@@ -177,51 +178,51 @@ export function CommunicationSettingsDialog({
                         })
                       }
                     />
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
                 <Separator />
 
-                <div className="bg-muted/50 p-4 rounded-lg">
-                  <h4 className="text-sm font-medium mb-2">
+                <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'action.selected' }}>
+                  <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>
                     Note on Permissions
-                  </h4>
-                  <p className="text-sm text-muted-foreground">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Detailed sender/recipient restrictions (e.g. "Primary
                     Teachers can only message Parents") are automatically
                     enforced based on the system's class and course enrollment
                     structure. Use the Role Permissions tab to control which
                     roles can send messages at all.
-                  </p>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             </ScrollArea>
           </TabsContent>
 
           <TabsContent value="permissions">
-            <ScrollArea className="h-[50vh] pr-4">
-              <div className="space-y-4 py-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm text-muted-foreground">
+            <ScrollArea sx={{ height: '50vh', pr: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Configure sending capabilities for each role
-                  </p>
-                </div>
+                  </Box>
+                </Box>
 
                 {roles.map((role) => {
                   const perm = getPermission(role);
                   const isPending = updatePermission.isPending;
 
                   return (
-                    <div key={role} className="border rounded-lg p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                          <p className="font-medium">
+                    <Box key={role} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Box sx={{ flex: 1 }}>
+                          <Box component="p" sx={{ fontWeight: 500 }}>
                             {roleLabels[role] || role}
-                          </p>
-                        </div>
-                        <div className="flex gap-4">
-                          <div className="flex items-center gap-2">
-                            <Label className="text-xs">Can Send</Label>
+                          </Box>
+                        </Box>
+                        <Box sx={{ display: 'flex', gap: 2 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Label sx={{ fontSize: '0.75rem' }}>Can Send</Label>
                             <Switch
                               checked={perm.can_send ?? false}
                               disabled={isPending}
@@ -233,9 +234,9 @@ export function CommunicationSettingsDialog({
                                 })
                               }
                             />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <Label className="text-xs">Can Broadcast</Label>
+                          </Box>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Label sx={{ fontSize: '0.75rem' }}>Can Broadcast</Label>
                             <Switch
                               checked={perm.can_broadcast ?? false}
                               disabled={isPending}
@@ -247,13 +248,13 @@ export function CommunicationSettingsDialog({
                                 })
                               }
                             />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+                          </Box>
+                        </Box>
+                      </Box>
+                    </Box>
                   );
                 })}
-              </div>
+              </Box>
             </ScrollArea>
           </TabsContent>
         </Tabs>
@@ -267,7 +268,7 @@ export function CommunicationSettingsDialog({
             disabled={updateSettings.isPending}
           >
             {updateSettings.isPending && (
-              <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+              <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
             )}
             Save Global Settings
           </Button>

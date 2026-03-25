@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useQuery } from "@tanstack/react-query";
 import { fetchStudentGradesCard } from "@/lib/api/parent";
+import { Box } from "@mui/material";
 
 interface ISubject {
   name: string;
@@ -30,7 +31,7 @@ export function StudentGradesCard({ studentId }: StudentGradesCardProps) {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="p-4 text-center">Loading grades...</CardContent>
+        <CardContent sx={{ p: 2, textAlign: 'center' }}>Loading grades...</CardContent>
       </Card>
     );
   }
@@ -40,49 +41,49 @@ export function StudentGradesCard({ studentId }: StudentGradesCardProps) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <MenuBookIcon className="h-5 w-5" />
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MenuBookIcon sx={{ height: 20, width: 20 }} />
             Academic Performance
           </CardTitle>
           <Button variant="outline" size="sm">
-            <DownloadIcon className="mr-2 h-4 w-4" />
+            <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Report Card
           </Button>
-        </div>
+        </Box>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="p-4 bg-muted rounded-lg">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-sm text-muted-foreground">Overall Average</p>
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Overall Average</Box>
             <Badge variant="default">{overallAverage.toFixed(1)}%</Badge>
-          </div>
-          <Progress value={overallAverage} className="h-2" />
-        </div>
+          </Box>
+          <Progress value={overallAverage} sx={{ height: 8 }} />
+        </Box>
 
-        <div className="space-y-3">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {subjects.length === 0 ? (
-            <div className="text-center text-sm text-muted-foreground">No grades recorded yet</div>
+            <Box sx={{ textAlign: 'center', fontSize: '0.875rem', color: 'text.secondary' }}>No grades recorded yet</Box>
           ) : (
             subjects.map((subject: ISubject) => (
-              <div key={subject.name} className="flex items-center justify-between p-3 border rounded-lg">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <p className="font-medium">{subject.name}</p>
-                     <TrendingUpIcon className="h-4 w-4 text-green-500" />
-                  </div>
-                  <Progress value={subject.score} className="h-1.5" />
-                </div>
-                <div className="text-right ml-4">
-                  <p className="text-lg font-bold">{subject.score}</p>
-                  <Badge variant="outline" className="mt-1">
+              <Box key={subject.name} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                <Box sx={{ flex: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{subject.name}</Box>
+                     <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+                  </Box>
+                  <Progress value={subject.score} sx={{ height: 6 }} />
+                </Box>
+                <Box sx={{ textAlign: 'right', ml: 2 }}>
+                  <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{subject.score}</Box>
+                  <Badge variant="outline" sx={{ mt: 0.5 }}>
                     {subject.grade}
                   </Badge>
-                </div>
-              </div>
+                </Box>
+              </Box>
             ))
           )}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

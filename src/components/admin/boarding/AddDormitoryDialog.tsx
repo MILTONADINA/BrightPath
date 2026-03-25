@@ -31,6 +31,8 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { useCreateDormitory, useUpdateDormitory, Dormitory } from '@/hooks/useBoarding';
 import { useStaff } from '@/hooks/queries/useStaff';
+import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 const dormitorySchema = z.object({
     name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -57,7 +59,7 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
     
     // Log staff error but don't block dialog rendering
     if (staffError) {
-        console.warn('Failed to load staff for warden selection:', staffError);
+        prodConsole.warn('Failed to load staff for warden selection:', staffError);
     }
 
     const {
@@ -122,10 +124,10 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent sx={{ maxWidth: { sm: 'md' } }}>
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <BusinessIcon className="h-5 w-5" />
+                    <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <BusinessIcon sx={{ height: 20, width: 20 }} />
                         {isEditMode ? 'Edit Dormitory' : 'Add Dormitory'}
                     </DialogTitle>
                     <DialogDescription>
@@ -135,10 +137,10 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
                     </DialogDescription>
                 </DialogHeader>
 
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                    <div className="grid gap-4">
+                <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'grid', gap: 2 }}>
                         {/* Name */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="name">Dormitory Name *</Label>
                             <Input
                                 id="name"
@@ -146,13 +148,13 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
                                 {...register('name')}
                             />
                             {errors.name && (
-                                <p className="text-sm text-destructive">{errors.name.message}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.name.message}</Box>
                             )}
-                        </div>
+                        </Box>
 
                         {/* Capacity & Gender */}
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="capacity">Capacity</Label>
                                 <Input
                                     id="capacity"
@@ -162,10 +164,10 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
                                     {...register('capacity')}
                                 />
                                 {errors.capacity && (
-                                    <p className="text-sm text-destructive">{errors.capacity.message}</p>
+                                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.capacity.message}</Box>
                                 )}
-                            </div>
-                            <div className="space-y-2">
+                            </Box>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="gender">Gender</Label>
                                 <Select
                                     value={gender || ''}
@@ -180,11 +182,11 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
                                         <SelectItem value="mixed">Mixed</SelectItem>
                                     </SelectContent>
                                 </Select>
-                            </div>
-                        </div>
+                            </Box>
+                        </Box>
 
                         {/* Description */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="description">Description</Label>
                             <Textarea
                                 id="description"
@@ -192,10 +194,10 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
                                 rows={2}
                                 {...register('description')}
                             />
-                        </div>
+                        </Box>
 
                         {/* Warden */}
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="warden_id">Warden/Supervisor</Label>
                             <Select
                                 value={watch('warden_id') || undefined}
@@ -218,23 +220,23 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
                                     })}
                                 </SelectContent>
                             </Select>
-                        </div>
+                        </Box>
 
                         {/* Active Status */}
-                        <div className="flex items-center justify-between">
-                            <div className="space-y-0.5">
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                                 <Label htmlFor="is_active">Active</Label>
-                                <p className="text-sm text-muted-foreground">
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                     Inactive dormitories won't accept new allocations
-                                </p>
-                            </div>
+                                </Box>
+                            </Box>
                             <Switch
                                 id="is_active"
                                 checked={isActive}
                                 onCheckedChange={(checked) => setValue('is_active', checked)}
                             />
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
 
                     <DialogFooter>
                         <Button
@@ -246,11 +248,11 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
                             Cancel
                         </Button>
                         <Button type="submit" disabled={isSubmitting}>
-                            {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                            {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                             {isEditMode ? 'Update' : 'Create'}
                         </Button>
                     </DialogFooter>
-                </form>
+                </Box>
             </DialogContent>
         </Dialog>
     );

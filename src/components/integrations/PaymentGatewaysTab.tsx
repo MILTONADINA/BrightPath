@@ -1,23 +1,24 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import SettingsIcon from "@mui/icons-material/Settings";
+import Box from "@mui/material/Box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { usePaymentGateways } from "@/hooks/usePaymentGateways";
 
 const gatewayInfo = {
-  mpesa: { name: "M-Pesa", icon: "📱" },
-  stripe: { name: "Stripe", icon: "💳" },
-  paypal: { name: "PayPal", icon: "🅿️" },
-  flutterwave: { name: "Flutterwave", icon: "🦋" },
-  paystack: { name: "Paystack", icon: "📊" },
+  mpesa: { name: "M-Pesa", icon: "\uD83D\uDCF1" },
+  stripe: { name: "Stripe", icon: "\uD83D\uDCB3" },
+  paypal: { name: "PayPal", icon: "\uD83C\uDD7F\uFE0F" },
+  flutterwave: { name: "Flutterwave", icon: "\uD83E\uDD8B" },
+  paystack: { name: "Paystack", icon: "\uD83D\uDCCA" },
 };
 
 export function PaymentGatewaysTab() {
   const { gateways, isLoading, toggleGateway } = usePaymentGateways();
 
   return (
-    <div className="space-y-4">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Card>
         <CardHeader>
           <CardTitle>Payment Gateways</CardTitle>
@@ -27,19 +28,19 @@ export function PaymentGatewaysTab() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div>Loading payment gateways...</div>
+            <Box>Loading payment gateways...</Box>
           ) : (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {Object.entries(gatewayInfo).map(([provider, info]) => {
                 const gateway = gateways?.find((g) => g.provider === provider);
-                
+
                 return (
-                  <div key={provider} className="flex items-center justify-between p-4 border rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <span className="text-2xl">{info.icon}</span>
-                      <div>
-                        <p className="font-medium">{info.name}</p>
-                        <div className="flex gap-2 mt-1">
+                  <Box key={provider} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      <Box component="span" sx={{ fontSize: '1.5rem' }}>{info.icon}</Box>
+                      <Box>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{info.name}</Box>
+                        <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
                           {gateway ? (
                             <>
                               {gateway.is_active ? (
@@ -54,10 +55,10 @@ export function PaymentGatewaysTab() {
                           ) : (
                             <Badge variant="outline">Not Configured</Badge>
                           )}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
+                        </Box>
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                       {gateway && (
                         <Switch
                           checked={gateway.is_active}
@@ -67,17 +68,17 @@ export function PaymentGatewaysTab() {
                         />
                       )}
                       <Button size="sm" variant="outline">
-                        <SettingsIcon className="h-4 w-4 mr-2" />
+                        <SettingsIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
                         {gateway ? "Configure" : "Set Up"}
                       </Button>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 );
               })}
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

@@ -3,6 +3,7 @@ import AddIcon from "@mui/icons-material/Add";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DeleteIcon from "@mui/icons-material/Delete";
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,13 +22,13 @@ export function APIKeysTab() {
 
   const handleCreateKey = () => {
     if (!newKeyName.trim()) return;
-    
+
     createAPIKey({
       name: newKeyName,
       permissions: ["read", "write"],
       rate_limit: 1000,
     });
-    
+
     setNewKeyName("");
     setIsDialogOpen(false);
   };
@@ -41,20 +42,20 @@ export function APIKeysTab() {
   };
 
   return (
-    <div className="space-y-4">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box>
               <CardTitle>API Keys</CardTitle>
               <CardDescription>
                 Manage API keys for external integrations
               </CardDescription>
-            </div>
+            </Box>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
                 <Button>
-                  <AddIcon className="h-4 w-4 mr-2" />
+                  <AddIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
                   Create API Key
                 </Button>
               </DialogTrigger>
@@ -65,8 +66,8 @@ export function APIKeysTab() {
                     Give your API key a descriptive name
                   </DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label htmlFor="key-name">Key Name</Label>
                     <Input
                       id="key-name"
@@ -74,49 +75,49 @@ export function APIKeysTab() {
                       value={newKeyName}
                       onChange={(e) => setNewKeyName(e.target.value)}
                     />
-                  </div>
-                  <Button onClick={handleCreateKey} className="w-full">
+                  </Box>
+                  <Button onClick={handleCreateKey} sx={{ width: '100%' }}>
                     Create Key
                   </Button>
-                </div>
+                </Box>
               </DialogContent>
             </Dialog>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div>Loading API keys...</div>
+            <Box>Loading API keys...</Box>
           ) : apiKeys && apiKeys.length > 0 ? (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {apiKeys.map((key) => (
-                <div key={key.id} className="flex items-center justify-between p-4 border rounded-lg">
-                  <div className="flex items-center gap-3">
-                    <VpnKeyIcon className="h-5 w-5 text-muted-foreground" />
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium">{key.name}</p>
+                <Box key={key.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <VpnKeyIcon sx={{ height: '1.25rem', width: '1.25rem', color: 'text.secondary' }} />
+                    <Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box component="p" sx={{ fontWeight: 500 }}>{key.name}</Box>
                         {key.is_active ? (
                           <Badge variant="secondary">Active</Badge>
                         ) : (
                           <Badge variant="outline">Revoked</Badge>
                         )}
-                      </div>
-                      <p className="text-sm text-muted-foreground">
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {key.key_prefix}••••••••
-                      </p>
-                      <p className="text-xs text-muted-foreground">
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         Created {formatDistanceToNow(new Date(key.created_at), { addSuffix: true })}
                         {key.last_used_at && ` • Last used ${formatDistanceToNow(new Date(key.last_used_at), { addSuffix: true })}`}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
+                      </Box>
+                    </Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', gap: 1 }}>
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() => copyToClipboard(key.key_prefix)}
                     >
-                      <ContentCopyIcon className="h-4 w-4" />
+                      <ContentCopyIcon sx={{ height: '1rem', width: '1rem' }} />
                     </Button>
                     <Button
                       size="sm"
@@ -124,21 +125,21 @@ export function APIKeysTab() {
                       onClick={() => revokeAPIKey(key.id)}
                       disabled={!key.is_active}
                     >
-                      <DeleteIcon className="h-4 w-4" />
+                      <DeleteIcon sx={{ height: '1rem', width: '1rem' }} />
                     </Button>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <VpnKeyIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <VpnKeyIcon sx={{ height: '3rem', width: '3rem', mx: 'auto', mb: 1, opacity: 0.5 }} />
               <p>No API keys created yet</p>
-              <p className="text-sm">Create your first API key to get started</p>
-            </div>
+              <Box component="p" sx={{ fontSize: '0.875rem' }}>Create your first API key to get started</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

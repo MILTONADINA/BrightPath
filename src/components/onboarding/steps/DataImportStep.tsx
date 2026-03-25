@@ -18,6 +18,7 @@ import { CourseImport } from "./imports/CourseImport";
 import { ClassesImport } from "./imports/ClassesImport";
 import { CourseUnitsImport } from "./imports/CourseUnitsImport";
 import { downloadBlob } from "@/lib/utils/download";
+import { Box } from "@mui/material";
 
 export function DataImportStep({
   onNext,
@@ -60,7 +61,7 @@ export function DataImportStep({
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
+    <Box sx={{ maxWidth: '4xl', mx: 'auto', display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Card>
         <CardHeader>
           <CardTitle>Bulk Data Import</CardTitle>
@@ -68,8 +69,8 @@ export function DataImportStep({
             Import students, staff, academic courses (subjects), class sections
             (student groups), and course units (modules) from CSV or Excel files
           </CardDescription>
-          <div className="flex items-center justify-between pt-2">
-            <div className="flex gap-2">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1 }}>
+            <Box sx={{ display: 'flex', gap: 1 }}>
               {allImports.map((importType) => (
                 <Badge
                   key={importType}
@@ -78,50 +79,50 @@ export function DataImportStep({
                   }
                 >
                   {completedImports.has(importType) && (
-                    <CheckCircleIcon className="h-3 w-3 mr-1" />
+                    <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                   )}
                   {importType.charAt(0).toUpperCase() + importType.slice(1)}
                 </Badge>
               ))}
-            </div>
+            </Box>
             <Button variant="outline" size="sm" onClick={downloadAllTemplates}>
-              <DownloadIcon className="h-4 w-4 mr-2" />
+              <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Download All Templates
             </Button>
-          </div>
+          </Box>
         </CardHeader>
       </Card>
 
-      <Tabs defaultValue="students" className="w-full">
-        <TabsList className="grid w-full grid-cols-5">
-          <TabsTrigger value="students" className="relative">
+      <Tabs defaultValue="students" sx={{ width: '100%' }}>
+        <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(5, 1fr)' }}>
+          <TabsTrigger value="students" sx={{ position: 'relative' }}>
             Students
             {completedImports.has("students") && (
-              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon sx={{ height: 12, width: 12, position: 'absolute', top: 4, right: 4, color: 'primary.main' }} />
             )}
           </TabsTrigger>
-          <TabsTrigger value="staff" className="relative">
+          <TabsTrigger value="staff" sx={{ position: 'relative' }}>
             Staff
             {completedImports.has("staff") && (
-              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon sx={{ height: 12, width: 12, position: 'absolute', top: 4, right: 4, color: 'primary.main' }} />
             )}
           </TabsTrigger>
-          <TabsTrigger value="courses" className="relative">
+          <TabsTrigger value="courses" sx={{ position: 'relative' }}>
             Courses (Subjects)
             {completedImports.has("courses") && (
-              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon sx={{ height: 12, width: 12, position: 'absolute', top: 4, right: 4, color: 'primary.main' }} />
             )}
           </TabsTrigger>
-          <TabsTrigger value="classes" className="relative">
+          <TabsTrigger value="classes" sx={{ position: 'relative' }}>
             Classes (Sections)
             {completedImports.has("classes") && (
-              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon sx={{ height: 12, width: 12, position: 'absolute', top: 4, right: 4, color: 'primary.main' }} />
             )}
           </TabsTrigger>
-          <TabsTrigger value="course_units" className="relative">
+          <TabsTrigger value="course_units" sx={{ position: 'relative' }}>
             Course Units
             {completedImports.has("course_units") && (
-              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon sx={{ height: 12, width: 12, position: 'absolute', top: 4, right: 4, color: 'primary.main' }} />
             )}
           </TabsTrigger>
         </TabsList>
@@ -163,8 +164,8 @@ export function DataImportStep({
       </Tabs>
 
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center justify-end gap-2">
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
             {onSkip && (
               <Button
                 variant="outline"
@@ -174,10 +175,10 @@ export function DataImportStep({
               </Button>
             )}
             <Button onClick={onNext}>Continue</Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }
 

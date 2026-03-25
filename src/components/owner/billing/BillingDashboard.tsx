@@ -8,13 +8,14 @@ import { InvoiceStatusTracker } from "./InvoiceStatusTracker";
 import { QuickActionsCard } from "./QuickActionsCard";
 import { BillingNotifications } from "./BillingNotifications";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
+import { Box } from "@mui/material";
 
 export function BillingDashboard() {
   const { stats, isLoading } = useBillingDashboard();
   const { invoices } = useSubscriptionBilling();
 
   if (isLoading) {
-    return <div className="p-8 sm:p-6 text-center text-xl sm:text-base">Loading dashboard...</div>;
+    return <Box sx={{ p: { xs: 4, sm: 3 }, textAlign: 'center', fontSize: { xs: '1.25rem', sm: '1rem' } }}>Loading dashboard...</Box>;
   }
 
   const metrics = [
@@ -26,8 +27,8 @@ export function BillingDashboard() {
         maximumFractionDigits: 0,
       }).format(Number(stats?.totalRevenue || 0)),
       icon: AttachMoneyIcon,
-      color: "text-green-600",
-      bgColor: "bg-green-100",
+      color: "success.main",
+      bgColor: "success.light",
     },
     {
       label: "This Month",
@@ -37,8 +38,8 @@ export function BillingDashboard() {
         maximumFractionDigits: 0,
       }).format(Number(stats?.thisMonthRevenue || 0)),
       icon: TrendingUpIcon,
-      color: "text-blue-600",
-      bgColor: "bg-blue-100",
+      color: "primary.main",
+      bgColor: "primary.light",
     },
     {
       label: "Pending Amount",
@@ -48,54 +49,54 @@ export function BillingDashboard() {
         maximumFractionDigits: 0,
       }).format(Number(stats?.pendingAmount || 0)),
       icon: DescriptionIcon,
-      color: "text-orange-600",
-      bgColor: "bg-orange-100",
+      color: "warning.main",
+      bgColor: "warning.light",
     },
     {
       label: "Overdue Invoices",
       value: stats?.overdueInvoices || 0,
       icon: ErrorIcon,
-      color: "text-red-600",
-      bgColor: "bg-red-100",
+      color: "error.main",
+      bgColor: "error.light",
     },
   ];
 
   return (
-    <div className="space-y-6 sm:space-y-4">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2 } }}>
       {/* Key Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-3">
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: { xs: 2, sm: 1.5 } }}>
         {metrics.map((metric, i) => {
           const Icon = metric.icon;
           return (
             <Card key={i}>
-              <CardContent className="p-6 sm:p-4">
-                <div className="flex items-center justify-between">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-base sm:text-sm text-muted-foreground mb-1 truncate">
+              <CardContent sx={{ p: { xs: 3, sm: 2 } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
+                    <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary', mb: 0.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {metric.label}
-                    </p>
-                    <p className="text-3xl sm:text-2xl font-bold truncate">{metric.value}</p>
-                  </div>
-                  <div className={`p-4 sm:p-3 rounded-lg ${metric.bgColor} shrink-0 ml-2`}>
-                    <Icon className={`h-8 w-8 sm:h-6 sm:w-6 ${metric.color}`} />
-                  </div>
-                </div>
+                    </Box>
+                    <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{metric.value}</Box>
+                  </Box>
+                  <Box sx={{ p: { xs: 2, sm: 1.5 }, borderRadius: 2, bgcolor: metric.bgColor, flexShrink: 0, ml: 1 }}>
+                    <Icon sx={{ height: { xs: 32, sm: 24 }, width: { xs: 32, sm: 24 }, color: metric.color }} />
+                  </Box>
+                </Box>
               </CardContent>
             </Card>
           );
         })}
-      </div>
+      </Box>
 
       {/* Main Dashboard Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-4">
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, 1fr)' }, gap: { xs: 3, sm: 2 } }}>
         <InvoiceStatusTracker invoices={(invoices || []).map(inv => ({
           ...inv,
           paid_amount: inv.paid_amount ?? 0
         }))} />
         <QuickActionsCard />
-      </div>
+      </Box>
 
       <BillingNotifications />
-    </div>
+    </Box>
   );
 }

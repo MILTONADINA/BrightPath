@@ -28,6 +28,7 @@ import {
   useSavePlatformSettingsArrayItem,
 } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface SupportTicket {
   id: string;
@@ -185,9 +186,9 @@ export default function SupportTicketsDashboard() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -205,53 +206,53 @@ export default function SupportTicketsDashboard() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Support Tickets</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Support Tickets</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage support requests from tenants
-          </p>
+          </Box>
         </div>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Tickets</CardTitle>
-              <SupportAgentIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Tickets</CardTitle>
+              <SupportAgentIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{tickets?.length || 0}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{tickets?.length || 0}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Open</CardTitle>
-              <ErrorIcon className="h-4 w-4 text-blue-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Open</CardTitle>
+              <ErrorIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-blue-600">{openCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{openCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">In Progress</CardTitle>
-              <AccessTimeIcon className="h-4 w-4 text-yellow-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>In Progress</CardTitle>
+              <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-yellow-600">{inProgressCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{inProgressCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Resolved</CardTitle>
-              <CheckCircleIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Resolved</CardTitle>
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">{resolvedCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{resolvedCount}</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Filter Tabs */}
         <Tabs value={statusFilter} onValueChange={setStatusFilter}>
@@ -278,7 +279,7 @@ export default function SupportTicketsDashboard() {
                     <TableHead>Priority</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Created</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -286,10 +287,10 @@ export default function SupportTicketsDashboard() {
                     <TableRow key={ticket.id}>
                       <TableCell>
                         <div>
-                          <div className="font-medium">{ticket.subject}</div>
-                          <div className="text-xs text-muted-foreground truncate max-w-[200px]">
+                          <Box sx={{ fontWeight: 500 }}>{ticket.subject}</Box>
+                          <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '200px' }}>
                             {ticket.message}
-                          </div>
+                          </Box>
                         </div>
                       </TableCell>
                       <TableCell>{ticket.tenant_name}</TableCell>
@@ -303,11 +304,11 @@ export default function SupportTicketsDashboard() {
                           {ticket.status.replace("_", " ")}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
+                      <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {formatDistanceToNow(new Date(ticket.created_at), { addSuffix: true })}
                       </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
+                      <TableCell sx={{ textAlign: 'right' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                           <Button
                             variant="outline"
                             size="sm"
@@ -316,7 +317,7 @@ export default function SupportTicketsDashboard() {
                               setReplyDialogOpen(true);
                             }}
                           >
-                            <ReplyIcon className="h-4 w-4 mr-1" />
+                            <ReplyIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                             Reply
                           </Button>
                           <Select
@@ -325,7 +326,7 @@ export default function SupportTicketsDashboard() {
                               handleStatusUpdate(ticket.id, v as SupportTicket["status"])
                             }
                           >
-                            <SelectTrigger className="w-28 h-8">
+                            <SelectTrigger sx={{ width: 112, height: 32 }}>
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -335,24 +336,24 @@ export default function SupportTicketsDashboard() {
                               <SelectItem value="closed">Closed</SelectItem>
                             </SelectContent>
                           </Select>
-                        </div>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             ) : (
-              <div className="text-center py-8 text-muted-foreground">
-                <SupportAgentIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                <SupportAgentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
                 <p>No tickets in this category</p>
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
 
         {/* Reply Dialog */}
         <Dialog open={replyDialogOpen} onOpenChange={setReplyDialogOpen}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent sx={{ maxWidth: '2xl' }}>
             <DialogHeader>
               <DialogTitle>Reply to Ticket</DialogTitle>
               <DialogDescription>
@@ -361,37 +362,37 @@ export default function SupportTicketsDashboard() {
             </DialogHeader>
 
             {selectedTicket && (
-              <div className="space-y-4">
-                <div className="p-4 bg-muted rounded-lg">
-                  <p className="text-sm font-medium">{selectedTicket.created_by}</p>
-                  <p className="text-sm">{selectedTicket.message}</p>
-                </div>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{selectedTicket.created_by}</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem' }}>{selectedTicket.message}</Box>
+                </Box>
 
                 {selectedTicket.responses.map((r) => (
                   <div key={r.created_at} className={`p-4 rounded-lg ${r.is_admin ? "bg-primary/10 ml-8" : "bg-muted"}`}>
-                    <p className="text-xs text-muted-foreground mb-1">
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5 }}>
                       {r.is_admin ? "Support Team" : selectedTicket.created_by}
-                    </p>
-                    <p className="text-sm">{r.message}</p>
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem' }}>{r.message}</Box>
                   </div>
                 ))}
 
-                <div className="space-y-2">
-                  <p className="text-sm font-medium">Quick Responses</p>
-                  <div className="flex flex-wrap gap-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Quick Responses</Box>
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                     {QUICK_RESPONSES.map((response, i) => (
                       <Button
                         key={response}
                         variant="outline"
                         size="sm"
                         onClick={() => setReplyMessage(response)}
-                        className="text-xs"
+                        sx={{ fontSize: '0.75rem' }}
                       >
                         Template {i + 1}
                       </Button>
                     ))}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
                 <Textarea
                   value={replyMessage}
@@ -399,7 +400,7 @@ export default function SupportTicketsDashboard() {
                   placeholder="Type your reply..."
                   rows={4}
                 />
-              </div>
+              </Box>
             )}
 
             <DialogFooter>
@@ -412,13 +413,13 @@ export default function SupportTicketsDashboard() {
                 }
                 disabled={!replyMessage.trim() || saveMutation.isPending}
               >
-                {saveMutation.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : <EmailIcon className="h-4 w-4 mr-2" />}
+                {saveMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <EmailIcon sx={{ height: 16, width: 16, mr: 1 }} />}
                 Send Reply
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

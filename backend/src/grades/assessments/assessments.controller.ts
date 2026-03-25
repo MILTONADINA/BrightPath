@@ -10,20 +10,25 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { GradesService } from '../grades.service';
 import { CreateAssessmentDto } from '../dto/create-assessment.dto';
 import { UpdateAssessmentDto } from '../dto/update-assessment.dto';
+import { UpdateAssessmentStatusDto } from '../dto/update-assessment-status.dto';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { Request } from 'express';
 
-@Controller('assessments')
+@ApiTags('Grade Assessments')
+@ApiBearerAuth('supabase-jwt')
+@Controller('grades/assessments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssessmentsController {
   constructor(private readonly gradesService: GradesService) {}
 
   @Post()
+  @ApiOperation({ summary: 'Create an assessment' })
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
   create(@Body() createDto: CreateAssessmentDto, @Req() req: Request) {
     const userId = req.user?.sub ?? '';
@@ -31,6 +36,7 @@ export class AssessmentsController {
   }
 
   @Get()
+  @ApiOperation({ summary: 'List all assessments' })
   findAll(
     @Query('tenantId') tenantId: string,
     @Query('termId') termId: string,
@@ -45,11 +51,13 @@ export class AssessmentsController {
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Get an assessment by ID' })
   findOne(@Param('id') id: string, @Query('tenantId') tenantId: string) {
     return this.gradesService.findAssessmentById(id, tenantId);
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Update an assessment' })
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
   update(
     @Param('id') id: string,
@@ -60,27 +68,31 @@ export class AssessmentsController {
   }
 
   @Delete(':id')
+  @ApiOperation({ summary: 'Delete an assessment' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   remove(@Param('id') id: string, @Query('tenantId') tenantId: string) {
     return this.gradesService.deleteAssessment(id, tenantId);
   }
 
   @Get(':id/statistics')
+  @ApiOperation({ summary: 'Get assessment statistics' })
   getStatistics(@Param('id') id: string, @Query('tenantId') tenantId: string) {
     return this.gradesService.getAssessmentStatistics(id, tenantId);
   }
 
   @Patch(':id/status')
+  @ApiOperation({ summary: 'Update assessment status' })
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
   updateStatus(
     @Param('id') id: string,
-    @Body() body: { status: string },
+    @Body() dto: UpdateAssessmentStatusDto,
     @Query('tenantId') tenantId: string,
   ) {
-    return this.gradesService.updateAssessmentStatus(id, tenantId, body.status);
+    return this.gradesService.updateAssessmentStatus(id, tenantId, dto.status);
   }
 
   @Get(':id/grades')
+  @ApiOperation({ summary: 'Get grades for an assessment' })
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
   getGrades(@Param('id') id: string, @Query('tenantId') tenantId: string) {
     return this.gradesService.getAssessmentGrades(id, tenantId);

@@ -42,6 +42,7 @@ export class TvetService {
       where,
       include: { programs: true },
       orderBy: [{ level: 'asc' }, { unit_code: 'asc' }],
+      take: 100,
     });
   }
 
@@ -128,6 +129,7 @@ export class TvetService {
         students: true,
       },
       orderBy: { assessment_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -204,6 +206,7 @@ export class TvetService {
       where,
       include: { students: true },
       orderBy: { start_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -287,6 +290,7 @@ export class TvetService {
     return this.prisma.attachment_logbooks.findMany({
       where: { attachment_id: attachmentId },
       orderBy: { entry_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -584,6 +588,7 @@ export class TvetService {
     const trades = await this.prisma.trade_departments.findMany({
       where: { tenant_id: tenantId, is_active: true },
       orderBy: { name: 'asc' },
+      take: 100,
     });
 
     return trades.map((t) => ({
@@ -754,6 +759,7 @@ export class TvetService {
     const partners = await this.prisma.industry_partners.findMany({
       where: { tenant_id: tenantId, is_active: true },
       orderBy: { company_name: 'asc' },
+      take: 100,
     });
 
     return partners.map((p) => ({

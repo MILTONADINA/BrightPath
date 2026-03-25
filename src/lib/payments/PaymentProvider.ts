@@ -1,10 +1,12 @@
 /**
  * Payment Provider Abstraction
  * Supports: M-Pesa, MTN Mobile Money, Airtel Money, Card, Bank
+ *
+ * All data access and edge function calls go through the NestJS backend API.
  */
 
 import { prodConsole } from "@/lib/production-logger";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import { handlePaymentError, InitiationError, VerificationError, WebhookError } from "./errors";
 import type {
   PaymentProvider,
@@ -43,21 +45,13 @@ export class MPesaProvider implements PaymentProvider {
       // SECURITY: Generate idempotency key using crypto.randomUUID for uniqueness and security
       const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
 
-      // Call Supabase Edge Function for M-Pesa STK Push
-      const { data, error } = await supabase.functions.invoke("initiate-mpesa-payment", {
-        body: {
-          invoice_id: request.reference,
-          phone_number: request.phoneNumber || "",
-          amount: request.amount,
-        },
-        headers: {
-          "idempotency-key": idempotencyKey,
-        },
+      const { data } = await backendApi.post('/payments/mpesa/initiate', {
+        invoice_id: request.reference,
+        phone_number: request.phoneNumber || "",
+        amount: request.amount,
+      }, {
+        headers: { "idempotency-key": idempotencyKey },
       });
-
-      if (error) {
-        throw new InitiationError(error.message || "Failed to initiate M-Pesa payment", this.name);
-      }
 
       if (data?.error) {
         throw new InitiationError(data.error || "M-Pesa payment initiation failed", this.name);
@@ -75,14 +69,14 @@ export class MPesaProvider implements PaymentProvider {
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
-      // Query payment status from database
-      const { data: payment, error } = await supabase
-        .from("payments")
-        .select("status, amount, paid_at, metadata")
-        .or(`transaction_id.eq.${transactionId},metadata->>CheckoutRequestID.eq.${transactionId}`)
-        .maybeSingle();
+      const { data: payment } = await backendApi.get<{
+        status: string;
+        amount?: number;
+        paid_at?: string;
+        metadata?: Record<string, unknown>;
+      }>(`/payments/status/${transactionId}`);
 
-      if (error || !payment) {
+      if (!payment) {
         throw new VerificationError("Payment not found", this.name);
       }
 
@@ -114,7 +108,7 @@ export class MPesaProvider implements PaymentProvider {
     try {
       // Verify webhook signature using HMAC
       // The signature should match the HMAC of the payload using the passkey
-      // This is handled by the Edge Function, but we verify here for consistency
+      // This is handled by the backend, but we verify here for consistency
 
       // Extract callback data
       const body = payload.Body as { stkCallback?: Record<string, unknown> };
@@ -188,21 +182,14 @@ export class MTNMoMoProvider implements PaymentProvider {
     try {
       const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
 
-      const { data, error } = await supabase.functions.invoke("initiate-mtn-payment", {
-        body: {
-          invoiceId: params.reference,
-          phoneNumber: params.phoneNumber,
-          amount: params.amount,
-          currency: params.currency,
-        },
-        headers: {
-          "idempotency-key": idempotencyKey,
-        },
+      const { data } = await backendApi.post('/payments/mtn/initiate', {
+        invoiceId: params.reference,
+        phoneNumber: params.phoneNumber,
+        amount: params.amount,
+        currency: params.currency,
+      }, {
+        headers: { "idempotency-key": idempotencyKey },
       });
-
-      if (error) {
-        throw new InitiationError(error.message || "Failed to initiate MTN MoMo payment", this.name);
-      }
 
       if (data?.error) {
         throw new InitiationError(data.error || "MTN MoMo payment initiation failed", this.name);
@@ -228,13 +215,14 @@ export class MTNMoMoProvider implements PaymentProvider {
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
-      const { data: payment, error } = await supabase
-        .from("payments")
-        .select("status, amount, paid_at, metadata")
-        .or(`transaction_id.eq.${transactionId},metadata->>referenceId.eq.${transactionId}`)
-        .maybeSingle();
+      const { data: payment } = await backendApi.get<{
+        status: string;
+        amount?: number;
+        paid_at?: string;
+        metadata?: Record<string, unknown>;
+      }>(`/payments/status/${transactionId}`);
 
-      if (error || !payment) {
+      if (!payment) {
         throw new VerificationError("Payment not found", this.name);
       }
 
@@ -326,21 +314,13 @@ export class AirtelMoneyProvider implements PaymentProvider {
       // Generate idempotency key
       const idempotencyKey = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
 
-      // Call Supabase Edge Function for Airtel Money payment
-      const { data, error } = await supabase.functions.invoke("initiate-airtel-payment", {
-        body: {
-          invoiceId: request.reference,
-          phoneNumber: request.phoneNumber,
-          currency: request.currency || "UGX",
-        },
-        headers: {
-          "idempotency-key": idempotencyKey,
-        },
+      const { data } = await backendApi.post('/payments/airtel/initiate', {
+        invoiceId: request.reference,
+        phoneNumber: request.phoneNumber,
+        currency: request.currency || "UGX",
+      }, {
+        headers: { "idempotency-key": idempotencyKey },
       });
-
-      if (error) {
-        throw new InitiationError(error.message || "Failed to initiate Airtel Money payment", this.name);
-      }
 
       if (data?.error) {
         throw new InitiationError(data.error || "Airtel Money payment initiation failed", this.name);
@@ -358,14 +338,14 @@ export class AirtelMoneyProvider implements PaymentProvider {
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
-      // Query payment status from database
-      const { data: payment, error } = await supabase
-        .from("payments")
-        .select("status, amount, paid_at, metadata")
-        .or(`transaction_id.eq.${transactionId},payment_reference.ilike.%${transactionId}%,metadata->>transactionId.eq.${transactionId}`)
-        .maybeSingle();
+      const { data: payment } = await backendApi.get<{
+        status: string;
+        amount?: number;
+        paid_at?: string;
+        metadata?: Record<string, unknown>;
+      }>(`/payments/status/${transactionId}`);
 
-      if (error || !payment) {
+      if (!payment) {
         throw new VerificationError("Payment not found", this.name);
       }
 
@@ -446,21 +426,13 @@ export class CardProvider implements PaymentProvider {
       // SECURITY: Generate idempotency key using crypto.randomUUID for uniqueness and security
       const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
 
-      // Call Supabase Edge Function for card payment (Stripe)
-      const { data, error } = await supabase.functions.invoke("initiate-card-payment", {
-        body: {
-          invoiceId: request.reference,
-          email: request.email,
-          currency: request.currency || "USD",
-        },
-        headers: {
-          "idempotency-key": idempotencyKey,
-        },
+      const { data } = await backendApi.post('/payments/card/initiate', {
+        invoiceId: request.reference,
+        email: request.email,
+        currency: request.currency || "USD",
+      }, {
+        headers: { "idempotency-key": idempotencyKey },
       });
-
-      if (error) {
-        throw new InitiationError(error.message || "Failed to initiate card payment", this.name);
-      }
 
       if (data?.error) {
         throw new InitiationError(data.error || "Card payment initiation failed", this.name);
@@ -479,14 +451,14 @@ export class CardProvider implements PaymentProvider {
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
-      // Query payment status from database
-      const { data: payment, error } = await supabase
-        .from("payments")
-        .select("status, amount, paid_at, metadata")
-        .or(`transaction_id.eq.${transactionId},payment_reference.ilike.%${transactionId}%,metadata->>paymentIntentId.eq.${transactionId}`)
-        .maybeSingle();
+      const { data: payment } = await backendApi.get<{
+        status: string;
+        amount?: number;
+        paid_at?: string;
+        metadata?: Record<string, unknown>;
+      }>(`/payments/status/${transactionId}`);
 
-      if (error || !payment) {
+      if (!payment) {
         throw new VerificationError("Payment not found", this.name);
       }
 
@@ -536,19 +508,19 @@ export class CardProvider implements PaymentProvider {
       }
 
       // SECURITY: Verify webhook signature in production
-      // Note: This should be done in Edge Function, not client-side
+      // Note: This should be done in the backend, not client-side
       // For client-side verification, we validate the payload structure only
-      // Full signature verification must happen in supabase/functions/stripe-webhook
+      // Full signature verification must happen server-side
 
-      // In production, Edge Function should verify:
-      // const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+      // In production, backend should verify:
+      // const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
       // const stripe = new Stripe(stripeSecretKey);
       // const verifiedEvent = stripe.webhooks.constructEvent(rawBody, signature, webhookSecret);
 
       // For now, we validate payload structure and log warning
       if (import.meta.env.PROD) {
         const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.warn("Stripe webhook signature verification should be done in Edge Function");
+        prodConsole.warn("Stripe webhook signature verification should be done server-side");
       }
 
       const paymentIntent = event.data.object;
@@ -599,27 +571,15 @@ export class BankProvider implements PaymentProvider {
     }
 
     try {
-      // Create a pending bank transfer record that will be verified manually
-      const { data, error } = await supabase
-        .from("payments")
-        .insert({
-          amount: params.amount,
-          currency: params.currency,
-          payment_method: "bank_transfer",
-          status: "pending",
-          payment_reference: params.reference,
-          tenant_id: params.metadata.tenant_id,
-          metadata: {
-            description: params.description,
-            ...params.metadata,
-          },
-        })
-        .select("id")
-        .single();
-
-      if (error) {
-        throw new InitiationError(error.message || "Failed to create bank transfer record", this.name);
-      }
+      const { data } = await backendApi.post<{ id: string }>('/payments/bank/initiate', {
+        amount: params.amount,
+        currency: params.currency,
+        payment_method: "bank_transfer",
+        payment_reference: params.reference,
+        tenant_id: params.metadata.tenant_id,
+        description: params.description,
+        metadata: params.metadata,
+      });
 
       return {
         success: true,
@@ -633,13 +593,14 @@ export class BankProvider implements PaymentProvider {
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
-      const { data: payment, error } = await supabase
-        .from("payments")
-        .select("status, amount, paid_at, metadata")
-        .or(`id.eq.${transactionId},transaction_id.eq.${transactionId},payment_reference.ilike.%${transactionId}%`)
-        .maybeSingle();
+      const { data: payment } = await backendApi.get<{
+        status: string;
+        amount?: number;
+        paid_at?: string;
+        metadata?: Record<string, unknown>;
+      }>(`/payments/status/${transactionId}`);
 
-      if (error || !payment) {
+      if (!payment) {
         throw new VerificationError("Payment not found", this.name);
       }
 

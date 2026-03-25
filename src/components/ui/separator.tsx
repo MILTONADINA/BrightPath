@@ -1,26 +1,25 @@
-/**
- * Separator Component
- * Migrated from Chakra UI to MUI
- */
-
-import MuiDivider from "@mui/material/Divider";
+import MuiDivider, { DividerProps } from "@mui/material/Divider";
 import * as React from "react";
 
-export interface SeparatorProps {
+export interface SeparatorProps extends Omit<DividerProps, "orientation"> {
   orientation?: "horizontal" | "vertical";
   className?: string;
+  /** Radix compat: decorative separators are aria-hidden */
   decorative?: boolean;
 }
 
-export const Separator = React.forwardRef<HTMLHRElement, SeparatorProps>(
-  ({ orientation = "horizontal", className, ...props }, ref) => (
+const Separator = React.forwardRef<HTMLHRElement, SeparatorProps>(
+  ({ orientation = "horizontal", className, decorative, ...props }, ref) => (
     <MuiDivider
       ref={ref}
       orientation={orientation}
       className={className}
+      aria-hidden={decorative ? true : undefined}
       {...props}
     />
   )
 );
 
 Separator.displayName = "Separator";
+
+export { Separator };

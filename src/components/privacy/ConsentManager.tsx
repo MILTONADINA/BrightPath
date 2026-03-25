@@ -37,6 +37,8 @@ import {
     type Consent,
 } from '@/lib/api/consent';
 import { format } from 'date-fns';
+import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 export function ConsentManager() {
     const [consents, setConsents] = useState<Consent[]>([]);
@@ -59,7 +61,7 @@ export function ConsentManager() {
             const data = await loadUserConsents(user.id);
             setConsents(data);
         } catch (error) {
-            console.error('Failed to load consents:', error);
+            prodConsole.error('Failed to load consents:', error);
         }
         setLoading(false);
     }, []);
@@ -82,7 +84,7 @@ export function ConsentManager() {
                 description: `Your ${consentType.replace('_', ' ')} preference has been updated.`,
             });
         } catch (error) {
-            console.error('Failed to update consent:', error);
+            prodConsole.error('Failed to update consent:', error);
             toast({
                 title: 'Update Failed',
                 description: 'Failed to update consent preference. Please try again.',
@@ -104,7 +106,7 @@ export function ConsentManager() {
                 description: 'You will receive an email when your data is ready to download (usually within 24 hours).',
             });
         } catch (error) {
-            console.error('Failed to request data export:', error);
+            prodConsole.error('Failed to request data export:', error);
             setDataExportRequested(false);
             toast({
                 title: 'Request Failed',
@@ -134,7 +136,7 @@ export function ConsentManager() {
             setErasureDialogOpen(false);
             setErasureReason('');
         } catch (error) {
-            console.error('Failed to request data erasure:', error);
+            prodConsole.error('Failed to request data erasure:', error);
             toast({
                 title: 'Request Failed',
                 description: 'Unable to request data deletion. Please contact support.',
@@ -156,151 +158,151 @@ export function ConsentManager() {
     }, [consents]);
 
     if (loading) {
-        return <div className="text-center py-8 text-muted-foreground">Loading consents...</div>;
+        return <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Loading consents...</Box>;
     }
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Card>
                 <CardHeader>
-                    <div className="flex items-center gap-2">
-                        <SecurityIcon className="h-5 w-5" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <SecurityIcon sx={{ height: 20, width: 20 }} />
                         <CardTitle>Data Processing Consent</CardTitle>
-                    </div>
+                    </Box>
                     <CardDescription>
                         Manage how your personal data is processed and stored
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-6">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <Alert>
-                        <InfoIcon className="h-4 w-4" />
+                        <InfoIcon sx={{ height: 16, width: 16 }} />
                         <AlertDescription>
                             Some consents are required for the service to function. Optional consents can be withdrawn at any time.
                         </AlertDescription>
                     </Alert>
 
                     {/* Required Consents */}
-                    <div className="space-y-4">
-                        <h3 className="text-sm font-semibold">Required Consents</h3>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 600 }}>Required Consents</Box>
 
-                        <div className="flex items-center justify-between space-x-2">
-                            <div className="flex-1 space-y-1">
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexDirection: 'row', gap: 1 }}>
+                            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                 <Label htmlFor="data_processing">Data Processing</Label>
-                                <p className="text-sm text-muted-foreground">
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                     Process your personal data for educational services
-                                </p>
+                                </Box>
                                 {getConsentValue('data_processing') && (
-                                    <p className="text-xs text-muted-foreground">
+                                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                         Granted: {format(new Date(consents.find(c => c.consent_type === 'data_processing')?.granted_at || ''), 'PPP')}
-                                    </p>
+                                    </Box>
                                 )}
-                            </div>
+                            </Box>
                             <Switch
                                 id="data_processing"
                                 checked={true}
                                 disabled
                                 aria-describedby="data_processing_desc"
                             />
-                        </div>
+                        </Box>
 
-                        <div className="flex items-center justify-between space-x-2">
-                            <div className="flex-1 space-y-1">
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexDirection: 'row', gap: 1 }}>
+                            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                 <Label htmlFor="data_storage">Data Storage</Label>
-                                <p className="text-sm text-muted-foreground">
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                     Store your data securely in our systems
-                                </p>
-                            </div>
+                                </Box>
+                            </Box>
                             <Switch
                                 id="data_storage"
                                 checked={true}
                                 disabled
                             />
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
 
                     <Separator />
 
                     {/* Optional Consents */}
-                    <div className="space-y-4">
-                        <h3 className="text-sm font-semibold">Optional Consents</h3>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 600 }}>Optional Consents</Box>
 
-                        <div className="flex items-center justify-between space-x-2">
-                            <div className="flex-1 space-y-1">
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexDirection: 'row', gap: 1 }}>
+                            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                 <Label htmlFor="marketing">Marketing Communications</Label>
-                                <p className="text-sm text-muted-foreground">
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                     Receive updates about new features and services
-                                </p>
-                            </div>
+                                </Box>
+                            </Box>
                             <Switch
                                 id="marketing"
                                 checked={getConsentValue('marketing')}
                                 onCheckedChange={(checked) => updateConsent('marketing', checked)}
                             />
-                        </div>
+                        </Box>
 
-                        <div className="flex items-center justify-between space-x-2">
-                            <div className="flex-1 space-y-1">
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexDirection: 'row', gap: 1 }}>
+                            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                 <Label htmlFor="analytics">Analytics & Performance</Label>
-                                <p className="text-sm text-muted-foreground">
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                     Help us improve by sharing anonymous usage data
-                                </p>
-                            </div>
+                                </Box>
+                            </Box>
                             <Switch
                                 id="analytics"
                                 checked={getConsentValue('analytics')}
                                 onCheckedChange={(checked) => updateConsent('analytics', checked)}
                             />
-                        </div>
+                        </Box>
 
-                        <div className="flex items-center justify-between space-x-2">
-                            <div className="flex-1 space-y-1">
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexDirection: 'row', gap: 1 }}>
+                            <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                                 <Label htmlFor="third_party_sharing">Third-Party Sharing</Label>
-                                <p className="text-sm text-muted-foreground">
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                     Share data with educational partners (e.g., exam boards)
-                                </p>
-                            </div>
+                                </Box>
+                            </Box>
                             <Switch
                                 id="third_party_sharing"
                                 checked={getConsentValue('third_party_sharing')}
                                 onCheckedChange={(checked) => updateConsent('third_party_sharing', checked)}
                             />
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
 
                     <Separator />
 
                     {/* Data Rights */}
-                    <div className="space-y-4">
-                        <h3 className="text-sm font-semibold">Your Data Rights</h3>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 600 }}>Your Data Rights</Box>
 
-                        <div className="grid gap-3">
+                        <Box sx={{ display: 'grid', gap: 1.5 }}>
                             <Button
                                 variant="outline"
-                                className="justify-start"
+                                sx={{ justifyContent: 'flex-start' }}
                                 onClick={requestDataExport}
                                 disabled={dataExportRequested}
                             >
-                                <DownloadIcon className="mr-2 h-4 w-4" />
+                                <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                 {dataExportRequested ? 'Export Requested' : 'Download My Data'}
                             </Button>
 
                             <Button
                                 variant="destructive"
-                                className="justify-start"
+                                sx={{ justifyContent: 'flex-start' }}
                                 onClick={handleErasureClick}
                             >
-                                <DeleteIcon className="mr-2 h-4 w-4" />
+                                <DeleteIcon sx={{ mr: 1, height: 16, width: 16 }} />
                                 Request Data Deletion
                             </Button>
-                        </div>
+                        </Box>
 
                         <Alert>
-                            <ErrorIcon className="h-4 w-4" />
+                            <ErrorIcon sx={{ height: 16, width: 16 }} />
                             <AlertDescription>
                                 Data deletion requests have a 30-day grace period. You can cancel the request during this time.
                             </AlertDescription>
                         </Alert>
-                    </div>
+                    </Box>
                 </CardContent>
             </Card>
 
@@ -312,7 +314,7 @@ export function ConsentManager() {
                         How we process your data according to data protection laws
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-2 text-sm">
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
                     <p>
                         <strong>Contract:</strong> We process data necessary for providing educational services.
                     </p>
@@ -322,9 +324,9 @@ export function ConsentManager() {
                     <p>
                         <strong>Legal Obligation:</strong> We retain certain data to comply with educational regulations.
                     </p>
-                    <p className="text-xs text-muted-foreground mt-4">
-                        For more information, see our <a href="/legal/privacy-policy" className="underline">Privacy Policy</a>
-                    </p>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 2 }}>
+                        For more information, see our <a href="/legal/privacy-policy" sx={{ textDecoration: 'underline' }}>Privacy Policy</a>
+                    </Box>
                 </CardContent>
             </Card>
 
@@ -339,8 +341,8 @@ export function ConsentManager() {
                         </DialogDescription>
                     </DialogHeader>
                     
-                    <div className="space-y-4 py-4">
-                        <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="erasure-reason">Reason for deletion (optional)</Label>
                             <Textarea
                                 id="erasure-reason"
@@ -349,16 +351,16 @@ export function ConsentManager() {
                                 onChange={(e) => setErasureReason(e.target.value)}
                                 rows={3}
                             />
-                        </div>
+                        </Box>
                         
                         <Alert variant="destructive">
-                            <ErrorIcon className="h-4 w-4" />
+                            <ErrorIcon sx={{ height: 16, width: 16 }} />
                             <AlertDescription>
                                 You will lose access to all your data including academic records, 
                                 certificates, and account history after the 30-day grace period.
                             </AlertDescription>
                         </Alert>
-                    </div>
+                    </Box>
 
                     <DialogFooter>
                         <Button
@@ -378,6 +380,6 @@ export function ConsentManager() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </div>
+        </Box>
     );
 }

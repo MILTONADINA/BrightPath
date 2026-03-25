@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { useCounselingSessions, useCreateSession, useUpdateSessionStatus } from "@/hooks/useCounseling";
 import { format } from "date-fns";
 import { useStudents } from "@/hooks/useStudents";
+import Box from "@mui/material/Box";
 
 type SessionType = 'academic' | 'behavioral' | 'career' | 'personal';
 
@@ -74,19 +75,19 @@ export default function CounselingSessions() {
     });
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <PageHeader
                 title="Counseling Sessions"
                 description="Manage appointments and student consultations"
             />
 
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
+                <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <CardTitle>Session Schedule</CardTitle>
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
                             <Button>
-                                <AddIcon className="h-4 w-4 mr-2" />
+                                <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                 Schedule Session
                             </Button>
                         </DialogTrigger>
@@ -94,11 +95,11 @@ export default function CounselingSessions() {
                             <DialogHeader>
                                 <DialogTitle>New Counseling Session</DialogTitle>
                             </DialogHeader>
-                            <div className="grid gap-4 py-4">
-                                <div className="grid gap-2">
+                            <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+                                <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Student</Label>
                                     <select
-                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                        sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                                         onChange={(e) => setNewSession({ ...newSession, studentId: e.target.value })}
                                         value={newSession.studentId}
                                     >
@@ -107,21 +108,21 @@ export default function CounselingSessions() {
                                             <option key={s.id} value={s.id}>{s.first_name} {s.last_name}</option>
                                         ))}
                                     </select>
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="grid gap-2">
+                                </Box>
+                                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                                    <Box sx={{ display: 'grid', gap: 1 }}>
                                         <Label>Date</Label>
                                         <Input type="date" value={newSession.date} onChange={(e) => setNewSession({ ...newSession, date: e.target.value })} />
-                                    </div>
-                                    <div className="grid gap-2">
+                                    </Box>
+                                    <Box sx={{ display: 'grid', gap: 1 }}>
                                         <Label>Time</Label>
                                         <Input type="time" value={newSession.time} onChange={(e) => setNewSession({ ...newSession, time: e.target.value })} />
-                                    </div>
-                                </div>
-                                <div className="grid gap-2">
+                                    </Box>
+                                </Box>
+                                <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Type</Label>
                                     <select
-                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                        sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                                         onChange={(e) => setNewSession({ ...newSession, type: e.target.value as SessionType })}
                                         value={newSession.type}
                                     >
@@ -130,30 +131,30 @@ export default function CounselingSessions() {
                                         <option value="career">Career Counseling</option>
                                         <option value="personal">Personal / Welfare</option>
                                     </select>
-                                </div>
-                                <div className="grid gap-2">
+                                </Box>
+                                <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Notes</Label>
                                     <Input
                                         placeholder="Brief description"
                                         value={newSession.notes}
                                         onChange={(e) => setNewSession({ ...newSession, notes: e.target.value })}
                                     />
-                                </div>
-                                <Button onClick={handleCreate} className="w-full mt-2">Schedule</Button>
-                            </div>
+                                </Box>
+                                <Button onClick={handleCreate} sx={{ width: '100%', mt: 1 }}>Schedule</Button>
+                            </Box>
                         </DialogContent>
                     </Dialog>
                 </CardHeader>
                 <CardContent>
-                    <div className="mb-4 relative">
-                        <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Box sx={{ mb: 2, position: 'relative' }}>
+                        <SearchIcon sx={{ position: 'absolute', left: 12, top: 12, height: 16, width: 16, color: 'text.secondary' }} />
                         <Input
                             placeholder="Search sessions..."
-                            className="pl-10"
+                            sx={{ pl: 5 }}
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
-                    </div>
+                    </Box>
 
                     <Table>
                         <TableHeader>
@@ -169,13 +170,13 @@ export default function CounselingSessions() {
                             {filteredSessions.map(session => (
                                 <TableRow key={session.id}>
                                     <TableCell>
-                                        <div className="flex flex-col">
-                                            <span className="font-medium">{format(new Date(session.date), "MMM d, yyyy")}</span>
-                                            <span className="text-xs text-muted-foreground">{format(new Date(session.date), "h:mm a")}</span>
-                                        </div>
+                                        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                                            <Box component="span" sx={{ fontWeight: 500 }}>{format(new Date(session.date), "MMM d, yyyy")}</Box>
+                                            <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{format(new Date(session.date), "h:mm a")}</Box>
+                                        </Box>
                                     </TableCell>
                                     <TableCell>{getStudentName(session)}</TableCell>
-                                    <TableCell className="capitalize">{session.type}</TableCell>
+                                    <TableCell sx={{ textTransform: 'capitalize' }}>{session.type}</TableCell>
                                     <TableCell>
                                         <Badge variant={session.status === "completed" ? "default" : session.status === "cancelled" ? "destructive" : "secondary"}>
                                             {session.status}
@@ -183,21 +184,21 @@ export default function CounselingSessions() {
                                     </TableCell>
                                     <TableCell>
                                         {session.status === "scheduled" && (
-                                            <div className="flex gap-2">
+                                            <Box sx={{ display: 'flex', gap: 1 }}>
                                                 <Button variant="ghost" size="icon" title="Complete" onClick={() => updateStatus({ id: session.id, status: "completed" })}>
-                                                    <CheckCircleIcon className="h-4 w-4 text-success" />
+                                                    <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                                                 </Button>
                                                 <Button variant="ghost" size="icon" title="Cancel" onClick={() => updateStatus({ id: session.id, status: "cancelled" })}>
-                                                    <CancelIcon className="h-4 w-4 text-destructive" />
+                                                    <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                                                 </Button>
-                                            </div>
+                                            </Box>
                                         )}
                                     </TableCell>
                                 </TableRow>
                             ))}
                             {filteredSessions.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center py-4 text-muted-foreground">
+                                    <TableCell colSpan={5} sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>
                                         No sessions found.
                                     </TableCell>
                                 </TableRow>
@@ -206,6 +207,6 @@ export default function CounselingSessions() {
                     </Table>
                 </CardContent>
             </Card>
-        </div>
+        </Box>
     );
 }

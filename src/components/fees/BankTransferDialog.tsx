@@ -15,6 +15,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatCurrency } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface BankTransferDialogProps {
   open: boolean;
@@ -136,7 +137,7 @@ export function BankTransferDialog({
             <DialogDescription>Bank account not configured</DialogDescription>
           </DialogHeader>
           <Alert>
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Bank account details are not configured. Please contact the school administration for payment instructions.
             </AlertDescription>
@@ -153,7 +154,7 @@ export function BankTransferDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
           <DialogTitle>Bank Transfer Payment</DialogTitle>
           <DialogDescription>
@@ -161,71 +162,71 @@ export function BankTransferDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert>
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Invoice <strong>{invoiceNumber}</strong> - Amount: <strong>{formatCurrency(amount, primaryAccount.currency || "KES")}</strong>
             </AlertDescription>
           </Alert>
 
-          <div className="border rounded-lg p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold flex items-center gap-2">
-                <BusinessIcon className="h-5 w-5" />
+          <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box component="h3" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <BusinessIcon sx={{ height: 20, width: 20 }} />
                 School Bank Account Details
-              </h3>
+              </Box>
               <Button variant="outline" size="sm" onClick={handleCopyAccountDetails}>
                 {copied ? (
                   <>
-                    <CheckCircleIcon className="mr-2 h-4 w-4" />
+                    <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Copied
                   </>
                 ) : (
                   <>
-                    <ContentCopyIcon className="mr-2 h-4 w-4" />
+                    <ContentCopyIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Copy Details
                   </>
                 )}
               </Button>
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <div>
-                <Label className="text-xs text-muted-foreground">Bank Name</Label>
-                <p className="font-medium">{primaryAccount.bank_name}</p>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Bank Name</Label>
+                <Box component="p" sx={{ fontWeight: 500 }}>{primaryAccount.bank_name}</Box>
               </div>
               <div>
-                <Label className="text-xs text-muted-foreground">Account Name</Label>
-                <p className="font-medium">{primaryAccount.account_name}</p>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Account Name</Label>
+                <Box component="p" sx={{ fontWeight: 500 }}>{primaryAccount.account_name}</Box>
               </div>
               <div>
-                <Label className="text-xs text-muted-foreground">Account Number</Label>
-                <p className="font-medium font-mono">{primaryAccount.account_number}</p>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Account Number</Label>
+                <Box component="p" sx={{ fontWeight: 500, fontFamily: 'monospace' }}>{primaryAccount.account_number}</Box>
               </div>
               <div>
-                <Label className="text-xs text-muted-foreground">Amount</Label>
-                <p className="font-medium">{formatCurrency(amount, primaryAccount.currency || "KES")}</p>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Amount</Label>
+                <Box component="p" sx={{ fontWeight: 500 }}>{formatCurrency(amount, primaryAccount.currency || "KES")}</Box>
               </div>
-            </div>
+            </Box>
 
-            <div className="pt-2 border-t">
-              <Label className="text-xs text-muted-foreground">Payment Reference</Label>
-              <p className="font-medium font-mono text-sm">{invoiceNumber}</p>
-              <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>
+              <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Payment Reference</Label>
+              <Box component="p" sx={{ fontWeight: 500, fontFamily: 'monospace', fontSize: '0.875rem' }}>{invoiceNumber}</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 Use this invoice number as the payment reference when making the transfer
-              </p>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
 
           <Alert>
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               After completing the bank transfer, enter the transaction reference number below to submit your payment for verification.
             </AlertDescription>
           </Alert>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="transaction-reference">Transaction Reference Number *</Label>
             <Input
               id="transaction-reference"
@@ -234,12 +235,12 @@ export function BankTransferDialog({
               placeholder="Enter the transaction reference from your bank"
               required
             />
-            <p className="text-xs text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               This is the reference number provided by your bank after completing the transfer
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="notes">Additional Notes (Optional)</Label>
             <Textarea
               id="notes"
@@ -248,15 +249,15 @@ export function BankTransferDialog({
               placeholder="Any additional information about this payment..."
               rows={3}
             />
-          </div>
+          </Box>
 
-          <div className="flex items-center gap-2 p-3 bg-muted rounded-lg">
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1.5, bgcolor: 'grey.100', borderRadius: 2 }}>
             <Badge variant="outline">Pending Verification</Badge>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Your payment will be verified by the finance team within 1-2 business days
-            </p>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

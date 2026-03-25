@@ -36,27 +36,27 @@ export function OfflineIndicator() {
   return (
     <Badge
       variant={isOnline && !isBackendUnhealthy ? "secondary" : "destructive"}
-      className="flex items-center space-x-1"
+      sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 0.5 }}
       title={getTitle()}
     >
       {!isOnline ? (
         <>
-          <CloudOffIcon className="h-3 w-3" />
+          <CloudOffIcon sx={{ height: 12, width: 12 }} />
           <span>Offline</span>
         </>
       ) : isBackendUnhealthy ? (
         <>
-          <CloudOffIcon className="h-3 w-3" />
+          <CloudOffIcon sx={{ height: 12, width: 12 }} />
           <span>Backend Offline</span>
         </>
       ) : isSyncing ? (
         <>
-          <CloudIcon className="h-3 w-3 animate-pulse" />
+          <CloudIcon sx={{ height: 12, width: 12, animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }} />
           <span>Syncing...</span>
         </>
       ) : (
         <>
-          <ErrorIcon className="h-3 w-3" />
+          <ErrorIcon sx={{ height: 12, width: 12 }} />
           <span>{pendingCount} pending</span>
         </>
       )}

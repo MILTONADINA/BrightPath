@@ -3,6 +3,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
 import DownloadIcon from "@mui/icons-material/Download";
 import UploadIcon from "@mui/icons-material/Upload";
+import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
 import { AssignmentFormData } from "./types";
 import {
   FormControl,
@@ -13,7 +14,7 @@ import {
 } from "@/components/ui/form";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { IconButton } from "@mui/material";
+import { Box, IconButton } from "@mui/material";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { DropzoneState } from "react-dropzone";
@@ -49,7 +50,7 @@ export function AssignmentInstructions({
   return (
     <>
       <Card>
-        <CardContent className="pt-6">
+        <CardContent sx={{ pt: 3 }}>
           <FormField
             control={form.control}
             name="instructions"
@@ -78,23 +79,23 @@ export function AssignmentInstructions({
             Add reference materials, worksheets, or resources
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* Existing files (edit mode) */}
           {isEditMode &&
             existingFiles &&
             existingFiles.length > 0 && (
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Existing Files</Label>
                 {existingFiles.map((file) => (
-                  <div
+                  <Box
                     key={file.id}
-                    className="flex items-center justify-between p-3 border rounded-lg"
+                    sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}
                   >
-                    <div className="flex items-center gap-2">
-                      <FileIcon className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm">{file.file_name}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <InsertDriveFileIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.file_name}</Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <IconButton
                         size="small"
                         onClick={() =>
@@ -102,11 +103,11 @@ export function AssignmentInstructions({
                         }
                         aria-label={`Download ${file.file_name}`}
                       >
-                        <DownloadIcon className="h-4 w-4" />
+                        <DownloadIcon sx={{ height: 16, width: 16 }} />
                       </IconButton>
                       <IconButton
                         size="small"
-                        className="text-destructive"
+                        sx={{ color: 'error.main' }}
                         onClick={() =>
                           handleDeleteExistingFile(
                             file.id,
@@ -115,67 +116,73 @@ export function AssignmentInstructions({
                         }
                         aria-label={`Delete ${file.file_name}`}
                       >
-                        <DeleteIcon className="h-4 w-4" />
+                        <DeleteIcon sx={{ height: 16, width: 16 }} />
                       </IconButton>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             )}
 
           {/* New files to upload */}
           {uploadedFiles.length > 0 && (
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>New Files</Label>
               {uploadedFiles.map((file, index) => (
-                <div
+                <Box
                   key={`${file.name}-${file.size}`}
-                  className="flex items-center justify-between p-3 border rounded-lg border-primary/50"
+                  sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'primary.light', borderRadius: 2 }}
                 >
-                  <div className="flex items-center gap-2">
-                    <UploadIcon className="h-4 w-4 text-primary" />
-                    <span className="text-sm">{file.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                      {((file.size as any) / 1024).toFixed(1)} KB
-                    </span>
-                  </div>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <UploadIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.name}</Box>
+                    <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                      {(file.size / 1024).toFixed(1)} KB
+                    </Box>
+                  </Box>
                   <IconButton
                     size="small"
-                    className="text-destructive"
+                    sx={{ color: 'error.main' }}
                     onClick={() => removeUploadedFile(index)}
                     aria-label={`Remove ${file.name}`}
                   >
-                    <CloseIcon className="h-4 w-4" />
+                    <CloseIcon sx={{ height: 16, width: 16 }} />
                   </IconButton>
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
 
           {/* Dropzone */}
-          <div
+          <Box
             {...getRootProps()}
-            className={cn(
-              "border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors",
-              isDragActive
-                ? "border-primary bg-primary/5"
-                : "border-muted-foreground/25 hover:border-primary/50"
-            )}
+            sx={{
+              border: 2,
+              borderStyle: 'dashed',
+              borderRadius: 2,
+              p: 4,
+              textAlign: 'center',
+              cursor: 'pointer',
+              transition: 'border-color 150ms',
+              borderColor: isDragActive ? 'primary.main' : 'text.disabled',
+              bgcolor: isDragActive ? 'primary.light' : 'transparent',
+              opacity: isDragActive ? 0.9 : 1,
+              '&:hover': { borderColor: 'primary.light' },
+            }}
           >
             <input {...getInputProps()} />
-            <UploadIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+            <UploadIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1, color: 'text.secondary' }} />
             {isDragActive ? (
-              <p className="text-primary">Drop files here...</p>
+              <Box component="p" sx={{ color: 'primary.main' }}>Drop files here...</Box>
             ) : (
-              <p className="text-muted-foreground">
+              <Box component="p" sx={{ color: 'text.secondary' }}>
                 Drag & drop files here, or click to select
-              </p>
+              </Box>
             )}
-            <p className="text-xs text-muted-foreground mt-2">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
               PDF, Word, Images (max 10MB each)
-            </p>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
     </>

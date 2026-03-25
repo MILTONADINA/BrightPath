@@ -31,6 +31,7 @@ import { useExport } from "@/hooks/useExport";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { StudentsTableSkeleton } from "@/components/students/StudentsTableSkeleton";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import Box from "@mui/material/Box";
 
 const Students = () => {
   const navigate = useNavigate();
@@ -65,23 +66,23 @@ const Students = () => {
   };
 
   const statsData = [
-    { label: "Total Students", value: stats?.total || 0, color: "text-primary" },
-    { label: "Active", value: stats?.active || 0, color: "text-success" },
-    { label: "Suspended", value: stats?.suspended || 0, color: "text-destructive" },
-    { label: "New This Month", value: stats?.newThisMonth || 0, color: "text-accent" },
+    { label: "Total Students", value: stats?.total || 0, muiColor: "primary.main" },
+    { label: "Active", value: stats?.active || 0, muiColor: "success.main" },
+    { label: "Suspended", value: stats?.suspended || 0, muiColor: "error.main" },
+    { label: "New This Month", value: stats?.newThisMonth || 0, muiColor: "secondary.main" },
   ];
 
   return (
-    <div className="space-y-8 sm:space-y-6">
+    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 4 }}>
         {/* Header */}
-        <div className="flex flex-col gap-6 sm:gap-4 md:flex-row md:items-center md:justify-between">
+        <Box sx={{ gap: { sm: 2 }, flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column', gap: 3 }}>
           <div>
-            <h1 className="text-5xl sm:text-3xl md:text-4xl font-bold">Student Management</h1>
-            <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-1">
+            <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Student Management</Box>
+            <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
               Manage student records, enrollments, and information
-            </p>
+            </Box>
           </div>
-          <div className="flex flex-wrap gap-4 sm:gap-2">
+          <Box sx={{ gap: { sm: 1 } ,  display: 'flex', flexWrap: 'wrap', gap: 2 }}>
             <FeatureGate featureKey="bulk_operations">
               <Button
                 variant="outline"
@@ -114,75 +115,75 @@ const Students = () => {
                   }
                 }}
                 disabled={!students?.length}
-                className="min-h-[56px] sm:min-h-[44px]"
+                sx={{ minHeight: { sm: '44px' } }}
               >
-                <DownloadIcon className="mr-4 sm:mr-2 h-8 w-8 sm:h-4 sm:w-4" />
-                <span className="text-lg sm:text-base">Export</span>
+                <DownloadIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
+                <Box component="span" sx={{ fontSize: { sm: '1rem' } }}>Export</Box>
               </Button>
             </FeatureGate>
             <Button
               variant="accent"
               size="default"
               onClick={() => setIsAddDialogOpen(true)}
-              className="min-h-[56px] sm:min-h-[44px]"
+              sx={{ minHeight: { sm: '44px' } }}
             >
-              <AddIcon className="mr-4 sm:mr-2 h-8 w-8 sm:h-4 sm:w-4" />
-              <span className="text-lg sm:text-base">Add Student</span>
+              <AddIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
+              <Box component="span" sx={{ fontSize: { sm: '1rem' } }}>Add Student</Box>
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Stats */}
-        <div className="grid gap-5 sm:gap-4 grid-cols-2 md:grid-cols-4">
+        <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2.5, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
           {statsData.map((stat, index) => (
             <Card key={index}>
-              <CardHeader className="pb-4 sm:pb-3">
-                <CardDescription className="text-lg sm:text-sm">{stat.label}</CardDescription>
+              <CardHeader sx={{ pb: { sm: 1.5 } }}>
+                <CardDescription sx={{ fontSize: { sm: '0.875rem' } }}>{stat.label}</CardDescription>
               </CardHeader>
               <CardContent>
-                <p className={`text-5xl sm:text-3xl font-bold ${stat.color}`}>{stat.value}</p>
+                <Box component="p" sx={{ fontSize: { sm: '1.875rem', xs: '3rem' }, fontWeight: 700, color: stat.muiColor }}>{stat.value}</Box>
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
 
         {/* Search and Filters */}
         <Card>
           <CardHeader>
-            <div className="flex flex-col gap-5 sm:gap-4 md:flex-row md:items-center md:justify-between">
-              <div className="relative flex-1">
-                <SearchIcon className="absolute left-5 sm:left-3 top-1/2 h-8 w-8 sm:h-4 sm:w-4 -translate-y-1/2 text-muted-foreground" />
+            <Box sx={{ gap: { sm: 2 }, flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+              <Box sx={{ position: 'relative', flex: 1 }}>
+                <SearchIcon sx={{ position: 'absolute', left: { sm: 12 }, top: '50%', transform: 'translateY(-50%)', height: { sm: 16 }, width: { sm: 16 }, color: 'text.secondary' }} />
                 <Input
                   placeholder="Search students by name, ID, or guardian..."
-                  className="pl-16 sm:pl-10 text-xl sm:text-sm min-h-[56px] sm:min-h-[44px]"
+                  sx={{ pl: { sm: 5 }, fontSize: { sm: '0.875rem' }, minHeight: { sm: '44px' } }}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
-              </div>
+              </Box>
               <Button
                 variant="outline"
-                className="w-full sm:w-auto min-h-[56px] sm:min-h-[44px] text-lg sm:text-base"
+                sx={{ width: { sm: 'auto' }, minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}
               >
-                <FilterListIcon className="mr-4 sm:mr-2 h-8 w-8 sm:h-4 sm:w-4" />
+                <FilterListIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
                 Filters
               </Button>
-            </div>
+            </Box>
           </CardHeader>
 
           <CardContent>
             {isLoading ? (
               <StudentsTableSkeleton count={10} />
             ) : error ? (
-              <div className="text-center py-16 sm:py-8">
-                <p className="text-destructive text-xl sm:text-base">Error loading students: {error.message}</p>
-              </div>
+              <Box sx={{ py: { sm: 4 } ,  textAlign: 'center', py: 8 }}>
+                <Box component="p" sx={{ color: 'error.main', fontSize: { sm: '1rem' } }}>Error loading students: {error.message}</Box>
+              </Box>
             ) : !students || students.length === 0 ? (
-              <div className="text-center py-16 sm:py-8">
-                <p className="text-muted-foreground text-xl sm:text-base">No students found.</p>
-                <Button variant="link" onClick={() => setIsAddDialogOpen(true)} className="text-xl sm:text-base min-h-[48px] sm:min-h-0">
+              <Box sx={{ py: { sm: 4 } ,  textAlign: 'center', py: 8 }}>
+                <Box component="p" sx={{ color: 'text.secondary', fontSize: { sm: '1rem' } }}>No students found.</Box>
+                <Button variant="link" onClick={() => setIsAddDialogOpen(true)} sx={{ fontSize: { sm: '1rem' }, minHeight: { sm: 'unset', xs: '48px' } }}>
                   Add your first student
                 </Button>
-              </div>
+              </Box>
             ) : (
               <Table>
                 <TableHeader>
@@ -193,7 +194,7 @@ const Students = () => {
                     <TableHead>Guardian</TableHead>
                     <TableHead>Contact</TableHead>
                     <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -210,12 +211,12 @@ const Students = () => {
                     const fullName = `${student.first_name} ${student.last_name}`;
                     
                     return (
-                    <TableRow key={student.id} className="hover:bg-muted/50">
-                      <TableCell className="font-medium">{student.admission_number}</TableCell>
+                    <TableRow key={student.id} sx={{ '&:hover': { bgcolor: 'action.hover' } }}>
+                      <TableCell sx={{ fontWeight: 500 }}>{student.admission_number}</TableCell>
                       <TableCell>{fullName}</TableCell>
                       <TableCell>{className}</TableCell>
                       <TableCell>{guardianName}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
+                      <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {guardianPhone}
                       </TableCell>
                       <TableCell>
@@ -231,11 +232,11 @@ const Students = () => {
                           {student.current_status.charAt(0).toUpperCase() + student.current_status.slice(1)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell sx={{ textAlign: 'right' }}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" aria-label="Student actions menu">
-                              <MoreVertIcon className="h-4 w-4" aria-hidden="true" />
+                              <MoreVertIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
@@ -259,7 +260,7 @@ const Students = () => {
                             <DropdownMenuSeparator />
                             {student.current_status === "active" ? (
                               <DropdownMenuItem
-                                className="text-destructive"
+                                sx={{ color: 'error.main' }}
                                 onClick={() => handleStatusChange(student.id, "suspended")}
                               >
                                 Suspend
@@ -292,7 +293,7 @@ const Students = () => {
           studentId={enrollDialogState.studentId}
           studentName={enrollDialogState.studentName}
         />
-    </div>
+    </Box>
   );
 };
 

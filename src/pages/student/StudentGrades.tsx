@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { useStudentProfile, useStudentGrades, useStudentTerms } from "@/hooks/useStudentPortal";
 import { DetailedGrade } from "@/lib/api/student-portal";
+import Box from "@mui/material/Box";
 
 /* 
 interface GradeWithDetails { // Replaced by DetailedGrade
@@ -128,36 +129,36 @@ const StudentGrades = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-64" />
-        <div className="grid gap-4 md:grid-cols-3">
-          <Skeleton className="h-32" />
-          <Skeleton className="h-32" />
-          <Skeleton className="h-32" />
-        </div>
-      </div>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Skeleton sx={{ height: 32, width: 256 }} />
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+          <Skeleton sx={{ height: 128 }} />
+          <Skeleton sx={{ height: 128 }} />
+          <Skeleton sx={{ height: 128 }} />
+        </Box>
+      </Box>
     );
   }
 
   if (!studentData) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader
           title="My Grades & Progress"
           description="View your released grades and track progress"
         />
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             Student profile not found. Please contact your administrator.
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="My Grades & Progress"
         description="View your released grades and track progress"
@@ -165,11 +166,11 @@ const StudentGrades = () => {
 
       {/* Term Selector */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex items-center gap-4">
-            <span className="text-sm font-medium">Select Term:</span>
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Select Term:</Box>
             <Select value={selectedTermId} onValueChange={setSelectedTermId}>
-              <SelectTrigger className="w-[200px]">
+              <SelectTrigger sx={{ width: '200px' }}>
                 <SelectValue placeholder="All Terms" />
               </SelectTrigger>
               <SelectContent>
@@ -181,60 +182,60 @@ const StudentGrades = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Overall Summary */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Overall Average</CardTitle>
-            <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overall Average</CardTitle>
+            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">{overallStats.average}%</div>
-            <Progress value={overallStats.average} className="mt-2 h-2" />
+            <Box sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{overallStats.average}%</Box>
+            <Progress value={overallStats.average} sx={{ mt: 1, height: 8 }} />
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Overall Grade</CardTitle>
-            <EmojiEventsIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overall Grade</CardTitle>
+            <EmojiEventsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">{overallStats.grade}</div>
-            <p className="text-sm text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{overallStats.grade}</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
               Based on {subjectPerformance.length} subjects
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Grades</CardTitle>
-            <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Grades</CardTitle>
+            <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-bold">{overallStats.totalGrades}</div>
-            <p className="text-sm text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{overallStats.totalGrades}</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
               Released assessments
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Subject Performance */}
       {subjectPerformance.length > 0 ? (
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {subjectPerformance.map((subject) => (
             <Card key={subject.subjectId}>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
-                    <CardTitle className="flex items-center gap-2">
-                      <MenuBookIcon className="h-5 w-5" />
+                    <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <MenuBookIcon sx={{ height: 20, width: 20 }} />
                       {subject.subjectName} ({subject.subjectCode})
                     </CardTitle>
                     <CardDescription>
@@ -244,10 +245,10 @@ const StudentGrades = () => {
                   <Badge variant={subject.average >= 50 ? "default" : "destructive"}>
                     {subject.letterGrade}
                   </Badge>
-                </div>
+                </Box>
               </CardHeader>
               <CardContent>
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {subject.grades.map((grade) => {
                     const percentage = grade.assessments?.max_marks
                       ? (Number(grade.marks_obtained) / Number(grade.assessments.max_marks)) * 100
@@ -255,63 +256,61 @@ const StudentGrades = () => {
                     const isPass = percentage >= 50;
 
                     return (
-                      <div
-                        key={grade.id}
-                        className="flex items-center justify-between p-3 border rounded-lg"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <p className="font-medium">{grade.assessments?.name}</p>
-                            <Badge variant="outline" className="text-xs">
+                      <Box
+                        key={grade.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box component="p" sx={{ fontWeight: 500 }}>{grade.assessments?.name}</Box>
+                            <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                               {grade.assessments?.type}
                             </Badge>
-                          </div>
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <CalendarTodayIcon className="h-3 w-3" />
+                          </Box>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                            <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
                             {grade.assessments?.due_date &&
                               format(new Date(grade.assessments.due_date), "MMM d, yyyy")}
                             {grade.assessments?.terms?.name && (
                               <span>• {grade.assessments.terms.name}</span>
                             )}
-                          </div>
+                          </Box>
                           {grade.remarks && (
-                            <p className="text-sm text-muted-foreground italic">
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', fontStyle: 'italic' }}>
                               "{grade.remarks}"
-                            </p>
+                            </Box>
                           )}
-                        </div>
-                        <div className="text-right space-y-1">
-                          <div className="text-xl font-bold">
+                        </Box>
+                        <Box sx={{ textAlign: 'right', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                          <Box sx={{ fontSize: '1.25rem', fontWeight: 700 }}>
                             {grade.marks_obtained}/{grade.assessments?.max_marks || 100}
-                          </div>
+                          </Box>
                           <Badge
                             variant={isPass ? "default" : "destructive"}
-                            className="text-xs"
+                            sx={{ fontSize: '0.75rem' }}
                           >
                             {grade.grade} ({Math.round(percentage)}%)
                           </Badge>
-                        </div>
-                      </div>
+                        </Box>
+                      </Box>
                     );
                   })}
-                </div>
-                <Progress value={subject.average} className="mt-4 h-2" />
+                </Box>
+                <Progress value={subject.average} sx={{ mt: 2, height: 8 }} />
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
       ) : (
         <Card>
-          <CardContent className="py-12 text-center">
-            <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p className="text-muted-foreground mb-2">No grades available yet</p>
-            <p className="text-sm text-muted-foreground">
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+            <Box component="p" sx={{ color: 'text.secondary', mb: 1 }}>No grades available yet</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Grades will appear here once they are released by your teachers.
-            </p>
+            </Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 };
 

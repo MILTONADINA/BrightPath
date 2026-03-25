@@ -11,8 +11,8 @@ import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useNavigate } from "react-router-dom";
-import { cn } from "@/lib/utils";
 import { useQuotaWarning } from "@/hooks/useQuotaWarning";
+import { Box } from "@mui/material";
 
 interface QuotaWarningBannerProps {
   featureKey: string;
@@ -78,69 +78,53 @@ export function QuotaWarningBanner({
   return (
     <Alert
       variant={getVariant()}
-      className={cn(
-        "relative",
-        isAtLimit && "border-destructive",
-        isAtWarning95 && "border-yellow-500",
-        isAtWarning80 && "border-blue-500",
-        className
-      )}
+      className={className}
     >
       {onDismiss && (
         <Button
           variant="ghost"
           size="icon"
-          className="absolute right-2 top-2 h-6 w-6"
+          sx={{ position: 'absolute', right: 8, top: 8, height: 24, width: 24 }}
           onClick={onDismiss}
           aria-label="Dismiss"
         >
-          <CloseIcon className="h-4 w-4" />
+          <CloseIcon sx={{ height: 16, width: 16 }} />
         </Button>
       )}
-      <WarningIcon className="h-4 w-4" />
+      <WarningIcon sx={{ height: 16, width: 16 }} />
       <AlertTitle>{getTitle()}</AlertTitle>
-      <AlertDescription className="space-y-3">
+      <AlertDescription sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <p>{getMessage()}</p>
 
         {/* Progress bar */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-muted-foreground">Usage</span>
-            <span className="font-medium">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.75rem' }}>
+            <Box component="span" sx={{ color: 'text.secondary' }}>Usage</Box>
+            <Box component="span" sx={{ fontWeight: 500 }}>
               {currentUsage} / {limit}{unit} ({percentUsed.toFixed(0)}%)
-            </span>
-          </div>
+            </Box>
+          </Box>
           <Progress
             value={Math.min(100, percentUsed)}
-            className={cn(
-              "h-2",
-              isAtLimit && "[&>div]:bg-destructive",
-              isAtWarning95 && "[&>div]:bg-yellow-500",
-              isAtWarning80 && "[&>div]:bg-blue-500"
-            )}
           />
-        </div>
+        </Box>
 
         {/* Reset date info */}
         {resetDate && !isAtLimit && (
-          <p className="text-xs text-muted-foreground">
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             Your quota resets on {new Date(resetDate).toLocaleDateString()}
-          </p>
+          </Box>
         )}
 
         {/* Actions */}
         {showUpgradeButton && (
-          <div className="flex gap-2 pt-2">
+          <Box sx={{ display: 'flex', gap: 1, pt: 1 }}>
             <Button
               size="sm"
               onClick={() => navigate("/settings/subscription")}
               variant={isAtLimit ? "default" : "outline"}
-              className={cn(
-                isAtLimit && "bg-destructive hover:bg-destructive/90",
-                isAtWarning95 && "border-yellow-500 text-yellow-700 hover:bg-yellow-50"
-              )}
             >
-              <TrendingUpIcon className="h-4 w-4 mr-2" />
+              <TrendingUpIcon sx={{ height: 16, width: 16, mr: 1 }} />
               {isAtLimit ? "Upgrade Now" : "Upgrade Plan"}
             </Button>
             {!isAtLimit && (
@@ -152,7 +136,7 @@ export function QuotaWarningBanner({
                 Contact Sales
               </Button>
             )}
-          </div>
+          </Box>
         )}
       </AlertDescription>
     </Alert>

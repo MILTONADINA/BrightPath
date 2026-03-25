@@ -1,6 +1,7 @@
 import React from 'react';
 import WifiIcon from "@mui/icons-material/Wifi";
 import WifiOffIcon from "@mui/icons-material/WifiOff";
+import Box from "@mui/material/Box";
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
@@ -21,13 +22,13 @@ export function OfflineIndicator() {
     if (!showOfflineAlert) return null;
 
     return (
-        <div className="fixed bottom-4 right-4 z-50 animate-in slide-in-from-bottom">
+        <Box className="animate-in slide-in-from-bottom" sx={{ position: 'fixed', bottom: 2, right: 2, zIndex: 50 }}>
             <Alert className={isOnline ? 'bg-green-50 border-green-200' : 'bg-orange-50 border-orange-200'}>
-                <div className="flex items-center gap-2">
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {isOnline ? (
-                        <WifiIcon className="h-4 w-4 text-green-600" />
+                        <WifiIcon sx={{  color: 'success.main' ,  height: '16px', width: '16px'  }} />
                     ) : (
-                        <WifiOffIcon className="h-4 w-4 text-orange-600" />
+                        <WifiOffIcon sx={{  color: 'warning.main' ,  height: '16px', width: '16px'  }} />
                     )}
                     <AlertDescription className={isOnline ? 'text-green-800' : 'text-orange-800'}>
                         {isOnline ? (
@@ -40,8 +41,8 @@ export function OfflineIndicator() {
                             </>
                         )}
                     </AlertDescription>
-                </div>
+                </Box>
             </Alert>
-        </div>
+        </Box>
     );
 }

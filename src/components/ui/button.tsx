@@ -1,107 +1,143 @@
 /**
- * Button Component
- * Migrated from Chakra UI to MUI
+ * Button Component — MUI-based implementation
+ * Exports shadcn-compatible API (Button, ButtonProps, buttonVariants)
+ * so all consuming files continue to work without changes.
  */
 
-import Button from "@mui/material/Button";
-import IconButton from "@mui/material/IconButton";
 import * as React from "react";
+import MuiButton from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
+import { buttonVariants } from "./button-variants";
 
-export interface ButtonProps extends Omit<React.ComponentProps<typeof Button>, "variant" | "color" | "size"> {
+export interface ButtonProps
+  extends Omit<React.ComponentProps<typeof MuiButton>, "variant" | "color" | "size"> {
   variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link" | "success" | "accent";
   size?: "default" | "sm" | "lg" | "icon";
   /**
-   * When true, renders the first child directly with button styles applied via React.cloneElement.
-   * Useful for rendering links styled as buttons (e.g., with react-router Link).
+   * When true, renders the first child element directly with props spread via React.cloneElement.
+   * Useful for rendering links styled as buttons (e.g., react-router <Link>).
    */
   asChild?: boolean;
 }
 
-const CustomButton = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ variant = "default", size = "default", asChild = false, children, className, ...props }, ref) => {
-    // Map custom variants to MUI props
-    const getVariantProps = (): { variant?: "contained" | "outlined" | "text"; color?: "primary" | "secondary" | "error" | "success" | "info" | "warning" | "inherit" } => {
-      switch (variant) {
-        case "default":
-          return { variant: "contained", color: "primary" };
-        case "destructive":
-          return { variant: "contained", color: "error" };
-        case "outline":
-          return { variant: "outlined", color: "inherit" };
-        case "secondary":
-          return { variant: "contained", color: "secondary" };
-        case "ghost":
-          return { variant: "text", color: "inherit" };
-        case "link":
-          return { variant: "text", color: "primary" };
-        case "success":
-          return { variant: "contained", color: "success" };
-        case "accent":
-          return { variant: "contained", color: "secondary" };
-        default:
-          return { variant: "contained", color: "primary" };
-      }
-    };
+type MuiVariant = "contained" | "outlined" | "text";
+type MuiColor = "primary" | "secondary" | "error" | "success" | "info" | "warning" | "inherit";
 
-    // Map sizes to MUI sizes
-    const muiSize = size === "default" ? "medium" : size === "lg" ? "large" : "small";
+interface VariantProps {
+  variant?: MuiVariant;
+  color?: MuiColor;
+  sx?: object;
+}
 
-    const variantProps = getVariantProps();
+function getVariantProps(variant: ButtonProps["variant"]): VariantProps {
+  switch (variant) {
+    case "default":
+      return { variant: "contained", color: "primary" };
+    case "destructive":
+      return { variant: "contained", color: "error" };
+    case "outline":
+      return { variant: "outlined", color: "inherit" };
+    case "secondary":
+      return { variant: "contained", color: "secondary" };
+    case "ghost":
+      return { variant: "text", color: "inherit" };
+    case "link":
+      return {
+        variant: "text",
+        color: "primary",
+        sx: {
+          textDecoration: "underline",
+          textUnderlineOffset: "4px",
+          "&:hover": { textDecoration: "underline" },
+        },
+      };
+    case "success":
+      return { variant: "contained", color: "success" };
+    case "accent":
+      return { variant: "contained", color: "secondary" };
+    default:
+      return { variant: "contained", color: "primary" };
+  }
+}
 
-    // asChild implementation: Clone the first child element and apply button styles
+function getMuiSize(size: ButtonProps["size"]): "small" | "medium" | "large" {
+  if (size === "lg") return "large";
+  if (size === "sm") return "small";
+  return "medium"; // "default" and "icon" both use medium base
+}
+
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  (
+    {
+      variant = "default",
+      size = "default",
+      asChild = false,
+      children,
+      className,
+      sx,
+      ...props
+    },
+    ref,
+  ) => {
+    // asChild: clone the first child and forward props to it
     if (asChild && React.isValidElement(children)) {
-      const childProps = children.props as Record<string, unknown>;
-      
-      const mergedClassName = [childProps.className, className]
+      const child = children as React.ReactElement<Record<string, unknown>>;
+      const childProps = child.props;
+      const mergedClassName = [childProps.className as string | undefined, className]
         .filter(Boolean)
         .join(" ");
 
-      return React.cloneElement(children, {
+      return React.cloneElement(child, {
         ...childProps,
         className: mergedClassName || undefined,
         "data-variant": variant,
         "data-size": size,
-      } as React.HTMLAttributes<HTMLElement>);
+      });
     }
 
-    // Icon buttons use MUI's IconButton
+    // Icon size: use MUI IconButton (square, icon-optimised)
     if (size === "icon") {
+      const { color } = getVariantProps(variant);
       return (
         <IconButton
           ref={ref}
-          color={variantProps.color}
+          color={color === "inherit" ? undefined : color}
           className={className}
           sx={{
-            transition: 'all 150ms ease-out',
-            '&:hover': {
-              backgroundColor: 'rgba(0, 0, 0, 0.08)',
-              transform: 'scale(1.05)',
+            transition: "all 150ms ease-out",
+            "&:hover": {
+              backgroundColor: "rgba(0, 0, 0, 0.08)",
+              transform: "scale(1.05)",
             },
-            '&:active': {
-              transform: 'scale(0.95)',
+            "&:active": {
+              transform: "scale(0.95)",
             },
+            ...sx,
           }}
-          {...props}
+          {...(props as React.ComponentProps<typeof IconButton>)}
         >
           {children}
         </IconButton>
       );
     }
 
+    const { sx: variantSx, ...variantProps } = getVariantProps(variant);
+
     return (
-      <Button
+      <MuiButton
         ref={ref}
-        size={muiSize}
+        size={getMuiSize(size)}
         className={className}
+        sx={{ ...variantSx, ...sx }}
         {...variantProps}
         {...props}
       >
         {children}
-      </Button>
+      </MuiButton>
     );
-  }
+  },
 );
 
-CustomButton.displayName = "Button";
+Button.displayName = "Button";
 
-export { CustomButton as Button };
+export { Button, buttonVariants };

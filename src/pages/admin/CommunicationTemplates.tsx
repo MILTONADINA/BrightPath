@@ -45,6 +45,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const channelIcons: Record<string, React.ElementType> = {
   email: MailOutlineIcon,
@@ -122,9 +123,9 @@ export default function CommunicationTemplates() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -140,61 +141,61 @@ export default function CommunicationTemplates() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Communication Templates"
         description="Manage standardized message templates"
       />
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Templates</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Templates</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{templates?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{templates?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Active</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Active</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {templates?.filter((t) => t.is_active).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-blue-600">Require Approval</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'primary.main' }}>Require Approval</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
               {templates?.filter((t) => t.requires_approval).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-orange-600">Pending Approvals</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Pending Approvals</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
               {pendingApprovals?.length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Actions */}
-      <div className="flex justify-end">
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button onClick={() => setIsCreateDialogOpen(true)} aria-label="Create new template">
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Template
         </Button>
-      </div>
+      </Box>
 
       {/* Templates Table */}
       <Card>
@@ -210,42 +211,42 @@ export default function CommunicationTemplates() {
                   <TableHead>Name</TableHead>
                   <TableHead>Type</TableHead>
                   <TableHead>Channels</TableHead>
-                  <TableHead className="text-center">Approval</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Approval</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
                   <TableHead>Created</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {templates.map((template) => (
                   <TableRow key={template.id}>
-                    <TableCell className="font-medium">{template.template_name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{template.template_name}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="capitalize">
+                      <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>
                         {template.template_type.replace("_", " ")}
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <div className="flex gap-1">
+                      <Box sx={{ display: 'flex', gap: 0.5 }}>
                         {template.default_channels?.map((channel) => {
                           const Icon = channelIcons[channel] || MailOutlineIcon;
                           return (
                             <Icon
                               key={channel}
-                              className="h-4 w-4 text-muted-foreground"
+                              sx={{ height: 16, width: 16, color: 'text.secondary' }}
                               title={channel}
                             />
                           );
                         })}
-                      </div>
+                      </Box>
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       {template.requires_approval ? (
                         <Badge variant="secondary">Required</Badge>
                       ) : (
-                        <span className="text-muted-foreground">-</span>
+                        <Box component="span" sx={{ color: 'text.secondary' }}>-</Box>
                       )}
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Badge variant={template.is_active ? "default" : "secondary"}>
                         {template.is_active ? "Active" : "Inactive"}
                       </Badge>
@@ -258,33 +259,33 @@ export default function CommunicationTemplates() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <MailOutlineIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <MailOutlineIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No templates yet</p>
               <Button
                 variant="outline"
-                className="mt-4"
+                sx={{ mt: 2 }}
                 onClick={() => setIsCreateDialogOpen(true)}
                 aria-label="Create your first template"
               >
                 Create your first template
               </Button>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent sx={{ maxWidth: { sm: '600px' } }}>
           <DialogHeader>
             <DialogTitle>Create Template</DialogTitle>
             <DialogDescription>
               Create a new standardized message template
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2, maxHeight: '60vh', overflowY: 'auto' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Template Name *</Label>
               <Input
                 id="name"
@@ -292,8 +293,8 @@ export default function CommunicationTemplates() {
                 value={formData.template_name}
                 onChange={(e) => setFormData({ ...formData, template_name: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="type">Template Type</Label>
               <Select
                 value={formData.template_type}
@@ -310,8 +311,8 @@ export default function CommunicationTemplates() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="subject">Subject (for email)</Label>
               <Input
                 id="subject"
@@ -319,8 +320,8 @@ export default function CommunicationTemplates() {
                 value={formData.subject_template}
                 onChange={(e) => setFormData({ ...formData, subject_template: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="body">Message Body *</Label>
               <Textarea
                 id="body"
@@ -329,32 +330,32 @@ export default function CommunicationTemplates() {
                 value={formData.body_template}
                 onChange={(e) => setFormData({ ...formData, body_template: e.target.value })}
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Available variables: {"{{student_name}}"}, {"{{parent_name}}"}, {"{{amount}}"}, {"{{due_date}}"}
-              </p>
-            </div>
-            <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Default Channels</Label>
-              <div className="flex gap-4 mt-2">
+              <Box sx={{ display: 'flex', gap: 2, mt: 1 }}>
                 {channels.map((channel) => {
                   const Icon = channelIcons[channel];
                   return (
-                    <div key={channel} className="flex items-center space-x-2">
+                    <Box key={channel} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Checkbox
                         id={channel}
                         checked={formData.default_channels.includes(channel)}
                         onCheckedChange={() => toggleChannel(channel)}
                       />
-                      <label htmlFor={channel} className="flex items-center gap-1 text-sm">
-                        <Icon className="h-4 w-4" />
-                        <span className="capitalize">{channel}</span>
+                      <label htmlFor={channel} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.875rem' }}>
+                        <Icon sx={{ height: 16, width: 16 }} />
+                        <Box component="span" sx={{ textTransform: 'capitalize' }}>{channel}</Box>
                       </label>
-                    </div>
+                    </Box>
                   );
                 })}
-              </div>
-            </div>
-            <div className="flex items-center space-x-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Checkbox
                 id="approval"
                 checked={formData.requires_approval}
@@ -362,11 +363,11 @@ export default function CommunicationTemplates() {
                   setFormData({ ...formData, requires_approval: !!checked })
                 }
               />
-              <label htmlFor="approval" className="text-sm">
+              <label htmlFor="approval" sx={{ fontSize: '0.875rem' }}>
                 Require approval before sending
               </label>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)} aria-label="Cancel creation">
               Cancel
@@ -377,6 +378,6 @@ export default function CommunicationTemplates() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

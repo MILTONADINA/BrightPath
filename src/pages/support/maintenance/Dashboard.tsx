@@ -41,6 +41,7 @@ import {
   CreateMaintenanceRequestInput,
 } from "@/hooks/useMaintenance";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function MaintenanceDashboard() {
   const { t } = useTranslation('pages');
@@ -74,13 +75,13 @@ export default function MaintenanceDashboard() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "completed":
-        return <Badge className="bg-green-100 text-green-800">Completed</Badge>;
+        return <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Completed</Badge>;
       case "in_progress":
-        return <Badge className="bg-blue-100 text-blue-800">In Progress</Badge>;
+        return <Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>In Progress</Badge>;
       case "pending":
-        return <Badge className="bg-yellow-100 text-yellow-800">Pending</Badge>;
+        return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Pending</Badge>;
       case "on_hold":
-        return <Badge className="bg-gray-100 text-gray-800">On Hold</Badge>;
+        return <Badge sx={{ bgcolor: 'grey.100', color: 'text.primary' }}>On Hold</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -91,7 +92,7 @@ export default function MaintenanceDashboard() {
       case "urgent":
         return <Badge variant="destructive">Urgent</Badge>;
       case "high":
-        return <Badge className="bg-orange-100 text-orange-800">High</Badge>;
+        return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>High</Badge>;
       case "normal":
         return <Badge variant="outline">Normal</Badge>;
       case "low":
@@ -104,15 +105,15 @@ export default function MaintenanceDashboard() {
   const getCategoryIcon = (category: string) => {
     switch (category) {
       case "electrical":
-        return <LightbulbIcon className="h-4 w-4" />;
+        return <LightbulbIcon sx={{ height: 16, width: 16 }} />;
       case "plumbing":
-        return <Droplets className="h-4 w-4" />;
+        return <Droplets sx={{ height: 16, width: 16 }} />;
       case "hvac":
-        return <ThermometerSun className="h-4 w-4" />;
+        return <ThermometerSun sx={{ height: 16, width: 16 }} />;
       case "structural":
-        return <ApartmentIcon className="h-4 w-4" />;
+        return <ApartmentIcon sx={{ height: 16, width: 16 }} />;
       default:
-        return <ConstructionIcon className="h-4 w-4" />;
+        return <ConstructionIcon sx={{ height: 16, width: 16 }} />;
     }
   };
 
@@ -124,38 +125,38 @@ export default function MaintenanceDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Maintenance Dashboard</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Maintenance Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Work orders, facility maintenance, and repairs
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <ApartmentIcon className="mr-2 h-4 w-4" />
+            <ApartmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Facilities
           </Button>
           <Button onClick={() => setIsWorkOrderDialogOpen(true)}>
-            <AddIcon className="mr-2 h-4 w-4" />
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             New Work Order
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Urgent Alert */}
       {stats?.urgent && stats.urgent > 0 && (
-        <Card className="border-red-200 bg-red-50">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-red-800">
-              <WarningIcon className="h-5 w-5" />
+        <Card className="border-red-200" sx={{ bgcolor: 'error.light' }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
+              <WarningIcon sx={{ height: 20, width: 20 }} />
               {stats.urgent} Urgent Request{stats.urgent > 1 ? "s" : ""} Pending
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Button size="sm" variant="outline" className="bg-white">
+            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }}>
               View Urgent Requests
             </Button>
           </CardContent>
@@ -163,21 +164,21 @@ export default function MaintenanceDashboard() {
       )}
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {statsLoading ? "..." : stat.value}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -188,11 +189,11 @@ export default function MaintenanceDashboard() {
           <TabsTrigger value="inventory">Supplies</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="requests" className="space-y-4">
+        <TabsContent value="requests" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BuildIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <BuildIcon sx={{ height: 20, width: 20 }} />
                 Work Orders
               </CardTitle>
               <CardDescription>Maintenance requests and repairs</CardDescription>
@@ -201,29 +202,29 @@ export default function MaintenanceDashboard() {
               {requestsLoading ? (
                 <p>Loading requests...</p>
               ) : requests && requests.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {requests.map((request: MaintenanceRequest) => (
                     <div
                       key={request.id}
                       className={`flex items-center justify-between p-4 border rounded-lg ${request.priority === "urgent" ? "border-red-200 bg-red-50" : ""}`}
                     >
-                      <div className="flex items-start gap-3">
-                        <div className="mt-1">{getCategoryIcon(request.category)}</div>
+                      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                        <Box sx={{ mt: 0.5 }}>{getCategoryIcon(request.category)}</Box>
                         <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="font-medium">{request.title}</h4>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box component="h4" sx={{ fontWeight: 500 }}>{request.title}</Box>
                             {getStatusBadge(request.status)}
                             {getPriorityBadge(request.priority)}
-                          </div>
-                          <p className="text-sm text-muted-foreground">
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             {request.location} • {request.category}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {format(new Date(request.created_at), "PP")}
-                          </p>
+                          </Box>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-2">
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {request.status === "pending" && (
                           <Button
                             size="sm"
@@ -237,20 +238,20 @@ export default function MaintenanceDashboard() {
                             size="sm"
                             onClick={() => updateStatusMutation.mutate({ requestId: request.id, status: "completed" })}
                           >
-                            <CheckCircleIcon className="h-4 w-4 mr-1" />
+                            <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                             Complete
                           </Button>
                         )}
-                      </div>
+                      </Box>
                     </div>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 text-green-500" />
-                  <p className="font-medium">No pending work orders</p>
-                  <p className="text-sm">All maintenance requests have been addressed</p>
-                </div>
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <CheckCircleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, color: 'success.main' }} />
+                  <Box component="p" sx={{ fontWeight: 500 }}>No pending work orders</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem' }}>All maintenance requests have been addressed</Box>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -259,43 +260,43 @@ export default function MaintenanceDashboard() {
         <TabsContent value="facilities">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ApartmentIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <ApartmentIcon sx={{ height: 20, width: 20 }} />
                 Facility Management
               </CardTitle>
               <CardDescription>Buildings and infrastructure</CardDescription>
             </CardHeader>
             <CardContent>
               {facilities && facilities.length > 0 ? (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
                   {facilities.map((facility: Facility) => (
-                    <div key={facility.id} className="border rounded-lg p-4">
-                      <h4 className="font-medium">{facility.name}</h4>
-                      <p className="text-sm text-muted-foreground">{facility.type}</p>
-                      <div className="mt-2 text-sm space-y-1">
+                    <Box key={facility.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
+                      <Box component="h4" sx={{ fontWeight: 500 }}>{facility.name}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{facility.type}</Box>
+                      <Box sx={{ mt: 1, fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                         {facility.capacity && (
                           <p>Capacity: {facility.capacity}</p>
                         )}
                         {facility.building && (
-                          <p className="text-muted-foreground">Building: {facility.building}</p>
+                          <Box component="p" sx={{ color: 'text.secondary' }}>Building: {facility.building}</Box>
                         )}
-                      </div>
-                      <div className="flex gap-2 mt-3">
-                        <Button size="sm" variant="outline" className="flex-1">
+                      </Box>
+                      <Box sx={{ display: 'flex', gap: 1, mt: 1.5 }}>
+                        <Button size="sm" variant="outline" sx={{ flex: 1 }}>
                           Inspect
                         </Button>
-                        <Button size="sm" variant="outline" className="flex-1">
+                        <Button size="sm" variant="outline" sx={{ flex: 1 }}>
                           History
                         </Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <ApartmentIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <ApartmentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No facilities registered</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -308,7 +309,7 @@ export default function MaintenanceDashboard() {
               <CardDescription>Planned maintenance activities</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {[
                   { task: "HVAC Filter Replacement", frequency: "Monthly", nextDue: "Jan 15, 2026" },
                   { task: "Fire Extinguisher Inspection", frequency: "Quarterly", nextDue: "Jan 31, 2026" },
@@ -316,17 +317,17 @@ export default function MaintenanceDashboard() {
                   { task: "Roof Inspection", frequency: "Annually", nextDue: "Mar 15, 2026" },
                   { task: "Plumbing System Flush", frequency: "Quarterly", nextDue: "Jan 20, 2026" },
                 ].map((item, index) => (
-                  <div key={item.task} className="flex items-center justify-between p-4 border rounded-lg">
+                  <Box key={item.task} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                     <div>
-                      <p className="font-medium">{item.task}</p>
-                      <p className="text-sm text-muted-foreground">{item.frequency}</p>
+                      <Box component="p" sx={{ fontWeight: 500 }}>{item.task}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{item.frequency}</Box>
                     </div>
-                    <div className="text-right">
+                    <Box sx={{ textAlign: 'right' }}>
                       <Badge variant="outline">{item.nextDue}</Badge>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -338,20 +339,20 @@ export default function MaintenanceDashboard() {
               <CardDescription>Tools and repair materials</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <Button variant="outline" className="h-20 flex-col">
-                  <ConstructionIcon className="h-6 w-6 mb-2" />
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <ConstructionIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Tools Inventory
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <LightbulbIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <LightbulbIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Electrical Supplies
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <Droplets className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <Droplets sx={{ height: 24, width: 24, mb: 1 }} />
                   Plumbing Supplies
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -364,23 +365,23 @@ export default function MaintenanceDashboard() {
             <DialogTitle>Create Work Order</DialogTitle>
             <DialogDescription>Submit a new maintenance request</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
-              <label className="text-sm font-medium">Title</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Title</label>
               <Input
                 value={newWorkOrder.title}
                 onChange={(e) => setNewWorkOrder({ ...newWorkOrder, title: e.target.value })}
                 placeholder="Brief description of the issue"
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Category</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Category</label>
               <Select
                 value={newWorkOrder.category}
                 onValueChange={(value) => setNewWorkOrder({ ...newWorkOrder, category: value })}
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger sx={{ mt: 0.5 }}>
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -395,12 +396,12 @@ export default function MaintenanceDashboard() {
               </Select>
             </div>
             <div>
-              <label className="text-sm font-medium">Priority</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Priority</label>
               <Select
                 value={newWorkOrder.priority}
                 onValueChange={(value) => setNewWorkOrder({ ...newWorkOrder, priority: value as CreateMaintenanceRequestInput['priority'] })}
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger sx={{ mt: 0.5 }}>
                   <SelectValue placeholder="Select priority" />
                 </SelectTrigger>
                 <SelectContent>
@@ -412,24 +413,24 @@ export default function MaintenanceDashboard() {
               </Select>
             </div>
             <div>
-              <label className="text-sm font-medium">Location</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Location</label>
               <Input
                 value={newWorkOrder.location}
                 onChange={(e) => setNewWorkOrder({ ...newWorkOrder, location: e.target.value })}
                 placeholder="Building/Room number"
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Description</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Description</label>
               <Textarea
                 value={newWorkOrder.description}
                 onChange={(e) => setNewWorkOrder({ ...newWorkOrder, description: e.target.value })}
                 placeholder="Detailed description of the issue..."
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsWorkOrderDialogOpen(false)}>
               Cancel
@@ -443,6 +444,6 @@ export default function MaintenanceDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

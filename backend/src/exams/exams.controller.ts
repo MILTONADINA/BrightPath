@@ -8,226 +8,236 @@ import {
   Query,
   UseGuards,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { ExamsService } from './exams.service';
-import { Prisma } from '@prisma/client';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  CreateExamSessionDto,
+  UpdateExamSessionDto,
+  CreateExamTimetableEntryDto,
+  GenerateSeatingDto,
+  AssignInvigilatorDto,
+  GeneratePdfReportDto,
+  ExamSessionsQueryDto,
+  ExamReportStatsQueryDto,
+  CompletenessQueryDto,
+  MissingGradesQueryDto,
+} from './dto/exams.dto';
 
+@ApiTags('Exams')
+@ApiBearerAuth('supabase-jwt')
 @Controller('exams')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ExamsController {
   constructor(private readonly examsService: ExamsService) {}
 
+  // ============ SESSIONS ============
+
   @Post('sessions')
   @Roles(UserRole.ADMIN, UserRole.EXAM_OFFICER)
-  createSession(
-    @Body() data: Prisma.exam_sessionsUncheckedCreateInput,
-    @Req() req: Request,
-  ) {
-    const userId = req.user?.sub ?? '';
-    return this.examsService.createSession(data, userId);
+  @ApiOperation({ summary: 'Create an exam session' })
+  @ApiResponse({ status: 201, description: 'Exam session created' })
+  createSession(@Body() dto: CreateExamSessionDto, @Req() req: Request) {
+    return this.examsService.createSession(dto as any, req.user?.sub ?? '');
   }
 
   @Get('sessions')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER)
-  findAllSessions(
-    @Req() req: Request,
-    @Query('academic_year_id') academicYearId?: string,
-  ) {
+  @ApiOperation({ summary: 'List exam sessions' })
+  @ApiResponse({ status: 200, description: 'Exam session list' })
+  findAllSessions(@Req() req: Request, @Query() query: ExamSessionsQueryDto) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.examsService.findAllSessions(tenantId, academicYearId);
+    return this.examsService.findAllSessions(tenantId, query.academic_year_id);
   }
 
   @Get('sessions/:id')
-  findOneSession(@Param('id') id: string) {
-    return this.examsService.findOneSession(id);
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Get exam session by ID' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  findOneSession(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.examsService.findOneSession(id, req.user?.tenant_id ?? '');
   }
 
   @Patch('sessions/:id')
   @Roles(UserRole.ADMIN, UserRole.EXAM_OFFICER)
-  updateSession(
-    @Param('id') id: string,
-    @Body() data: Prisma.exam_sessionsUncheckedUpdateInput,
-  ) {
-    return this.examsService.updateSession(id, data);
+  @ApiOperation({ summary: 'Update an exam session' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  updateSession(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateExamSessionDto, @Req() req: Request) {
+    return this.examsService.updateSession(id, req.user?.tenant_id ?? '', dto as any);
   }
+
+  @Get('sessions/:id/statistics')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @ApiOperation({ summary: 'Get statistics for an exam session' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  getStatistics(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.examsService.getStatistics(id, req.user?.tenant_id ?? '');
+  }
+
+  // ============ TIMETABLE ============
 
   @Post('timetable')
   @Roles(UserRole.ADMIN, UserRole.EXAM_OFFICER)
-  createTimetableEntry(
-    @Body() data: Prisma.exam_timetable_entriesUncheckedCreateInput,
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Create an exam timetable entry' })
+  @ApiResponse({ status: 201, description: 'Timetable entry created' })
+  createTimetableEntry(@Body() dto: CreateExamTimetableEntryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.examsService.createTimetableEntry({
-      ...data,
-      tenant_id: tenantId,
-    });
+    return this.examsService.createTimetableEntry(dto as any, tenantId);
   }
 
   @Get('sessions/:id/timetable')
-  getTimetable(@Param('id') sessionId: string) {
-    return this.examsService.getTimetable(sessionId);
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.STUDENT, UserRole.PARENT)
+  @ApiOperation({ summary: 'Get exam timetable for a session' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  getTimetable(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.examsService.getTimetable(id, req.user?.tenant_id ?? '');
   }
+
+  // ============ SEATING ============
 
   @Post('seating/generate')
   @Roles(UserRole.ADMIN, UserRole.EXAM_OFFICER)
-  generateSeating(
-    @Body()
-    data: {
-      exam_timetable_entry_id: string;
-      student_ids: string[];
-      rooms: Array<{
-        name: string;
-        capacity: number;
-        rows: number;
-        columns: number;
-      }>;
-    },
-    @Req() _req: Request,
-  ) {
-    return this.examsService.generateSeating(data);
+  @ApiOperation({ summary: 'Auto-generate seating arrangement for an exam' })
+  @ApiResponse({ status: 201, description: 'Seating plan generated' })
+  generateSeating(@Body() dto: GenerateSeatingDto) {
+    return this.examsService.generateSeating(dto);
   }
 
   @Get('timetable/:id/seating')
-  getSeating(@Param('id') entryId: string) {
-    return this.examsService.getSeating(entryId);
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Get seating arrangement for a timetable entry' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  getSeating(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.examsService.getSeating(id, req.user?.tenant_id ?? '');
   }
 
   @Get('student/:studentId/seating')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @ApiOperation({ summary: 'Get seating assignment for a specific student' })
+  @ApiParam({ name: 'studentId', format: 'uuid' })
   getStudentSeating(
-    @Param('studentId') studentId: string,
+    @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query('exam_session_id') examSessionId: string,
+    @Req() req: Request,
   ) {
-    return this.examsService.getStudentSeating(studentId, examSessionId);
+    return this.examsService.getStudentSeating(studentId, examSessionId, req.user?.tenant_id ?? '');
   }
+
+  // ============ INVIGILATORS ============
 
   @Post('invigilators')
   @Roles(UserRole.ADMIN, UserRole.EXAM_OFFICER)
-  assignInvigilator(
-    @Body()
-    data: {
-      exam_timetable_entry_id: string;
-      staff_id: string;
-      room: string;
-      role?: string;
-      notes?: string;
-    },
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Assign an invigilator to an exam' })
+  @ApiResponse({ status: 201, description: 'Invigilator assigned' })
+  assignInvigilator(@Body() dto: AssignInvigilatorDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.examsService.assignInvigilator({
-      ...data,
-      tenant_id: tenantId,
-    });
+    return this.examsService.assignInvigilator({ ...dto, tenant_id: tenantId });
   }
 
   @Get('timetable/:id/invigilators')
-  getInvigilatorAssignments(@Param('id') entryId: string) {
-    return this.examsService.getInvigilatorAssignments(entryId);
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Get invigilator assignments for a timetable entry' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  getInvigilatorAssignments(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.examsService.getInvigilatorAssignments(id, req.user?.tenant_id ?? '');
   }
 
   @Get('staff/:staffId/schedule')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER)
+  @ApiOperation({ summary: 'Get invigilation schedule for a staff member' })
+  @ApiParam({ name: 'staffId', format: 'uuid' })
   getStaffSchedule(
-    @Param('staffId') staffId: string,
+    @Param('staffId', ParseUUIDPipe) staffId: string,
     @Query('exam_session_id') examSessionId: string,
+    @Req() req: Request,
   ) {
-    return this.examsService.getStaffSchedule(staffId, examSessionId);
+    return this.examsService.getStaffSchedule(staffId, examSessionId, req.user?.tenant_id ?? '');
   }
 
-  @Get('sessions/:id/statistics')
-  getStatistics(@Param('id') sessionId: string) {
-    return this.examsService.getStatistics(sessionId);
-  }
-
-  // ============= GRADE COMPLETENESS =============
+  // ============ GRADE COMPLETENESS ============
 
   @Get('completeness/terms')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @ApiOperation({ summary: 'Get available terms for completeness check' })
   getTerms(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.examsService.getTerms(tenantId);
+    return this.examsService.getTerms(req.user?.tenant_id ?? '');
   }
 
   @Get('completeness/classes')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @ApiOperation({ summary: 'Get available classes for completeness check' })
   getClasses(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.examsService.getClasses(tenantId);
+    return this.examsService.getClasses(req.user?.tenant_id ?? '');
   }
 
   @Get('completeness/subjects')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @ApiOperation({ summary: 'Get available subjects for completeness check' })
   getSubjects(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.examsService.getSubjects(tenantId);
+    return this.examsService.getSubjects(req.user?.tenant_id ?? '');
   }
 
   @Get('completeness/class-sections')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @ApiOperation({ summary: 'Get class sections for completeness check' })
   getClassSections(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.examsService.getClassSections(tenantId);
+    return this.examsService.getClassSections(req.user?.tenant_id ?? '');
   }
 
   @Get('completeness/data')
-  getGradeCompleteness(@Req() req: Request, @Query('term_id') termId: string) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.examsService.getGradeCompleteness(tenantId, termId);
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @ApiOperation({ summary: 'Get grade completeness data for a term' })
+  getGradeCompleteness(@Req() req: Request, @Query() query: CompletenessQueryDto) {
+    return this.examsService.getGradeCompleteness(req.user?.tenant_id ?? '', query.term_id);
   }
 
   @Get('completeness/missing')
-  getMissingGrades(
-    @Req() req: Request,
-    @Query('assessment_id') assessmentId: string,
-    @Query('subject_id') subjectId: string,
-    @Query('class_section_id') classSectionId: string,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @ApiOperation({ summary: 'Get list of missing grades for an assessment/subject/class' })
+  getMissingGrades(@Req() req: Request, @Query() query: MissingGradesQueryDto) {
     return this.examsService.getMissingGrades(
-      tenantId,
-      assessmentId,
-      subjectId,
-      classSectionId,
+      req.user?.tenant_id ?? '',
+      query.assessment_id,
+      query.subject_id,
+      query.class_section_id,
     );
   }
 
-  // ============= EXAM REPORTS =============
+  // ============ REPORTS ============
 
   @Get('reports/stats')
-  getExamReportStats(
-    @Req() req: Request,
-    @Query('term_id') termId: string,
-    @Query('class_id') classId?: string,
-    @Query('subject_id') subjectId?: string,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER, UserRole.PRINCIPAL, UserRole.HOD)
+  @ApiOperation({ summary: 'Get exam report statistics' })
+  getExamReportStats(@Req() req: Request, @Query() query: ExamReportStatsQueryDto) {
     return this.examsService.getExamReportStats(
-      tenantId,
-      termId,
-      classId,
-      subjectId,
+      req.user?.tenant_id ?? '',
+      query.term_id,
+      query.class_id,
+      query.subject_id,
     );
   }
 
   @Post('reports/pdf')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.EXAM_OFFICER)
-  async generatePdfReport(
-    @Req() req: Request,
-    @Body()
-    data: {
-      term_id: string;
-      class_id?: string;
-      course_id?: string;
-    },
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
+  @ApiOperation({ summary: 'Generate a PDF exam report' })
+  @ApiResponse({ status: 201, description: 'PDF report generated' })
+  generatePdfReport(@Req() req: Request, @Body() dto: GeneratePdfReportDto) {
     return this.examsService.generatePdfReport(
-      tenantId,
-      data.term_id,
-      data.class_id,
-      data.course_id,
+      req.user?.tenant_id ?? '',
+      dto.term_id,
+      dto.class_id,
+      dto.course_id,
     );
   }
 }

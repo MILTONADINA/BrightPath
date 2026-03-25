@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo } from "react";
+import Box from "@mui/material/Box";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import {
@@ -17,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { USER_ROLES } from "@/lib/constants/roles";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import { prodConsole } from "@/lib/production-logger";
 
 // Constants
 const QUERY_STALE_TIME = 5 * 60 * 1000; // 5 minutes
@@ -66,7 +68,7 @@ export function ManageRolesDialog({
       onOpenChange(false);
     },
     onError: (err: unknown) => {
-      console.error("Error updating roles:", err);
+      prodConsole.error("Error updating roles:", err);
       const message = err instanceof Error ? err.message : "Failed to update roles";
       toast.error(message);
     },
@@ -117,22 +119,22 @@ export function ManageRolesDialog({
         </DialogHeader>
 
         {isLoading ? (
-          <div className="space-y-3">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {[...Array(5)].map((_, i) => (
-              <Skeleton key={`skeleton-${i}`} className="h-10 w-full" />
+              <Skeleton key={`skeleton-${i}`} sx={{ height: 40, width: '100%' }} />
             ))}
-          </div>
+          </Box>
         ) : isError ? (
           <Alert variant="destructive">
-            <ErrorOutlineIcon className="h-4 w-4" />
+            <ErrorOutlineIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Failed to load roles: {error instanceof Error ? error.message : "Unknown error"}
             </AlertDescription>
           </Alert>
         ) : (
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {USER_ROLES.map((role) => (
-              <div key={role.value} className="flex items-center space-x-2">
+              <Box key={role.value} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Checkbox
                   id={`role-${role.value}`}
                   checked={selectedRoles.includes(role.value)}
@@ -144,16 +146,16 @@ export function ManageRolesDialog({
                 />
                 <Label
                   htmlFor={`role-${role.value}`}
-                  className="cursor-pointer font-normal"
+                  sx={{ cursor: 'pointer', fontWeight: 400 }}
                 >
                   {role.label}
                 </Label>
-              </div>
+              </Box>
             ))}
-          </div>
+          </Box>
         )}
 
-        <DialogFooter className="gap-2">
+        <DialogFooter sx={{ gap: 1 }}>
           <Button 
             variant="outline" 
             onClick={handleCancel}

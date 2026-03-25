@@ -21,6 +21,7 @@ import { getPlatformStripeSettings, getCurrentProfile } from "@/lib/api/payments
 import { subscribeToPlan } from "@/lib/entitlements/planService";
 import { StripeProvider } from "@/components/payments/StripeProvider";
 import { StripeCardForm } from "@/components/payments/StripeCardForm";
+import { Box } from "@mui/material";
 
 interface PaymentStepProps {
   onNext: () => void;
@@ -332,13 +333,13 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
   }, [paymentMethod, planDetails, initializeStripe]);
 
   return (
-    <div className="space-y-6">
-      <div className="text-center">
-        <h2 className="text-3xl font-bold">Complete Payment</h2>
-        <p className="text-muted-foreground mt-2">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ textAlign: 'center' }}>
+        <Box component="h2" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Complete Payment</Box>
+        <Box component="p" sx={{ color: 'text.secondary', mt: 1 }}>
           Choose your payment method to activate {planDetails?.name || "your plan"}
-        </p>
-      </div>
+        </Box>
+      </Box>
 
       <Card>
         <CardHeader>
@@ -347,33 +348,33 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
             Amount: {amount.toLocaleString()} KES/month
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <RadioGroup value={paymentMethod} onValueChange={(value) => setPaymentMethod(value as "card" | "mpesa" | "bank")}>
-            <div className="flex items-center space-x-2">
+            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
               <RadioGroupItem value="card" id="card" />
-              <Label htmlFor="card" className="flex items-center gap-2 cursor-pointer">
-                <CreditCardIcon className="h-4 w-4" />
+              <Label htmlFor="card" sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}>
+                <CreditCardIcon sx={{ height: 16, width: 16 }} />
                 Credit/Debit Card
               </Label>
-            </div>
-            <div className="flex items-center space-x-2">
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
               <RadioGroupItem value="mpesa" id="mpesa" />
-              <Label htmlFor="mpesa" className="flex items-center gap-2 cursor-pointer">
-                <SmartphoneIcon className="h-4 w-4" />
+              <Label htmlFor="mpesa" sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}>
+                <SmartphoneIcon sx={{ height: 16, width: 16 }} />
                 M-Pesa
               </Label>
-            </div>
-            <div className="flex items-center space-x-2">
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
               <RadioGroupItem value="bank" id="bank" />
-              <Label htmlFor="bank" className="flex items-center gap-2 cursor-pointer">
-                <CreditCardIcon className="h-4 w-4" />
+              <Label htmlFor="bank" sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}>
+                <CreditCardIcon sx={{ height: 16, width: 16 }} />
                 Bank Transfer
               </Label>
-            </div>
+            </Box>
           </RadioGroup>
 
           {paymentMethod === "card" && (
-            <div className="space-y-4 p-4 border rounded-lg bg-card">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.paper' }}>
               {stripeClientSecret && stripePublishableKey ? (
                 <StripeProvider clientSecret={stripeClientSecret} publishableKey={stripePublishableKey}>
                   <StripeCardForm
@@ -395,27 +396,27 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
                   />
                 </StripeProvider>
               ) : stripeInitializing ? (
-                <div className="flex items-center justify-center p-8">
-                  <CircularProgress className="h-6 w-6 animate-spin mr-2" />
-                  <span className="text-muted-foreground">Initializing payment...</span>
-                </div>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 4 }}>
+                  <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', mr: 1 }} />
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Initializing payment...</Box>
+                </Box>
               ) : (
                 <Alert variant="destructive">
-                  <ErrorIcon className="h-4 w-4" />
+                  <ErrorIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>
                     {stripeError || "Card payment is not available. Please choose another payment method or try again later."}
                   </AlertDescription>
                 </Alert>
               )}
-            </div>
+            </Box>
           )}
 
           {paymentMethod === "mpesa" && (
-            <div className="space-y-4 p-4 border rounded-lg bg-muted/50">
-              <p className="text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'action.hover' }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 M-Pesa payment will be available once credentials are configured
-              </p>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="phone">M-Pesa phone number</Label>
                 <Input
                   id="phone"
@@ -424,16 +425,16 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
 
           {paymentMethod === "bank" && (
-            <div className="space-y-4 p-4 border rounded-lg bg-muted/50">
-              <p className="text-sm text-muted-foreground mb-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'action.hover' }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
                 Complete bank transfer details below. Payment will be verified manually.
-              </p>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="bank-name">Bank Name</Label>
                 <Input
                   id="bank-name"
@@ -441,8 +442,8 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
                   value={bankDetails.bank}
                   onChange={(e) => setBankDetails({ ...bankDetails, bank: e.target.value })}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="account-name">Account Name</Label>
                 <Input
                   id="account-name"
@@ -450,8 +451,8 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
                   value={bankDetails.accountName}
                   onChange={(e) => setBankDetails({ ...bankDetails, accountName: e.target.value })}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="account-number">Account Number</Label>
                 <Input
                   id="account-number"
@@ -459,32 +460,33 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
                   value={bankDetails.accountNumber}
                   onChange={(e) => setBankDetails({ ...bankDetails, accountNumber: e.target.value })}
                 />
-              </div>
-              <div className="p-3 bg-blue-50 dark:bg-blue-950 rounded-md border border-blue-200 dark:border-blue-800">
-                <p className="text-sm text-blue-900 dark:text-blue-100">
+              </Box>
+              {/* TODO: dark:bg-blue-950 / dark:text-blue-100 require dark mode CSS — use theme.palette.mode check or MUI dark theme */}
+              <Box sx={{ p: 1.5, bgcolor: 'info.light', borderRadius: 1, border: 1, borderColor: 'info.light' }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'info.dark' }}>
                   <strong>Note:</strong> After submitting, you'll receive bank details to complete the transfer. Your account will be activated once payment is verified.
-                </p>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>
 
-      <div className="flex justify-between pt-6">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 3 }}>
         <Button variant="outline" onClick={onBack} disabled={isProcessing}>
           Back
         </Button>
         <Button onClick={handlePayment} disabled={isProcessing}>
           {isProcessing ? (
             <>
-              <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+              <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
               Processing...
             </>
           ) : (
             `Pay ${amount.toLocaleString()} KES`
           )}
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

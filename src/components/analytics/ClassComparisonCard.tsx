@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CloseIcon from "@mui/icons-material/Close";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import FilterListIcon from "@mui/icons-material/FilterList";
@@ -44,12 +45,10 @@ export function ClassComparisonCard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterOpen, setFilterOpen] = useState(false);
 
-  // Determine what user can compare based on role
   const isHOD = hasRole("hod");
-  const isDean = hasRole("principal"); // Dean equivalent
+  const isDean = hasRole("principal");
   const isAdmin = hasRole("admin");
 
-  // Get available comparison types based on role
   const getAvailableTypes = () => {
     const types = [];
     if (isAdmin || isDean) {
@@ -65,35 +64,17 @@ export function ClassComparisonCard() {
     return types;
   };
 
-  interface ComparisonItem {
-    id: string;
-    name: string;
-    code: string;
-  }
+  interface ComparisonItem { id: string; name: string; code: string; }
 
-  // Get items to display based on comparison type
   const getComparisonItems = (): ComparisonItem[] => {
     switch (comparisonType) {
       case "department":
-        return departments?.map((d) => ({
-          id: String(d.id),
-          name: String(d.name || ''),
-          code: String(d.code || ''),
-        })) || [];
+        return departments?.map((d) => ({ id: String(d.id), name: String(d.name || ''), code: String(d.code || '') })) || [];
       case "course":
-        // Would filter by HOD's department if applicable
-        return sections?.map((s) => ({
-          id: String(s.id),
-          name: String(s.name || ''),
-          code: String(s.name || ''),
-        })) || [];
+        return sections?.map((s) => ({ id: String(s.id), name: String(s.name || ''), code: String(s.name || '') })) || [];
       case "class":
       default:
-        return sections?.map((s) => ({
-          id: String(s.id),
-          name: String(s.name || ''),
-          code: String(s.name || ''),
-        })) || [];
+        return sections?.map((s) => ({ id: String(s.id), name: String(s.name || ''), code: String(s.name || '') })) || [];
     }
   };
 
@@ -104,32 +85,18 @@ export function ClassComparisonCard() {
   );
 
   const handleSelectItem = (itemId: string) => {
-    setSelectedItems(prev =>
-      prev.includes(itemId)
-        ? prev.filter(id => id !== itemId)
-        : [...prev, itemId]
-    );
+    setSelectedItems(prev => prev.includes(itemId) ? prev.filter(id => id !== itemId) : [...prev, itemId]);
   };
 
   const handleSelectAll = () => {
-    if (selectedItems.length === filteredItems.length) {
-      setSelectedItems([]);
-    } else {
-      setSelectedItems(filteredItems.map((item) => item.id));
-    }
+    if (selectedItems.length === filteredItems.length) setSelectedItems([]);
+    else setSelectedItems(filteredItems.map((item) => item.id));
   };
 
-  const clearSelection = () => {
-    setSelectedItems([]);
-  };
+  const clearSelection = () => setSelectedItems([]);
 
-  // Filter comparison data based on selection
   const getFilteredComparison = (): ClassComparison[] => {
-    if (!classComparison || selectedItems.length === 0) {
-      return classComparison?.slice(0, 5) || [];
-    }
-
-    // Filter based on selected items (match by class name)
+    if (!classComparison || selectedItems.length === 0) return classComparison?.slice(0, 5) || [];
     return classComparison.filter((cls) => {
       return selectedItems.length === 0 || items.some(item => item.name === cls.class);
     }).slice(0, 10);
@@ -143,222 +110,175 @@ export function ClassComparisonCard() {
 
   const getTrendIcon = (trend: string) => {
     switch (trend) {
-      case "up":
-        return <TrendingUpIcon className="h-4 w-4 text-success" />;
-      case "down":
-        return <TrendingDownIcon className="h-4 w-4 text-destructive" />;
-      default:
-        return <RemoveIcon className="h-4 w-4 text-muted-foreground" />;
+      case "up": return <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
+      case "down": return <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
+      default: return <RemoveIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
     }
   };
 
   const getRankBadge = (rank: number) => {
-    if (rank === 1) {
-      return <EmojiEventsIcon className="h-5 w-5 text-warning" />;
-    }
-    return (
-      <Badge variant="outline" className="text-lg">
-        #{rank}
-      </Badge>
-    );
+    if (rank === 1) return <EmojiEventsIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />;
+    return <Badge variant="outline" sx={{ fontSize: '1.125rem' }}>#{rank}</Badge>;
   };
 
   return (
     <Card>
-      <CardHeader className="p-6 sm:p-5 md:p-4">
-        <div className="flex items-start justify-between gap-5 sm:gap-4">
-          <div className="flex-1 min-w-0">
-            <CardTitle className="text-2xl sm:text-xl md:text-lg">
+      <CardHeader sx={{ p: { md: 2 } }}>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: { xs: 2.5, sm: 2 } }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>
               {comparisonType === "department" ? "Department" :
                comparisonType === "course" ? "Course" : "Class"} Performance Comparison
             </CardTitle>
-            <CardDescription className="text-base sm:text-sm mt-2 sm:mt-1.5 md:mt-1">
+            <CardDescription sx={{ fontSize: { sm: '0.875rem' }, mt: { md: 0.5 } }}>
               {isHOD ? "Compare performance within your department" :
                isDean ? "Compare performance across departments and courses" :
                "Comparative analysis across the institution"}
             </CardDescription>
-          </div>
+          </Box>
 
-          <div className="flex items-center gap-3 sm:gap-2 flex-wrap">
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, flexWrap: 'wrap' }}>
             {selectedItems.length > 0 && (
-              <Badge variant="secondary" className="text-sm sm:text-xs">
+              <Badge variant="secondary" sx={{ fontSize: { sm: '0.75rem' } }}>
                 {selectedItems.length} selected
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-5 w-5 sm:h-4 sm:w-4 ml-2 sm:ml-1 p-0 touch-manipulation"
-                  onClick={clearSelection}
-                >
-                  <CloseIcon className="h-4 w-4 sm:h-3 sm:w-3" />
+                <Button variant="ghost" size="icon" sx={{ height: { sm: 16 }, width: { sm: 16 }, ml: { sm: 0.5 }, p: 0 }} onClick={clearSelection}>
+                  <CloseIcon sx={{ height: { sm: 12 }, width: { sm: 12 } }} />
                 </Button>
               </Badge>
             )}
 
             <Select value={comparisonType} onValueChange={(value) => setComparisonType(value as "class" | "course" | "department")}>
-              <SelectTrigger className="w-[200px] sm:w-[180px] text-base sm:text-sm">
+              <SelectTrigger sx={{ width: { sm: '180px' }, fontSize: { sm: '0.875rem' } }}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {getAvailableTypes().map((type) => (
-                  <SelectItem key={type.value} value={type.value} className="text-base sm:text-sm">
-                    {type.label}
-                  </SelectItem>
+                  <SelectItem key={type.value} value={type.value} sx={{ fontSize: { sm: '0.875rem' } }}>{type.label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
 
             <Popover open={filterOpen} onOpenChange={setFilterOpen}>
               <PopoverTrigger asChild>
-                <Button variant="outline" size="icon" className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation" aria-label="Filter comparison">
-                  <FilterListIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" aria-hidden="true" />
+                <Button variant="outline" size="icon" sx={{ height: { md: 36 }, width: { md: 36 } }} aria-label="Filter comparison">
+                  <FilterListIcon sx={{ height: { md: 16 }, width: { md: 16 } }} aria-hidden="true" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-80" align="end">
-                <div className="space-y-4">
-                  <div>
-                    <h4 className="font-semibold mb-2">
+              <PopoverContent sx={{ width: 320 }} align="end">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box>
+                    <Box component="h4" sx={{ fontWeight: 600, mb: 1 }}>
                       Select {comparisonType === "department" ? "Departments" :
                               comparisonType === "course" ? "Courses" : "Classes"}
-                    </h4>
-                    <p className="text-sm text-muted-foreground mb-3">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1.5 }}>
                       Choose items to compare
-                    </p>
-                  </div>
+                    </Box>
+                  </Box>
 
-                  <div className="relative">
-                    <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      placeholder="Search..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-9"
-                    />
-                  </div>
+                  <Box sx={{ position: 'relative' }}>
+                    <SearchIcon sx={{ position: 'absolute', left: 12, top: 12, height: 16, width: 16, color: 'text.secondary' }} />
+                    <Input placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} sx={{ pl: 4.5 }} />
+                  </Box>
 
-                  <div className="flex items-center justify-between">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleSelectAll}
-                    >
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Button variant="outline" size="sm" onClick={handleSelectAll}>
                       {selectedItems.length === filteredItems.length ? "Deselect All" : "Select All"}
                     </Button>
-                    <span className="text-xs text-muted-foreground">
+                    <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       {selectedItems.length} of {items.length} selected
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
 
-                  <ScrollArea className="h-[250px] border rounded-lg p-2">
-                    <div className="space-y-2">
+                  <ScrollArea sx={{ height: '250px', border: 1, borderColor: 'divider', borderRadius: 2, p: 1 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       {filteredItems.length === 0 ? (
-                        <p className="text-sm text-muted-foreground text-center py-4">
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', textAlign: 'center', py: 2 }}>
                           No items found
-                        </p>
+                        </Box>
                        ) : (
                          filteredItems.map((item) => (
-                          <div
-                            key={item.id}
-                            className="flex items-center space-x-2 p-2 hover:bg-muted/50 rounded"
-                          >
-                            <Checkbox
-                              id={item.id}
-                              checked={selectedItems.includes(item.id)}
-                              onCheckedChange={() => handleSelectItem(item.id)}
-                            />
-                            <Label
-                              htmlFor={item.id}
-                              className="flex-1 cursor-pointer text-sm"
-                            >
+                          <Box key={item.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1, '&:hover': { bgcolor: 'action.hover' }, borderRadius: 1 }}>
+                            <Checkbox id={item.id} checked={selectedItems.includes(item.id)} onCheckedChange={() => handleSelectItem(item.id)} />
+                            <Label htmlFor={item.id} sx={{ flex: 1, cursor: 'pointer', fontSize: '0.875rem' }}>
                               {item.name}
                               {item.code && item.code !== item.name && (
-                                <span className="text-xs text-muted-foreground ml-1">
+                                <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary', ml: 0.5 }}>
                                   ({item.code})
-                                </span>
+                                </Box>
                               )}
                             </Label>
-                          </div>
+                          </Box>
                         ))
                       )}
-                    </div>
+                    </Box>
                   </ScrollArea>
 
-                  <Button
-                    className="w-full"
-                    onClick={() => setFilterOpen(false)}
-                  >
-                    Apply Filters
-                  </Button>
-                </div>
+                  <Button sx={{ width: '100%' }} onClick={() => setFilterOpen(false)}>Apply Filters</Button>
+                </Box>
               </PopoverContent>
             </Popover>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardHeader>
-      <CardContent className="space-y-8 sm:space-y-7 md:space-y-6 p-6 sm:p-5 md:p-4">
+      <CardContent sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 }, p: { md: 2 } }}>
         {topClasses.length === 0 ? (
-          <div className="text-center py-12 sm:py-10 md:py-8 text-muted-foreground">
-            <p className="text-lg sm:text-base">No data available for comparison</p>
-            <p className="text-sm sm:text-xs mt-3 sm:mt-2">Select items to compare or wait for data to load</p>
-          </div>
+          <Box sx={{ textAlign: 'center', py: { xs: 6, sm: 5, md: 4 }, color: 'text.secondary' }}>
+            <Box component="p" sx={{ fontSize: { xs: '1.125rem', sm: '1rem' } }}>No data available for comparison</Box>
+            <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, mt: { xs: 1.5, sm: 1 } }}>Select items to compare or wait for data to load</Box>
+          </Box>
         ) : (
           topClasses.map((cls, index) => (
-            <div key={`class-${cls.class}-${index}`} className="space-y-4 sm:space-y-3 pb-6 sm:pb-5 md:pb-4 border-b last:border-0">
-              <div className="flex items-center justify-between gap-5 sm:gap-4">
-                <div className="flex items-center gap-4 sm:gap-3 flex-1 min-w-0">
-                  <div className="shrink-0">
-                    {getRankBadge(cls.rank)}
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="font-semibold text-xl sm:text-lg md:text-base truncate">{cls.class}</h4>
-                    <div className="flex items-center gap-3 sm:gap-2 mt-2 sm:mt-1.5 md:mt-1 flex-wrap">
+            <Box key={`class-${cls.class}-${index}`} sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 1.5 }, pb: { xs: 3, sm: 2.5, md: 2 }, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { xs: 2.5, sm: 2 } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 2, sm: 1.5 }, flex: 1, minWidth: 0 }}>
+                  <Box sx={{ flexShrink: 0 }}>{getRankBadge(cls.rank)}</Box>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Box component="h4" sx={{ fontWeight: 600, fontSize: { xs: '1.25rem', sm: '1.125rem', md: '1rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cls.class}</Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, mt: { xs: 1, sm: 0.75, md: 0.5 }, flexWrap: 'wrap' }}>
                       {getTrendIcon(cls.trend)}
-                      <span
-                        className={`text-base sm:text-sm ${
-                          cls.trend === "up"
-                            ? "text-success"
-                            : cls.trend === "down"
-                            ? "text-destructive"
-                            : "text-muted-foreground"
-                        }`}
+                      <Box
+                        component="span"
+                        sx={{
+                          fontSize: { xs: '1rem', sm: '0.875rem' },
+                          color: cls.trend === "up" ? 'success.main' : cls.trend === "down" ? 'error.main' : 'text.secondary'
+                        }}
                       >
-                        {cls.change > 0 ? "+" : ""}
-                        {cls.change}% from last term
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{cls.averageScore}%</p>
-                  <p className="text-sm sm:text-xs text-muted-foreground mt-1">Average</p>
-                </div>
-              </div>
+                        {cls.change > 0 ? "+" : ""}{cls.change}% from last term
+                      </Box>
+                    </Box>
+                  </Box>
+                </Box>
+                <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
+                  <Box component="p" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem', lg: '1.125rem' }, fontWeight: 700 }}>{cls.averageScore}%</Box>
+                  <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: 0.5 }}>Average</Box>
+                </Box>
+              </Box>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 sm:gap-4">
-                <div className="space-y-3 sm:space-y-2">
-                  <div className="flex items-center justify-between text-sm sm:text-xs">
-                    <span className="text-muted-foreground">Performance</span>
-                    <span className="font-medium">{cls.averageScore}%</span>
-                  </div>
-                  <Progress value={cls.averageScore} className="h-3 sm:h-2.5 md:h-2" />
-                </div>
-
-                <div className="space-y-3 sm:space-y-2">
-                  <div className="flex items-center justify-between text-sm sm:text-xs">
-                    <span className="text-muted-foreground">Attendance</span>
-                    <span className="font-medium">{cls.attendance}%</span>
-                  </div>
-                  <Progress value={cls.attendance} className="h-3 sm:h-2.5 md:h-2" />
-                </div>
-
-                <div className="space-y-3 sm:space-y-2">
-                  <div className="flex items-center justify-between text-sm sm:text-xs">
-                    <span className="text-muted-foreground">Behavior</span>
-                    <span className="font-medium">{cls.behavior}%</span>
-                  </div>
-                  <Progress value={cls.behavior} className="h-3 sm:h-2.5 md:h-2" />
-                </div>
-              </div>
-            </div>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' }, gap: { xs: 2.5, sm: 2 } }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: { xs: '0.875rem', sm: '0.75rem' } }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Performance</Box>
+                    <Box component="span" sx={{ fontWeight: 500 }}>{cls.averageScore}%</Box>
+                  </Box>
+                  <Progress value={cls.averageScore} sx={{ height: { md: 8 } }} />
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: { xs: '0.875rem', sm: '0.75rem' } }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Attendance</Box>
+                    <Box component="span" sx={{ fontWeight: 500 }}>{cls.attendance}%</Box>
+                  </Box>
+                  <Progress value={cls.attendance} sx={{ height: { md: 8 } }} />
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: { xs: '0.875rem', sm: '0.75rem' } }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Behavior</Box>
+                    <Box component="span" sx={{ fontWeight: 500 }}>{cls.behavior}%</Box>
+                  </Box>
+                  <Progress value={cls.behavior} sx={{ height: { md: 8 } }} />
+                </Box>
+              </Box>
+            </Box>
           ))
         )}
       </CardContent>

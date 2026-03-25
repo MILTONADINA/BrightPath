@@ -31,6 +31,7 @@ import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { ConflictResolutionDialog } from "@/components/attendance/ConflictResolutionDialog";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import Box from "@mui/material/Box";
 import {
   Select,
   SelectContent,
@@ -120,11 +121,11 @@ const MarkAttendance = () => {
   if (!classId) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-screen">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
           <Alert>
             <AlertDescription>Class ID is missing. Please navigate from a valid class.</AlertDescription>
           </Alert>
-        </div>
+        </Box>
       </DashboardLayout>
     );
   }
@@ -301,14 +302,14 @@ const MarkAttendance = () => {
   if (enrollmentsLoading) {
     return (
       <DashboardLayout>
-        <div className="space-y-4">
-          <div className="h-8 bg-muted animate-pulse rounded w-1/3" />
-          <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite', height: '32px', width: '33%', bgcolor: 'action.hover', borderRadius: 1 }}/>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-16 bg-muted animate-pulse rounded" />
+              <Box key={i} sx={{  animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' ,  height: '64px', bgcolor: 'action.hover', borderRadius: 1  }}/>
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
       </DashboardLayout>
     );
   }
@@ -316,19 +317,19 @@ const MarkAttendance = () => {
   if (!enrollments || enrollments.length === 0) {
     return (
       <DashboardLayout>
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Button variant="outline" onClick={() => navigate("/attendance")}>
-            <ArrowBackIcon className="mr-2 h-4 w-4" />
+            <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Back
           </Button>
           <Card>
-            <CardContent className="py-12 text-center">
-              <p className="text-muted-foreground">
+            <CardContent sx={{ py: 6, textAlign: 'center' }}>
+              <Box component="p" sx={{ color: 'text.secondary' }}>
                 No students enrolled in this class
-              </p>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
       </DashboardLayout>
     );
   }
@@ -342,48 +343,48 @@ const MarkAttendance = () => {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Button variant="outline" size="icon" onClick={() => navigate("/attendance")} aria-label="Go back to attendance">
-              <ArrowBackIcon className="h-4 w-4" aria-hidden="true" />
+              <ArrowBackIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
             </Button>
             <div>
-              <h1 className="text-3xl font-bold">Mark Attendance</h1>
-              <p className="text-muted-foreground">
+              <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Mark Attendance</Box>
+              <Box component="p" sx={{ color: 'text.secondary' }}>
                 {enrollments[0]?.class_sections?.name} - {format(new Date(date), "EEEE, MMMM d, yyyy")}
-              </p>
+              </Box>
             </div>
-          </div>
-          <div className="flex items-center gap-2">
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             {!isOnline && (
-              <Badge variant="destructive" className="flex items-center gap-1">
-                <WifiOffIcon className="h-3 w-3" />
+              <Badge variant="destructive" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <WifiOffIcon sx={{ height: 12, width: 12 }} />
                 Offline
               </Badge>
             )}
             {pendingCount > 0 && isOnline && (
-              <Badge variant="secondary" className="flex items-center gap-1">
-                <CloudIcon className="h-3 w-3" />
+              <Badge variant="secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <CloudIcon sx={{ height: 12, width: 12 }} />
                 {pendingCount} pending
               </Badge>
             )}
             <Button
               onClick={handleSave}
               disabled={isCreating}
-              className="min-h-[44px] touch-manipulation"
+              sx={{ minHeight: '44px' }}
             >
-              <SaveIcon className="mr-2 h-4 w-4" />
+              <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
               {isCreating ? "Saving..." : "Save Attendance"} {/* Check if isUpserting is available, otherwise use generic loading */}
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Offline Warning */}
         {!isOnline && (
           <Alert>
-            <WifiOffIcon className="h-4 w-4" />
+            <WifiOffIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               You're currently offline. Your changes will be saved locally and synced automatically when you're back online.
             </AlertDescription>
@@ -391,73 +392,73 @@ const MarkAttendance = () => {
         )}
 
         {/* Quick Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="pb-2">
-              <p className="text-sm text-muted-foreground">Total Students</p>
+            <CardHeader sx={{ pb: 1 }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Students</Box>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{enrollments.length}</p>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{enrollments.length}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
-              <div className="flex items-center gap-2">
-                <HowToRegIcon className="h-4 w-4 text-success" />
-                <p className="text-sm text-muted-foreground">Present</p>
-              </div>
+            <CardHeader sx={{ pb: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <HowToRegIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Present</Box>
+              </Box>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-success">{stats.present}</p>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{stats.present}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
-              <div className="flex items-center gap-2">
-                <PersonOffIcon className="h-4 w-4 text-destructive" />
-                <p className="text-sm text-muted-foreground">Absent</p>
-              </div>
+            <CardHeader sx={{ pb: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PersonOffIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Absent</Box>
+              </Box>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-destructive">{stats.absent}</p>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{stats.absent}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="pb-2">
-              <div className="flex items-center gap-2">
-                <AccessTimeIcon className="h-4 w-4 text-warning" />
-                <p className="text-sm text-muted-foreground">Late</p>
-              </div>
+            <CardHeader sx={{ pb: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Late</Box>
+              </Box>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-warning">{stats.late}</p>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{stats.late}</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Quick Actions */}
         <Card>
-          <CardContent className="pt-6">
-            <div className="flex flex-wrap gap-2">
+          <CardContent sx={{ pt: 3 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => handleMarkAll("present")}
-                className="min-h-[44px] touch-manipulation"
+                sx={{ minHeight: '44px' }}
               >
-                <CheckCircleIcon className="mr-2 h-4 w-4 text-success" />
+                <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16, color: 'success.main' }} />
                 Mark All Present
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => handleMarkAll("absent")}
-                className="min-h-[44px] touch-manipulation"
+                sx={{ minHeight: '44px' }}
               >
-                <PersonOffIcon className="mr-2 h-4 w-4 text-destructive" />
+                <PersonOffIcon sx={{ mr: 1, height: 16, width: 16, color: 'error.main' }} />
                 Mark All Absent
               </Button>
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
@@ -468,14 +469,14 @@ const MarkAttendance = () => {
           </CardHeader>
           <CardContent>
             {/* Desktop Table */}
-            <div className="hidden md:block overflow-x-auto">
+            <Box sx={{ display: { md: 'block' } ,  display: 'none', overflowX: 'auto' }}>
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[60px]">#</TableHead>
+                    <TableHead sx={{ width: '60px' }}>#</TableHead>
                     <TableHead>Student</TableHead>
                     <TableHead>Admission No.</TableHead>
-                    <TableHead className="w-[180px]">Status</TableHead>
+                    <TableHead sx={{ width: '180px' }}>Status</TableHead>
                     <TableHead>Remarks</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -490,7 +491,7 @@ const MarkAttendance = () => {
                     return (
                       <TableRow key={studentId}>
                         <TableCell>{index + 1}</TableCell>
-                        <TableCell className="font-medium">
+                        <TableCell sx={{ fontWeight: 500 }}>
                           {enrollment.students?.profiles?.full_name || "N/A"}
                         </TableCell>
                         <TableCell>{enrollment.students?.admission_number}</TableCell>
@@ -501,33 +502,33 @@ const MarkAttendance = () => {
                               handleStatusChange(studentId, value)
                             }
                           >
-                            <SelectTrigger className="min-h-[44px] touch-manipulation">
+                            <SelectTrigger sx={{ minHeight: '44px' }}>
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="present">
-                                <div className="flex items-center gap-2">
-                                  <HowToRegIcon className="h-4 w-4 text-success" />
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                  <HowToRegIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                                   Present
-                                </div>
+                                </Box>
                               </SelectItem>
                               <SelectItem value="absent">
-                                <div className="flex items-center gap-2">
-                                  <PersonOffIcon className="h-4 w-4 text-destructive" />
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                  <PersonOffIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                                   Absent
-                                </div>
+                                </Box>
                               </SelectItem>
                               <SelectItem value="late">
-                                <div className="flex items-center gap-2">
-                                  <AccessTimeIcon className="h-4 w-4 text-warning" />
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                  <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
                                   Late
-                                </div>
+                                </Box>
                               </SelectItem>
                               <SelectItem value="excused">
-                                <div className="flex items-center gap-2">
-                                  <CheckCircleIcon className="h-4 w-4 text-blue-500" />
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                  <CheckCircleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
                                   Excused
-                                </div>
+                                </Box>
                               </SelectItem>
                             </SelectContent>
                           </Select>
@@ -539,7 +540,7 @@ const MarkAttendance = () => {
                             onChange={(e) =>
                               handleRemarksChange(studentId, e.target.value)
                             }
-                            className="min-h-[44px] touch-manipulation"
+                            sx={{ minHeight: '44px' }}
                           />
                         </TableCell>
                       </TableRow>
@@ -547,10 +548,10 @@ const MarkAttendance = () => {
                   })}
                 </TableBody>
               </Table>
-            </div>
+            </Box>
 
             {/* Mobile Card Layout */}
-            <div className="md:hidden space-y-4">
+            <Box sx={{ display: { md: 'none' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
               {enrollments.map((enrollment, index) => {
                 const studentId = enrollment.student_id;
                 const attendanceData = attendance[studentId] || {
@@ -559,77 +560,77 @@ const MarkAttendance = () => {
                 };
 
                 return (
-                  <Card key={studentId} className="p-4">
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
+                  <Card key={studentId} sx={{ p: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <div>
-                          <p className="font-medium text-base">
+                          <Box component="p" sx={{ fontWeight: 500, fontSize: '1rem' }}>
                             {enrollment.students?.profiles?.full_name || "N/A"}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             #{enrollment.students?.admission_number}
-                          </p>
+                          </Box>
                         </div>
-                        <span className="text-muted-foreground text-sm">#{index + 1}</span>
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="text-sm">Status</Label>
+                        <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>#{index + 1}</Box>
+                      </Box>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Label sx={{ fontSize: '0.875rem' }}>Status</Label>
                         <Select
                           value={attendanceData.status}
                           onValueChange={(value) =>
                             handleStatusChange(studentId, value)
                           }
                         >
-                          <SelectTrigger className="min-h-[48px] touch-manipulation w-full">
+                          <SelectTrigger sx={{ minHeight: '48px', width: '100%' }}>
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="present">
-                              <div className="flex items-center gap-2">
-                                <HowToRegIcon className="h-4 w-4 text-success" />
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <HowToRegIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                                 Present
-                              </div>
+                              </Box>
                             </SelectItem>
                             <SelectItem value="absent">
-                              <div className="flex items-center gap-2">
-                                <PersonOffIcon className="h-4 w-4 text-destructive" />
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <PersonOffIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                                 Absent
-                              </div>
+                              </Box>
                             </SelectItem>
                             <SelectItem value="late">
-                              <div className="flex items-center gap-2">
-                                <AccessTimeIcon className="h-4 w-4 text-warning" />
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
                                 Late
-                              </div>
+                              </Box>
                             </SelectItem>
                             <SelectItem value="excused">
-                              <div className="flex items-center gap-2">
-                                <CheckCircleIcon className="h-4 w-4 text-blue-500" />
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
                                 Excused
-                              </div>
+                              </Box>
                             </SelectItem>
                           </SelectContent>
                         </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="text-sm">Remarks (Optional)</Label>
+                      </Box>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Label sx={{ fontSize: '0.875rem' }}>Remarks (Optional)</Label>
                         <Input
                           placeholder="Add remarks..."
                           value={attendanceData.remarks}
                           onChange={(e) =>
                             handleRemarksChange(studentId, e.target.value)
                           }
-                          className="min-h-[48px] touch-manipulation"
+                          sx={{ minHeight: '48px' }}
                         />
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   </Card>
                 );
               })}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Conflict Resolution Dialog */}
       <ConflictResolutionDialog

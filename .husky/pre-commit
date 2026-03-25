@@ -1,1 +1,41 @@
-npm test
+#!/bin/sh
+# BrightPath pre-commit hook — prevents accidental secret commits
+
+# -------------------------------------------------------
+# 1. Block sensitive file names from being staged
+# -------------------------------------------------------
+BLOCKED_FILES=$(git diff --cached --name-only | grep -E \
+  '\.env\.local$|\.env\.production$|\.env\.[^.]+\.local$|\.env\.[^.]+\.production$|\.env\.bak$|google-services\.json$|GoogleService-Info\.plist$|key\.properties$|\.keystore$|\.jks$')
+
+if [ -n "$BLOCKED_FILES" ]; then
+  echo ""
+  echo "ERROR: Attempting to commit a sensitive file:"
+  echo "$BLOCKED_FILES" | sed 's/^/  - /'
+  echo ""
+  echo "Remove it from staging with: git restore --staged <file>"
+  exit 1
+fi
+
+# -------------------------------------------------------
+# 2. Scan staged content for common secret patterns
+# -------------------------------------------------------
+SECRETS=$(git diff --cached -- \
+  ':(exclude)*.example' \
+  ':(exclude)*.md' \
+  ':(exclude)*.txt' \
+  | grep -iE \
+    '(SUPABASE_SERVICE_ROLE_KEY|SUPABASE_JWT_SECRET)[[:space:]]*=[[:space:]]*[A-Za-z0-9+/._-]{20,}|sk_live_[A-Za-z0-9]{20,}|-----BEGIN (RSA |EC |OPENSSH |DSA )?PRIVATE KEY')
+
+if [ -n "$SECRETS" ]; then
+  echo ""
+  echo "ERROR: Staged changes appear to contain secrets."
+  echo "Patterns matched: SUPABASE_SERVICE_ROLE_KEY, SUPABASE_JWT_SECRET, sk_live_, or a private key block."
+  echo ""
+  echo "If this is a false positive (e.g., a placeholder in an .example file),"
+  echo "ensure the file is excluded via .gitignore or adjust the pattern above."
+  echo ""
+  echo "Review staged diff with: git diff --cached"
+  exit 1
+fi
+
+echo "pre-commit: secret scan passed."

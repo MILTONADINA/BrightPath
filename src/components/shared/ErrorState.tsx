@@ -1,4 +1,6 @@
-import { ReactNode } from "react";
+import React, { ReactNode } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import ErrorIcon from "@mui/icons-material/Error";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { Button } from "@/components/ui/button";
@@ -17,7 +19,7 @@ interface ErrorStateProps {
   children?: ReactNode;
 }
 
-export function ErrorState({
+export const ErrorState = React.memo(function ErrorState({
   error,
   title,
   message,
@@ -37,37 +39,37 @@ export function ErrorState({
   const displayRetryLabel = retryLabel || t("common.retry");
 
   return (
-    <div className={`flex items-center justify-center min-h-[200px] p-6 ${className}`}>
-      <Alert variant="destructive" className="max-w-2xl">
-        <ErrorIcon className="h-4 w-4" />
+    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px', p: 3 }} className={className}>
+      <Alert variant="destructive" sx={{ maxWidth: '2xl' }}>
+        <ErrorIcon sx={{ height: '1rem', width: '1rem' }} />
         <AlertTitle>{displayTitle}</AlertTitle>
-        <AlertDescription className="space-y-3 mt-2">
+        <AlertDescription sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mt: 1 }}>
           <p>{displayMessage}</p>
 
           {showDetails && error instanceof Error && error.stack && (
-            <details className="text-xs mt-2">
-              <summary className="cursor-pointer font-medium">{t("errors.technicalDetails")}</summary>
-              <pre className="mt-2 overflow-auto p-2 bg-background rounded text-foreground">
+            <Box component="details" sx={{ fontSize: '0.75rem', mt: 1 }}>
+              <Box component="summary" sx={{ cursor: 'pointer', fontWeight: 500 }}>{t("errors.technicalDetails")}</Box>
+              <Box component="pre" sx={{ mt: 1, overflow: 'auto', p: 1, bgcolor: 'background.default', borderRadius: 1, color: 'text.primary' }}>
                 {error.stack}
-              </pre>
-            </details>
+              </Box>
+            </Box>
           )}
 
           {retry && (
-            <div className="pt-2">
+            <Box sx={{ pt: 1 }}>
               <Button onClick={retry} variant="outline" size="sm">
-                <RefreshIcon className="h-4 w-4 mr-2" />
+                <RefreshIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
                 {displayRetryLabel}
               </Button>
-            </div>
+            </Box>
           )}
 
           {children}
         </AlertDescription>
       </Alert>
-    </div>
+    </Box>
   );
-}
+});
 
 // Preset error states for common scenarios
 export function NetworkErrorState({ retry }: { retry?: () => void }) {
@@ -118,15 +120,14 @@ export function ValidationErrorState({
       retryLabel={t("errors.validation.fixAndRetry")}
     >
       {errors.length > 1 && (
-        <ul className="list-disc list-inside mt-2 space-y-1">
+        <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', mt: 1, '& > * + *': { mt: 0.5 } }}>
           {errors.map((error, index) => (
-            <li key={`${index}-${error.substring(0, 10)}`} className="text-sm">
+            <Box component="li" key={`${index}-${error.substring(0, 10)}`} sx={{ fontSize: '0.875rem' }}>
               {error}
-            </li>
+            </Box>
           ))}
-        </ul>
+        </Box>
       )}
     </ErrorState>
   );
 }
-

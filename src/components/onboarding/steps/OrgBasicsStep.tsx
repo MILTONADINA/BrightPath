@@ -30,6 +30,8 @@ import {
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { TIMEZONES } from "@/lib/constants/timezones";
 import { LOCALES } from "@/lib/constants/locales";
+import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 const orgBasicsSchema = z.object({
   // Basic info
@@ -129,7 +131,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
     }, {} as Record<string, string>);
     
     // Use console.warn directly for immediate feedback (prodConsole requires async import)
-    console.warn("[OrgBasicsStep] Form validation failed:", errorMessages);
+    prodConsole.warn("[OrgBasicsStep] Form validation failed:", errorMessages);
     
     // Get first error message for toast
     const firstError = Object.values(formErrors)[0];
@@ -301,16 +303,16 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
 
   if (isLoading) {
     return (
-      <Card className="max-w-2xl mx-auto">
-        <CardContent className="flex items-center justify-center py-12">
-          <CircularProgress className="h-8 w-8 animate-spin text-primary" />
+      <Card sx={{ maxWidth: '2xl', mx: 'auto' }}>
+        <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="max-w-2xl mx-auto">
+    <Card sx={{ maxWidth: '2xl', mx: 'auto' }}>
       <CardHeader>
         <CardTitle>Organization Basics</CardTitle>
         <CardDescription>
@@ -318,8 +320,8 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-6">
-          <div className="space-y-2">
+        <Box component="form" onSubmit={handleSubmit(onSubmit, onInvalid)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="orgName">Organization Name *</Label>
             <Input
               id="orgName"
@@ -329,33 +331,33 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
               aria-describedby={errors.orgName ? "orgName-error" : undefined}
             />
             {errors.orgName && (
-              <p id="orgName-error" className="text-sm text-destructive">
+              <Box component="p" id="orgName-error" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                 {errors.orgName.message}
-              </p>
+              </Box>
             )}
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="slug">School URL (Slug) *</Label>
-            <div className="flex items-center">
-              <span className="text-sm text-muted-foreground mr-1">brightpath.africa/</span>
+            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary', mr: 0.5 }}>brightpath.africa/</Box>
               <Input
                 id="slug"
                 {...register("slug")}
                 placeholder="school-name"
-                className="font-mono text-sm"
+                sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}
                 aria-invalid={!!errors.slug}
               />
-            </div>
+            </Box>
             {errors.slug && (
-              <p className="text-sm text-destructive">{errors.slug.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.slug.message}</Box>
             )}
-            <p className="text-xs text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               This will be your unique address on BrightPath
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="countryPresetId">Country *</Label>
             <Select
               value={selectedCountry || ""}
@@ -376,9 +378,9 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
               </SelectTrigger>
               <SelectContent>
                 {countryPresets.length === 0 ? (
-                  <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                  <Box sx={{ px: 1, py: 0.75, fontSize: '0.875rem', color: 'text.secondary' }}>
                     No countries available
-                  </div>
+                  </Box>
                 ) : (
                   countryPresets.map((preset) => (
                     <SelectItem key={preset.id} value={preset.id}>
@@ -389,16 +391,16 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
               </SelectContent>
             </Select>
             {errors.countryPresetId && (
-              <p className="text-sm text-destructive">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                 {errors.countryPresetId.message}
-              </p>
+              </Box>
             )}
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Sets currency, education system, and format defaults
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="currency">Currency *</Label>
             <Select
               value={watch("currency") || ""}
@@ -419,11 +421,11 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
               </SelectContent>
             </Select>
             {errors.currency && (
-              <p className="text-sm text-destructive">{errors.currency.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.currency.message}</Box>
             )}
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="timezone">Timezone *</Label>
             <Select
               value={watch("timezone") ?? undefined}
@@ -442,12 +444,12 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Auto-detected from your device
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="locale">Language / Locale *</Label>
             <Select
               value={watch("locale") ?? undefined}
@@ -466,28 +468,30 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {/* Contact Details Section */}
-          <div className="space-y-4 pt-4 border-t">
-            <h3 className="text-lg font-semibold">Contact Information</h3>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Contact Information</Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="address">Physical Address</Label>
-              <textarea
+              {/* TODO: focus-visible:ring-* / placeholder:text-muted-foreground require CSS pseudo-selectors — add to global styles or use a MUI TextField */}
+              <Box
+                component="textarea"
                 id="address"
                 {...register("address")}
-                className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                sx={{ display: 'flex', minHeight: '80px', width: '100%', borderRadius: 1, border: '1px solid', borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem', fontFamily: 'inherit', resize: 'vertical', '&:focus': { outline: 'none', borderColor: 'primary.main', boxShadow: '0 0 0 2px rgba(0,0,0,0.1)' }, '&:disabled': { cursor: 'not-allowed', opacity: 0.5 } }}
                 placeholder="e.g., 123 Uhuru Highway, Westlands"
                 rows={3}
               />
               {errors.address && (
-                <p className="text-sm text-destructive">{errors.address.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.address.message}</Box>
               )}
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="city">City / Town</Label>
                 <Input
                   id="city"
@@ -495,11 +499,11 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                   placeholder="e.g., Nairobi"
                 />
                 {errors.city && (
-                  <p className="text-sm text-destructive">{errors.city.message}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.city.message}</Box>
                 )}
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="postalCode">Postal Code</Label>
                 <Input
                   id="postalCode"
@@ -507,13 +511,13 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                   placeholder="e.g., 00100"
                 />
                 {errors.postalCode && (
-                  <p className="text-sm text-destructive">{errors.postalCode.message}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.postalCode.message}</Box>
                 )}
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="phone">Phone Number</Label>
                 <Input
                   id="phone"
@@ -522,14 +526,14 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                   placeholder="+254722123456"
                 />
                 {errors.phone && (
-                  <p className="text-sm text-destructive">{errors.phone.message}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.phone.message}</Box>
                 )}
-                <p className="text-xs text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   Include country code (e.g., +254 for Kenya)
-                </p>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="email">School Email</Label>
                 <Input
                   id="email"
@@ -538,12 +542,12 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                   placeholder="info@school.edu"
                 />
                 {errors.email && (
-                  <p className="text-sm text-destructive">{errors.email.message}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.email.message}</Box>
                 )}
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="website">Website</Label>
               <Input
                 id="website"
@@ -552,16 +556,16 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                 placeholder="https://www.school.edu"
               />
               {errors.website && (
-                <p className="text-sm text-destructive">{errors.website.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.website.message}</Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {/* School Characteristics Section */}
-          <div className="space-y-4 pt-4 border-t">
-            <h3 className="text-lg font-semibold">School Characteristics</h3>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>School Characteristics</Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="curriculum">Curriculum</Label>
               <Select
                 value={watch("curriculum") ?? ""}
@@ -589,12 +593,12 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                 </SelectContent>
               </Select>
               {errors.curriculum && (
-                <p className="text-sm text-destructive">{errors.curriculum.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.curriculum.message}</Box>
               )}
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="boardingType">Boarding Type</Label>
                 <Select
                   value={watch("boardingType") ?? ""}
@@ -612,11 +616,11 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                   </SelectContent>
                 </Select>
                 {errors.boardingType && (
-                  <p className="text-sm text-destructive">{errors.boardingType.message}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.boardingType.message}</Box>
                 )}
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="gender">Gender</Label>
                 <Select
                   value={watch("gender") ?? ""}
@@ -634,12 +638,12 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                   </SelectContent>
                 </Select>
                 {errors.gender && (
-                  <p className="text-sm text-destructive">{errors.gender.message}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.gender.message}</Box>
                 )}
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="capacity">Student Capacity</Label>
               <Input
                 id="capacity"
@@ -652,20 +656,20 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                 placeholder="e.g., 1500"
               />
               {errors.capacity && (
-                <p className="text-sm text-destructive">{errors.capacity.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.capacity.message}</Box>
               )}
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Maximum number of students the school can accommodate
-              </p>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
 
           {/* Additional Information Section */}
-          <div className="space-y-4 pt-4 border-t">
-            <h3 className="text-lg font-semibold">Additional Information</h3>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Additional Information</Box>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="principalName">Principal / Head Teacher Name</Label>
                 <Input
                   id="principalName"
@@ -673,11 +677,11 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                   placeholder="e.g., Dr. Jane Smith"
                 />
                 {errors.principalName && (
-                  <p className="text-sm text-destructive">{errors.principalName.message}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.principalName.message}</Box>
                 )}
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="establishedYear">Year Established</Label>
                 <Input
                   id="establishedYear"
@@ -690,19 +694,19 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                   placeholder="e.g., 1985"
                 />
                 {errors.establishedYear && (
-                  <p className="text-sm text-destructive">{errors.establishedYear.message}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.establishedYear.message}</Box>
                 )}
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
 
-          <div className="flex gap-2 justify-end pt-4 border-t">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', pt: 2, borderTop: 1, borderColor: 'divider' }}>
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Continue
             </Button>
-          </div>
-        </form>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

@@ -4,7 +4,8 @@
  */
 
 import { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 
 interface TableToolbarProps {
   title?: string;
@@ -14,29 +15,29 @@ interface TableToolbarProps {
   className?: string;
 }
 
-export function TableToolbar({
-  title,
-  search,
-  filters,
-  actions,
-  className,
-}: TableToolbarProps) {
+export function TableToolbar({ title, search, filters, actions, className }: TableToolbarProps) {
   return (
-    <div
-      className={cn(
-        "flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-6 p-4 sm:p-6 border-b",
-        className
-      )}
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: { xs: 'column', sm: 'row' },
+        alignItems: { xs: 'flex-start', sm: 'center' },
+        justifyContent: 'space-between',
+        gap: { xs: 2, sm: 3 },
+        p: { xs: 2, sm: 3 },
+        borderBottom: 1,
+        borderColor: 'divider',
+      }}
+      className={className}
     >
       {title && (
-        <h2 className="text-xl sm:text-2xl font-semibold">{title}</h2>
+        <Typography variant="h6" sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' }, fontWeight: 600 }}>{title}</Typography>
       )}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 flex-1 sm:justify-end">
-        {search && <div className="w-full sm:w-auto">{search}</div>}
-        {filters && <div className="flex items-center gap-2">{filters}</div>}
-        {actions && <div className="flex items-center gap-2">{actions}</div>}
-      </div>
-    </div>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'stretch', sm: 'center' }, gap: { xs: 1.5, sm: 2 }, flex: 1, justifyContent: { sm: 'flex-end' } }}>
+        {search && <Box sx={{ width: { xs: '100%', sm: 'auto' } }}>{search}</Box>}
+        {filters && <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{filters}</Box>}
+        {actions && <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{actions}</Box>}
+      </Box>
+    </Box>
   );
 }
-

@@ -7,6 +7,7 @@ import {
   IsOptional,
   Min,
 } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export enum LeaveType {
   ANNUAL = 'annual',
@@ -27,28 +28,36 @@ export enum LeaveStatus {
 }
 
 export class CreateLeaveRequestDto {
+  @ApiProperty({ description: 'Tenant UUID', example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' })
   @IsUUID()
   tenant_id: string;
 
+  @ApiProperty({ description: 'Staff member UUID', example: 'b2c3d4e5-f6a7-8901-bcde-f12345678901' })
   @IsUUID()
   staff_id: string;
 
+  @ApiProperty({ description: 'Type of leave', enum: LeaveType, example: LeaveType.ANNUAL })
   @IsEnum(LeaveType)
   leave_type: LeaveType;
 
+  @ApiProperty({ description: 'Start date of leave (ISO 8601)', example: '2025-06-01' })
   @IsDateString()
   start_date: string;
 
+  @ApiProperty({ description: 'End date of leave (ISO 8601)', example: '2025-06-10' })
   @IsDateString()
   end_date: string;
 
+  @ApiProperty({ description: 'Total number of leave days', example: 10, minimum: 1 })
   @IsNumber()
   @Min(1)
   total_days: number;
 
+  @ApiProperty({ description: 'Reason for leave request', example: 'Family vacation' })
   @IsString()
   reason: string;
 
+  @ApiPropertyOptional({ description: 'URL of supporting document', example: 'https://storage.example.com/docs/medical-cert.pdf' })
   @IsString()
   @IsOptional()
   attachment_url?: string;

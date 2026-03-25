@@ -10,6 +10,7 @@
  */
 
 import { useState, useMemo } from "react";
+import Box from "@mui/material/Box";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -136,26 +137,26 @@ const GradeEntry = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   if (teacherClasses.length === 0) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader
           title="Grade Entry"
           description="Enter and edit marks for your classes"
         />
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             No classes assigned. Your schedule will appear here once it's configured by the administrator.
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
@@ -164,16 +165,16 @@ const GradeEntry = () => {
     const total = studentCount || 0;
 
     if (gradeCount === 0) {
-      return <Badge variant="secondary"><AccessTimeIcon className="h-3 w-3 mr-1" />Not Started</Badge>;
+      return <Badge variant="secondary"><AccessTimeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Not Started</Badge>;
     } else if (gradeCount >= total && total > 0) {
-      return <Badge variant="default" className="bg-green-500"><CheckCircleIcon className="h-3 w-3 mr-1" />Complete</Badge>;
+      return <Badge variant="default" className="bg-green-500"><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Complete</Badge>;
     } else {
-      return <Badge variant="default"><EditIcon className="h-3 w-3 mr-1" />{gradeCount}/{total} Entered</Badge>;
+      return <Badge variant="default"><EditIcon sx={{ height: 12, width: 12, mr: 0.5 }} />{gradeCount}/{total} Entered</Badge>;
     }
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Grade Entry"
         description="Enter and edit marks for your classes"
@@ -182,16 +183,16 @@ const GradeEntry = () => {
       {/* Class/Subject Selector */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <MenuBookIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MenuBookIcon sx={{ height: 20, width: 20 }} />
             Select Class &amp; Subject
           </CardTitle>
           <CardDescription>Choose the class and subject to enter grades</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Class - Subject</label>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Class - Subject</Box>
               <Select
                 value={selectedClassSubject}
                 onValueChange={(value) => {
@@ -208,29 +209,29 @@ const GradeEntry = () => {
                       key={`${classItem.class_id}-${classItem.subject_id}`}
                       value={`${classItem.class_id}-${classItem.subject_id}`}
                     >
-                      <div className="flex items-center gap-2">
-                        <PeopleIcon className="h-4 w-4" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <PeopleIcon sx={{ height: 16, width: 16 }} />
                         {classItem.class_name} - {classItem.subject_code} {classItem.subject_name}
-                      </div>
+                      </Box>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
             {selectedClass && (
-              <div className="flex items-center gap-4 p-3 bg-muted rounded-lg">
-                <div className="flex-1">
-                  <p className="font-medium">{selectedClass.class_name}</p>
-                  <p className="text-sm text-muted-foreground">{selectedClass.subject_name}</p>
-                </div>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 1.5, bgcolor: 'action.hover', borderRadius: 2 }}>
+                <Box sx={{ flex: 1 }}>
+                  <Box component="p" sx={{ fontWeight: 500 }}>{selectedClass.class_name}</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{selectedClass.subject_name}</Box>
+                </Box>
                 <Badge variant="outline">
-                  <PeopleIcon className="h-3 w-3 mr-1" />
+                  <PeopleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                   {studentCount || 0} students
                 </Badge>
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -238,8 +239,8 @@ const GradeEntry = () => {
       {selectedClass && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <DescriptionIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <DescriptionIcon sx={{ height: 20, width: 20 }} />
               Select Assessment
             </CardTitle>
             <CardDescription>Choose an assessment to enter grades for {selectedClass.class_name}</CardDescription>
@@ -247,15 +248,15 @@ const GradeEntry = () => {
           <CardContent>
             {!assessments || assessments.length === 0 ? (
               <Alert>
-                <ErrorIcon className="h-4 w-4" />
+                <ErrorIcon sx={{ height: 16, width: 16 }} />
                 <AlertDescription>
                   No assessments found for the current term. Contact your administrator to create assessments.
                 </AlertDescription>
               </Alert>
             ) : (
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Assessment</label>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box component="label" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Assessment</Box>
                   <Select value={selectedAssessmentId || ""} onValueChange={setSelectedAssessmentId}>
                     <SelectTrigger className="min-h-[44px]">
                       <SelectValue placeholder="Select an assessment" />
@@ -263,27 +264,27 @@ const GradeEntry = () => {
                     <SelectContent>
                       {assessments.map((assessment) => (
                         <SelectItem key={assessment.id} value={assessment.id}>
-                          <div className="flex items-center justify-between w-full gap-4">
+                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', gap: 2 }}>
                             <span>{assessment.name}</span>
-                            <span className="text-muted-foreground text-sm">({assessment.type})</span>
-                          </div>
+                            <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>({assessment.type})</Box>
+                          </Box>
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
 
                 {selectedAssessmentId && (
                   <Button
-                    className="w-full"
+                    sx={{ width: '100%' }}
                     onClick={() => navigate(
                       `/teacher/grade-entry/${selectedAssessmentId}?class=${selectedClass.class_id}&subject=${selectedClass.subject_id}`
                     )}
                   >
-                    Enter Grades <ArrowForwardIcon className="ml-2 h-4 w-4" />
+                    Enter Grades <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
                   </Button>
                 )}
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
@@ -293,46 +294,46 @@ const GradeEntry = () => {
       {selectedClass && assessments && assessments.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <SchoolIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <SchoolIcon sx={{ height: 20, width: 20 }} />
               Grade Entry Status
             </CardTitle>
             <CardDescription>Overview of grade entry progress for {selectedClass.class_name}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {assessments.map((assessment) => (
-                <div
+                <Box
                   key={assessment.id}
-                  className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent/50 cursor-pointer transition-colors"
+                  sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2, '&:hover': { bgcolor: 'action.hover' }, cursor: 'pointer', transition: 'background-color 0.2s' }}
                   onClick={() => navigate(
                     `/teacher/grade-entry/${assessment.id}?class=${selectedClass.class_id}&subject=${selectedClass.subject_id}`
                   )}
                 >
-                  <div>
-                    <p className="font-medium">{assessment.name}</p>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Box>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                       <Badge variant="outline" className="text-xs">{assessment.type}</Badge>
                       <span>Max: {assessment.max_marks}</span>
                       {assessment.due_date && (
-                        <span className="flex items-center gap-1">
-                          <CalendarTodayIcon className="h-3 w-3" />
+                        <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
                           {format(new Date(assessment.due_date), "MMM d, yyyy")}
-                        </span>
+                        </Box>
                       )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
+                    </Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {getStatusBadge(assessment.id)}
-                    <ArrowForwardIcon className="h-4 w-4 text-muted-foreground" />
-                  </div>
-                </div>
+                    <ArrowForwardIcon sx={{ height: 16, width: 16, color: "text.secondary" }} />
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 };
 

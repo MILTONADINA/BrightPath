@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import DescriptionIcon from "@mui/icons-material/Description";
 import NotificationsIcon from "@mui/icons-material/Notifications";
@@ -111,7 +112,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
 
 
     return (
-        <Card className="max-w-2xl mx-auto">
+        <Card sx={{ maxWidth: '2xl', mx: 'auto' }}>
             <CardHeader>
                 <CardTitle>Terms & Consent</CardTitle>
                 <CardDescription>
@@ -119,10 +120,10 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     {/* Terms and Conditions */}
-                    <div className="space-y-4">
-                        <div className="flex items-start space-x-3">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                             <Checkbox
                                 id="termsAccepted"
                                 checked={termsAccepted}
@@ -131,34 +132,35 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                 }
                                 aria-invalid={!!errors.termsAccepted}
                             />
-                            <div className="space-y-1 leading-none">
+                            <Box sx={{ lineHeight: 1 }}>
                                 <Label
                                     htmlFor="termsAccepted"
-                                    className="flex items-center gap-2 cursor-pointer"
+                                    sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}
                                 >
-                                    <DescriptionIcon className="h-4 w-4" />
+                                    <DescriptionIcon sx={{ height: 16, width: 16 }} />
                                     <span>
                                         I accept the{" "}
-                                        <a
+                                        <Box
+                                            component="a"
                                             href="/terms"
                                             target="_blank"
-                                            className="text-primary hover:underline"
+                                            sx={{ color: 'primary.main', '&:hover': { textDecoration: 'underline' } }}
                                         >
                                             Terms and Conditions
-                                        </a>{" "}
+                                        </Box>{" "}
                                         *
                                     </span>
                                 </Label>
                                 {errors.termsAccepted && (
-                                    <p className="text-sm text-destructive">
+                                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                                         {errors.termsAccepted.message}
-                                    </p>
+                                    </Box>
                                 )}
-                            </div>
-                        </div>
+                            </Box>
+                        </Box>
 
                         {/* Privacy Policy */}
-                        <div className="flex items-start space-x-3">
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                             <Checkbox
                                 id="privacyAccepted"
                                 checked={privacyAccepted}
@@ -167,34 +169,35 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                 }
                                 aria-invalid={!!errors.privacyAccepted}
                             />
-                            <div className="space-y-1 leading-none">
+                            <Box sx={{ lineHeight: 1 }}>
                                 <Label
                                     htmlFor="privacyAccepted"
-                                    className="flex items-center gap-2 cursor-pointer"
+                                    sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}
                                 >
-                                    <SecurityIcon className="h-4 w-4" />
+                                    <SecurityIcon sx={{ height: 16, width: 16 }} />
                                     <span>
                                         I accept the{" "}
-                                        <a
+                                        <Box
+                                            component="a"
                                             href="/privacy"
                                             target="_blank"
-                                            className="text-primary hover:underline"
+                                            sx={{ color: 'primary.main', '&:hover': { textDecoration: 'underline' } }}
                                         >
                                             Privacy Policy
-                                        </a>{" "}
+                                        </Box>{" "}
                                         *
                                     </span>
                                 </Label>
                                 {errors.privacyAccepted && (
-                                    <p className="text-sm text-destructive">
+                                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                                         {errors.privacyAccepted.message}
-                                    </p>
+                                    </Box>
                                 )}
-                            </div>
-                        </div>
+                            </Box>
+                        </Box>
 
                         {/* Data Processing Consent */}
-                        <div className="flex items-start space-x-3">
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                             <Checkbox
                                 id="dataProcessingAccepted"
                                 checked={dataProcessingAccepted}
@@ -203,27 +206,27 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                 }
                                 aria-invalid={!!errors.dataProcessingAccepted}
                             />
-                            <div className="space-y-1 leading-none">
+                            <Box sx={{ lineHeight: 1 }}>
                                 <Label
                                     htmlFor="dataProcessingAccepted"
-                                    className="flex items-center gap-2 cursor-pointer"
+                                    sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}
                                 >
-                                    <DescriptionIcon className="h-4 w-4" />
+                                    <DescriptionIcon sx={{ height: 16, width: 16 }} />
                                     <span>
                                         I consent to the processing of my personal data as described
                                         in the Privacy Policy *
                                     </span>
                                 </Label>
                                 {errors.dataProcessingAccepted && (
-                                    <p className="text-sm text-destructive">
+                                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
                                         {errors.dataProcessingAccepted.message}
-                                    </p>
+                                    </Box>
                                 )}
-                            </div>
-                        </div>
+                            </Box>
+                        </Box>
 
                         {/* Optional: Communications Opt-in */}
-                        <div className="flex items-start space-x-3 pt-4 border-t">
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, pt: 2, borderTop: 1, borderColor: 'divider' }}>
                             <Checkbox
                                 id="communicationsOptIn"
                                 checked={communicationsOptIn}
@@ -231,24 +234,24 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                     setValue("communicationsOptIn", checked === true)
                                 }
                             />
-                            <div className="space-y-1 leading-none">
+                            <Box sx={{ lineHeight: 1 }}>
                                 <Label
                                     htmlFor="communicationsOptIn"
-                                    className="flex items-center gap-2 cursor-pointer"
+                                    sx={{ display: 'flex', alignItems: 'center', gap: 1, cursor: 'pointer' }}
                                 >
-                                    <NotificationsIcon className="h-4 w-4" />
+                                    <NotificationsIcon sx={{ height: 16, width: 16 }} />
                                     <span>
                                         I would like to receive product updates, newsletters, and
                                         important announcements (optional)
                                     </span>
                                 </Label>
-                            </div>
-                        </div>
-                    </div>
+                            </Box>
+                        </Box>
+                    </Box>
 
                     {/* Info Alert */}
                     <Alert>
-                        <SecurityIcon className="h-4 w-4" />
+                        <SecurityIcon sx={{ height: 16, width: 16 }} />
                         <AlertDescription>
                             <strong>Your Privacy Matters</strong>
                             <br />
@@ -259,7 +262,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                     </Alert>
 
                     {/* Submit Button */}
-                    <div className="flex justify-end pt-4">
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', pt: 2 }}>
                         <Button
                             type="submit"
                             disabled={
@@ -269,15 +272,15 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                 !dataProcessingAccepted
                             }
                         >
-                            {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                            {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                             Accept & Continue
                         </Button>
-                    </div>
+                    </Box>
 
-                    <p className="text-xs text-center text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.75rem', textAlign: 'center', color: 'text.secondary' }}>
                         * Required fields must be accepted to continue
-                    </p>
-                </form>
+                    </Box>
+                </Box>
             </CardContent>
         </Card>
     );

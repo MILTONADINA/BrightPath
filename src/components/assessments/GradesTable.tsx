@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import Box from "@mui/material/Box";
 import { fetchGradesWithRelations } from "@/lib/api/grades";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -74,12 +75,12 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
   };
 
   if (isLoading) {
-    return <div className="text-center py-8">Loading grades...</div>;
+    return <Box sx={{ textAlign: 'center', py: 4 }}>Loading grades...</Box>;
   }
 
   return (
-    <div className="border rounded-lg overflow-hidden">
-      <div className="overflow-x-auto">
+    <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
+      <Box sx={{ overflowX: 'auto' }}>
         <Table role="table" aria-label="Grades list">
           <TableHeader>
             <TableRow>
@@ -90,7 +91,7 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
               <TableHead scope="col">Score</TableHead>
               <TableHead scope="col">Grade</TableHead>
               <TableHead scope="col">Remarks</TableHead>
-              <TableHead scope="col" className="text-right">
+              <TableHead scope="col" sx={{ textAlign: 'right' }}>
                 Actions
               </TableHead>
             </TableRow>
@@ -98,7 +99,7 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
           <TableBody>
             {grades?.map((grade) => (
               <TableRow key={grade.id}>
-                <TableCell className="font-medium">
+                <TableCell sx={{ fontWeight: 500 }}>
                   {grade.students?.profiles?.[0]?.full_name}
                 </TableCell>
                 <TableCell>{grade.students?.admission_number}</TableCell>
@@ -116,28 +117,28 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
                     grade.assessments?.total_marks || 100
                   )}
                 </TableCell>
-                <TableCell className="max-w-xs truncate">
+                <TableCell sx={{ maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {grade.remarks || "-"}
                 </TableCell>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-2">
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
+                <TableCell sx={{ textAlign: 'right' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       aria-label="View grade"
                       onClick={() => handleViewGrade(grade.assessment_id)}
                     >
-                      <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
+                      <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       aria-label="Edit grade"
                       onClick={() => handleEditGrade(grade.id)}
                     >
-                      <EditIcon className="h-4 w-4" aria-hidden="true" />
+                      <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
-                  </div>
+                  </Box>
                 </TableCell>
               </TableRow>
             ))}
@@ -145,7 +146,7 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
               <TableRow>
                 <TableCell
                   colSpan={8}
-                  className="text-center py-8 text-muted-foreground"
+                  sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}
                 >
                   No grades found
                 </TableCell>
@@ -153,7 +154,7 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
             )}
           </TableBody>
         </Table>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

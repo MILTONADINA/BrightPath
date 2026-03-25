@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Box } from "@mui/material";
 
 interface AssignmentBasicInfoProps {
   form: UseFormReturn<AssignmentFormData>;
@@ -39,7 +40,7 @@ export function AssignmentBasicInfo({
       <CardHeader>
         <CardTitle>Assignment Details</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <FormField
           control={form.control}
           name="title"
@@ -54,7 +55,7 @@ export function AssignmentBasicInfo({
           )}
         />
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
           <FormField
             control={form.control}
             name="assignment_type"
@@ -112,9 +113,9 @@ export function AssignmentBasicInfo({
               </FormItem>
             )}
           />
-        </div>
+        </Box>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
           <FormField
             control={form.control}
             name="course_id"
@@ -177,7 +178,7 @@ export function AssignmentBasicInfo({
               </FormItem>
             )}
           />
-        </div>
+        </Box>
 
         <FormField
           control={form.control}

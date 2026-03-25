@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { usePaymentGatewaySettings } from "@/hooks/usePaymentGatewaySettings";
+import { Box } from "@mui/material";
 
 export function PaymentGatewaySettings() {
   const {
@@ -53,8 +54,8 @@ export function PaymentGatewaySettings() {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="flex items-center justify-center py-8">
-          <CircularProgress className="h-6 w-6 animate-spin" />
+        <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
+          <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite' }} />
         </CardContent>
       </Card>
     );
@@ -63,8 +64,8 @@ export function PaymentGatewaySettings() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <SecurityIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <SecurityIcon sx={{ height: 20, width: 20 }} />
           Payment Gateway Configuration
         </CardTitle>
         <CardDescription>
@@ -73,35 +74,35 @@ export function PaymentGatewaySettings() {
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="mpesa">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="mpesa" className="flex items-center gap-2">
+          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
+            <TabsTrigger value="mpesa" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               M-Pesa
-              {mpesaConfigured && <CheckCircleIcon className="h-4 w-4 text-success" />}
+              {mpesaConfigured && <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />}
             </TabsTrigger>
-            <TabsTrigger value="stripe" className="flex items-center gap-2">
+            <TabsTrigger value="stripe" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               Stripe
-              {stripeConfigured && <CheckCircleIcon className="h-4 w-4 text-success" />}
+              {stripeConfigured && <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />}
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="mpesa" className="space-y-4">
+          <TabsContent value="mpesa" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Alert>
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 Get your M-Pesa credentials from{" "}
                 <a
                   href="https://developer.safaricom.co.ke"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline"
+                  sx={{ textDecoration: 'underline' }}
                 >
                   Safaricom Daraja Portal
                 </a>
               </AlertDescription>
             </Alert>
 
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Label>Enable M-Pesa</Label>
                 <Switch
                   checked={mpesaSettings.is_enabled}
@@ -109,9 +110,9 @@ export function PaymentGatewaySettings() {
                     setMpesaSettings({ ...mpesaSettings, is_enabled: checked })
                   }
                 />
-              </div>
+              </Box>
 
-              <div className="flex items-center justify-between">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Label>Sandbox Mode</Label>
                 <Switch
                   checked={mpesaSettings.is_sandbox}
@@ -119,9 +120,9 @@ export function PaymentGatewaySettings() {
                     setMpesaSettings({ ...mpesaSettings, is_sandbox: checked })
                   }
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="mpesa-shortcode">Shortcode / Till Number</Label>
                 <Input
                   id="mpesa-shortcode"
@@ -131,9 +132,9 @@ export function PaymentGatewaySettings() {
                   }
                   placeholder="174379"
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="mpesa-consumer-key">Consumer Key</Label>
                 <Input
                   id="mpesa-consumer-key"
@@ -144,9 +145,9 @@ export function PaymentGatewaySettings() {
                   }
                   placeholder="Paste your consumer key here"
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="mpesa-consumer-secret">Consumer Secret</Label>
                 <Input
                   id="mpesa-consumer-secret"
@@ -157,9 +158,9 @@ export function PaymentGatewaySettings() {
                   }
                   placeholder="Paste your consumer secret here"
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="mpesa-passkey">Passkey</Label>
                 <Input
                   id="mpesa-passkey"
@@ -170,15 +171,15 @@ export function PaymentGatewaySettings() {
                   }
                   placeholder="Paste your passkey here"
                 />
-              </div>
+              </Box>
 
-              <div className="flex gap-2">
+              <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button
                   onClick={handleSaveMpesa}
                   disabled={isSaving}
-                  className="flex-1"
+                  sx={{ flex: 1 }}
                 >
-                  {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                  {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                   Save M-Pesa Settings
                 </Button>
                 <Button
@@ -186,31 +187,31 @@ export function PaymentGatewaySettings() {
                   disabled={!mpesaConfigured || isTesting === "mpesa"}
                   variant="outline"
                 >
-                  {isTesting === "mpesa" && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                  {isTesting === "mpesa" && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                   Test Connection
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           </TabsContent>
 
-          <TabsContent value="stripe" className="space-y-4">
+          <TabsContent value="stripe" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Alert>
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 Get your Stripe credentials from{" "}
                 <a
                   href="https://dashboard.stripe.com/apikeys"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline"
+                  sx={{ textDecoration: 'underline' }}
                 >
                   Stripe Dashboard
                 </a>
               </AlertDescription>
             </Alert>
 
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Label>Enable Stripe</Label>
                 <Switch
                   checked={stripeSettings.is_enabled}
@@ -218,9 +219,9 @@ export function PaymentGatewaySettings() {
                     setStripeSettings({ ...stripeSettings, is_enabled: checked })
                   }
                 />
-              </div>
+              </Box>
 
-              <div className="flex items-center justify-between">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Label>Test Mode</Label>
                 <Switch
                   checked={stripeSettings.is_test_mode}
@@ -228,9 +229,9 @@ export function PaymentGatewaySettings() {
                     setStripeSettings({ ...stripeSettings, is_test_mode: checked })
                   }
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="stripe-secret-key">Secret Key</Label>
                 <Input
                   id="stripe-secret-key"
@@ -241,9 +242,9 @@ export function PaymentGatewaySettings() {
                   }
                   placeholder="sk_test_... or sk_live_..."
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="stripe-publishable-key">Publishable Key</Label>
                 <Input
                   id="stripe-publishable-key"
@@ -253,9 +254,9 @@ export function PaymentGatewaySettings() {
                   }
                   placeholder="pk_test_... or pk_live_..."
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="stripe-webhook-secret">Webhook Secret</Label>
                 <Input
                   id="stripe-webhook-secret"
@@ -266,15 +267,15 @@ export function PaymentGatewaySettings() {
                   }
                   placeholder="whsec_..."
                 />
-              </div>
+              </Box>
 
-              <div className="flex gap-2">
+              <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button
                   onClick={handleSaveStripe}
                   disabled={isSaving}
-                  className="flex-1"
+                  sx={{ flex: 1 }}
                 >
-                  {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                  {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                   Save Stripe Settings
                 </Button>
                 <Button
@@ -282,11 +283,11 @@ export function PaymentGatewaySettings() {
                   disabled={!stripeConfigured || isTesting === "stripe"}
                   variant="outline"
                 >
-                  {isTesting === "stripe" && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                  {isTesting === "stripe" && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                   Test Connection
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           </TabsContent>
         </Tabs>
       </CardContent>

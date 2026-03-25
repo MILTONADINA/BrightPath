@@ -7,29 +7,30 @@ import { CourseMaterialsTab } from "@/components/library/CourseMaterialsTab";
 import { BookIssuesTab } from "@/components/library/BookIssuesTab";
 import { OverdueBooksTab } from "@/components/library/OverdueBooksTab";
 import { LibraryStatisticsTab } from "@/components/library/LibraryStatisticsTab";
+import Box from "@mui/material/Box";
 
 const Library = () => {
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <MenuBookIcon className="h-8 w-8" />
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MenuBookIcon sx={{ height: 32, width: 32 }} />
             Library Management
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage books, track borrowing, and monitor library operations
-          </p>
+          </Box>
         </div>
 
-        <Tabs defaultValue="materials" className="space-y-6">
+        <Tabs defaultValue="materials" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <TabsList>
             <TabsTrigger value="materials">
-              <DescriptionIcon className="mr-2 h-4 w-4" />
+              <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Course Materials
             </TabsTrigger>
             <TabsTrigger value="books">
-              <MenuBookIcon className="mr-2 h-4 w-4" />
+              <MenuBookIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Books & Inventory
             </TabsTrigger>
             <TabsTrigger value="issues">Book Issues</TabsTrigger>
@@ -57,7 +58,7 @@ const Library = () => {
             <LibraryStatisticsTab />
           </TabsContent>
         </Tabs>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 };

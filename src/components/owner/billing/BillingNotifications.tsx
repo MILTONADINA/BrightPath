@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { BillingNotification } from "@/types/common";
+import { Box } from "@mui/material";
 
 interface BillingNotificationsProps {
   notifications?: BillingNotification[];
@@ -44,13 +45,13 @@ export function BillingNotifications({ notifications: _notifications = [] }: Bil
   const getIcon = (type: string) => {
     switch (type) {
       case "overdue":
-        return <WarningIcon className="h-4 w-4 text-red-600" />;
+        return <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
       case "upcoming":
-        return <InfoIcon className="h-4 w-4 text-blue-600" />;
+        return <InfoIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />;
       case "payment":
-        return <CheckCircleIcon className="h-4 w-4 text-green-600" />;
+        return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
       default:
-        return <NotificationsIcon className="h-4 w-4" />;
+        return <NotificationsIcon sx={{ height: 16, width: 16 }} />;
     }
   };
 
@@ -70,45 +71,45 @@ export function BillingNotifications({ notifications: _notifications = [] }: Bil
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box>
             <CardTitle>Billing Notifications</CardTitle>
             <CardDescription>
               Important alerts and updates
             </CardDescription>
-          </div>
+          </Box>
           <Button variant="outline" size="sm">
-            <MailIcon className="mr-2 h-4 w-4" />
+            <MailIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Email All
           </Button>
-        </div>
+        </Box>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {mockNotifications.map((notification) => (
-            <div
+            <Box
               key={notification.id}
-              className="flex gap-3 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+              sx={{ display: 'flex', gap: 1.5, p: 2, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'color 150ms, background-color 150ms' }}
             >
-              <div className="mt-1">{getIcon(notification.type)}</div>
-              <div className="flex-1 space-y-2">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-medium">{notification.title}</h4>
+              <Box sx={{ mt: 0.5 }}>{getIcon(notification.type)}</Box>
+              <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box component="h4" sx={{ fontWeight: 500 }}>{notification.title}</Box>
                   {getPriorityBadge(notification.priority)}
-                </div>
-                <p className="text-sm text-muted-foreground">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {notification.message}
-                </p>
-                <p className="text-xs text-muted-foreground">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   {format(notification.timestamp, "MMM d, h:mm a")}
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Button variant="ghost" size="sm">
                 View
               </Button>
-            </div>
+            </Box>
           ))}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

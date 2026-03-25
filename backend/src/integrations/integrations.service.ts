@@ -19,18 +19,11 @@ export class IntegrationsService {
     private httpService: HttpService,
   ) {
     // Ensure key is 32 bytes.
-    let key = this.configService.get<string>('ENCRYPTION_KEY');
+    const key = this.configService.get<string>('ENCRYPTION_KEY');
     if (!key) {
-      this.logger.warn(
-        'ENCRYPTION_KEY not set. Using fallback (insecure). Set this env var in production.',
+      throw new Error(
+        'ENCRYPTION_KEY environment variable is required for integration credential encryption.',
       );
-      key = crypto
-        .createHash('sha256')
-        .update(
-          this.configService.get<string>('JWT_SECRET') || 'fallback_secret',
-        )
-        .digest('hex')
-        .substring(0, 32);
     }
     // Pad or truncate to 32 bytes if necessary (simple approach)
     this.encryptionKey =
@@ -59,7 +52,7 @@ export class IntegrationsService {
   private decrypt(text: string): string {
     const textParts = text.split(':');
     const ivHex = textParts.shift();
-    if (!ivHex) throw new Error('Invalid encrypted text format');
+    if (!ivHex) throw new BadRequestException('Invalid encrypted text format');
     const iv = Buffer.from(ivHex, 'hex');
     const encryptedText = Buffer.from(textParts.join(':'), 'hex');
     const decipher = crypto.createDecipheriv(

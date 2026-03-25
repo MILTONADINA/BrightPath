@@ -33,6 +33,7 @@ import {
 
 // Use theme tokens instead of hardcoded colors
 import { chartPalette } from "@/theme/muiTheme";
+import Box from "@mui/material/Box";
 
 const PLAN_COLORS = {
   free: chartPalette.free,
@@ -46,100 +47,100 @@ export default function VendorDashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   if (error) {
     return (
-      <div className="p-6">
+      <Box sx={{ p: 3 }}>
         <PageHeader
           title="Vendor Dashboard"
           description="Platform financial overview"
         />
-        <Card className="mt-6">
-          <CardContent className="py-8 text-center text-muted-foreground">
+        <Card sx={{ mt: 3 }}>
+          <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
             Failed to load metrics. Please try again.
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6 p-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
       <PageHeader
         title="Vendor Dashboard"
         description="Platform financial overview and subscription metrics"
       />
 
       {/* Key Metrics */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Monthly Revenue</CardTitle>
-            <AttachMoneyIcon className="h-5 w-5 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Monthly Revenue</CardTitle>
+            <AttachMoneyIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {formatCurrency(metrics?.monthlyRecurringRevenue || 0)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1 flex items-center">
-              <TrendingUpIcon className="h-3 w-3 mr-1 text-green-500" />
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5, display: 'flex', alignItems: 'center' }}>
+              <TrendingUpIcon sx={{ height: 12, width: 12, mr: 0.5, color: 'success.main' }} />
               +{metrics?.growthRate}% from last month
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Active Tenants</CardTitle>
-            <BusinessIcon className="h-5 w-5 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Active Tenants</CardTitle>
+            <BusinessIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{metrics?.activeTenants || 0}</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{metrics?.activeTenants || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               of {metrics?.totalTenants || 0} total tenants
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Churn Rate</CardTitle>
-            <TrendingDownIcon className="h-5 w-5 text-amber-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Churn Rate</CardTitle>
+            <TrendingDownIcon sx={{ height: 20, width: 20, color: 'warning.dark' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{(metrics?.churnRate || 0).toFixed(1)}%</div>
-            <p className="text-xs text-muted-foreground mt-1">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{(metrics?.churnRate || 0).toFixed(1)}%</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               {metrics?.churnRate && metrics.churnRate < 5 ? "Healthy retention" : "Needs attention"}
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Avg Revenue/Tenant</CardTitle>
-            <CreditCardIcon className="h-5 w-5 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Avg Revenue/Tenant</CardTitle>
+            <CreditCardIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {formatCurrency(metrics?.activeTenants ? (metrics.monthlyRecurringRevenue / metrics.activeTenants) : 0)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">per month</p>
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>per month</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Charts */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {/* Revenue Trend */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <BarChartIcon className="h-4 w-4" />
+            <CardTitle sx={{ fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 1 }}>
+              <BarChartIcon sx={{ height: 16, width: 16 }} />
               Revenue Trend
             </CardTitle>
             <CardDescription>Monthly recurring revenue over time</CardDescription>
@@ -173,8 +174,8 @@ export default function VendorDashboard() {
         {/* Plan Distribution */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <PieChartIcon className="h-4 w-4" />
+            <CardTitle sx={{ fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PieChartIcon sx={{ height: 16, width: 16 }} />
               Subscription Plans
             </CardTitle>
             <CardDescription>Distribution by plan tier</CardDescription>
@@ -204,12 +205,12 @@ export default function VendorDashboard() {
             </ResponsiveContainer>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Revenue by Plan */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Revenue by Plan</CardTitle>
+          <CardTitle sx={{ fontSize: '1rem' }}>Revenue by Plan</CardTitle>
           <CardDescription>Monthly revenue contribution per plan tier</CardDescription>
         </CardHeader>
         <CardContent>
@@ -226,16 +227,16 @@ export default function VendorDashboard() {
 
       {/* Security Notice */}
       <Card className="border-blue-200 bg-blue-50/50">
-        <CardContent className="py-4">
-          <p className="text-sm text-blue-800 flex items-center gap-2">
-            <PeopleIcon className="h-4 w-4" />
+        <CardContent sx={{ py: 2 }}>
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'primary.main', display: 'flex', alignItems: 'center', gap: 1 }}>
+            <PeopleIcon sx={{ height: 16, width: 16 }} />
             <span>
               <strong>Data Privacy:</strong> As vendor, you only have access to aggregated financial metrics.
               Individual school, student, or grade data is not accessible from this dashboard.
             </span>
-          </p>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

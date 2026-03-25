@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { useBorrowingHistory } from "@/hooks/queries/useLibraryTransport";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface BorrowRecord { id: string; book_title: string; borrower_name: string; borrower_type: string; borrowed_at: string; due_date: string; returned_at?: string; status: string; }
 
@@ -35,7 +36,7 @@ export default function BorrowingHistory() {
   });
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -57,83 +58,83 @@ export default function BorrowingHistory() {
   const statusColors: Record<string, string> = { borrowed: "bg-blue-100 text-blue-800", returned: "bg-green-100 text-green-800", overdue: "bg-red-100 text-red-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Borrowing History" description="View library borrowing records" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Records</CardTitle>
-            <HistoryIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Records</CardTitle>
+            <HistoryIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedHistory.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedHistory.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Currently Borrowed</CardTitle>
-            <BookIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Currently Borrowed</CardTitle>
+            <BookIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{borrowed.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{borrowed.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Returned</CardTitle>
-            <BookIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Returned</CardTitle>
+            <BookIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{returned.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{returned.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Overdue</CardTitle>
-            <BookIcon className="h-4 w-4 text-red-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue</CardTitle>
+            <BookIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-red-600">{overdue.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{overdue.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <div className="flex gap-4">
-        <div className="space-y-2">
+      <Box sx={{ display: 'flex', gap: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Borrower Type</Label>
           <Select value={borrowerType || "all"} onValueChange={(v) => setBorrowerType(v === "all" ? undefined : v as "student" | "staff")}>
-            <SelectTrigger className="w-[150px]"><SelectValue placeholder="All types" /></SelectTrigger>
+            <SelectTrigger sx={{ width: '150px' }}><SelectValue placeholder="All types" /></SelectTrigger>
             <SelectContent><SelectItem value="all">All Types</SelectItem><SelectItem value="student">Students</SelectItem><SelectItem value="staff">Staff</SelectItem></SelectContent>
           </Select>
-        </div>
-        <div className="space-y-2">
+        </Box>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Borrower ID</Label>
-          <Input value={borrowerId} onChange={(e) => setBorrowerId(e.target.value)} placeholder="Optional..." className="w-[200px]" />
-        </div>
-        <div className="space-y-2">
+          <Input value={borrowerId} onChange={(e) => setBorrowerId(e.target.value)} placeholder="Optional..." sx={{ width: '200px' }} />
+        </Box>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Status</Label>
           <Select value={statusFilter || "all"} onValueChange={(v) => setStatusFilter(v === "all" ? undefined : v)}>
-            <SelectTrigger className="w-[150px]"><SelectValue placeholder="All statuses" /></SelectTrigger>
+            <SelectTrigger sx={{ width: '150px' }}><SelectValue placeholder="All statuses" /></SelectTrigger>
             <SelectContent><SelectItem value="all">All Statuses</SelectItem><SelectItem value="borrowed">Borrowed</SelectItem><SelectItem value="returned">Returned</SelectItem><SelectItem value="overdue">Overdue</SelectItem></SelectContent>
           </Select>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>History</CardTitle><CardDescription>{typedHistory.length} records</CardDescription></CardHeader>
         <CardContent>
           {typedHistory.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Book</TableHead><TableHead>Borrower</TableHead><TableHead>Borrowed</TableHead><TableHead>Due</TableHead><TableHead>Returned</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Book</TableHead><TableHead>Borrower</TableHead><TableHead>Borrowed</TableHead><TableHead>Due</TableHead><TableHead>Returned</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedHistory.map((record) => (
                   <TableRow key={record.id}>
-                    <TableCell className="font-medium">{record.book_title}</TableCell>
-                    <TableCell><div className="flex items-center gap-2"><PersonIcon className="h-4 w-4 text-muted-foreground" /><span>{record.borrower_name}</span><Badge variant="outline" className="ml-1">{record.borrower_type}</Badge></div></TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{record.book_title}</TableCell>
+                    <TableCell><Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} /><span>{record.borrower_name}</span><Badge variant="outline" sx={{ ml: 0.5 }}>{record.borrower_type}</Badge></Box></TableCell>
                     <TableCell>{format(new Date(record.borrowed_at), "MMM d, yyyy")}</TableCell>
                     <TableCell>{format(new Date(record.due_date), "MMM d, yyyy")}</TableCell>
                     <TableCell>{record.returned_at ? format(new Date(record.returned_at), "MMM d, yyyy") : "-"}</TableCell>
-                    <TableCell className="text-center"><Badge className={statusColors[record.status] || ""}>{record.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[record.status] || ""}>{record.status}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><HistoryIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No borrowing records</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><HistoryIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No borrowing records</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

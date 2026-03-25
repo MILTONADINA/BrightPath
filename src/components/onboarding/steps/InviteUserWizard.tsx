@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
@@ -30,7 +31,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
 import { USER_ROLES } from "@/lib/constants/roles";
 
 // Complete invite data matching bulk import CSV structure
@@ -137,7 +137,7 @@ export function InviteUserWizard({
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Invite New User</DialogTitle>
           <DialogDescription>
@@ -149,25 +149,22 @@ export function InviteUserWizard({
         </DialogHeader>
 
         {/* Progress Indicator */}
-        <div className="flex gap-2 mb-6">
+        <Box sx={{ display: 'flex', gap: 1, mb: 3 }}>
           {[1, 2, !isTeacher ? null : 3].filter(Boolean).map((s) => (
-            <div
+            <Box
               key={s}
-              className={cn(
-                "flex-1 h-2 rounded-full",
-                step >= s! ? "bg-primary" : "bg-muted"
-              )}
+              sx={{ flex: 1, height: 8, borderRadius: '9999px', bgcolor: step >= s! ? 'primary.main' : 'action.disabledBackground' }}
             />
           ))}
-        </div>
+        </Box>
 
         <form onSubmit={handleSubmit(onSubmit)}>
           {/* Step 1: Basic Information */}
           {step === 1 && (
-            <div className="space-y-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="full_name">
-                  Full Name <span className="text-destructive">*</span>
+                  Full Name <Box component="span" sx={{ color: 'error.main' }}>*</Box>
                 </Label>
                 <Input
                   id="full_name"
@@ -175,13 +172,13 @@ export function InviteUserWizard({
                   placeholder="John Doe"
                 />
                 {errors.full_name && (
-                  <p className="text-sm text-destructive">{errors.full_name.message}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.full_name.message}</Box>
                 )}
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="email">
-                  Email <span className="text-destructive">*</span>
+                  Email <Box component="span" sx={{ color: 'error.main' }}>*</Box>
                 </Label>
                 <Input
                   id="email"
@@ -190,35 +187,32 @@ export function InviteUserWizard({
                   placeholder="john.doe@school.com"
                 />
                 {errors.email && (
-                  <p className="text-sm text-destructive">{errors.email.message}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.email.message}</Box>
                 )}
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="phone">Phone</Label>
                 <Input
                   id="phone"
                   {...register("phone")}
                   placeholder="+254712345678"
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Date of Birth</Label>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !selectedDob && "text-muted-foreground"
-                      )}
+                      sx={{ width: '100%', justifyContent: 'flex-start', textAlign: 'left', fontWeight: 400, color: !selectedDob ? 'text.secondary' : 'text.primary' }}
                     >
-                      <CalendarMonthIcon className="mr-2 h-4 w-4" />
+                      <CalendarMonthIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       {selectedDob ? format(selectedDob, "PPP") : "Pick a date"}
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
+                  <PopoverContent sx={{ width: 'auto', p: 0 }}>
                     <Calendar
                       mode="single"
                       selected={selectedDob}
@@ -227,9 +221,9 @@ export function InviteUserWizard({
                     />
                   </PopoverContent>
                 </Popover>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Gender</Label>
                 <Select
                   value={watch("gender")}
@@ -246,38 +240,35 @@ export function InviteUserWizard({
                     <SelectItem value="other">Other</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
 
           {/* Step 2: Employment Details */}
           {step === 2 && (
-            <div className="space-y-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="employee_number">Employee Number</Label>
                 <Input
                   id="employee_number"
                   {...register("employee_number")}
                   placeholder="EMP001"
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Hire Date</Label>
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
                       variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !selectedHireDate && "text-muted-foreground"
-                      )}
+                      sx={{ width: '100%', justifyContent: 'flex-start', textAlign: 'left', fontWeight: 400, color: !selectedHireDate ? 'text.secondary' : 'text.primary' }}
                     >
-                      <CalendarMonthIcon className="mr-2 h-4 w-4" />
+                      <CalendarMonthIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       {selectedHireDate ? format(selectedHireDate, "PPP") : "Pick a date"}
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
+                  <PopoverContent sx={{ width: 'auto', p: 0 }}>
                     <Calendar
                       mode="single"
                       selected={selectedHireDate}
@@ -286,11 +277,11 @@ export function InviteUserWizard({
                     />
                   </PopoverContent>
                 </Popover>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="role">
-                  Role <span className="text-destructive">*</span>
+                  Role <Box component="span" sx={{ color: 'error.main' }}>*</Box>
                 </Label>
                 <Select
                   value={selectedRole}
@@ -310,11 +301,11 @@ export function InviteUserWizard({
                   </SelectContent>
                 </Select>
                 {errors.role && (
-                  <p className="text-sm text-destructive">{errors.role.message}</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.role.message}</Box>
                 )}
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Department</Label>
                 <Select
                   value={watch("department")}
@@ -331,9 +322,9 @@ export function InviteUserWizard({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Communication Channel</Label>
                 <Select
                   value={watch("channel")}
@@ -350,44 +341,44 @@ export function InviteUserWizard({
                     <SelectItem value="whatsapp">WhatsApp</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
 
           {/* Step 3: Teaching Information (conditional) */}
           {step === 3 && isTeacher && (
-            <div className="space-y-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="specialization">Specialization</Label>
                 <Input
                   id="specialization"
                   {...register("specialization")}
                   placeholder="Mathematics Education"
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="qualification">Qualification</Label>
                 <Input
                   id="qualification"
                   {...register("qualification")}
                   placeholder="Bachelor of Education"
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="subjects_taught">Subjects Taught</Label>
                 <Input
                   id="subjects_taught"
                   {...register("subjects_taught")}
                   placeholder="Mathematics, Physics (comma-separated)"
                 />
-                <p className="text-xs text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   Enter subjects separated by commas
-                </p>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Class Teacher For</Label>
                 <Select
                   value={watch("class_teacher_for")}
@@ -404,9 +395,9 @@ export function InviteUserWizard({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>HOD For Department</Label>
                 <Select
                   value={watch("hod_for")}
@@ -423,34 +414,34 @@ export function InviteUserWizard({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
 
           {/* Navigation Buttons */}
-          <div className="flex justify-between mt-6">
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
             <Button
               type="button"
               variant="outline"
               onClick={handleBack}
               disabled={step === 1}
             >
-              <ArrowBackIcon className="h-4 w-4 mr-2" />
+              <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Back
             </Button>
 
             {step < (isTeacher ? totalSteps : totalSteps - 1) ? (
               <Button type="button" onClick={handleNext}>
                 Next
-                <ArrowForwardIcon className="h-4 w-4 ml-2" />
+                <ArrowForwardIcon sx={{ height: 16, width: 16, ml: 1 }} />
               </Button>
             ) : (
               <Button type="submit">
-                <CheckIcon className="h-4 w-4 mr-2" />
+                <CheckIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Add to Invite List
               </Button>
             )}
-          </div>
+          </Box>
         </form>
       </DialogContent>
     </Dialog>

@@ -8,15 +8,21 @@ import {
   Query,
   UseGuards,
   Request,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ItSupportService } from './it-support.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { CreateTicketDto } from './dto/create-ticket.dto';
+import { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
 
 interface AuthenticatedRequest {
   user?: { sub?: string; tenant_id?: string };
 }
 
+@ApiTags('IT Support')
+@ApiBearerAuth('supabase-jwt')
 @Controller('it-support')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ItSupportController {
@@ -27,6 +33,7 @@ export class ItSupportController {
   // ============================================
 
   @Get('stats')
+  @ApiOperation({ summary: 'Get IT support statistics' })
   async getStats(@Request() req: AuthenticatedRequest) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.itSupportService.getStats(tenantId);
@@ -37,6 +44,7 @@ export class ItSupportController {
   // ============================================
 
   @Get('tickets')
+  @ApiOperation({ summary: 'List IT support tickets' })
   async findTickets(
     @Request() req: AuthenticatedRequest,
     @Query('limit') limit?: string,
@@ -46,28 +54,23 @@ export class ItSupportController {
   }
 
   @Post('tickets')
+  @ApiOperation({ summary: 'Create an IT support ticket' })
   async createTicket(
-    @Body()
-    body: {
-      title: string;
-      description?: string;
-      category: string;
-      priority: 'low' | 'normal' | 'high' | 'critical';
-      requested_by?: string;
-    },
+    @Body() dto: CreateTicketDto,
     @Request() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     const userId = req.user?.sub ?? '';
-    return this.itSupportService.createTicket(tenantId, userId, body);
+    return this.itSupportService.createTicket(tenantId, userId, dto);
   }
 
   @Patch('tickets/:ticketId')
+  @ApiOperation({ summary: 'Update ticket status' })
   async updateTicketStatus(
-    @Param('ticketId') ticketId: string,
-    @Body() body: { status: string },
+    @Param('ticketId', ParseUUIDPipe) ticketId: string,
+    @Body() dto: UpdateTicketStatusDto,
   ) {
-    return this.itSupportService.updateTicketStatus(ticketId, body.status);
+    return this.itSupportService.updateTicketStatus(ticketId, dto.status);
   }
 
   // ============================================
@@ -75,6 +78,7 @@ export class ItSupportController {
   // ============================================
 
   @Get('devices')
+  @ApiOperation({ summary: 'List managed devices' })
   async findDevices(@Request() req: AuthenticatedRequest) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.itSupportService.findDevices(tenantId);

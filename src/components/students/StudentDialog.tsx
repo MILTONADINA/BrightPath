@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -47,7 +48,7 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
     e.preventDefault();
 
     await createMutation.mutateAsync(formData);
-    
+
     // Reset form and close dialog
     setFormData({
       full_name: "",
@@ -68,29 +69,29 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100%-2rem)] max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ width: 'calc(100%-2rem)', maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
-          <DialogTitle className="text-2xl sm:text-xl font-bold">Add New Student</DialogTitle>
-          <DialogDescription className="text-lg sm:text-sm">
+          <DialogTitle sx={{ fontSize: { sm: '1.25rem' }, fontWeight: 700 }}>Add New Student</DialogTitle>
+          <DialogDescription sx={{ fontSize: { sm: '0.875rem' } }}>
             Enter the student's information. All fields marked with * are required.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="space-y-5 sm:space-y-5 py-5 sm:py-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, py: 2.5 ,  display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2.5 }, py: { sm: 2 } }}>
             {/* Student Information */}
-            <div className="space-y-4 sm:space-y-3">
-              <h3 className="font-semibold text-xl sm:text-base">Student Information</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-4">
-                <div className="space-y-2.5 sm:space-y-2">
-                  <Label htmlFor="full_name" className="text-base sm:text-sm">Full Name *</Label>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 ,  display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
+              <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1rem' } }}>Student Information</Box>
+              <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { sm: 2 } }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 ,  display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+                  <Label htmlFor="full_name" sx={{ fontSize: { sm: '0.875rem' } }}>Full Name *</Label>
                   <Input
                     id="full_name"
                     value={formData.full_name}
                     onChange={(e) => setFormData({ ...formData, full_name: e.target.value })}
                     required
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="admission_number">Admission Number *</Label>
                   <Input
                     id="admission_number"
@@ -98,8 +99,8 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     onChange={(e) => setFormData({ ...formData, admission_number: e.target.value })}
                     required
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="email">Email *</Label>
                   <Input
                     id="email"
@@ -108,16 +109,16 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     required
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="phone">Phone</Label>
                   <Input
                     id="phone"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="date_of_birth">Date of Birth</Label>
                   <Input
                     id="date_of_birth"
@@ -125,8 +126,8 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     value={formData.date_of_birth}
                     onChange={(e) => setFormData({ ...formData, date_of_birth: e.target.value })}
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="gender">Gender</Label>
                   <Select
                     value={formData.gender}
@@ -143,8 +144,8 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                       <SelectItem value="other">Other</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="admission_date">Admission Date</Label>
                   <Input
                     id="admission_date"
@@ -152,31 +153,31 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     value={formData.admission_date}
                     onChange={(e) => setFormData({ ...formData, admission_date: e.target.value })}
                   />
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
             {/* Guardian Information */}
-            <div className="space-y-4 sm:space-y-3">
-              <h3 className="font-semibold text-xl sm:text-base">Guardian Information</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-4">
-                <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 ,  display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
+              <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1rem' } }}>Guardian Information</Box>
+              <Box sx={{ display: 'grid', gap: 2 ,  gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { sm: 2 } }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="guardian_name">Guardian Name</Label>
                   <Input
                     id="guardian_name"
                     value={formData.guardian_name}
                     onChange={(e) => setFormData({ ...formData, guardian_name: e.target.value })}
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="guardian_phone">Guardian Phone</Label>
                   <Input
                     id="guardian_phone"
                     value={formData.guardian_phone}
                     onChange={(e) => setFormData({ ...formData, guardian_phone: e.target.value })}
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="guardian_email">Guardian Email</Label>
                   <Input
                     id="guardian_email"
@@ -184,8 +185,8 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                     value={formData.guardian_email}
                     onChange={(e) => setFormData({ ...formData, guardian_email: e.target.value })}
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="guardian_relationship">Relationship</Label>
                   <Select
                     value={formData.guardian_relationship}
@@ -204,34 +205,34 @@ export function AddStudentDialog({ open, onOpenChange }: AddStudentDialogProps) 
                       <SelectItem value="Other">Other</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
             {/* Medical Information */}
-            <div className="space-y-2.5 sm:space-y-2">
-              <Label htmlFor="medical_info" className="text-base sm:text-sm">Medical Information</Label>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 ,  display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+              <Label htmlFor="medical_info" sx={{ fontSize: { sm: '0.875rem' } }}>Medical Information</Label>
               <Textarea
                 id="medical_info"
                 placeholder="Any medical conditions, allergies, or special needs..."
                 value={formData.medical_info}
                 onChange={(e) => setFormData({ ...formData, medical_info: e.target.value })}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="min-h-[52px] sm:min-h-[40px] text-lg sm:text-sm w-full sm:w-auto touch-manipulation"
+              sx={{ minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' }, width: { sm: 'auto' }, touchAction: 'manipulation' }}
             >
               Cancel
             </Button>
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               disabled={createMutation.isPending}
-              className="min-h-[52px] sm:min-h-[40px] text-lg sm:text-sm w-full sm:w-auto touch-manipulation"
+              sx={{ minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' }, width: { sm: 'auto' }, touchAction: 'manipulation' }}
             >
               {createMutation.isPending ? "Creating..." : "Create Student"}
             </Button>

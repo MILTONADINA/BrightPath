@@ -20,6 +20,7 @@ import { format } from "date-fns";
 
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 interface AttendanceRecord { id: string; date: string; classes?: { name: string }; attendance_entries?: { status: string }[]; }
 
 export default function AttendanceTracker() {
@@ -43,19 +44,19 @@ export default function AttendanceTracker() {
   const statusColors: Record<string, string> = { present: "bg-green-100 text-green-800", absent: "bg-red-100 text-red-800", late: "bg-yellow-100 text-yellow-800", excused: "bg-blue-100 text-blue-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Attendance Tracker" description="Track and manage student attendance" />
 
-      <div className="grid gap-4 md:grid-cols-2 max-w-2xl">
-        <div className="space-y-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2, maxWidth: '42rem' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Class ID (optional)</Label>
           <Input value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter class ID..." />
-        </div>
-        <div className="space-y-2">
+        </Box>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Date (optional)</Label>
           <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {error && (
         <ErrorState
@@ -65,67 +66,67 @@ export default function AttendanceTracker() {
         />
       )}
 
-      {isLoading && <div className="flex items-center justify-center min-h-[200px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>}
+      {isLoading && <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>}
 
       {!isLoading && (
         <>
-          <div className="grid gap-4 md:grid-cols-4">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Entries</CardTitle>
-                <EventAvailableIcon className="h-4 w-4 text-blue-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Entries</CardTitle>
+                <EventAvailableIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold">{total}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{total}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Present</CardTitle>
-                <CheckCircleIcon className="h-4 w-4 text-green-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Present</CardTitle>
+                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-green-600">{present}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{present}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Absent</CardTitle>
-                <CancelIcon className="h-4 w-4 text-red-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Absent</CardTitle>
+                <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-red-600">{absent}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{absent}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Late</CardTitle>
-                <AccessTimeIcon className="h-4 w-4 text-yellow-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Late</CardTitle>
+                <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-yellow-600">{late}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{late}</Box></CardContent>
             </Card>
-          </div>
+          </Box>
 
           <Card>
             <CardHeader><CardTitle>Attendance Records</CardTitle><CardDescription>{typedRecords.length} sessions</CardDescription></CardHeader>
             <CardContent>
               {typedRecords.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Class</TableHead><TableHead className="text-center">Present</TableHead><TableHead className="text-center">Absent</TableHead><TableHead className="text-center">Late</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Class</TableHead><TableHead sx={{ textAlign: 'center' }}>Present</TableHead><TableHead sx={{ textAlign: 'center' }}>Absent</TableHead><TableHead sx={{ textAlign: 'center' }}>Late</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedRecords.slice(0, 30).map((rec) => {
                       const entries = rec.attendance_entries || [];
                       return (
                         <TableRow key={rec.id}>
                           <TableCell>{format(new Date(rec.date), "MMM d, yyyy")}</TableCell>
-                          <TableCell className="font-medium">{rec.classes?.name || "-"}</TableCell>
-                          <TableCell className="text-center"><Badge className={statusColors.present}>{entries.filter(e => e.status === "present").length}</Badge></TableCell>
-                          <TableCell className="text-center"><Badge className={statusColors.absent}>{entries.filter(e => e.status === "absent").length}</Badge></TableCell>
-                          <TableCell className="text-center"><Badge className={statusColors.late}>{entries.filter(e => e.status === "late").length}</Badge></TableCell>
+                          <TableCell sx={{ fontWeight: 500 }}>{rec.classes?.name || "-"}</TableCell>
+                          <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors.present}>{entries.filter(e => e.status === "present").length}</Badge></TableCell>
+                          <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors.absent}>{entries.filter(e => e.status === "absent").length}</Badge></TableCell>
+                          <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors.late}>{entries.filter(e => e.status === "late").length}</Badge></TableCell>
                         </TableRow>
                       );
                     })}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-12 text-muted-foreground"><EventAvailableIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No attendance records</p></div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><EventAvailableIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No attendance records</p></Box>)}
             </CardContent>
           </Card>
         </>
       )}
-    </div>
+    </Box>
   );
 }

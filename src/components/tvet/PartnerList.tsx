@@ -24,6 +24,8 @@ import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import BusinessIcon from "@mui/icons-material/Business";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 // Constants
 const QUERY_STALE_TIME = 5 * 60 * 1000; // 5 minutes
@@ -134,7 +136,7 @@ export function PartnerList() {
       closeDialog();
     },
     onError: (error: Error) => {
-      console.error("Error creating partner:", error);
+      prodConsole.error("Error creating partner:", error);
       const message = error.message.includes("duplicate") 
         ? "A partner with this name already exists"
         : "Failed to add partner. Please try again.";
@@ -165,7 +167,7 @@ export function PartnerList() {
       closeDialog();
     },
     onError: (error: Error) => {
-      console.error("Error updating partner:", error);
+      prodConsole.error("Error updating partner:", error);
       const message = error.message.includes("duplicate") 
         ? "A partner with this name already exists"
         : "Failed to update partner. Please try again.";
@@ -186,7 +188,7 @@ export function PartnerList() {
       setPendingDeleteId(null);
     },
     onError: (error: Error) => {
-      console.error("Error deleting partner:", error);
+      prodConsole.error("Error deleting partner:", error);
       const message = error.message.includes("placements")
         ? "Cannot remove partner with active attachments. End attachments first."
         : "Failed to remove partner. Please try again.";
@@ -274,8 +276,8 @@ export function PartnerList() {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="py-8">
-          <div className="text-center text-muted-foreground">Loading partners...</div>
+        <CardContent sx={{ py: 4 }}>
+          <Box sx={{ textAlign: 'center', color: 'text.secondary' }}>Loading partners...</Box>
         </CardContent>
       </Card>
     );
@@ -285,9 +287,9 @@ export function PartnerList() {
   if (isError) {
     return (
       <Card>
-        <CardContent className="py-8">
+        <CardContent sx={{ py: 4 }}>
           <Alert variant="destructive">
-            <ErrorOutlineIcon className="h-4 w-4" />
+            <ErrorOutlineIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Failed to load partners: {error instanceof Error ? error.message : "Unknown error"}
             </AlertDescription>
@@ -301,25 +303,25 @@ export function PartnerList() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="flex items-center gap-2">
-          <BusinessIcon className="h-5 w-5" />
+      <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <BusinessIcon sx={{ height: 20, width: 20 }} />
           Industry Partners
         </CardTitle>
         <Dialog open={isDialogOpen} onOpenChange={(open) => { if (!open) closeDialog(); else setIsDialogOpen(true); }}>
           <DialogTrigger asChild>
             <Button onClick={openCreate}>
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add Partner
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-lg">
+          <DialogContent sx={{ maxWidth: 'lg' }}>
             <DialogHeader>
               <DialogTitle>{editingPartner ? "Edit Partner" : "Add Industry Partner"}</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2 col-span-2">
+            <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, gridColumn: 'span 2' }}>
                   <Label htmlFor="partner-name">Company Name</Label>
                   <Input 
                     id="partner-name" 
@@ -330,12 +332,12 @@ export function PartnerList() {
                     aria-describedby={formErrors.company_name ? "name-error" : undefined}
                   />
                   {formErrors.company_name && (
-                    <p id="name-error" className="text-sm text-destructive" role="alert">
+                    <Box component="p" id="name-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
                       {formErrors.company_name}
-                    </p>
+                    </Box>
                   )}
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="partner-sector">Industry Sector</Label>
                   <Input 
                     id="partner-sector" 
@@ -343,8 +345,8 @@ export function PartnerList() {
                     onChange={e => handleInputChange("industry_sector", e.target.value)}
                     placeholder="e.g., Manufacturing"
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="partner-city">City</Label>
                   <Input 
                     id="partner-city" 
@@ -352,8 +354,8 @@ export function PartnerList() {
                     onChange={e => handleInputChange("city", e.target.value)}
                     placeholder="e.g., Nairobi"
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="partner-contact">Contact Person</Label>
                   <Input 
                     id="partner-contact" 
@@ -361,8 +363,8 @@ export function PartnerList() {
                     onChange={e => handleInputChange("contact_person", e.target.value)}
                     placeholder="e.g., John Smith"
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="partner-email">Email</Label>
                   <Input 
                     id="partner-email" 
@@ -374,12 +376,12 @@ export function PartnerList() {
                     aria-describedby={formErrors.contact_email ? "email-error" : undefined}
                   />
                   {formErrors.contact_email && (
-                    <p id="email-error" className="text-sm text-destructive" role="alert">
+                    <Box component="p" id="email-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
                       {formErrors.contact_email}
-                    </p>
+                    </Box>
                   )}
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="partner-phone">Phone</Label>
                   <Input 
                     id="partner-phone" 
@@ -387,8 +389,8 @@ export function PartnerList() {
                     onChange={e => handleInputChange("contact_phone", e.target.value)}
                     placeholder="e.g., +254 700 000 000"
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="partner-slots">Max Attachment Slots</Label>
                   <Input 
                     id="partner-slots" 
@@ -401,20 +403,20 @@ export function PartnerList() {
                     aria-describedby={formErrors.max_attachment_slots ? "slots-error" : undefined}
                   />
                   {formErrors.max_attachment_slots && (
-                    <p id="slots-error" className="text-sm text-destructive" role="alert">
+                    <Box component="p" id="slots-error" sx={{ fontSize: '0.875rem', color: 'error.main' }} role="alert">
                       {formErrors.max_attachment_slots}
-                    </p>
+                    </Box>
                   )}
-                </div>
-              </div>
+                </Box>
+              </Box>
               <Button 
                 type="submit" 
-                className="w-full"
+                sx={{ width: '100%' }}
                 disabled={isMutating}
               >
                 {isMutating ? "Saving..." : (editingPartner ? "Update Partner" : "Add Partner")}
               </Button>
-            </form>
+            </Box>
           </DialogContent>
         </Dialog>
       </CardHeader>
@@ -427,20 +429,20 @@ export function PartnerList() {
               <TableHead>Contact</TableHead>
               <TableHead>Slots</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {partners.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
+                <TableCell colSpan={6} sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
                   No partners found. Add one to get started.
                 </TableCell>
               </TableRow>
             ) : (
               partners.map((partner: Partner) => (
                 <TableRow key={partner.id}>
-                  <TableCell className="font-medium">{partner.company_name}</TableCell>
+                  <TableCell sx={{ fontWeight: 500 }}>{partner.company_name}</TableCell>
                   <TableCell>{partner.industry_sector || "-"}</TableCell>
                   <TableCell>{partner.contact_person || "-"}</TableCell>
                   <TableCell>{partner.max_attachment_slots || "-"}</TableCell>
@@ -449,14 +451,14 @@ export function PartnerList() {
                       {partner.is_active ? "Active" : "Inactive"}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell sx={{ textAlign: 'right' }}>
                     <Button 
                       variant="ghost" 
                       size="sm" 
                       onClick={() => openEdit(partner)}
                       aria-label={`Edit ${partner.company_name}`}
                     >
-                      <EditIcon className="h-4 w-4 text-muted-foreground" />
+                      <EditIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                     </Button>
                     <Button 
                       variant="ghost" 
@@ -464,7 +466,7 @@ export function PartnerList() {
                       onClick={() => handleDeleteClick(partner.id)}
                       aria-label={`Delete ${partner.company_name}`}
                     >
-                      <DeleteIcon className="h-4 w-4 text-destructive" />
+                      <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                     </Button>
                   </TableCell>
                 </TableRow>

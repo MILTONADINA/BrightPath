@@ -18,6 +18,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Legend } from "recharts";
 import { usePlatformPerformance } from "@/hooks/usePlatformPerformance";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 
 
@@ -41,9 +42,9 @@ export default function PerformanceMetricsDashboard() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -61,20 +62,20 @@ export default function PerformanceMetricsDashboard() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Performance Metrics</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Performance Metrics</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Monitor API latency, page load times, and error rates
-          </p>
+          </Box>
         </div>
 
         {/* Key Metrics */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Avg Latency</CardTitle>
-              <TimerIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Latency</CardTitle>
+              <TimerIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
               <div className={`text-2xl font-bold ${getLatencyColor(data?.avgLatency || 0)}`}>
@@ -83,18 +84,18 @@ export default function PerformanceMetricsDashboard() {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Requests (24h)</CardTitle>
-              <SpeedIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Requests (24h)</CardTitle>
+              <SpeedIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{(data?.totalRequests || 0).toLocaleString()}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{(data?.totalRequests || 0).toLocaleString()}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Error Rate</CardTitle>
-              <ErrorIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Error Rate</CardTitle>
+              <ErrorIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
               <div className={`text-2xl font-bold ${getErrorRateColor(data?.avgErrorRate || 0)}`}>
@@ -103,15 +104,15 @@ export default function PerformanceMetricsDashboard() {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Uptime</CardTitle>
-              <TrendingUpIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Uptime</CardTitle>
+              <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">{data?.uptime}%</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{data?.uptime}%</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Hourly Chart */}
         <Card>
@@ -120,7 +121,7 @@ export default function PerformanceMetricsDashboard() {
             <CardDescription>Latency and request volume over time</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-[300px]">
+            <Box sx={{ height: '300px' }}>
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={data?.hourlyData}>
                   <CartesianGrid strokeDasharray="3 3" />
@@ -133,7 +134,7 @@ export default function PerformanceMetricsDashboard() {
                   <Line yAxisId="right" type="monotone" dataKey="requests" stroke="#22c55e" name="Requests" />
                 </LineChart>
               </ResponsiveContainer>
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
@@ -157,7 +158,7 @@ export default function PerformanceMetricsDashboard() {
               <TableBody>
                 {data?.endpoints.map((endpoint) => (
                   <TableRow key={endpoint.endpoint}>
-                    <TableCell className="font-mono text-sm">{endpoint.endpoint}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{endpoint.endpoint}</TableCell>
                     <TableCell className={getLatencyColor(endpoint.avg_latency_ms)}>
                       {endpoint.avg_latency_ms}ms
                     </TableCell>
@@ -198,7 +199,7 @@ export default function PerformanceMetricsDashboard() {
               <TableBody>
                 {data?.pageLoads.map((page) => (
                   <TableRow key={page.page}>
-                    <TableCell className="font-medium">{page.page}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{page.page}</TableCell>
                     <TableCell className={getLatencyColor(page.avg_load_ms / 10)}>
                       {page.avg_load_ms}ms
                     </TableCell>
@@ -210,7 +211,7 @@ export default function PerformanceMetricsDashboard() {
             </Table>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

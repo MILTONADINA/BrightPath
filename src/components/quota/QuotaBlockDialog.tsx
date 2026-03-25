@@ -21,6 +21,7 @@ import WarningIcon from "@mui/icons-material/Warning";
 import { Progress } from "@/components/ui/progress";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
+import { Box } from "@mui/material";
 
 interface QuotaBlockDialogProps {
   open: boolean;
@@ -63,10 +64,10 @@ export function QuotaBlockDialog({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <WarningIcon className="h-5 w-5 text-destructive" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <WarningIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
             Quota Limit Reached
           </DialogTitle>
           <DialogDescription>
@@ -75,43 +76,43 @@ export function QuotaBlockDialog({
         </DialogHeader>
 
         <Alert variant="destructive">
-          <WarningIcon className="h-4 w-4" />
+          <WarningIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             You've used all {limit}{unit} of your {featureName} quota. To continue using this feature, please upgrade your plan or wait until your quota resets.
           </AlertDescription>
         </Alert>
 
-        <div className="space-y-4 py-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
           {/* Usage Display */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Current Usage</span>
-              <span className="font-medium">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>Current Usage</Box>
+              <Box component="span" sx={{ fontWeight: 500 }}>
                 {currentUsage} / {limit}{unit} (100%)
-              </span>
-            </div>
-            <Progress value={100} className="h-2" />
-          </div>
+              </Box>
+            </Box>
+            <Progress value={100} sx={{ height: 8 }} />
+          </Box>
 
           {/* Reset Date */}
           {resetDate && (
-            <div className="text-sm text-muted-foreground">
+            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Your quota will reset on {format(new Date(resetDate), "MMMM d, yyyy")}
-            </div>
+            </Box>
           )}
 
           {/* Alternative Action */}
           {alternativeAction && (
             <Alert>
-              <AlertDescription className="space-y-2">
-                <p className="text-sm">
+              <AlertDescription sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>
                   You can use an alternative method instead:
-                </p>
+                </Box>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={alternativeAction.action}
-                  className="w-full justify-start"
+                  sx={{ width: '100%', justifyContent: 'flex-start' }}
                 >
                   {alternativeAction.icon}
                   {alternativeAction.label}
@@ -119,17 +120,17 @@ export function QuotaBlockDialog({
               </AlertDescription>
             </Alert>
           )}
-        </div>
+        </Box>
 
-        <DialogFooter className="flex-col sm:flex-row gap-2">
-          <Button variant="outline" onClick={onClose} className="w-full sm:w-auto">
+        <DialogFooter sx={{ flexDirection: { sm: 'row' }, gap: 1 }}>
+          <Button variant="outline" onClick={onClose} sx={{ width: { sm: 'auto' } }}>
             Cancel
           </Button>
           {alternativeAction && (
             <Button
               variant="outline"
               onClick={alternativeAction.action}
-              className="w-full sm:w-auto flex items-center gap-2"
+              sx={{ width: { sm: 'auto' }, display: 'flex', alignItems: 'center', gap: 1 }}
             >
               {alternativeAction.icon}
               {alternativeAction.label}
@@ -138,16 +139,16 @@ export function QuotaBlockDialog({
           <Button
             variant="outline"
             onClick={handleContactSales}
-            className="w-full sm:w-auto"
+            sx={{ width: { sm: 'auto' } }}
           >
-            <PhoneIcon className="h-4 w-4 mr-2" />
+            <PhoneIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Contact Sales
           </Button>
           <Button
             onClick={handleUpgrade}
-            className="w-full sm:w-auto flex items-center gap-2"
+            sx={{ width: { sm: 'auto' }, display: 'flex', alignItems: 'center', gap: 1 }}
           >
-            <TrendingUpIcon className="h-4 w-4" />
+            <TrendingUpIcon sx={{ height: 16, width: 16 }} />
             Upgrade Plan
           </Button>
         </DialogFooter>

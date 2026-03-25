@@ -15,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { useClinicVisits } from "@/hooks/useClinicVisits";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface ClinicVisit { id: string; student_id: string; visit_date: string; visit_time: string; reason: string; treatment?: string; status: string; notes?: string; student?: { first_name: string; last_name: string; admission_number: string }; created_at: string; }
 
@@ -23,7 +24,7 @@ export default function ClinicVisitsPage() {
   const { data: visits, isLoading, error: visitsError } = useClinicVisits();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -44,62 +45,62 @@ export default function ClinicVisitsPage() {
   const statusColors: Record<string, string> = { observation: "bg-yellow-100 text-yellow-800", discharged: "bg-green-100 text-green-800", admitted: "bg-red-100 text-red-800", referred: "bg-purple-100 text-purple-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Clinic Visits" description="Track student health center visits" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Visits</CardTitle>
-            <LocalHospitalIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Visits</CardTitle>
+            <LocalHospitalIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedVisits.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedVisits.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Under Observation</CardTitle>
-            <AccessTimeIcon className="h-4 w-4 text-yellow-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Under Observation</CardTitle>
+            <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-yellow-600">{observation.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{observation.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Discharged</CardTitle>
-            <LocalHospitalIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Discharged</CardTitle>
+            <LocalHospitalIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{discharged.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{discharged.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Today</CardTitle>
-            <PersonIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Today</CardTitle>
+            <PersonIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{typedVisits.filter(v => new Date(v.visit_date).toDateString() === new Date().toDateString()).length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedVisits.filter(v => new Date(v.visit_date).toDateString() === new Date().toDateString()).length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Clinic Visits</CardTitle><CardDescription>{typedVisits.length} records</CardDescription></CardHeader>
         <CardContent>
           {typedVisits.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Time</TableHead><TableHead>Student</TableHead><TableHead>Reason</TableHead><TableHead>Treatment</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Time</TableHead><TableHead>Student</TableHead><TableHead>Reason</TableHead><TableHead>Treatment</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedVisits.slice(0, 50).map((visit) => (
                   <TableRow key={visit.id}>
                     <TableCell>{format(new Date(visit.visit_date), "MMM d, yyyy")}</TableCell>
                     <TableCell>{visit.visit_time}</TableCell>
-                    <TableCell className="font-medium">{visit.student ? `${visit.student.first_name} ${visit.student.last_name}` : visit.student_id.slice(0, 8)}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{visit.student ? `${visit.student.first_name} ${visit.student.last_name}` : visit.student_id.slice(0, 8)}</TableCell>
                     <TableCell>{visit.reason}</TableCell>
                     <TableCell>{visit.treatment || "-"}</TableCell>
-                    <TableCell className="text-center"><Badge className={statusColors[visit.status] || ""}>{visit.status}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[visit.status] || ""}>{visit.status}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><LocalHospitalIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No clinic visits</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><LocalHospitalIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No clinic visits</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

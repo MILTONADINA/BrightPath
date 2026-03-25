@@ -13,6 +13,7 @@ import { TeacherAssignmentsTab } from "@/components/staff/TeacherAssignmentsTab"
 import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useSearchParams } from "react-router-dom";
+import Box from "@mui/material/Box";
 
 const Staff = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -35,102 +36,102 @@ const Staff = () => {
   }, [searchParams, setSearchParams, canManageStaff]);
 
   return (
-    <div className="space-y-6 sm:space-y-6">
+    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
         <div>
-          <h1 className="text-4xl sm:text-3xl font-bold">Staff Management</h1>
-          <p className="text-muted-foreground text-lg sm:text-base mt-2 sm:mt-1">
+          <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Staff Management</Box>
+          <Box component="p" sx={{ color: 'text.secondary', fontSize: { sm: '1rem' }, mt: { sm: 0.5 } }}>
             Manage staff directory, departments, and teacher assignments
-          </p>
+          </Box>
         </div>
 
         {/* Statistics Cards */}
-        <div className="grid gap-4 sm:gap-4 grid-cols-2 md:grid-cols-4">
+        <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
           <Button
             variant="ghost"
-            className={`h-auto p-0 rounded-lg border bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
+            className={`h-auto p-0 rounded-lg border bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm transition-all hover:shadow-lg hover:scale-[1.02] ${
               selectedFilter === "all" ? "ring-2 ring-primary" : ""
             }`}
             onClick={() => setSelectedFilter("all")}
             aria-label="Filter by all staff members"
           >
-            <div className="w-full p-8 sm:p-6">
-              <div className="flex items-center gap-3 sm:gap-2 pb-3 sm:pb-2">
-                <PeopleIcon className="h-6 w-6 sm:h-4 sm:w-4 text-primary" aria-hidden="true" />
-                <span className="text-base sm:text-sm text-muted-foreground">Total Staff</span>
-              </div>
-              <span className="text-3xl sm:text-2xl font-bold">{stats?.totalStaff || 0}</span>
-            </div>
+            <Box sx={{ p: { sm: 3 } ,  width: '100%', p: 4 }}>
+              <Box sx={{ gap: { sm: 1 }, pb: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5, pb: 1.5 }}>
+                <PeopleIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'primary.main' }} aria-hidden="true" />
+                <Box component="span" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Total Staff</Box>
+              </Box>
+              <Box component="span" sx={{ fontSize: { sm: '1.5rem' }, fontWeight: 700 }}>{stats?.totalStaff || 0}</Box>
+            </Box>
           </Button>
           <Button
             variant="ghost"
-            className={`h-auto p-0 rounded-lg border bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
+            className={`h-auto p-0 rounded-lg border bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm transition-all hover:shadow-lg hover:scale-[1.02] ${
               selectedFilter === "teacher" ? "ring-2 ring-success" : ""
             }`}
             onClick={() => setSelectedFilter("teacher")}
             aria-label="Filter by teachers only"
           >
-            <div className="w-full p-8 sm:p-6">
-              <div className="flex items-center gap-3 sm:gap-2 pb-3 sm:pb-2">
-                <HowToRegIcon className="h-6 w-6 sm:h-4 sm:w-4 text-success" aria-hidden="true" />
-                <span className="text-base sm:text-sm text-muted-foreground">Teachers</span>
-              </div>
-              <span className="text-3xl sm:text-2xl font-bold text-success">{stats?.teachers || 0}</span>
-            </div>
+            <Box sx={{ p: { sm: 3 } ,  width: '100%', p: 4 }}>
+              <Box sx={{ gap: { sm: 1 }, pb: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5, pb: 1.5 }}>
+                <HowToRegIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'success.main' }} aria-hidden="true" />
+                <Box component="span" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Teachers</Box>
+              </Box>
+              <Box component="span" sx={{ fontSize: { sm: '1.5rem' }, fontWeight: 700, color: 'success.main' }}>{stats?.teachers || 0}</Box>
+            </Box>
           </Button>
           <Button
             variant="ghost"
-            className={`h-auto p-0 rounded-lg border bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
+            className={`h-auto p-0 rounded-lg border bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm transition-all hover:shadow-lg hover:scale-[1.02] ${
               selectedFilter === "admin" ? "ring-2 ring-warning" : ""
             }`}
             onClick={() => setSelectedFilter("admin")}
             aria-label="Filter by administrative staff"
           >
-            <div className="w-full p-8 sm:p-6">
-              <div className="flex items-center gap-3 sm:gap-2 pb-3 sm:pb-2">
-                <BusinessIcon className="h-6 w-6 sm:h-4 sm:w-4 text-warning" aria-hidden="true" />
-                <span className="text-base sm:text-sm text-muted-foreground">Admin</span>
-              </div>
-              <span className="text-3xl sm:text-2xl font-bold text-warning">{stats?.admin || 0}</span>
-            </div>
+            <Box sx={{ p: { sm: 3 } ,  width: '100%', p: 4 }}>
+              <Box sx={{ gap: { sm: 1 }, pb: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5, pb: 1.5 }}>
+                <BusinessIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'warning.main' }} aria-hidden="true" />
+                <Box component="span" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Admin</Box>
+              </Box>
+              <Box component="span" sx={{ fontSize: { sm: '1.5rem' }, fontWeight: 700, color: 'warning.main' }}>{stats?.admin || 0}</Box>
+            </Box>
           </Button>
           <Button
             variant="ghost"
-            className={`h-auto p-0 rounded-lg border bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm transition-all hover:shadow-lg hover:scale-[1.02] touch-manipulation ${
+            className={`h-auto p-0 rounded-lg border bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm transition-all hover:shadow-lg hover:scale-[1.02] ${
               selectedFilter === "support" ? "ring-2 ring-blue-500" : ""
             }`}
             onClick={() => setSelectedFilter("support")}
             aria-label="Filter by support staff"
           >
-            <div className="w-full p-8 sm:p-6">
-              <div className="flex items-center gap-3 sm:gap-2 pb-3 sm:pb-2">
-                <MenuBookIcon className="h-6 w-6 sm:h-4 sm:w-4 text-blue-500" aria-hidden="true" />
-                <span className="text-base sm:text-sm text-muted-foreground">Support</span>
-              </div>
-              <span className="text-3xl sm:text-2xl font-bold text-blue-500">{stats?.support || 0}</span>
-            </div>
+            <Box sx={{ p: { sm: 3 } ,  width: '100%', p: 4 }}>
+              <Box sx={{ gap: { sm: 1 }, pb: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5, pb: 1.5 }}>
+                <MenuBookIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'primary.main' }} aria-hidden="true" />
+                <Box component="span" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Support</Box>
+              </Box>
+              <Box component="span" sx={{ fontSize: { sm: '1.5rem' }, fontWeight: 700, color: 'primary.main' }}>{stats?.support || 0}</Box>
+            </Box>
           </Button>
-        </div>
+        </Box>
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6 sm:space-y-6">
-          <TabsList className="w-full sm:w-auto">
-            <TabsTrigger value="directory" className="flex-1 sm:flex-initial">
-              <span className="hidden sm:inline">Staff Directory</span>
-              <span className="sm:hidden">Staff</span>
+        <Tabs value={activeTab} onValueChange={setActiveTab} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } }}>
+          <TabsList sx={{ width: { sm: 'auto' } }}>
+            <TabsTrigger value="directory" sx={{ flex: 1 }}>
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Staff Directory</Box>
+              <Box component="span" sx={{ display: { sm: 'none' } }}>Staff</Box>
             </TabsTrigger>
-            <TabsTrigger value="departments" className="flex-1 sm:flex-initial">
-              <span className="hidden sm:inline">Departments</span>
-              <span className="sm:hidden">Depts</span>
+            <TabsTrigger value="departments" sx={{ flex: 1 }}>
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Departments</Box>
+              <Box component="span" sx={{ display: { sm: 'none' } }}>Depts</Box>
             </TabsTrigger>
-            <TabsTrigger value="assignments" className="flex-1 sm:flex-initial">
-              <span className="hidden sm:inline">Teacher Assignments</span>
-              <span className="sm:hidden">Assign</span>
+            <TabsTrigger value="assignments" sx={{ flex: 1 }}>
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Teacher Assignments</Box>
+              <Box component="span" sx={{ display: { sm: 'none' } }}>Assign</Box>
             </TabsTrigger>
             {canManageStaff && (
-              <TabsTrigger value="invitations" className="flex-1 sm:flex-initial">
-                <span className="hidden sm:inline">Invite Users</span>
-                <span className="sm:hidden">Invite</span>
+              <TabsTrigger value="invitations" sx={{ flex: 1 }}>
+                <Box component="span" sx={{ display: { sm: 'inline' } }}>Invite Users</Box>
+                <Box component="span" sx={{ display: { sm: 'none' } }}>Invite</Box>
               </TabsTrigger>
             )}
           </TabsList>
@@ -148,19 +149,19 @@ const Staff = () => {
           </TabsContent>
 
           {canManageStaff && (
-            <TabsContent value="invitations" className="space-y-4">
-              <div className="flex justify-between items-center">
+            <TabsContent value="invitations" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                  <h2 className="text-2xl font-bold">Invite Users</h2>
-                  <p className="text-muted-foreground">
+                  <Box component="h2" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Invite Users</Box>
+                  <Box component="p" sx={{ color: 'text.secondary' }}>
                     Add staff, students, or parents to your school
-                  </p>
+                  </Box>
                 </div>
                 <Button onClick={() => setInviteDialogOpen(true)}>
-                  <PersonAddIcon className="h-4 w-4 mr-2" />
+                  <PersonAddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   Invite User
                 </Button>
-              </div>
+              </Box>
               <InviteUserDialog
                 open={inviteDialogOpen}
                 onOpenChange={setInviteDialogOpen}
@@ -169,7 +170,7 @@ const Staff = () => {
             </TabsContent>
           )}
         </Tabs>
-    </div>
+    </Box>
   );
 };
 

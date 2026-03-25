@@ -6,6 +6,7 @@ import WarningIcon from "@mui/icons-material/Warning";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { useMeanScores } from "@/hooks/useMeanScores";
+import { Box } from "@mui/material";
 
 interface HODDashboardProps {
   departmentId: string;
@@ -37,57 +38,57 @@ export function HODDashboard({ departmentId, termId }: HODDashboardProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Department Overview */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Department Mean</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Department Mean</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{departmentStats.meanScore}%</div>
-            <div className="flex items-center text-xs text-muted-foreground">
-              <TrendingUpIcon className="mr-1 h-3 w-3 text-success" />
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{departmentStats.meanScore}%</Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', fontSize: '0.75rem', color: 'text.secondary' }}>
+              <TrendingUpIcon sx={{ mr: 0.5, height: 12, width: 12, color: 'success.main' }} />
               +{(departmentStats.meanScore - departmentStats.previousMean).toFixed(1)} from last term
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Assessment Coverage</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Assessment Coverage</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{departmentStats.coverage}%</div>
-            <Progress value={departmentStats.coverage} className="mt-2 h-2" />
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{departmentStats.coverage}%</Box>
+            <Progress value={departmentStats.coverage} sx={{ mt: 1, height: 8 }} />
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Classes Verified</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Classes Verified</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {departmentStats.classesVerified}/{departmentStats.totalClasses}
-            </div>
+            </Box>
             <Progress 
               value={(departmentStats.classesVerified / departmentStats.totalClasses) * 100} 
-              className="mt-2 h-2" 
+              sx={{ mt: 1, height: 8 }} 
             />
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Outlier Classes</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Outlier Classes</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-warning">{departmentStats.outliers}</div>
-            <p className="text-xs text-muted-foreground">Need attention</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{departmentStats.outliers}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Need attention</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Class Performance Comparison */}
       <Card>
@@ -95,45 +96,45 @@ export function HODDashboard({ departmentId, termId }: HODDashboardProps) {
           <CardTitle>Class Performance vs Department Mean</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {classMeans.map((classData) => {
               const isOutlier = Math.abs(classData.variance) > 5;
               return (
-                <div key={classData.class} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{classData.class}</span>
+                <Box key={classData.class} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Box component="span" sx={{ fontWeight: 500 }}>{classData.class}</Box>
                       {isOutlier && (
-                        <Badge variant="destructive" className="text-xs">
-                          <WarningIcon className="mr-1 h-3 w-3" />
+                        <Badge variant="destructive" sx={{ fontSize: '0.75rem' }}>
+                          <WarningIcon sx={{ mr: 0.5, height: 12, width: 12 }} />
                           Outlier
                         </Badge>
                       )}
-                    </div>
-                    <div className="flex items-center gap-3 text-sm">
-                      <span className="font-medium">{classData.mean}%</span>
-                      <span className={classData.variance > 0 ? "text-success" : "text-destructive"}>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, fontSize: '0.875rem' }}>
+                      <Box component="span" sx={{ fontWeight: 500 }}>{classData.mean}%</Box>
+                      <Box component="span" sx={{ color: classData.variance > 0 ? 'success.main' : 'error.main' }}>
                         {classData.variance > 0 ? "+" : ""}{classData.variance.toFixed(1)}%
-                      </span>
+                      </Box>
                       {classData.trend === "up" ? (
-                        <TrendingUpIcon className="h-4 w-4 text-success" />
+                        <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                       ) : (
-                        <TrendingDownIcon className="h-4 w-4 text-destructive" />
+                        <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                       )}
-                    </div>
-                  </div>
-                  <div className="flex gap-2">
-                    <div className="flex-1">
-                      <Progress value={classData.mean} className="h-2" />
-                    </div>
-                    <div className="w-20 text-xs text-muted-foreground text-right">
+                    </Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', gap: 1 }}>
+                    <Box sx={{ flex: 1 }}>
+                      <Progress value={classData.mean} sx={{ height: 8 }} />
+                    </Box>
+                    <Box sx={{ width: 80, fontSize: '0.75rem', color: 'text.secondary', textAlign: 'right' }}>
                       vs {classData.departmentMean}% dept
-                    </div>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                </Box>
               );
             })}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -143,30 +144,30 @@ export function HODDashboard({ departmentId, termId }: HODDashboardProps) {
           <CardTitle>Assessment Coverage by Subject</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {[
               { subject: "Mathematics", planned: 3, completed: 3, coverage: 100 },
               { subject: "English", planned: 4, completed: 3, coverage: 75 },
               { subject: "Science", planned: 3, completed: 2, coverage: 67 },
             ].map((subject) => (
-              <div key={subject.subject} className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">{subject.subject}</span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-muted-foreground">
+              <Box key={subject.subject} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box component="span" sx={{ fontWeight: 500 }}>{subject.subject}</Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {subject.completed}/{subject.planned} completed
-                    </span>
+                    </Box>
                     {subject.coverage === 100 && (
-                      <CheckCircleIcon className="h-4 w-4 text-success" />
+                      <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                     )}
-                  </div>
-                </div>
-                <Progress value={subject.coverage} className="h-2" />
-              </div>
+                  </Box>
+                </Box>
+                <Progress value={subject.coverage} sx={{ height: 8 }} />
+              </Box>
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

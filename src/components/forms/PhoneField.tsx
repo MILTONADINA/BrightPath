@@ -1,9 +1,8 @@
 import { forwardRef, useState } from "react";
+import Box from "@mui/material/Box";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
-
 interface PhoneFieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
   label: string;
   error?: string;
@@ -28,7 +27,7 @@ export const PhoneField = forwardRef<HTMLInputElement, PhoneFieldProps>(
   ({ label, error, hint, required, onValueChange, defaultCountry = "KE", className, ...props }, ref) => {
     const [country, setCountry] = useState(defaultCountry);
     const [number, setNumber] = useState("");
-    
+
     const selectedCountry = COUNTRIES.find(c => c.code === country) || COUNTRIES[0];
 
     const handleNumberChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -52,14 +51,14 @@ export const PhoneField = forwardRef<HTMLInputElement, PhoneFieldProps>(
     };
 
     return (
-      <div className="space-y-2.5 sm:space-y-2">
-        <Label htmlFor={props.id} className="text-base sm:text-sm font-medium">
+      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+        <Label htmlFor={props.id} sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>
           {label}
-          {required && <span className="text-destructive ml-1">*</span>}
+          {required && <Box component="span" sx={{ color: 'error.main', ml: 0.5 }}>*</Box>}
         </Label>
-        <div className="flex gap-2 sm:gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Select value={country} onValueChange={handleCountryChange}>
-            <SelectTrigger className="w-[160px] sm:w-[140px]">
+            <SelectTrigger sx={{ width: { sm: '140px' } }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -76,27 +75,23 @@ export const PhoneField = forwardRef<HTMLInputElement, PhoneFieldProps>(
             value={number}
             onChange={handleNumberChange}
             placeholder={selectedCountry.format}
-            className={cn(
-              "flex-1 h-12 sm:h-10 text-base sm:text-sm touch-manipulation",
-              error && "border-destructive focus-visible:ring-destructive",
-              className
-            )}
+            className={className}
             aria-invalid={!!error}
             aria-describedby={error ? `${props.id}-error` : hint ? `${props.id}-hint` : undefined}
             {...props}
           />
-        </div>
+        </Box>
         {hint && !error && (
-          <p id={`${props.id}-hint`} className="text-sm sm:text-xs text-muted-foreground">
+          <Box component="p" id={`${props.id}-hint`} sx={{ fontSize: '0.875rem', '@media (max-width:639px)': { fontSize: '0.75rem' } ,  color: 'text.secondary' }}>
             {hint}
-          </p>
+          </Box>
         )}
         {error && (
-          <p id={`${props.id}-error`} className="text-sm sm:text-xs text-destructive">
+          <Box component="p" id={`${props.id}-error`} sx={{ fontSize: '0.875rem', '@media (max-width:639px)': { fontSize: '0.75rem' } ,  color: 'error.main' }}>
             {error}
-          </p>
+          </Box>
         )}
-      </div>
+      </Box>
     );
   }
 );

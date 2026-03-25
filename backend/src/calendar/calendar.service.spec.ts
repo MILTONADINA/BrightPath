@@ -1,25 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { CalendarService } from './calendar.service';
-import { SupabaseService } from '../supabase/supabase.service';
+import { PrismaService } from '../prisma/prisma.service';
 
 describe('CalendarService', () => {
   let service: CalendarService;
 
-  const mockSupabaseClient = {
-    from: jest.fn().mockReturnThis(),
-    select: jest.fn().mockReturnThis(),
-    insert: jest.fn().mockReturnThis(),
-    update: jest.fn().mockReturnThis(),
-    delete: jest.fn().mockReturnThis(),
-    eq: jest.fn().mockReturnThis(),
-    gte: jest.fn().mockReturnThis(),
-    lte: jest.fn().mockReturnThis(),
-    order: jest.fn().mockReturnThis(),
-    single: jest.fn(),
-  };
-
-  const mockSupabaseService = {
-    getClient: jest.fn().mockReturnValue(mockSupabaseClient),
+  const mockPrismaService = {
+    calendar_events: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -27,8 +20,8 @@ describe('CalendarService', () => {
       providers: [
         CalendarService,
         {
-          provide: SupabaseService,
-          useValue: mockSupabaseService,
+          provide: PrismaService,
+          useValue: mockPrismaService,
         },
       ],
     }).compile();
@@ -51,24 +44,35 @@ describe('CalendarService', () => {
           id: '1',
           title: 'Event 1',
           tenant_id: 'tenant-1',
-          start_date: '2025-01-15',
-          end_date: '2025-01-16',
+          start_date: new Date('2025-01-15'),
+          end_date: new Date('2025-01-16'),
           event_type: 'meeting',
+          description: null,
+          location: null,
+          is_recurring: false,
+          recurrence_pattern: null,
+          created_by: 'user-1',
+          created_at: new Date(),
+          updated_at: new Date(),
         },
         {
           id: '2',
           title: 'Event 2',
           tenant_id: 'tenant-1',
-          start_date: '2025-01-20',
-          end_date: '2025-01-21',
+          start_date: new Date('2025-01-20'),
+          end_date: new Date('2025-01-21'),
           event_type: 'holiday',
+          description: null,
+          location: null,
+          is_recurring: false,
+          recurrence_pattern: null,
+          created_by: 'user-1',
+          created_at: new Date(),
+          updated_at: new Date(),
         },
       ];
 
-      mockSupabaseClient.order.mockResolvedValue({
-        data: mockEvents,
-        error: null,
-      });
+      mockPrismaService.calendar_events.findMany.mockResolvedValue(mockEvents);
 
       const result = await service.getEvents(
         'tenant-1',
@@ -77,7 +81,14 @@ describe('CalendarService', () => {
       );
 
       expect(result).toHaveLength(2);
-      expect(mockSupabaseService.getClient).toHaveBeenCalled();
+      expect(mockPrismaService.calendar_events.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          start_date: { gte: new Date('2025-01-01') },
+          end_date: { lte: new Date('2025-01-31') },
+        },
+        orderBy: { start_date: 'asc' },
+      });
     });
   });
 

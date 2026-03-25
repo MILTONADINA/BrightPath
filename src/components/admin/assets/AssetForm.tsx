@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/select';
 import { useCreateAsset, useAssetCategories } from '@/hooks/useAssets';
 import { TablesInsert } from '@/types/database.types';
+import { Box } from "@mui/material";
 
 const assetSchema = z.object({
     asset_name: z.string().min(1, 'Asset name is required'),
@@ -63,8 +64,8 @@ export function AssetForm({ onSuccess }: { onSuccess: () => void }) {
 
     return (
         <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+            <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
                     <FormField
                         control={form.control}
                         name="asset_name"
@@ -92,7 +93,7 @@ export function AssetForm({ onSuccess }: { onSuccess: () => void }) {
                             </FormItem>
                         )}
                     />
-                </div>
+                </Box>
 
                 <FormField
                     control={form.control}
@@ -133,7 +134,7 @@ export function AssetForm({ onSuccess }: { onSuccess: () => void }) {
                     )}
                 />
 
-                <div className="grid grid-cols-2 gap-4">
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
                     <FormField
                         control={form.control}
                         name="serial_number"
@@ -161,9 +162,9 @@ export function AssetForm({ onSuccess }: { onSuccess: () => void }) {
                             </FormItem>
                         )}
                     />
-                </div>
+                </Box>
 
-                <div className="grid grid-cols-2 gap-4">
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
                     <FormField
                         control={form.control}
                         name="purchase_date"
@@ -191,9 +192,9 @@ export function AssetForm({ onSuccess }: { onSuccess: () => void }) {
                             </FormItem>
                         )}
                     />
-                </div>
+                </Box>
 
-                <div className="grid grid-cols-2 gap-4">
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
                     <FormField
                         control={form.control}
                         name="condition"
@@ -242,7 +243,7 @@ export function AssetForm({ onSuccess }: { onSuccess: () => void }) {
                             </FormItem>
                         )}
                     />
-                </div>
+                </Box>
 
                 <FormField
                     control={form.control}
@@ -258,15 +259,15 @@ export function AssetForm({ onSuccess }: { onSuccess: () => void }) {
                     )}
                 />
 
-                <div className="flex justify-end gap-2">
+                <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                     <Button type="button" variant="outline" onClick={onSuccess}>
                         Cancel
                     </Button>
                     <Button type="submit" disabled={createAsset.isPending}>
                         {createAsset.isPending ? 'Creating...' : 'Create Asset'}
                     </Button>
-                </div>
-            </form>
+                </Box>
+            </Box>
         </Form>
     );
 }

@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
+import Box from "@mui/material/Box";
 import {
   Select,
   SelectContent,
@@ -162,14 +163,14 @@ export default function StudentAssignments() {
         return (
           <Badge
             variant="default"
-            className="bg-yellow-500 hover:bg-yellow-600"
+            className="hover:bg-yellow-600" sx={{ bgcolor: 'warning.main' }}
           >
             Submitted Late
           </Badge>
         );
       case "graded":
         return (
-          <Badge variant="default" className="bg-green-500 hover:bg-green-600">
+          <Badge variant="default" className="hover:bg-green-600" sx={{ bgcolor: 'success.main' }}>
             Graded
           </Badge>
         );
@@ -187,10 +188,10 @@ export default function StudentAssignments() {
 
     if (isOverdue) {
       return (
-        <span className="text-destructive text-sm flex items-center gap-1">
-          <ErrorIcon className="h-3 w-3" />
+        <Box component="span" sx={{ color: 'error.main', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          <ErrorIcon sx={{ height: 12, width: 12 }} />
           Overdue by {formatDistanceToNow(date)}
-        </span>
+        </Box>
       );
     }
 
@@ -198,146 +199,146 @@ export default function StudentAssignments() {
       const hoursLeft = (date.getTime() - Date.now()) / (1000 * 60 * 60);
       if (hoursLeft < 24) {
         return (
-          <span className="text-yellow-600 text-sm flex items-center gap-1">
-            <AccessTimeIcon className="h-3 w-3" />
+          <Box component="span" sx={{ color: 'warning.main', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+            <AccessTimeIcon sx={{ height: 12, width: 12 }} />
             Due in {formatDistanceToNow(date)}
-          </span>
+          </Box>
         );
       }
     }
 
     return (
-      <span className="text-muted-foreground text-sm flex items-center gap-1">
-        <CalendarTodayIcon className="h-3 w-3" />
+      <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+        <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
         Due {format(date, "MMM d, yyyy 'at' h:mm a")}
-      </span>
+      </Box>
     );
   };
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   if (error) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader
           title="My Assignments"
           description="View and submit your homework and assignments"
         />
         <Card>
-          <CardContent className="py-12 text-center">
-            <ErrorIcon className="h-12 w-12 mx-auto mb-4 text-destructive opacity-50" />
-            <p className="text-muted-foreground">
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <ErrorIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, color: 'error.main', opacity: 0.5 }} />
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Failed to load assignments. Please try again.
-            </p>
+            </Box>
             <Button
               variant="outline"
-              className="mt-4"
+              sx={{ mt: 2 }}
               onClick={() => window.location.reload()}
             >
               Retry
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   if (!studentId) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader
           title="My Assignments"
           description="View and submit your homework and assignments"
         />
         <Card>
-          <CardContent className="py-12 text-center">
-            <ErrorIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p className="text-muted-foreground mb-4">
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <ErrorIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+            <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
               Student profile not found
-            </p>
-            <p className="text-sm text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               This account may not be linked to a student profile. Please
               contact your administrator.
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="My Assignments"
         description="View and submit your homework and assignments"
       />
 
       {/* Stats Overview */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Total Assignments
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
           </CardContent>
         </Card>
 
         <Card className={stats.overdue > 0 ? "border-destructive" : ""}>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Pending
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.pending}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.pending}</Box>
             {stats.overdue > 0 && (
-              <p className="text-xs text-destructive mt-1">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'error.main', mt: 0.5 }}>
                 {stats.overdue} overdue
-              </p>
+              </Box>
             )}
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Submitted
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.submitted}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.submitted}</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Graded
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.graded}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.graded}</Box>
             {stats.total > 0 && (
               <Progress
                 value={(stats.graded / stats.total) * 100}
-                className="mt-2 h-1"
+                sx={{ mt: 1, height: 4 }}
               />
             )}
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-4 items-center">
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
         <Tabs
           value={filter}
           onValueChange={(v) => setFilter(v as typeof filter)}
@@ -353,8 +354,8 @@ export default function StudentAssignments() {
         </Tabs>
 
         <Select value={courseFilter} onValueChange={setCourseFilter}>
-          <SelectTrigger className="w-[200px]">
-            <FilterListIcon className="h-4 w-4 mr-2" />
+          <SelectTrigger sx={{ width: '200px' }}>
+            <FilterListIcon sx={{ height: 16, width: 16, mr: 1 }} />
             <SelectValue placeholder="Filter by course" />
           </SelectTrigger>
           <SelectContent>
@@ -366,61 +367,61 @@ export default function StudentAssignments() {
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </Box>
 
       {/* Assignments List */}
       {filteredAssignments && filteredAssignments.length > 0 ? (
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {filteredAssignments.map((assignment) => (
             <Card
               key={assignment.id}
-              className="cursor-pointer hover:bg-accent/50 transition-colors"
+              className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }}
               onClick={() => navigate(`/student/assignments/${assignment.id}`)}
             >
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <DescriptionIcon className="h-4 w-4 text-primary shrink-0" />
-                      <h3 className="font-semibold truncate">
+              <CardContent sx={{ p: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                      <DescriptionIcon sx={{ height: 16, width: 16, color: 'primary.main', flexShrink: 0 }} />
+                      <Box component="h3" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {assignment.title}
-                      </h3>
+                      </Box>
                       {getStatusBadge(assignment)}
-                    </div>
+                    </Box>
 
-                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <MenuBookIcon className="h-3 w-3" />
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 2, rowGap: 0.5, fontSize: '0.875rem', color: 'text.secondary' }}>
+                      <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <MenuBookIcon sx={{ height: 12, width: 12 }} />
                         {assignment.course?.name || "Unknown Course"}
-                      </span>
+                      </Box>
                       <span>{assignment.class_section?.name}</span>
                       <span>{assignment.total_points} points</span>
-                    </div>
+                    </Box>
 
-                    <div className="mt-2">
+                    <Box sx={{ mt: 1 }}>
                       {getDueDateDisplay(assignment.due_date)}
-                    </div>
+                    </Box>
 
                     {assignment.my_submission?.score !== null &&
                       assignment.my_submission?.score !== undefined && (
-                        <div className="mt-2 flex items-center gap-2">
-                          <Badge variant="outline" className="bg-green-50">
+                        <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Badge variant="outline" sx={{ bgcolor: 'success.light' }}>
                             Score: {assignment.my_submission.score}/
                             {assignment.total_points}
                             {assignment.my_submission.grade &&
                               ` (${assignment.my_submission.grade})`}
                           </Badge>
-                        </div>
+                        </Box>
                       )}
-                  </div>
+                  </Box>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
                     {(!assignment.my_submission ||
                       assignment.my_submission.status === "not_started" ||
                       assignment.my_submission.status === "in_progress" ||
                       assignment.my_submission.status === "returned") && (
                       <Button size="sm">
-                        <UploadIcon className="h-4 w-4 mr-1" />
+                        <UploadIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         {assignment.my_submission?.status === "returned"
                           ? "Resubmit"
                           : "Submit"}
@@ -435,29 +436,29 @@ export default function StudentAssignments() {
                     {(assignment.my_submission?.status === "graded" ||
                       assignment.my_submission?.status === "returned") && (
                       <Button size="sm" variant="outline">
-                        <CheckCircleIcon className="h-4 w-4 mr-1" />
+                        <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                         View Feedback
                       </Button>
                     )}
-                    <ChevronRightIcon className="h-5 w-5 text-muted-foreground" />
-                  </div>
-                </div>
+                    <ChevronRightIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+                  </Box>
+                </Box>
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
       ) : (
         <Card>
-          <CardContent className="py-12 text-center">
-            <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p className="text-muted-foreground">
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               {filter === "all"
                 ? "No assignments found"
                 : `No ${filter} assignments`}
-            </p>
+            </Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

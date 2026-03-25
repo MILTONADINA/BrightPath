@@ -33,6 +33,7 @@ import {
 import { useToast } from "@/hooks/useToast";
 import { useOrganizations, useOrganizationTenants } from "@/hooks/useNetworkAnalytics";
 import { useOwnerPolicies } from "@/hooks/useOwnerPolicies";
+import Box from "@mui/material/Box";
 
 type TemplateType = "grading_scale" | "attendance_rules" | "fee_structure";
 
@@ -107,66 +108,66 @@ export default function OwnerPolicies() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
   return (
-    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 space-y-8 sm:space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 sm:gap-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="text-5xl sm:text-3xl font-bold">Policy Templates</h1>
-          <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
+    <Box sx={{ px: { sm: 2 }, py: { sm: 4 }, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  maxWidth: 'lg', mx: 'auto', px: 3, py: 5, display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <Box sx={{ flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: { sm: 2 } ,  display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Policy Templates</Box>
+          <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
             Create and distribute policies to your institutions
-          </p>
-        </div>
+          </Box>
+        </Box>
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
-            <Button className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto shrink-0">
-              <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+            <Button sx={{ minHeight: { sm: '44px' }, width: { sm: 'auto' }, flexShrink: 0 }}>
+              <AddIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
               Create Template
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-4xl sm:max-w-2xl">
+          <DialogContent sx={{ maxWidth: { sm: '2xl' } }}>
             <DialogHeader>
-              <DialogTitle className="text-3xl sm:text-lg">Create Policy Template</DialogTitle>
-              <DialogDescription className="text-lg sm:text-base">
+              <DialogTitle sx={{ fontSize: { sm: '1.125rem' } }}>Create Policy Template</DialogTitle>
+              <DialogDescription sx={{ fontSize: { sm: '1rem' } }}>
                 Define a reusable policy that can be distributed to multiple schools
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-6 sm:space-y-4 py-6 sm:py-4">
-              <div className="space-y-3 sm:space-y-2">
-                <Label htmlFor="type" className="text-lg sm:text-sm">Template Type</Label>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, py: { sm: 2 } ,  display: 'flex', flexDirection: 'column', gap: 3, py: 3 }}>
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                <Label htmlFor="type" sx={{ fontSize: { sm: '0.875rem' } }}>Template Type</Label>
                 <Select
                   value={formData.template_type}
                   onValueChange={(value: TemplateType) =>
                     setFormData({ ...formData, template_type: value })
                   }
                 >
-                  <SelectTrigger className="min-h-[56px] sm:min-h-[44px] text-lg sm:text-base">
+                  <SelectTrigger sx={{ minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="grading_scale" className="text-lg sm:text-base min-h-[56px] sm:min-h-[44px]">Grading Scale</SelectItem>
-                    <SelectItem value="attendance_rules" className="text-lg sm:text-base min-h-[56px] sm:min-h-[44px]">Attendance Rules</SelectItem>
-                    <SelectItem value="fee_structure" className="text-lg sm:text-base min-h-[56px] sm:min-h-[44px]">Fee Structure</SelectItem>
+                    <SelectItem value="grading_scale" sx={{ fontSize: { sm: '1rem' }, minHeight: { sm: '44px' } }}>Grading Scale</SelectItem>
+                    <SelectItem value="attendance_rules" sx={{ fontSize: { sm: '1rem' }, minHeight: { sm: '44px' } }}>Attendance Rules</SelectItem>
+                    <SelectItem value="fee_structure" sx={{ fontSize: { sm: '1rem' }, minHeight: { sm: '44px' } }}>Fee Structure</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-3 sm:space-y-2">
-                <Label htmlFor="name" className="text-lg sm:text-sm">Template Name</Label>
+              </Box>
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                <Label htmlFor="name" sx={{ fontSize: { sm: '0.875rem' } }}>Template Name</Label>
                 <Input
                   id="name"
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="e.g., Standard Grading Scale"
-                  className="min-h-[56px] sm:min-h-[44px] text-lg sm:text-base"
+                  sx={{ minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}
                 />
-              </div>
-              <div className="space-y-3 sm:space-y-2">
-                <Label htmlFor="description" className="text-lg sm:text-sm">Description</Label>
+              </Box>
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                <Label htmlFor="description" sx={{ fontSize: { sm: '0.875rem' } }}>Description</Label>
                 <Textarea
                   id="description"
                   value={formData.description}
@@ -175,11 +176,11 @@ export default function OwnerPolicies() {
                   }
                   placeholder="Describe this policy template..."
                   rows={3}
-                  className="text-lg sm:text-base"
+                  sx={{ fontSize: { sm: '1rem' } }}
                 />
-              </div>
-              <div className="space-y-3 sm:space-y-2">
-                <Label htmlFor="data" className="text-lg sm:text-sm">Template Data (JSON)</Label>
+              </Box>
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                <Label htmlFor="data" sx={{ fontSize: { sm: '0.875rem' } }}>Template Data (JSON)</Label>
                 <Textarea
                   id="data"
                   value={formData.template_data}
@@ -188,40 +189,40 @@ export default function OwnerPolicies() {
                   }
                   placeholder='{"rules": [], "settings": {}}'
                   rows={8}
-                  className="font-mono text-base sm:text-sm"
+                  sx={{ fontFamily: 'monospace', fontSize: { sm: '0.875rem' } }}
                 />
-              </div>
-            </div>
-            <DialogFooter className="gap-3 sm:gap-2">
+              </Box>
+            </Box>
+            <DialogFooter sx={{ gap: { sm: 1 } }}>
               <Button
                 variant="outline"
                 onClick={() => setCreateOpen(false)}
-                className="touch-manipulation min-h-[56px] sm:min-h-[44px] flex-1 sm:flex-initial"
+                sx={{ minHeight: { sm: '44px' }, flex: 1 }}
               >
                 Cancel
               </Button>
               <Button
                 onClick={handleCreate}
                 disabled={isCreating}
-                className="touch-manipulation min-h-[56px] sm:min-h-[44px] flex-1 sm:flex-initial"
+                sx={{ minHeight: { sm: '44px' }, flex: 1 }}
               >
                 {isCreating && (
-                  <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 }, animation: 'spin 1s linear infinite' }} />
                 )}
                 Create Template
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
 
       {templates && templates.length > 0 ? (
-        <div className="grid gap-6 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
           {templates.map((template) => (
             <Card key={template.id}>
               <CardHeader>
-                <div className="flex items-start justify-between">
-                  <DescriptionIcon className="h-10 w-10 sm:h-8 sm:w-8 text-primary" />
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                  <DescriptionIcon sx={{ height: { sm: 32 }, width: { sm: 32 }, color: 'primary.main' }} />
                   <Button
                     variant="ghost"
                     size="sm"
@@ -229,34 +230,34 @@ export default function OwnerPolicies() {
                       setSelectedTemplate(template.id);
                       setDistributeOpen(true);
                     }}
-                    className="touch-manipulation min-h-[48px] min-w-[48px] sm:min-h-[36px] sm:min-w-[36px]"
+                    sx={{ minHeight: { sm: '36px' }, minWidth: { sm: '36px' } }}
                   >
-                    <SendIcon className="h-6 w-6 sm:h-4 sm:w-4" />
+                    <SendIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                   </Button>
-                </div>
-                <CardTitle className="text-2xl sm:text-lg">{template.name || template.policy_key}</CardTitle>
-                <CardDescription className="text-base sm:text-sm">
+                </Box>
+                <CardTitle sx={{ fontSize: { sm: '1.125rem' } }}>{template.name || template.policy_key}</CardTitle>
+                <CardDescription sx={{ fontSize: { sm: '0.875rem' } }}>
                   {(template.template_type || template.policy_type || '').replace("_", " ")}
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <p className="text-base sm:text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
                   {template.description}
-                </p>
+                </Box>
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
       ) : (
         <Card>
-          <CardContent className="flex flex-col items-center justify-center py-16 sm:py-12">
-            <DescriptionIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
-            <p className="text-lg sm:text-base text-muted-foreground mb-6 sm:mb-4">No policy templates yet</p>
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 } }}>
+            <DescriptionIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+            <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mb: { sm: 2 } }}>No policy templates yet</Box>
             <Button
               onClick={() => setCreateOpen(true)}
-              className="touch-manipulation min-h-[56px] sm:min-h-[44px]"
+              sx={{ minHeight: { sm: '44px' } }}
             >
-              <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+              <AddIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
               Create Your First Template
             </Button>
           </CardContent>
@@ -272,16 +273,16 @@ export default function OwnerPolicies() {
               Select institutions to receive this policy template
             </DialogDescription>
           </DialogHeader>
-          <div className="py-4">
-            <p className="text-sm mb-4">
+          <Box sx={{ py: 2 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', mb: 2 }}>
               Selected institutions will receive a copy of this template that they can apply.
-            </p>
+            </Box>
             {tenants && tenants.length > 0 && (
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {tenants.map((tenant) => (
                   <label
                     key={tenant.id}
-                    className="flex items-center space-x-2 p-2 rounded hover:bg-muted cursor-pointer"
+                    sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1, p: 1, borderRadius: 1, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                   >
                     <input
                       type="checkbox"
@@ -291,9 +292,9 @@ export default function OwnerPolicies() {
                     <span>{tenant.name}</span>
                   </label>
                 ))}
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDistributeOpen(false)}>
               Cancel
@@ -309,13 +310,13 @@ export default function OwnerPolicies() {
               disabled={isDistributing}
             >
               {isDistributing && (
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
               )}
               Distribute
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

@@ -5,6 +5,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import EditIcon from "@mui/icons-material/Edit";
 import { useQuery } from "@tanstack/react-query";
 import { fetchPlanTemplates } from "@/lib/api/owner";
+import { Box } from "@mui/material";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -51,16 +52,16 @@ export function PlanTemplatesTab() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box>
               <CardTitle>Plan Templates</CardTitle>
               <CardDescription>Manage subscription plan templates and pricing</CardDescription>
-            </div>
+            </Box>
             <Button onClick={() => setIsBuilderOpen(true)}>
-              <AutoAwesomeIcon className="mr-2 h-4 w-4" />
+              <AutoAwesomeIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Custom Plan Builder
             </Button>
-          </div>
+          </Box>
         </CardHeader>
 
       <CardContent>
@@ -79,10 +80,10 @@ export function PlanTemplatesTab() {
             {templates?.map((template) => (
               <TableRow key={template.id}>
                 <TableCell>
-                  <div className="flex items-center gap-2">
-                    <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
-                    <span className="font-medium">{template.name}</span>
-                  </div>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                    <Box component="span" sx={{ fontWeight: 500 }}>{template.name}</Box>
+                  </Box>
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline">v{template.version}</Badge>
@@ -94,22 +95,22 @@ export function PlanTemplatesTab() {
                     : "Free"}
                 </TableCell>
                 <TableCell>
-                  <div className="text-sm text-muted-foreground">
+                  <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {Object.keys(template.features || {}).length} features
-                  </div>
+                  </Box>
                 </TableCell>
                 <TableCell>
-                  <div className="flex items-center gap-1">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                     <Button variant="ghost" size="sm" aria-label={`Edit plan ${template.name}`}>
-                      <EditIcon className="h-4 w-4" aria-hidden="true" />
+                      <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
                     <Button variant="ghost" size="sm" aria-label={`Duplicate plan ${template.name}`}>
-                      <ContentCopyIcon className="h-4 w-4" aria-hidden="true" />
+                      <ContentCopyIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
                     <Button variant="ghost" size="sm" aria-label={`Archive plan ${template.name}`}>
-                      <Archive className="h-4 w-4" aria-hidden="true" />
+                      <Archive sx={{ height: 16, width: 16 }} aria-hidden="true" />
                     </Button>
-                  </div>
+                  </Box>
                 </TableCell>
               </TableRow>
             ))}
@@ -120,7 +121,7 @@ export function PlanTemplatesTab() {
 
     {/* Custom Plan Builder Dialog */}
     <Dialog open={isBuilderOpen} onOpenChange={setIsBuilderOpen}>
-      <DialogContent className="max-w-7xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '7xl', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Custom Plan Builder</DialogTitle>
           <DialogDescription>

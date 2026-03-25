@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { useForm } from "react-hook-form";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -32,7 +33,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -117,7 +117,7 @@ export function CreateSessionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent sx={{ maxWidth: 'md' }}>
         <DialogHeader>
           <DialogTitle>Create Attendance Session</DialogTitle>
           <DialogDescription>
@@ -126,7 +126,7 @@ export function CreateSessionDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <FormField
               control={form.control}
               name="class_section_id"
@@ -182,34 +182,31 @@ export function CreateSessionDialog({
               control={form.control}
               name="date"
               render={({ field }) => (
-                <FormItem className="flex flex-col">
+                <FormItem sx={{ display: 'flex', flexDirection: 'column' }}>
                   <FormLabel>Date</FormLabel>
                   <Popover>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
                           variant="outline"
-                          className={cn(
-                            "pl-3 text-left font-normal",
-                            !field.value && "text-muted-foreground"
-                          )}
+                          sx={{ pl: 1.5, justifyContent: 'flex-start', fontWeight: 'normal', ...((!field.value) && { color: 'text.secondary' }) }}
                         >
                           {field.value ? (
                             format(field.value, "PPP")
                           ) : (
                             <span>Pick a date</span>
                           )}
-                          <CalendarTodayIcon className="ml-auto h-4 w-4 opacity-50" />
+                          <CalendarTodayIcon sx={{ ml: 'auto', height: 16, width: 16, opacity: 0.5 }} />
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
+                    <PopoverContent sx={{ width: 'auto', p: 0 }} align="start">
                       <Calendar
                         mode="single"
                         selected={field.value}
                         onSelect={field.onChange}
                         initialFocus
-                        className="pointer-events-auto"
+                        sx={{ pointerEvents: 'auto' }}
                       />
                     </PopoverContent>
                   </Popover>
@@ -241,7 +238,7 @@ export function CreateSessionDialog({
               )}
             />
 
-            <div className="flex justify-end gap-3 pt-4">
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, pt: 2 }}>
               <Button
                 type="button"
                 variant="outline"
@@ -254,8 +251,8 @@ export function CreateSessionDialog({
                   ? "Creating..."
                   : "Create & Mark Attendance"}
               </Button>
-            </div>
-          </form>
+            </Box>
+          </Box>
         </Form>
       </DialogContent>
     </Dialog>

@@ -6,6 +6,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { fetchNetworkDashboardStats } from "@/lib/api/owner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import Box from "@mui/material/Box";
 
 export default function NetworkDashboard() {
   const { data: stats, isLoading, error } = useQuery({
@@ -17,92 +18,90 @@ export default function NetworkDashboard() {
 
   // Show header immediately even while loading to prevent test flakiness
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Owner Console</h1>
-        <p className="text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Owner Console</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Manage your network of institutions
-        </p>
+        </Box>
       </div>
 
       {isLoading && (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           {[...Array(4)].map((_, i) => (
-            <Skeleton key={i} className="h-32" />
+            <Skeleton key={i} sx={{ height: 128 }} />
           ))}
-        </div>
+        </Box>
       )}
 
       {error && (
-        <div className="text-destructive">Error loading dashboard data. Please try again.</div>
+        <Box sx={{ color: 'error.main' }}>Error loading dashboard data. Please try again.</Box>
       )}
 
       {!isLoading && !error && (
         <>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Institutions</CardTitle>
-            <BusinessIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Institutions</CardTitle>
+            <BusinessIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.totalInstitutions}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalInstitutions}</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Students</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.totalStudents}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalStudents}</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Revenue</CardTitle>
+            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               ${(stats?.totalRevenue || 0).toLocaleString()}
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Growth Rate</CardTitle>
-            <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Growth Rate</CardTitle>
+            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">+12.5%</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>+12.5%</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader>
           <CardTitle>Institutions</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {stats?.institutions.map((inst) => (
-              <div
-                key={inst.id}
-                className="flex items-center justify-between p-3 border rounded-lg"
-              >
-                <span className="font-medium">{inst.name}</span>
-                <BusinessIcon className="h-4 w-4 text-muted-foreground" />
-              </div>
+              <Box
+                key={inst.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                <Box component="span" sx={{ fontWeight: 500 }}>{inst.name}</Box>
+                <BusinessIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+              </Box>
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
         </>
       )}
-    </div>
+    </Box>
   );
 }

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/useToast";
+import { Box } from "@mui/material";
 
 interface ReAuthDialogProps {
   open: boolean;
@@ -95,21 +96,21 @@ export function ReAuthDialog({ open, onOpenChange, onSuccess, actionDescription 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent sx={{ maxWidth: { sm: 'md' } }}>
         <DialogHeader>
-          <div className="flex items-center gap-2">
-            <VerifiedUserIcon className="h-5 w-5 text-primary" />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <VerifiedUserIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
             <DialogTitle>Re-authenticate to Continue</DialogTitle>
-          </div>
+          </Box>
           <DialogDescription>
             This action requires additional verification: {actionDescription}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {isCooldown && (
             <Alert variant="destructive">
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 Too many failed attempts. Please wait {remainingTime} seconds before trying again.
               </AlertDescription>
@@ -118,14 +119,14 @@ export function ReAuthDialog({ open, onOpenChange, onSuccess, actionDescription 
 
           {failedAttempts > 0 && !isCooldown && (
             <Alert variant="destructive">
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 Invalid code. {3 - failedAttempts} attempts remaining.
               </AlertDescription>
             </Alert>
           )}
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="totp">Authentication Code (2FA)</Label>
             <Input
               id="totp"
@@ -137,18 +138,18 @@ export function ReAuthDialog({ open, onOpenChange, onSuccess, actionDescription 
               disabled={isVerifying || !!isCooldown}
               autoFocus
             />
-            <p className="text-xs text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Enter the 6-digit code from your authenticator app
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="flex gap-2">
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Button
               onClick={handleVerify}
               disabled={totpCode.length !== 6 || isVerifying || !!isCooldown}
-              className="flex-1"
+              sx={{ flex: 1 }}
             >
-              {isVerifying && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isVerifying && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Verify & Continue
             </Button>
             <Button
@@ -158,8 +159,8 @@ export function ReAuthDialog({ open, onOpenChange, onSuccess, actionDescription 
             >
               Cancel
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </DialogContent>
     </Dialog>
   );

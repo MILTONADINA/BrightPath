@@ -22,6 +22,7 @@ import { AddBookDialog } from "./BookDialog";
 import { IssueBookDialog } from "./IssueBookDialog";
 import { useLibraryBooks, useLibraryTransactions } from "@/hooks/useLibrary";
 import { format } from "date-fns";
+import { Box } from "@mui/material";
 
 export function LibraryManagementTab() {
   const [addBookOpen, setAddBookOpen] = useState(false);
@@ -81,112 +82,112 @@ export function LibraryManagementTab() {
 
   if (booksLoading || transactionsLoading) {
     return (
-      <div className="flex items-center justify-center py-12 sm:py-10 md:py-8">
-        <CircularProgress className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: { md: 4 } }}>
+        <CircularProgress sx={{ height: { sm: 24 }, width: { sm: 24 }, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6 sm:space-y-5 md:space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-3">
+    <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
+      <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: { sm: 1.5 } }}>
         <div>
-          <h2 className="text-2xl sm:text-xl md:text-lg font-bold">Library Management</h2>
-          <p className="text-muted-foreground text-base sm:text-sm md:text-xs">
+          <Box component="h2" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700 }}>Library Management</Box>
+          <Box component="p" sx={{ color: 'text.secondary', fontSize: { md: '0.75rem' } }}>
             Manage books, track borrowing, and monitor returns
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2 sm:gap-1.5">
-          <Button variant="outline" onClick={() => setIssueBookOpen(true)} className="flex-1 sm:flex-none min-h-[48px] sm:min-h-[40px] touch-manipulation">
-            <CalendarTodayIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
-            <span className="hidden sm:inline">Issue Book</span>
-            <span className="sm:hidden">Issue</span>
+        <Box sx={{ display: 'flex', gap: { sm: 0.75 } }}>
+          <Button variant="outline" onClick={() => setIssueBookOpen(true)} sx={{ flex: { sm: 'none' }, minHeight: { sm: '40px' } }}>
+            <CalendarTodayIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
+            <Box component="span" sx={{ display: { sm: 'inline' } }}>Issue Book</Box>
+            <Box component="span" sx={{ display: { sm: 'none' } }}>Issue</Box>
           </Button>
-          <Button onClick={() => setAddBookOpen(true)} className="flex-1 sm:flex-none min-h-[48px] sm:min-h-[40px] touch-manipulation">
-            <AddIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
-            <span className="hidden sm:inline">Add Book</span>
-            <span className="sm:hidden">Add</span>
+          <Button onClick={() => setAddBookOpen(true)} sx={{ flex: { sm: 'none' }, minHeight: { sm: '40px' } }}>
+            <AddIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
+            <Box component="span" sx={{ display: { sm: 'inline' } }}>Add Book</Box>
+            <Box component="span" sx={{ display: { sm: 'none' } }}>Add</Box>
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 sm:gap-3 grid-cols-2 md:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: { sm: 1.5 }, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
         <Card>
-          <CardContent className="pt-6 sm:pt-5 md:pt-4">
-            <div className="flex items-center justify-between gap-2">
+          <CardContent sx={{ pt: { md: 2 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
               <div>
-                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Total Books</p>
-                <p className="text-2xl sm:text-xl md:text-lg font-bold mt-1">{libraryStats.totalBooks}</p>
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem', md: '0.625rem' }, color: 'text.secondary' }}>Total Books</Box>
+                <Box component="p" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700, mt: 0.5 }}>{libraryStats.totalBooks}</Box>
               </div>
-              <MenuBookIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-primary shrink-0" />
-            </div>
+              <MenuBookIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'primary.main', flexShrink: 0 }} />
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6 sm:pt-5 md:pt-4">
-            <div className="flex items-center justify-between gap-2">
+          <CardContent sx={{ pt: { md: 2 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
               <div>
-                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Available</p>
-                <p className="text-2xl sm:text-xl md:text-lg font-bold text-success mt-1">
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem', md: '0.625rem' }, color: 'text.secondary' }}>Available</Box>
+                <Box component="p" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700, color: 'success.main', mt: 0.5 }}>
                   {libraryStats.availableBooks}
-                </p>
+                </Box>
               </div>
-              <MenuBookIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-success shrink-0" />
-            </div>
+              <MenuBookIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'success.main', flexShrink: 0 }} />
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6 sm:pt-5 md:pt-4">
-            <div className="flex items-center justify-between gap-2">
+          <CardContent sx={{ pt: { md: 2 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
               <div>
-                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Issued</p>
-                <p className="text-2xl sm:text-xl md:text-lg font-bold text-warning mt-1">
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem', md: '0.625rem' }, color: 'text.secondary' }}>Issued</Box>
+                <Box component="p" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700, color: 'warning.main', mt: 0.5 }}>
                   {libraryStats.issuedBooks}
-                </p>
+                </Box>
               </div>
-              <PeopleIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-warning shrink-0" />
-            </div>
+              <PeopleIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'warning.main', flexShrink: 0 }} />
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6 sm:pt-5 md:pt-4">
-            <div className="flex items-center justify-between gap-2">
+          <CardContent sx={{ pt: { md: 2 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
               <div>
-                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Overdue</p>
-                <p className="text-2xl sm:text-xl md:text-lg font-bold text-destructive mt-1">
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem', md: '0.625rem' }, color: 'text.secondary' }}>Overdue</Box>
+                <Box component="p" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700, color: 'error.main', mt: 0.5 }}>
                   {libraryStats.overdueBooks}
-                </p>
+                </Box>
               </div>
-              <ErrorIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-destructive shrink-0" />
-            </div>
+              <ErrorIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'error.main', flexShrink: 0 }} />
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Books Inventory */}
       <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-3">
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: { sm: 1.5 } }}>
             <div>
-              <CardTitle className="text-xl sm:text-lg md:text-base">Books Inventory</CardTitle>
-              <CardDescription className="text-sm sm:text-xs">All books in the library collection</CardDescription>
+              <CardTitle sx={{ fontSize: { md: '1rem' } }}>Books Inventory</CardTitle>
+              <CardDescription sx={{ fontSize: { sm: '0.75rem' } }}>All books in the library collection</CardDescription>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1 sm:flex-none">
-                <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 sm:h-3 sm:w-3 text-muted-foreground" />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box sx={{ position: 'relative', flex: { sm: 'none' } }}>
+                <SearchIcon sx={{ position: 'absolute', top: 10, left: 8, height: { sm: 12 }, width: { sm: 12 }, color: 'text.secondary' }} />
                 <Input 
                   placeholder="Search books..." 
-                  className="pl-8 w-full sm:w-64 min-h-[44px] sm:min-h-[40px]"
+                  sx={{ pl: 4, width: { sm: 256 }, minHeight: { sm: '40px' } }}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
         </CardHeader>
         <CardContent>
           <Table>
@@ -205,14 +206,14 @@ export function LibraryManagementTab() {
             <TableBody>
               {filteredBooks.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={8} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                     {searchQuery ? "No books found matching your search" : "No books in library yet"}
                   </TableCell>
                 </TableRow>
               ) : (
                 filteredBooks.map((book) => (
                   <TableRow key={book.id}>
-                    <TableCell className="font-medium">{book.title}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{book.title}</TableCell>
                     <TableCell>{book.author}</TableCell>
                     <TableCell>{book.isbn || '-'}</TableCell>
                     <TableCell>
@@ -220,12 +221,12 @@ export function LibraryManagementTab() {
                     </TableCell>
                     <TableCell>{book.total_copies}</TableCell>
                     <TableCell>
-                      <span className="text-success font-medium">{book.available_copies}</span>
+                      <Box component="span" sx={{ color: 'success.main', fontWeight: 500 }}>{book.available_copies}</Box>
                     </TableCell>
                     <TableCell>
-                      <span className="text-warning font-medium">
+                      <Box component="span" sx={{ color: 'warning.main', fontWeight: 500 }}>
                         {book.total_copies - book.available_copies}
-                      </span>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       <Button 
@@ -248,8 +249,8 @@ export function LibraryManagementTab() {
       {/* Recent Issues */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl sm:text-lg md:text-base">Recent Book Issues</CardTitle>
-          <CardDescription className="text-sm sm:text-xs">Latest book borrowing records</CardDescription>
+          <CardTitle sx={{ fontSize: { md: '1rem' } }}>Recent Book Issues</CardTitle>
+          <CardDescription sx={{ fontSize: { sm: '0.75rem' } }}>Latest book borrowing records</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -266,7 +267,7 @@ export function LibraryManagementTab() {
             <TableBody>
               {recentTransactions.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={6} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                     No book issues yet
                   </TableCell>
                 </TableRow>
@@ -280,12 +281,12 @@ export function LibraryManagementTab() {
                     <TableRow key={transaction.id}>
                       <TableCell>
                         <div>
-                          <p className="font-medium">
+                          <Box component="p" sx={{ fontWeight: 500 }}>
                             {transaction.student?.profile?.full_name || 'Unknown'}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             {transaction.student?.admission_number || '-'}
-                          </p>
+                          </Box>
                         </div>
                       </TableCell>
                       <TableCell>{transaction.book?.title || 'Unknown'}</TableCell>
@@ -312,6 +313,6 @@ export function LibraryManagementTab() {
 
       <AddBookDialog open={addBookOpen} onOpenChange={setAddBookOpen} />
       <IssueBookDialog open={issueBookOpen} onOpenChange={setIssueBookOpen} />
-    </div>
+    </Box>
   );
 }

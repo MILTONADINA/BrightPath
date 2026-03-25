@@ -1,3 +1,4 @@
+import React from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 
@@ -14,7 +15,7 @@ interface TrendChartProps {
   color?: string;
 }
 
-export function TrendChart({ 
+export const TrendChart = React.memo(function TrendChart({
   title, 
   description, 
   data, 
@@ -35,9 +36,9 @@ export function TrendChart({
             <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
             <XAxis 
               dataKey={xKey}
-              className="text-xs"
+              sx={{ fontSize: '0.75rem' }}
             />
-            <YAxis className="text-xs" />
+            <YAxis sx={{ fontSize: '0.75rem' }} />
             <Tooltip 
               contentStyle={{ 
                 backgroundColor: "hsl(var(--background))",
@@ -58,4 +59,4 @@ export function TrendChart({
       </CardContent>
     </Card>
   );
-}
+});

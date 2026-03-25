@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -30,18 +31,15 @@ export function DateRangePicker({
   };
 
   return (
-    <div className={cn("grid gap-2", className)}>
+    <Box className={className} sx={{ display: 'grid', gap: 1 }}>
       <Popover>
         <PopoverTrigger asChild>
           <Button
             id="date"
             variant="outline"
-            className={cn(
-              "w-full justify-start text-left font-normal",
-              !date && "text-muted-foreground"
-            )}
+            sx={{ width: '100%', justifyContent: 'flex-start', textAlign: 'left', fontWeight: 'normal', color: !date ? 'text.secondary' : 'text.primary' }}
           >
-            <CalendarTodayIcon className="mr-2 h-4 w-4" />
+            <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
             {date?.from ? (
               date.to ? (
                 <>
@@ -56,7 +54,7 @@ export function DateRangePicker({
             )}
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-auto p-0" align="start">
+        <PopoverContent sx={{ width: 'auto', p: 0 }} align="start">
           <Calendar
             initialFocus
             mode="range"
@@ -67,6 +65,6 @@ export function DateRangePicker({
           />
         </PopoverContent>
       </Popover>
-    </div>
+    </Box>
   );
 }

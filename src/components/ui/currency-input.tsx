@@ -6,7 +6,7 @@
 import { forwardRef, useState, useEffect, useCallback } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 // Default to Kenyan Shilling, but can be configured
 const DEFAULT_CURRENCY = "KES";
@@ -78,13 +78,22 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
     };
 
     return (
-      <div className="space-y-2">
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
         {label && <Label htmlFor={id}>{label}</Label>}
-        <div className="relative">
+        <Box sx={{ position: "relative" }}>
           {showSymbol && (
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+            <Box
+              component="span"
+              sx={{
+                position: "absolute",
+                left: 12,
+                top: "50%",
+                transform: "translateY(-50%)",
+                color: "text.secondary",
+              }}
+            >
               {currency === "KES" ? "KES" : currency}
-            </span>
+            </Box>
           )}
           <Input
             ref={ref}
@@ -94,25 +103,24 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
             value={displayValue}
             onChange={handleChange}
             onBlur={handleBlur}
-            className={cn(
-              showSymbol && "pl-12",
-              "min-h-[48px] sm:touch-target-sm",
-              error && "border-destructive",
-              className
-            )}
+            className={className}
+            sx={{
+              ...(showSymbol && { pl: 6 }),
+              minHeight: { xs: 48, sm: 40 },
+              ...(error && { borderColor: "error.main" }),
+            }}
             aria-invalid={error ? "true" : "false"}
             aria-describedby={error ? `${id}-error` : undefined}
             {...props}
           />
-        </div>
+        </Box>
         {error && (
-          <p id={`${id}-error`} className="text-sm text-destructive" role="alert">
+          <Box component="p" id={`${id}-error`} sx={{ fontSize: "0.875rem", color: "error.main" }} role="alert">
             {error}
-          </p>
+          </Box>
         )}
-      </div>
+      </Box>
     );
   }
 );
 CurrencyInput.displayName = "CurrencyInput";
-

@@ -1,5 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from "react";
 import WarningIcon from "@mui/icons-material/Warning";
+import Box from "@mui/material/Box";
 import { Button } from "./ui/button";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { prodConsole } from "@/lib/production-logger";
@@ -51,26 +52,26 @@ export class ErrorBoundary extends Component<Props, State> {
       }
 
       return (
-        <div className="flex items-center justify-center min-h-screen p-6 sm:p-5 md:p-4">
-          <Alert variant="destructive" className="max-w-lg sm:max-w-md">
-            <WarningIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
-            <AlertTitle className="text-xl sm:text-lg md:text-base">
+        <Box sx={{ p: { md: 2 } ,  display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', p: 3 }}>
+          <Alert variant="destructive" sx={{ maxWidth: { sm: 'md' } }}>
+            <WarningIcon sx={{ height: { md: 20 }, width: { md: 20 } ,  height: '28px', width: '28px' }} />
+            <AlertTitle sx={{ fontSize: { md: '1rem' } ,  fontSize: '1.25rem' }}>
               Something went wrong
             </AlertTitle>
-            <AlertDescription className="mt-4 sm:mt-3 md:mt-2">
-              <p className="mb-6 sm:mb-5 md:mb-4 text-lg sm:text-base md:text-sm">
+            <AlertDescription sx={{ mt: { md: 1 } ,  mt: 2 }}>
+              <Box component="p" sx={{ mb: { md: 2 }, fontSize: { md: '0.875rem' } ,  mb: 3, fontSize: '1.125rem' }}>
                 {this.state.error?.message || "An unexpected error occurred"}
-              </p>
+              </Box>
               <Button
                 onClick={this.handleReset}
                 variant="outline"
-                className="min-h-[52px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
+                 sx={{ minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } ,  minHeight: '52px', fontSize: '1.125rem' }}
               >
                 Try again
               </Button>
             </AlertDescription>
           </Alert>
-        </div>
+        </Box>
       );
     }
 

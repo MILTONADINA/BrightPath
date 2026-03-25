@@ -19,6 +19,7 @@ import { useStudentEnrollments, useStudentGPA, useTranscriptRequests } from "@/h
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface CourseEnrollment { id: string; enrollment_status?: string; letter_grade?: string; course?: { code?: string; name?: string; credit_hours?: number } }
 interface GPARecord { id: string; gpa_type?: string; gpa?: number; credits_earned?: number; credits_attempted?: number; academic_standing?: string }
@@ -34,7 +35,7 @@ export default function CourseCreditsPage() {
   const isLoading = enrLoading || gpaLoading || transcriptLoading;
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
   // Error state
@@ -58,41 +59,41 @@ export default function CourseCreditsPage() {
   const transcriptStatusColors: Record<string, string> = { pending: "bg-yellow-100 text-yellow-800", processing: "bg-blue-100 text-blue-800", ready: "bg-green-100 text-green-800", delivered: "bg-gray-100 text-gray-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Course Credits" description="View enrollments and GPA" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Enrollments</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Enrollments</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedEnrollments.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedEnrollments.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Credits Earned</CardTitle>
-            <GradeIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Credits Earned</CardTitle>
+            <GradeIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{totalCredits}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{totalCredits}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Cumulative GPA</CardTitle>
-            <TrendingUpIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Cumulative GPA</CardTitle>
+            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{cumulativeGPA?.gpa?.toFixed(2) || "-"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{cumulativeGPA?.gpa?.toFixed(2) || "-"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Transcripts</CardTitle>
-            <DescriptionIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Transcripts</CardTitle>
+            <DescriptionIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{typedTranscripts.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{typedTranscripts.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="enrollments" className="space-y-4">
+      <Tabs defaultValue="enrollments" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList><TabsTrigger value="enrollments">Enrollments</TabsTrigger><TabsTrigger value="gpa">GPA</TabsTrigger><TabsTrigger value="transcripts">Transcripts</TabsTrigger></TabsList>
 
         <TabsContent value="enrollments">
@@ -101,15 +102,15 @@ export default function CourseCreditsPage() {
             <CardContent>
               {typedEnrollments.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Course</TableHead><TableHead className="text-center">Credits</TableHead><TableHead className="text-center">Grade</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Code</TableHead><TableHead>Course</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits</TableHead><TableHead sx={{ textAlign: 'center' }}>Grade</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedEnrollments.slice(0, 15).map((e) => (
                       <TableRow key={e.id}>
-                        <TableCell className="font-medium">{e.course?.code || "-"}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{e.course?.code || "-"}</TableCell>
                         <TableCell>{e.course?.name || "-"}</TableCell>
-                        <TableCell className="text-center">{e.course?.credit_hours || 0}</TableCell>
-                        <TableCell className="text-center">{e.letter_grade || "-"}</TableCell>
-                        <TableCell className="text-center"><Badge className={statusColors[e.enrollment_status || ""] || ""}>{e.enrollment_status || "-"}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{e.course?.credit_hours || 0}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{e.letter_grade || "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[e.enrollment_status || ""] || ""}>{e.enrollment_status || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -131,15 +132,15 @@ export default function CourseCreditsPage() {
             <CardContent>
               {typedGPA.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead className="text-center">GPA</TableHead><TableHead className="text-center">Credits Earned</TableHead><TableHead className="text-center">Credits Attempted</TableHead><TableHead className="text-center">Standing</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>GPA</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits Earned</TableHead><TableHead sx={{ textAlign: 'center' }}>Credits Attempted</TableHead><TableHead sx={{ textAlign: 'center' }}>Standing</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedGPA.map((g) => (
                       <TableRow key={g.id}>
-                        <TableCell className="font-medium capitalize">{g.gpa_type || "-"}</TableCell>
-                        <TableCell className="text-center font-bold">{g.gpa?.toFixed(2) || "-"}</TableCell>
-                        <TableCell className="text-center">{g.credits_earned || 0}</TableCell>
-                        <TableCell className="text-center">{g.credits_attempted || 0}</TableCell>
-                        <TableCell className="text-center"><Badge className="capitalize">{g.academic_standing?.replace("_", " ") || "-"}</Badge></TableCell>
+                        <TableCell sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{g.gpa_type || "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{g.gpa?.toFixed(2) || "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{g.credits_earned || 0}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{g.credits_attempted || 0}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge sx={{ textTransform: 'capitalize' }}>{g.academic_standing?.replace("_", " ") || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -161,14 +162,14 @@ export default function CourseCreditsPage() {
             <CardContent>
               {typedTranscripts.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead className="text-center">Copies</TableHead><TableHead className="text-center">Fee</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Copies</TableHead><TableHead sx={{ textAlign: 'center' }}>Fee</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedTranscripts.map((t) => (
                       <TableRow key={t.id}>
-                        <TableCell className="font-medium capitalize">{t.transcript_type || "-"}</TableCell>
-                        <TableCell className="text-center">{t.copies_requested || 1}</TableCell>
-                        <TableCell className="text-center">${t.fee_amount || 0}</TableCell>
-                        <TableCell className="text-center"><Badge className={transcriptStatusColors[t.status || ""] || ""}>{t.status || "-"}</Badge></TableCell>
+                        <TableCell sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{t.transcript_type || "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{t.copies_requested || 1}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>${t.fee_amount || 0}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={transcriptStatusColors[t.status || ""] || ""}>{t.status || "-"}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -184,6 +185,6 @@ export default function CourseCreditsPage() {
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

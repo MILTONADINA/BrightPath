@@ -16,6 +16,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
+import Box from "@mui/material/Box";
 import {
     Select,
     SelectContent,
@@ -43,36 +44,36 @@ export default function AssetManagementPage() {
     );
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <PageHeader
                 title="Asset Management"
                 description="Manage school assets and inventory"
                 action={
                     <Button onClick={() => setIsCreateDialogOpen(true)}>
-                        <AddIcon className="h-4 w-4 mr-2" />
+                        <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Add Asset
                     </Button>
                 }
             />
 
-            <Card className="p-6">
-                <div className="flex flex-col md:flex-row gap-4 mb-6">
-                    <div className="flex-1">
-                        <div className="relative">
-                            <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Card sx={{ p: 3 }}>
+                <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2, mb: 3 }}>
+                    <Box sx={{ flex: 1 }}>
+                        <Box sx={{ position: 'relative' }}>
+                            <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
                             <Input
                                 placeholder="Search assets by name or code..."
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                className="pl-10"
+                                sx={{ pl: 5 }}
                             />
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
 
-                    <div className="flex gap-2">
+                    <Box sx={{ display: 'flex', gap: 1 }}>
                         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                            <SelectTrigger className="w-[180px]">
-                                <FilterListIcon className="h-4 w-4 mr-2" />
+                            <SelectTrigger sx={{ width: '180px' }}>
+                                <FilterListIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                 <SelectValue placeholder="Category" />
                             </SelectTrigger>
                             <SelectContent>
@@ -86,7 +87,7 @@ export default function AssetManagementPage() {
                         </Select>
 
                         <Select value={statusFilter} onValueChange={setStatusFilter}>
-                            <SelectTrigger className="w-[180px]">
+                            <SelectTrigger sx={{ width: '180px' }}>
                                 <SelectValue placeholder="Status" />
                             </SelectTrigger>
                             <SelectContent>
@@ -98,14 +99,14 @@ export default function AssetManagementPage() {
                                 <SelectItem value="missing">Missing</SelectItem>
                             </SelectContent>
                         </Select>
-                    </div>
-                </div>
+                    </Box>
+                </Box>
 
                 <AssetList assets={filteredAssets} isLoading={isLoading} />
             </Card>
 
             <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
                     <DialogHeader>
                         <DialogTitle>Add New Asset</DialogTitle>
                         <DialogDescription>
@@ -115,6 +116,6 @@ export default function AssetManagementPage() {
                     <AssetForm onSuccess={() => setIsCreateDialogOpen(false)} />
                 </DialogContent>
             </Dialog>
-        </div>
+        </Box>
     );
 }

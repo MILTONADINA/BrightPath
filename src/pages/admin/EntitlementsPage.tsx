@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Entitlement { id: string; feature_key?: string; is_granted?: boolean; limit_value?: number }
 
@@ -23,7 +24,7 @@ export default function EntitlementsPage() {
   const { subscription, planCatalog, entitlements, isLoading, error } = useEntitlements();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -44,59 +45,59 @@ export default function EntitlementsPage() {
   const tierColors: Record<string, string> = { free: "bg-gray-100 text-gray-800", pro: "bg-blue-100 text-blue-800", premium: "bg-purple-100 text-purple-800", enterprise: "bg-yellow-100 text-yellow-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Entitlements" description="View your plan features" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Plan</CardTitle>
-            <StarIcon className="h-4 w-4 text-yellow-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Plan</CardTitle>
+            <StarIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold capitalize">{planCatalog?.tier_name || "Free"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, textTransform: 'capitalize' }}>{planCatalog?.tier_name || "Free"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Features</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Features</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{granted.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{granted.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Limits</CardTitle>
-            <LockIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Limits</CardTitle>
+            <LockIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-blue-600">{limited.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{limited.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-            <PaymentIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
+            <PaymentIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{subscription?.status || "Active"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{subscription?.status || "Active"}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Features</CardTitle><CardDescription>{typedEntitlements.length} entitlements</CardDescription></CardHeader>
         <CardContent>
           {typedEntitlements.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Feature</TableHead><TableHead className="text-center">Access</TableHead><TableHead className="text-center">Limit</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Feature</TableHead><TableHead sx={{ textAlign: 'center' }}>Access</TableHead><TableHead sx={{ textAlign: 'center' }}>Limit</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedEntitlements.slice(0, 20).map((e) => (
                   <TableRow key={e.id}>
-                    <TableCell className="font-medium">{e.feature_key?.replace(/_/g, " ") || "-"}</TableCell>
-                    <TableCell className="text-center">{e.is_granted ? <CheckCircleIcon className="h-5 w-5 text-green-500 inline" /> : <LockIcon className="h-5 w-5 text-gray-400 inline" />}</TableCell>
-                    <TableCell className="text-center">{e.limit_value !== null && e.limit_value !== undefined ? e.limit_value.toLocaleString() : "∞"}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{e.feature_key?.replace(/_/g, " ") || "-"}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{e.is_granted ? <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', display: 'inline' }} /> : <LockIcon sx={{ height: 20, width: 20, color: 'text.disabled', display: 'inline' }} />}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{e.limit_value !== null && e.limit_value !== undefined ? e.limit_value.toLocaleString() : "∞"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><StarIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No entitlements</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><StarIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No entitlements</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

@@ -1,4 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import HomeIcon from "@mui/icons-material/Home";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import WarningIcon from "@mui/icons-material/Warning";
@@ -39,9 +41,7 @@ class ErrorBoundaryComponent extends Component<Props, State> {
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     prodConsole.error("!!! [ErrorBoundary] CRITICAL ERROR CAUGHT !!!", error.message);
     prodConsole.error("!!! [ErrorBoundary] STACK:", error.stack);
-    console.error("!!! [ErrorBoundary] CRITICAL ERROR CAUGHT !!!", error.message);
-    console.error("!!! [ErrorBoundary] STACK:", error.stack);
-    console.error("[ErrorBoundary] CAUGHT ERROR:", error);
+    prodConsole.error("[ErrorBoundary] CAUGHT ERROR:", error);
     prodConsole.error('ErrorBoundary caught an error:', error);
 
     this.setState({
@@ -88,22 +88,22 @@ class ErrorBoundaryComponent extends Component<Props, State> {
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center p-4 bg-background">
-          <Card className="max-w-2xl w-full">
+        <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2, bgcolor: 'background.default' }}>
+          <Card sx={{ maxWidth: '2xl', width: '100%' }}>
             <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="h-12 w-12 rounded-lg bg-destructive/10 flex items-center justify-center">
-                  <WarningIcon className="h-6 w-6 text-destructive" />
-                </div>
-                <div>
-                  <CardTitle className="text-2xl">Something went wrong</CardTitle>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Box sx={{ height: '3rem', width: '3rem', borderRadius: 2, bgcolor: 'error.light', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <WarningIcon sx={{ height: '1.5rem', width: '1.5rem', color: 'error.main' }} />
+                </Box>
+                <Box>
+                  <CardTitle sx={{ fontSize: '1.5rem' }}>Something went wrong</CardTitle>
                   <CardDescription>
                     An unexpected error occurred. Don't worry, your data is safe.
                   </CardDescription>
-                </div>
-              </div>
+                </Box>
+              </Box>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Alert variant="destructive">
                 <AlertDescription>
                   <strong>Error:</strong> {this.state.error?.message || 'Unknown error'}
@@ -111,45 +111,45 @@ class ErrorBoundaryComponent extends Component<Props, State> {
               </Alert>
 
               {process.env.NODE_ENV === 'development' && this.state.errorInfo && (
-                <details className="text-sm">
-                  <summary className="cursor-pointer font-medium mb-2">
+                <Box component="details" sx={{ fontSize: '0.875rem' }}>
+                  <Box component="summary" sx={{ cursor: 'pointer', fontWeight: 500, mb: 1 }}>
                     Technical Details (Development Only)
-                  </summary>
-                  <pre className="p-4 bg-muted rounded-lg overflow-auto text-xs">
+                  </Box>
+                  <Box component="pre" sx={{ p: 2, bgcolor: 'action.hover', borderRadius: 2, overflow: 'auto', fontSize: '0.75rem' }}>
                     {this.state.error?.stack}
                     {'\n\n'}
                     {this.state.errorInfo.componentStack}
-                  </pre>
-                </details>
+                  </Box>
+                </Box>
               )}
 
-              <div className="flex flex-col sm:flex-row gap-3">
-                <Button onClick={this.handleReset} className="flex-1">
-                  <RefreshIcon className="h-4 w-4 mr-2" />
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5 }}>
+                <Button onClick={this.handleReset} sx={{ flex: 1 }}>
+                  <RefreshIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
                   Try Again
                 </Button>
-                <Button onClick={this.handleReload} variant="outline" className="flex-1">
-                  <RefreshIcon className="h-4 w-4 mr-2" />
+                <Button onClick={this.handleReload} variant="outline" sx={{ flex: 1 }}>
+                  <RefreshIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
                   Reload Page
                 </Button>
-                <Button onClick={this.handleGoHome} variant="secondary" className="flex-1">
-                  <HomeIcon className="h-4 w-4 mr-2" />
+                <Button onClick={this.handleGoHome} variant="secondary" sx={{ flex: 1 }}>
+                  <HomeIcon sx={{ height: '1rem', width: '1rem', mr: 1 }} />
                   Go Home
                 </Button>
-              </div>
+              </Box>
 
-              <div className="rounded-lg bg-muted p-4 text-sm">
-                <p className="font-medium mb-2">What you can do:</p>
-                <ul className="space-y-1 text-muted-foreground">
-                  <li>• Try refreshing the page</li>
-                  <li>• Go back to the dashboard</li>
-                  <li>• Clear your browser cache</li>
-                  <li>• Contact support if the problem persists</li>
-                </ul>
-              </div>
+              <Box sx={{ borderRadius: 2, bgcolor: 'action.hover', p: 2, fontSize: '0.875rem' }}>
+                <Typography sx={{ fontWeight: 500, mb: 1 }}>What you can do:</Typography>
+                <Box component="ul" sx={{ '& > * + *': { mt: 0.5 }, color: 'text.secondary' }}>
+                  <li>Try refreshing the page</li>
+                  <li>Go back to the dashboard</li>
+                  <li>Clear your browser cache</li>
+                  <li>Contact support if the problem persists</li>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
       );
     }
 

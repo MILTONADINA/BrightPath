@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAssignmentReminders, useUpdateReminder, REMINDER_TYPE_LABELS } from "@/hooks/useAssignmentReminders";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface ReminderRule { id: string; reminder_type: string; days_offset: number; send_to_students?: boolean; send_to_parents?: boolean; is_enabled?: boolean; message_template?: string; }
 
@@ -40,71 +41,71 @@ export default function AssignmentReminderConfig() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Assignment Reminders" description="Configure automatic reminder rules" />
 
-      <div className="space-y-2 max-w-md">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '28rem' }}>
         <Label>Assignment ID</Label>
         <Input value={assignmentId} onChange={(e) => setAssignmentId(e.target.value)} placeholder="Enter assignment ID to configure reminders..." />
-      </div>
+      </Box>
 
       {assignmentId && isLoading && (
-        <div className="flex items-center justify-center min-h-[200px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>
       )}
 
       {assignmentId && !isLoading && (
         <>
-          <div className="grid gap-4 md:grid-cols-4">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Total Rules</CardTitle>
-                <NotificationsIcon className="h-4 w-4 text-blue-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Rules</CardTitle>
+                <NotificationsIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold">{typedReminders.length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedReminders.length}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Active</CardTitle>
-                <AccessTimeIcon className="h-4 w-4 text-green-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+                <AccessTimeIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-green-600">{typedReminders.filter(r => r.is_enabled).length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedReminders.filter(r => r.is_enabled).length}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">To Students</CardTitle>
-                <PersonIcon className="h-4 w-4 text-purple-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>To Students</CardTitle>
+                <PersonIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-purple-600">{typedReminders.filter(r => r.send_to_students).length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedReminders.filter(r => r.send_to_students).length}</Box></CardContent>
             </Card>
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">To Parents</CardTitle>
-                <FamilyRestroomIcon className="h-4 w-4 text-orange-500" />
+              <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>To Parents</CardTitle>
+                <FamilyRestroomIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
               </CardHeader>
-              <CardContent><div className="text-2xl font-bold text-orange-600">{typedReminders.filter(r => r.send_to_parents).length}</div></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{typedReminders.filter(r => r.send_to_parents).length}</Box></CardContent>
             </Card>
-          </div>
+          </Box>
 
           <Card>
             <CardHeader><CardTitle>Reminder Rules</CardTitle><CardDescription>{typedReminders.length} configured rules</CardDescription></CardHeader>
             <CardContent>
               {typedReminders.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead className="text-center">Days</TableHead><TableHead className="text-center">Enabled</TableHead><TableHead className="text-center">Students</TableHead><TableHead className="text-center">Parents</TableHead><TableHead>Message Template</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Days</TableHead><TableHead sx={{ textAlign: 'center' }}>Enabled</TableHead><TableHead sx={{ textAlign: 'center' }}>Students</TableHead><TableHead sx={{ textAlign: 'center' }}>Parents</TableHead><TableHead>Message Template</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedReminders.map((rule) => (
                       <TableRow key={rule.id}>
                         <TableCell><Badge variant="outline">{(REMINDER_TYPE_LABELS as Record<string, string>)[rule.reminder_type] || rule.reminder_type}</Badge></TableCell>
-                        <TableCell className="text-center font-mono">{rule.days_offset}</TableCell>
-                        <TableCell className="text-center"><Switch checked={rule.is_enabled} onCheckedChange={() => handleToggle(rule, "is_enabled")} /></TableCell>
-                        <TableCell className="text-center"><Switch checked={rule.send_to_students} onCheckedChange={() => handleToggle(rule, "send_to_students")} /></TableCell>
-                        <TableCell className="text-center"><Switch checked={rule.send_to_parents} onCheckedChange={() => handleToggle(rule, "send_to_parents")} /></TableCell>
-                        <TableCell className="text-sm text-muted-foreground max-w-xs truncate">{rule.message_template || "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'center', fontFamily: 'monospace' }}>{rule.days_offset}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Switch checked={rule.is_enabled} onCheckedChange={() => handleToggle(rule, "is_enabled")} /></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Switch checked={rule.send_to_students} onCheckedChange={() => handleToggle(rule, "send_to_students")} /></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Switch checked={rule.send_to_parents} onCheckedChange={() => handleToggle(rule, "send_to_parents")} /></TableCell>
+                        <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary', maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{rule.message_template || "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-12 text-muted-foreground"><NotificationsIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No reminder rules configured</p></div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><NotificationsIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No reminder rules configured</p></Box>)}
             </CardContent>
           </Card>
         </>
@@ -112,13 +113,13 @@ export default function AssignmentReminderConfig() {
 
       {!assignmentId && (
         <Card>
-          <CardContent className="py-12 text-center">
-            <NotificationsIcon className="h-16 w-16 mx-auto mb-4 text-muted-foreground opacity-30" />
-            <h3 className="text-lg font-semibold mb-2">Enter Assignment ID</h3>
-            <p className="text-muted-foreground">Enter an assignment ID above to configure its reminders.</p>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <NotificationsIcon sx={{ height: 64, width: 64, mx: 'auto', mb: 2, color: 'text.secondary', opacity: 0.3 }} />
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>Enter Assignment ID</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Enter an assignment ID above to configure its reminders.</Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

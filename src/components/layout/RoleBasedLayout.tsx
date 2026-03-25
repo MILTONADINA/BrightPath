@@ -4,6 +4,7 @@
  * Only renders navigation items the user can access
  */
 
+import Box from "@mui/material/Box";
 import { AppSidebar } from "./AppSidebar";
 import { AppHeader } from "./AppHeader";
 import { Outlet } from "react-router-dom";
@@ -13,23 +14,23 @@ import { SkipToContent } from "@/components/accessibility/SkipToContent";
 
 export function RoleBasedLayout() {
   return (
-    <div className="flex h-screen overflow-hidden">
+    <Box sx={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
       <SkipToContent />
       <AppSidebar />
 
-      <div className="flex flex-col flex-1 overflow-hidden min-w-0">
+      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden', minWidth: 0 }}>
         <AppHeader />
 
-        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto bg-background p-4 sm:p-4 md:p-5 lg:p-6">
-          <div className="mx-auto max-w-7xl w-full">
+        <Box component="main" id="main-content" tabIndex={-1} sx={{ flex: 1, overflowY: 'auto', bgcolor: 'background.default', p: { xs: 2, sm: 2, md: 2.5, lg: 3 } }}>
+          <Box sx={{ mx: 'auto', maxWidth: '80rem', width: '100%' }}>
             <Outlet />
-          </div>
-        </main>
-      </div>
+          </Box>
+        </Box>
+      </Box>
 
       {/* PWA & Mobile Features */}
       <PWAInstallPrompt />
       <BottomNav />
-    </div>
+    </Box>
   );
 }

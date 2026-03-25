@@ -32,6 +32,7 @@ import { useIndustryAttachments, useCreateIndustryAttachment } from "@/hooks/use
 import { format, differenceInDays } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const statusColors: Record<string, string> = {
   pending: "bg-yellow-100 text-yellow-800",
@@ -109,9 +110,9 @@ export default function IndustryAttachments() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -127,67 +128,67 @@ export default function IndustryAttachments() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Industry Attachments"
         description="Manage student industry placements and internships"
       />
 
       {/* Actions Bar */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-sm">
-          <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+        <Box sx={{ position: 'relative', flex: 1, maxWidth: '24rem' }}>
+          <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
           <Input
             placeholder="Search by student or company..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            sx={{ pl: 4.5 }}
           />
-        </div>
+        </Box>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           New Attachment
         </Button>
-      </div>
+      </Box>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-yellow-600">Pending</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Pending</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{stats.pending}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{stats.pending}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">In Progress</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>In Progress</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats.inProgress}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats.inProgress}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-gray-600">Completed</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Completed</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-gray-600">{stats.completed}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'gray.600' }}>{stats.completed}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Attachments Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {filteredAttachments && filteredAttachments.length > 0 ? (
           filteredAttachments.map((attachment) => {
             const daysRemaining = attachment.end_date
@@ -196,24 +197,24 @@ export default function IndustryAttachments() {
 
             return (
               <Card key={attachment.id} className="hover:shadow-md transition-shadow">
-                <CardHeader className="pb-2">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-2">
-                      <BusinessIcon className="h-5 w-5 text-primary" />
-                      <CardTitle className="text-base">{attachment.company_name}</CardTitle>
-                    </div>
+                <CardHeader sx={{ pb: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <BusinessIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+                      <CardTitle sx={{ fontSize: '1rem' }}>{attachment.company_name}</CardTitle>
+                    </Box>
                     <Badge className={statusColors[attachment.status] || "bg-gray-100"}>
                       {attachment.status?.replace("_", " ")}
                     </Badge>
-                  </div>
+                  </Box>
                   <CardDescription>
-                    <PersonIcon className="h-4 w-4 inline mr-1" />
+                    <PersonIcon sx={{ height: 16, width: 16, display: 'inline', mr: 0.5 }} />
                     {attachment.students?.first_name} {attachment.students?.last_name}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <CalendarTodayIcon className="h-4 w-4" />
+                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                    <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                     <span>
                       {attachment.start_date
                         ? format(new Date(attachment.start_date), "MMM d")
@@ -223,39 +224,39 @@ export default function IndustryAttachments() {
                         ? format(new Date(attachment.end_date), "MMM d, yyyy")
                         : "N/A"}
                     </span>
-                  </div>
+                  </Box>
 
                   {attachment.status === "in_progress" && daysRemaining > 0 && (
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {daysRemaining} days remaining
-                    </p>
+                    </Box>
                   )}
 
                   {attachment.supervisor_name && (
-                    <p className="text-sm">
-                      <span className="text-muted-foreground">Supervisor:</span>{" "}
+                    <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                      <Box component="span" sx={{ color: 'text.secondary' }}>Supervisor:</Box>{" "}
                       {attachment.supervisor_name}
-                    </p>
+                    </Box>
                   )}
 
-                  <div className="flex gap-2 pt-2">
+                  <Box sx={{ display: 'flex', gap: 1, pt: 1 }}>
                     <Button
                       variant="outline"
                       size="sm"
-                      className="flex-1"
+                      sx={{ flex: 1 }}
                       onClick={() => navigate(`/tvet/attachments/${attachment.id}/logbook`)}
                     >
-                      <DescriptionIcon className="h-4 w-4 mr-1" />
+                      <DescriptionIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                       Logbook
                     </Button>
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
             );
           })
         ) : (
           <EmptyState
-            className="col-span-full"
+            sx={{ gridColumn: '1 / -1' }}
             icon={BusinessIcon}
             title="No industry attachments found"
             description="Create an attachment to register a student for industry placement."
@@ -263,19 +264,19 @@ export default function IndustryAttachments() {
             onAction={() => setIsCreateDialogOpen(true)}
           />
         )}
-      </div>
+      </Box>
 
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent sx={{ maxWidth: { sm: '600px' } }}>
           <DialogHeader>
             <DialogTitle>New Industry Attachment</DialogTitle>
             <DialogDescription>
               Register a student for industry placement
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="student">Student ID *</Label>
               <Input
                 id="student"
@@ -283,8 +284,8 @@ export default function IndustryAttachments() {
                 value={formData.student_id}
                 onChange={(e) => setFormData({ ...formData, student_id: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="company">Company Name *</Label>
               <Input
                 id="company"
@@ -292,8 +293,8 @@ export default function IndustryAttachments() {
                 value={formData.company_name}
                 onChange={(e) => setFormData({ ...formData, company_name: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="address">Company Address</Label>
               <Textarea
                 id="address"
@@ -301,9 +302,9 @@ export default function IndustryAttachments() {
                 value={formData.company_address}
                 onChange={(e) => setFormData({ ...formData, company_address: e.target.value })}
               />
-            </div>
-            <div className="grid grid-cols-3 gap-4">
-              <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="supervisor">Supervisor Name</Label>
                 <Input
                   id="supervisor"
@@ -311,8 +312,8 @@ export default function IndustryAttachments() {
                   value={formData.supervisor_name}
                   onChange={(e) => setFormData({ ...formData, supervisor_name: e.target.value })}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="phone">Phone</Label>
                 <Input
                   id="phone"
@@ -321,8 +322,8 @@ export default function IndustryAttachments() {
                   value={formData.supervisor_phone}
                   onChange={(e) => setFormData({ ...formData, supervisor_phone: e.target.value })}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="email">Email</Label>
                 <Input
                   id="email"
@@ -331,10 +332,10 @@ export default function IndustryAttachments() {
                   value={formData.supervisor_email}
                   onChange={(e) => setFormData({ ...formData, supervisor_email: e.target.value })}
                 />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="start">Start Date *</Label>
                 <Input
                   id="start"
@@ -342,8 +343,8 @@ export default function IndustryAttachments() {
                   value={formData.start_date}
                   onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="end">End Date *</Label>
                 <Input
                   id="end"
@@ -351,9 +352,9 @@ export default function IndustryAttachments() {
                   value={formData.end_date}
                   onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
                 />
-              </div>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
@@ -364,6 +365,6 @@ export default function IndustryAttachments() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

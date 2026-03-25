@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useHouses, useHouseLeaderboard, useCreateHouse } from "@/hooks/queries/useAdvancedFeatures";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface House { id: string; name: string; color?: string | null; points_total?: number; }
 
@@ -38,7 +39,7 @@ export default function HouseManagement() {
   };
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -56,69 +57,69 @@ export default function HouseManagement() {
   const typedLeaderboard = (leaderboard || []) as unknown as House[];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader title="House Management" description="Manage school houses and house points" />
-        <Button onClick={() => setShowCreateDialog(true)}><AddIcon className="h-4 w-4 mr-2" />Add House</Button>
-      </div>
+        <Button onClick={() => setShowCreateDialog(true)}><AddIcon sx={{ height: 16, width: 16, mr: 1 }} />Add House</Button>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Houses</CardTitle>
-            <HomeIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Houses</CardTitle>
+            <HomeIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedHouses.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedHouses.length}</Box></CardContent>
         </Card>
         {typedLeaderboard.slice(0, 3).map((house, index) => (
           <Card key={house.id}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">#{index + 1} {house.name}</CardTitle>
-              <EmojiEventsIcon className={`h-4 w-4 ${index === 0 ? "text-yellow-500" : index === 1 ? "text-gray-400" : "text-orange-400"}`} />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>#{index + 1} {house.name}</CardTitle>
+              <EmojiEventsIcon sx={{ height: 16, width: 16, color: index === 0 ? '#eab308' : index === 1 ? 'text.secondary' : '#fb923c' }} />
             </CardHeader>
-            <CardContent><div className="text-2xl font-bold">{house.points_total || 0} pts</div></CardContent>
+            <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{house.points_total || 0} pts</Box></CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>House Leaderboard</CardTitle><CardDescription>Current standings</CardDescription></CardHeader>
         <CardContent>
           {typedLeaderboard.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Rank</TableHead><TableHead>House</TableHead><TableHead className="text-right">Points</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Rank</TableHead><TableHead>House</TableHead><TableHead sx={{ textAlign: 'right' }}>Points</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedLeaderboard.map((house, index) => (
                   <TableRow key={house.id}>
-                    <TableCell className="font-bold">#{index + 1}</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>#{index + 1}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        <div className="w-4 h-4 rounded" style={{ backgroundColor: house.color || "#3b82f6" }} />
-                        <span className="font-medium">{house.name}</span>
-                      </div>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box sx={{ width: '16px', height: '16px', borderRadius: 1 }} style={{ backgroundColor: house.color || "#3b82f6" }} />
+                        <Box component="span" sx={{ fontWeight: 500 }}>{house.name}</Box>
+                      </Box>
                     </TableCell>
-                    <TableCell className="text-right font-bold">{house.points_total || 0}</TableCell>
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{house.points_total || 0}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><HomeIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No houses configured</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><HomeIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No houses configured</p></Box>)}
         </CardContent>
       </Card>
 
       <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
         <DialogContent>
           <DialogHeader><DialogTitle>Add House</DialogTitle></DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2"><Label>House Name</Label><Input value={newHouse.name} onChange={(e) => setNewHouse({ ...newHouse, name: e.target.value })} placeholder="e.g., Red House" /></div>
-            <div className="space-y-2"><Label>Color</Label><Input type="color" value={newHouse.color} onChange={(e) => setNewHouse({ ...newHouse, color: e.target.value })} /></div>
-          </div>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>House Name</Label><Input value={newHouse.name} onChange={(e) => setNewHouse({ ...newHouse, name: e.target.value })} placeholder="e.g., Red House" /></Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}><Label>Color</Label><Input type="color" value={newHouse.color} onChange={(e) => setNewHouse({ ...newHouse, color: e.target.value })} /></Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>Cancel</Button>
             <Button onClick={handleCreate} disabled={!newHouse.name || createHouse.isPending}>{createHouse.isPending ? "Adding..." : "Add"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

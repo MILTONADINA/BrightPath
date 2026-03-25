@@ -1,0 +1,72 @@
+import {
+  IsString,
+  IsUUID,
+  IsOptional,
+  IsEnum,
+  MaxLength,
+  IsUrl,
+  IsNotEmpty,
+} from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+export enum ContentType {
+  TEXT = 'text',
+  IMAGE = 'image',
+  FILE = 'file',
+  SYSTEM = 'system',
+}
+
+export class CreateMessageDto {
+  @ApiProperty({
+    description: 'Conversation this message belongs to',
+    example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+  })
+  @IsUUID()
+  conversationId: string;
+
+  @ApiProperty({
+    description: 'Message content (text body)',
+    example: 'Hello, how is my child performing?',
+    maxLength: 10000,
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(10000)
+  content: string;
+
+  @ApiPropertyOptional({
+    description: 'Content type of the message',
+    enum: ContentType,
+    default: ContentType.TEXT,
+  })
+  @IsOptional()
+  @IsEnum(ContentType)
+  contentType?: ContentType;
+
+  @ApiPropertyOptional({
+    description: 'URL of an attached file (stored in Supabase Storage)',
+    example: 'https://storage.brightpath.school/messages/file.pdf',
+  })
+  @IsOptional()
+  @IsUrl()
+  attachmentUrl?: string;
+
+  @ApiProperty({
+    description:
+      'Client-generated unique ID for idempotent message creation. ' +
+      'If a message with this ID already exists, the existing message is returned.',
+    example: 'client-uuid-1234-5678',
+  })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  clientMessageId: string;
+
+  @ApiPropertyOptional({
+    description: 'ID of the message being replied to',
+    example: 'b2c3d4e5-f6a7-8901-bcde-f12345678901',
+  })
+  @IsOptional()
+  @IsUUID()
+  replyToId?: string;
+}

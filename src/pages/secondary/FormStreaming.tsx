@@ -21,6 +21,7 @@ import {
   type SubjectCombination
 } from '@/lib/api/institution';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const FormStreaming: React.FC = () => {
   const { profile, error: authError } = useAuth();
@@ -80,20 +81,20 @@ const FormStreaming: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <GridViewIcon className="h-8 w-8 text-blue-500" />
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <GridViewIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             Form Streaming & Rankings
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage form streams and view student rankings
-          </p>
+          </Box>
         </div>
         <Select value={selectedForm} onValueChange={setSelectedForm}>
-          <SelectTrigger className="w-[150px]">
+          <SelectTrigger sx={{ width: '150px' }}>
             <SelectValue placeholder="Select form" />
           </SelectTrigger>
           <SelectContent>
@@ -103,147 +104,147 @@ const FormStreaming: React.FC = () => {
             <SelectItem value="4">Form 4</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Streams</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Streams</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{streams?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{streams?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Subject Combinations</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Subject Combinations</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{combinations?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{combinations?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Students Ranked</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Students Ranked</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{rankings?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{rankings?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Top Score</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Top Score</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>
               {rankings?.[0]?.average_marks?.toFixed(1) || '-'}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Tabs defaultValue="streams">
         <TabsList>
           <TabsTrigger value="streams">
-            <PeopleIcon className="h-4 w-4 mr-2" />
+            <PeopleIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Streams
           </TabsTrigger>
           <TabsTrigger value="rankings">
-            <EmojiEventsIcon className="h-4 w-4 mr-2" />
+            <EmojiEventsIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Rankings
           </TabsTrigger>
           <TabsTrigger value="combinations">
-            <EmojiEventsIcon className="h-4 w-4 mr-2" />
+            <EmojiEventsIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Subject Combinations
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="streams" className="space-y-4">
+        <TabsContent value="streams" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {streamsLoading ? (
-            <div className="text-center py-8">Loading streams...</div>
+            <Box sx={{ textAlign: 'center', py: 4 }}>Loading streams...</Box>
           ) : streams?.length === 0 ? (
             <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
+              <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
                 No streams configured for Form {selectedForm}.
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
               {streams?.map((stream: FormStream) => (
-                <Card key={stream.id} className="overflow-hidden">
+                <Card key={stream.id} sx={{ overflow: 'hidden' }}>
                   <div className={`h-2 ${getStreamColor(stream.combination?.stream_type)}`} />
                   <CardHeader>
-                    <div className="flex items-start justify-between">
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                       <div>
-                        <CardTitle className="text-lg">Form {stream.form_level} {stream.stream_name}</CardTitle>
+                        <CardTitle sx={{ fontSize: '1.125rem' }}>Form {stream.form_level} {stream.stream_name}</CardTitle>
                         <CardDescription>
                           {stream.combination?.name || 'General'}
                         </CardDescription>
                       </div>
                       <Badge variant="outline">{stream.combination?.stream_type || 'mixed'}</Badge>
-                    </div>
+                    </Box>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       {stream.class_teacher && (
-                        <div className="text-sm">
-                          <span className="text-muted-foreground">Class Teacher: </span>
+                        <Box sx={{ fontSize: '0.875rem' }}>
+                          <Box component="span" sx={{ color: 'text.secondary' }}>Class Teacher: </Box>
                           {stream.class_teacher.first_name} {stream.class_teacher.last_name}
-                        </div>
+                        </Box>
                       )}
-                      <div className="text-sm">
-                        <span className="text-muted-foreground">Capacity: </span>
+                      <Box sx={{ fontSize: '0.875rem' }}>
+                        <Box component="span" sx={{ color: 'text.secondary' }}>Capacity: </Box>
                         {stream.max_capacity || 'Unlimited'}
-                      </div>
-                      <Button variant="outline" size="sm" className="w-full mt-2">
+                      </Box>
+                      <Button variant="outline" size="sm" sx={{ width: '100%', mt: 1 }}>
                         View Students
                       </Button>
-                    </div>
+                    </Box>
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </Box>
           )}
         </TabsContent>
 
-        <TabsContent value="rankings" className="space-y-4">
+        <TabsContent value="rankings" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUpIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <TrendingUpIcon sx={{ height: 20, width: 20 }} />
                 Form {selectedForm} Rankings
               </CardTitle>
             </CardHeader>
             <CardContent>
               {rankings?.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                   No rankings available yet. Rankings will appear after exams are graded.
-                </div>
+                </Box>
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-16">Rank</TableHead>
+                      <TableHead sx={{ width: 64 }}>Rank</TableHead>
                       <TableHead>Student</TableHead>
-                      <TableHead className="text-right">Total</TableHead>
-                      <TableHead className="text-right">Average</TableHead>
-                      <TableHead className="text-center">Grade</TableHead>
+                      <TableHead sx={{ textAlign: 'right' }}>Total</TableHead>
+                      <TableHead sx={{ textAlign: 'right' }}>Average</TableHead>
+                      <TableHead sx={{ textAlign: 'center' }}>Grade</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {rankings?.slice(0, 20).map((ranking: FormStudentRanking, index: number) => (
                       <TableRow key={ranking.id}>
-                        <TableCell className="font-bold">
-                          {index === 0 && <EmojiEventsIcon className="h-4 w-4 inline text-yellow-500 mr-1" />}
+                        <TableCell sx={{ fontWeight: 700 }}>
+                          {index === 0 && <EmojiEventsIcon sx={{ height: 16, width: 16, display: 'inline', color: 'warning.main', mr: 0.5 }} />}
                           {index + 1}
                         </TableCell>
                         <TableCell>
                           {ranking.student?.first_name} {ranking.student?.last_name}
                         </TableCell>
-                        <TableCell className="text-right">{ranking.total_marks?.toFixed(1)}</TableCell>
-                        <TableCell className="text-right">{ranking.average_marks?.toFixed(2)}</TableCell>
-                        <TableCell className="text-center">
+                        <TableCell sx={{ textAlign: 'right' }}>{ranking.total_marks?.toFixed(1)}</TableCell>
+                        <TableCell sx={{ textAlign: 'right' }}>{ranking.average_marks?.toFixed(2)}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>
                           <Badge className={getGradeBadge(ranking.grade)}>
                             {ranking.grade || '-'}
                           </Badge>
@@ -257,59 +258,59 @@ const FormStreaming: React.FC = () => {
           </Card>
         </TabsContent>
 
-        <TabsContent value="combinations" className="space-y-4">
+        <TabsContent value="combinations" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {combinations?.length === 0 ? (
             <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
+              <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
                 No subject combinations defined yet.
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2">
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
               {combinations?.map((combo: SubjectCombination) => (
                 <Card key={combo.id}>
                   <CardHeader>
-                    <div className="flex items-start justify-between">
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                       <div>
-                        <CardTitle className="text-lg">{combo.name}</CardTitle>
+                        <CardTitle sx={{ fontSize: '1.125rem' }}>{combo.name}</CardTitle>
                         <CardDescription>{combo.code}</CardDescription>
                       </div>
                       <Badge className={getStreamColor(combo.stream_type)}>
                         {combo.stream_type}
                       </Badge>
-                    </div>
+                    </Box>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-3">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                       {combo.compulsory_subjects && (
                         <div>
-                          <p className="text-sm font-medium text-muted-foreground mb-1">Compulsory</p>
-                          <div className="flex flex-wrap gap-1">
+                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Compulsory</Box>
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                             {combo.compulsory_subjects.map((subject: string) => (
-                              <Badge key={subject} variant="secondary" className="text-xs">{subject}</Badge>
+                              <Badge key={subject} variant="secondary" sx={{ fontSize: '0.75rem' }}>{subject}</Badge>
                             ))}
-                          </div>
+                          </Box>
                         </div>
                       )}
                       {combo.elective_subjects && (
                         <div>
-                          <p className="text-sm font-medium text-muted-foreground mb-1">Electives</p>
-                          <div className="flex flex-wrap gap-1">
+                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Electives</Box>
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                             {combo.elective_subjects.map((subject: string) => (
-                              <Badge key={subject} variant="outline" className="text-xs">{subject}</Badge>
+                              <Badge key={subject} variant="outline" sx={{ fontSize: '0.75rem' }}>{subject}</Badge>
                             ))}
-                          </div>
+                          </Box>
                         </div>
                       )}
-                    </div>
+                    </Box>
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </Box>
           )}
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 };
 

@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Box } from "@mui/material";
 
 const mtnMomoSchema = z.object({
     subscriptionKey: z.string().min(1, "Subscription Key is required"),
@@ -140,60 +141,60 @@ export function MTNMoMoIntegration({
     return (
         <Card>
             <CardHeader>
-                <div className="flex items-center gap-2">
-                    <SmartphoneIcon className="h-5 w-5" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <SmartphoneIcon sx={{ height: 20, width: 20 }} />
                     <CardTitle>MTN Mobile Money Integration</CardTitle>
-                </div>
+                </Box>
                 <CardDescription>
                     Accept mobile money payments via MTN MoMo across Africa
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <Alert>
-                        <CheckCircleIcon className="h-4 w-4" />
+                        <CheckCircleIcon sx={{ height: 16, width: 16 }} />
                         <AlertDescription>
-                            <p className="font-semibold mb-1">Available in:</p>
-                            <p className="text-sm">
+                            <Box component="p" sx={{ fontWeight: 600, mb: 0.5 }}>Available in:</Box>
+                            <Box component="p" sx={{ fontSize: '0.875rem' }}>
                                 Ghana, Uganda, Cameroon, Benin, Côte d'Ivoire, Zambia, South Africa, and more
-                            </p>
+                            </Box>
                         </AlertDescription>
                     </Alert>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-2">
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="environment">Environment *</Label>
                             <select
                                 id="environment"
                                 {...register("environment")}
-                                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                             >
                                 <option value="sandbox">Sandbox (Testing)</option>
                                 <option value="production">Production (Live)</option>
                             </select>
-                            <p className="text-xs text-muted-foreground">
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                 Use sandbox for testing
-                            </p>
-                        </div>
+                            </Box>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="product">Product *</Label>
                             <select
                                 id="product"
                                 {...register("product")}
-                                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                             >
                                 <option value="collection">Collection (Receive Payments)</option>
                                 <option value="disbursement">Disbursement (Send Money)</option>
                                 <option value="remittance">Remittance (Transfers)</option>
                             </select>
-                            <p className="text-xs text-muted-foreground">
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                 Start with Collection for fee payments
-                            </p>
-                        </div>
-                    </div>
+                            </Box>
+                        </Box>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="subscriptionKey">Subscription Key *</Label>
                         <Input
                             id="subscriptionKey"
@@ -203,11 +204,11 @@ export function MTNMoMoIntegration({
                             aria-invalid={!!errors.subscriptionKey}
                         />
                         {errors.subscriptionKey && (
-                            <p className="text-sm text-destructive">{errors.subscriptionKey.message}</p>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.subscriptionKey.message}</Box>
                         )}
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="apiUser">API User (UUID) *</Label>
                         <Input
                             id="apiUser"
@@ -216,11 +217,11 @@ export function MTNMoMoIntegration({
                             aria-invalid={!!errors.apiUser}
                         />
                         {errors.apiUser && (
-                            <p className="text-sm text-destructive">{errors.apiUser.message}</p>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.apiUser.message}</Box>
                         )}
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="apiKey">API Key *</Label>
                         <Input
                             id="apiKey"
@@ -230,41 +231,42 @@ export function MTNMoMoIntegration({
                             aria-invalid={!!errors.apiKey}
                         />
                         {errors.apiKey && (
-                            <p className="text-sm text-destructive">{errors.apiKey.message}</p>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.apiKey.message}</Box>
                         )}
-                    </div>
+                    </Box>
 
                     <Alert>
-                        <AlertDescription className="space-y-2">
-                            <p className="font-semibold">Don't have MTN MoMo credentials?</p>
-                            <a
+                        <AlertDescription sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <Box component="p" sx={{ fontWeight: 600 }}>Don't have MTN MoMo credentials?</Box>
+                            <Box
+                                component="a"
                                 href="https://momodeveloper.mtn.com/"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-sm text-primary hover:underline flex items-center gap-1"
+                                sx={{ fontSize: '0.875rem', color: 'primary.main', display: 'flex', alignItems: 'center', gap: 0.5, '&:hover': { textDecoration: 'underline' } }}
                             >
                                 Get started with MTN MoMo API
-                                <OpenInNewIcon className="h-3 w-3" />
-                            </a>
+                                <OpenInNewIcon sx={{ height: 12, width: 12 }} />
+                            </Box>
                         </AlertDescription>
                     </Alert>
 
-                    <div className="flex gap-2">
+                    <Box sx={{ display: 'flex', gap: 1 }}>
                         <Button
                             type="button"
                             variant="outline"
                             onClick={() => handleSubmit(testConnection)()}
                             disabled={isTestingConnection || isLoading}
                         >
-                            {isTestingConnection && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                            {isTestingConnection && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                             Test Connection
                         </Button>
                         <Button type="submit" disabled={isLoading || isTestingConnection}>
-                            {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                            {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                             Save Configuration
                         </Button>
-                    </div>
-                </form>
+                    </Box>
+                </Box>
             </CardContent>
         </Card>
     );

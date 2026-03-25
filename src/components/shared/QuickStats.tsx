@@ -1,8 +1,9 @@
+import React from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Card, CardContent } from "@/components/ui/card";
 import { SvgIconComponent } from "@mui/icons-material";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
-
 interface QuickStatsProps {
   stats: Array<{
     label: string;
@@ -17,57 +18,56 @@ interface QuickStatsProps {
   isLoading?: boolean;
 }
 
-export function QuickStats({ stats, isLoading }: QuickStatsProps) {
+export const QuickStats = React.memo(function QuickStats({ stats, isLoading }: QuickStatsProps) {
   if (isLoading) {
     return (
-      <div className="grid gap-6 sm:gap-5 md:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5, lg: 2 }, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' } }}>
         {[1, 2, 3, 4].map((i) => (
           <Card key={i}>
-            <CardContent className="p-7 sm:p-6 md:p-5 lg:p-6">
-              <Skeleton className="h-24 sm:h-22 md:h-20 w-full" />
+            <CardContent sx={{ p: { lg: 3 } }}>
+              <Skeleton sx={{ height: { md: 80 }, width: '100%' }} />
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="grid gap-6 sm:gap-5 md:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+    <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5, lg: 2 }, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' } }}>
       {stats.map((stat) => {
         const Icon = stat.icon;
         return (
-          <Card key={stat.label} className="hover:shadow-md transition-shadow touch-manipulation">
-            <CardContent className="p-7 sm:p-6 md:p-5 lg:p-6">
-              <div className="flex items-center justify-between gap-5 sm:gap-4 md:gap-3">
-                <div className="space-y-3 sm:space-y-2.5 md:space-y-2 min-w-0 flex-1">
-                  <p className="text-base sm:text-sm md:text-sm text-muted-foreground truncate">{stat.label}</p>
-                  <p className="text-3xl sm:text-2xl md:text-2xl font-bold truncate">{stat.value}</p>
+          <Card key={stat.label} sx={{ transition: 'box-shadow 150ms', touchAction: 'manipulation', '&:hover': { boxShadow: 4 } }}>
+            <CardContent sx={{ p: { lg: 3 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { xs: 2.5, sm: 2, md: 1.5 } }}>
+                <Box sx={{ minWidth: 0, flex: 1 }}>
+                  <Typography sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{stat.label}</Typography>
+                  <Typography sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', mt: 0.5 }}>{stat.value}</Typography>
                   {stat.trend && (
-                    <p
-                      className={cn(
-                        "text-base sm:text-sm md:text-xs font-medium",
-                        stat.trend.isPositive ? "text-green-600" : "text-red-600"
-                      )}
+                    <Typography
+                      sx={{
+                        fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' },
+                        fontWeight: 500,
+                        color: stat.trend.isPositive ? 'success.main' : 'error.main',
+                        mt: 0.5,
+                      }}
                     >
                       {stat.trend.isPositive ? "+" : ""}
                       {stat.trend.value}%
-                    </p>
+                    </Typography>
                   )}
-                </div>
-                <div
-                  className={cn(
-                    "p-4 sm:p-3.5 md:p-3 rounded-full shrink-0",
-                    stat.color || "bg-primary/10"
-                  )}
+                </Box>
+                <Box
+                  sx={{ p: { xs: 2, sm: 1.75, md: 1.5 }, borderRadius: '50%', flexShrink: 0 }}
                 >
-                  <Icon className={cn("h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6", stat.color || "text-primary")} />
-                </div>
-              </div>
+                  <Icon sx={{ height: { xs: '2rem', sm: '1.75rem', md: '1.5rem' }, width: { xs: '2rem', sm: '1.75rem', md: '1.5rem' } }} />
+                </Box>
+              </Box>
             </CardContent>
           </Card>
         );
       })}
-    </div>
+    </Box>
   );
-}
+});

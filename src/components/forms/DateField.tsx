@@ -1,11 +1,11 @@
 import { forwardRef } from "react";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { format } from "date-fns";
 import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
-
 interface DateFieldProps {
   label: string;
   value?: Date;
@@ -47,38 +47,40 @@ export const DateField = forwardRef<HTMLButtonElement, DateFieldProps>(
     };
 
     return (
-      <div className="space-y-2.5 sm:space-y-2">
-        <Label htmlFor={id} className="text-base sm:text-sm font-medium">
+      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+        <Label htmlFor={id} sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>
           {label}
-          {required && <span className="text-destructive ml-1">*</span>}
+          {required && <Box component="span" sx={{ color: 'error.main', ml: 0.5 }}>*</Box>}
         </Label>
         <Popover>
           <PopoverTrigger>
-            <button
+            <Button
               ref={ref}
               id={id}
-              type="button"
+              variant="outlined"
               disabled={disabled}
-              className={cn(
-                "w-full inline-flex items-center justify-start text-left font-normal h-12 sm:h-10 text-base sm:text-sm",
-                "border border-input bg-background rounded-md px-3 py-2",
-                "hover:bg-accent hover:text-accent-foreground",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                "disabled:cursor-not-allowed disabled:opacity-50",
-                "touch-manipulation",
-                !value && "text-muted-foreground",
-                error && "border-destructive focus-visible:ring-destructive"
-              )}
+              sx={{
+                width: '100%',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'flex-start',
+                textAlign: 'left',
+                fontWeight: 400,
+                height: { xs: 48, sm: 40 },
+                fontSize: { xs: '1rem', sm: '0.875rem' },
+                textTransform: 'none',
+                color: 'text.primary',
+              }}
               aria-invalid={!!error}
               aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
               aria-haspopup="dialog"
             >
-              <CalendarTodayIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />
-              {value ? format(value, "PPP") : <span className="text-base sm:text-sm">{placeholder}</span>}
-            </button>
+              <CalendarTodayIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} aria-hidden="true" />
+              {value ? format(value, "PPP") : <Box component="span" sx={{ fontSize: { sm: '0.875rem' } }}>{placeholder}</Box>}
+            </Button>
           </PopoverTrigger>
           <PopoverContent
-            className="w-auto p-0"
+            sx={{ width: 'auto', p: 0 }}
             aria-label={`${label} calendar`}
           >
             <Calendar
@@ -87,21 +89,21 @@ export const DateField = forwardRef<HTMLButtonElement, DateFieldProps>(
               onSelect={onChange}
               disabled={isDateDisabled}
               initialFocus
-              className="p-4 sm:p-3 pointer-events-auto"
+              sx={{ p: { sm: 1.5 } }}
             />
           </PopoverContent>
         </Popover>
         {hint && !error && (
-          <p id={`${id}-hint`} className="text-sm sm:text-xs text-muted-foreground">
+          <Box component="p" id={`${id}-hint`} sx={{ fontSize: '0.875rem', '@media (max-width:639px)': { fontSize: '0.75rem' } ,  color: 'text.secondary' }}>
             {hint}
-          </p>
+          </Box>
         )}
         {error && (
-          <p id={`${id}-error`} className="text-sm sm:text-xs text-destructive">
+          <Box component="p" id={`${id}-error`} sx={{ fontSize: '0.875rem', '@media (max-width:639px)': { fontSize: '0.75rem' } ,  color: 'error.main' }}>
             {error}
-          </p>
+          </Box>
         )}
-      </div>
+      </Box>
     );
   }
 );

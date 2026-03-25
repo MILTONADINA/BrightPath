@@ -11,187 +11,235 @@ import {
   IsNumber,
   IsBoolean,
 } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 // =============================================================================
 // Pre-Primary DTOs
 // =============================================================================
 
 export class CreateActivityAssessmentDto {
+  @ApiProperty({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   student_id!: string;
 
+  @ApiProperty({ description: 'Type of activity being assessed' })
   @IsString()
   activity_type!: string;
 
+  @ApiPropertyOptional({ description: 'Assessment notes' })
   @IsString()
   @IsOptional()
   notes?: string;
 
+  @ApiPropertyOptional({ description: 'Assessment score' })
   @IsNumber()
   @IsOptional()
   score?: number;
 
+  @ApiPropertyOptional({ description: 'Date of assessment in ISO 8601 format' })
   @IsDateString()
   @IsOptional()
   assessment_date?: string;
 }
 
 export class RecordMilestoneProgressDto {
+  @ApiProperty({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   student_id!: string;
 
+  @ApiProperty({ description: 'Milestone identifier', format: 'uuid' })
   @IsUUID()
   milestone_id!: string;
 
+  @ApiProperty({ description: 'Milestone status' })
   @IsString()
   status!: string;
 
+  @ApiPropertyOptional({ description: 'Notes on milestone progress' })
   @IsString()
   @IsOptional()
   notes?: string;
 
+  @ApiPropertyOptional({ description: 'Date milestone was achieved' })
   @IsDateString()
   @IsOptional()
   achieved_date?: string;
 
+  @ApiPropertyOptional({ description: 'Date milestone was observed' })
   @IsDateString()
   @IsOptional()
   observed_date?: string;
 }
 
 export class CreateDailyReportDto {
+  @ApiProperty({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   student_id!: string;
 
+  @ApiProperty({ description: 'Report date in ISO 8601 format' })
   @IsDateString()
   report_date!: string;
 
+  @ApiPropertyOptional({ description: 'Student mood' })
   @IsString()
   @IsOptional()
   mood?: string;
 
+  @ApiPropertyOptional({ description: 'Activities description' })
   @IsString()
   @IsOptional()
   activities?: string;
 
+  @ApiPropertyOptional({ description: 'General notes' })
   @IsString()
   @IsOptional()
   notes?: string;
 
+  @ApiPropertyOptional({ description: 'Summary of activities' })
   @IsString()
   @IsOptional()
   activities_summary?: string;
 
+  @ApiPropertyOptional({ description: 'Learning highlights' })
   @IsString()
   @IsOptional()
   learning_highlights?: string;
 
+  @ApiPropertyOptional({ description: 'Areas that need improvement' })
   @IsString()
   @IsOptional()
   areas_to_work_on?: string;
 
+  @ApiPropertyOptional({ description: 'Bathroom notes' })
   @IsString()
   @IsOptional()
   bathroom_notes?: string;
 
+  @ApiPropertyOptional({ description: 'Nap summary' })
   @IsString()
   @IsOptional()
   nap_summary?: string;
 
+  @ApiPropertyOptional({ description: 'Meal summary' })
   @IsString()
   @IsOptional()
   meal_summary?: string;
 
+  @ApiPropertyOptional({ description: 'Teacher notes' })
   @IsString()
   @IsOptional()
   teacher_notes?: string;
 
+  @ApiPropertyOptional({ description: 'Whether report was sent to parent' })
   @IsBoolean()
   @IsOptional()
   sent_to_parent?: boolean;
 }
 
 export class RecordFeedingLogDto {
+  @ApiProperty({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   student_id!: string;
 
+  @ApiProperty({ description: 'Feeding time in ISO 8601 format' })
   @IsDateString()
   feeding_time!: string;
 
+  @ApiProperty({ description: 'Type of meal (e.g. breakfast, lunch, snack)' })
   @IsString()
   meal_type!: string;
 
+  @ApiPropertyOptional({ description: 'Food items consumed' })
   @IsString()
   @IsOptional()
   food_items?: string;
 
+  @ApiPropertyOptional({ description: 'Amount consumed' })
   @IsString()
   @IsOptional()
   amount_consumed?: string;
 
+  @ApiPropertyOptional({ description: 'Additional notes' })
   @IsString()
   @IsOptional()
   notes?: string;
 
+  @ApiProperty({ description: 'Log date in ISO 8601 format' })
   @IsDateString()
   log_date!: string;
 
+  @ApiPropertyOptional({ description: 'Amount eaten' })
   @IsString()
   @IsOptional()
   amount_eaten?: string;
 }
 
 export class RecordNapLogDto {
+  @ApiProperty({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   student_id!: string;
 
+  @ApiProperty({ description: 'Nap start time in ISO 8601 format' })
   @IsDateString()
   start_time!: string;
 
+  @ApiPropertyOptional({ description: 'Nap end time in ISO 8601 format' })
   @IsDateString()
   @IsOptional()
   end_time?: string;
 
+  @ApiPropertyOptional({ description: 'Sleep quality' })
   @IsString()
   @IsOptional()
   quality?: string;
 
+  @ApiPropertyOptional({ description: 'Additional notes' })
   @IsString()
   @IsOptional()
   notes?: string;
 
+  @ApiProperty({ description: 'Log date in ISO 8601 format' })
   @IsDateString()
   log_date!: string;
 
+  @ApiPropertyOptional({ description: 'Duration in minutes' })
   @IsNumber()
   @IsOptional()
   duration_minutes?: number;
 }
 
 export class RecordToiletLogDto {
+  @ApiProperty({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   student_id!: string;
 
+  @ApiProperty({ description: 'Log time in ISO 8601 format' })
   @IsDateString()
   log_time!: string;
 
+  @ApiProperty({ description: 'Toilet event type' })
   @IsString()
   type!: string;
 
+  @ApiPropertyOptional({ description: 'Whether the attempt was successful' })
   @IsBoolean()
   @IsOptional()
   successful?: boolean;
 
+  @ApiPropertyOptional({ description: 'Additional notes' })
   @IsString()
   @IsOptional()
   notes?: string;
 
+  @ApiProperty({ description: 'Log date in ISO 8601 format' })
   @IsDateString()
   log_date!: string;
 
+  @ApiProperty({ description: 'Event type identifier' })
   @IsString()
   event_type!: string;
 
+  @ApiPropertyOptional({ description: 'Who initiated the event' })
   @IsString()
   @IsOptional()
   initiated_by?: string;
@@ -202,42 +250,52 @@ export class RecordToiletLogDto {
 // =============================================================================
 
 export class UpdateKCPEProgressDto {
+  @ApiPropertyOptional({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   @IsOptional()
   student_id?: string;
 
+  @ApiPropertyOptional({ description: 'Module identifier', format: 'uuid' })
   @IsUUID()
   @IsOptional()
   module_id?: string;
 
+  @ApiPropertyOptional({ description: 'Progress percentage' })
   @IsNumber()
   @IsOptional()
   progress_percentage?: number;
 
+  @ApiPropertyOptional({ description: 'Whether the module is complete' })
   @IsBoolean()
   @IsOptional()
   is_complete?: boolean;
 }
 
 export class RecordReadingAssessmentDto {
+  @ApiProperty({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   student_id!: string;
 
+  @ApiProperty({ description: 'Reading level' })
   @IsString()
   reading_level!: string;
 
+  @ApiPropertyOptional({ description: 'Fluency score' })
   @IsNumber()
   @IsOptional()
   fluency_score?: number;
 
+  @ApiPropertyOptional({ description: 'Comprehension score' })
   @IsNumber()
   @IsOptional()
   comprehension_score?: number;
 
+  @ApiPropertyOptional({ description: 'Assessment date in ISO 8601 format' })
   @IsDateString()
   @IsOptional()
   assessment_date?: string;
 
+  @ApiPropertyOptional({ description: 'Additional notes' })
   @IsString()
   @IsOptional()
   notes?: string;
@@ -248,154 +306,191 @@ export class RecordReadingAssessmentDto {
 // =============================================================================
 
 export class CreatePracticalAssessmentDto {
+  @ApiProperty({ description: 'Assessment name' })
   @IsString()
   name!: string;
 
+  @ApiProperty({ description: 'Subject name' })
   @IsString()
   subject!: string;
 
+  @ApiPropertyOptional({ description: 'Assessment description' })
   @IsString()
   @IsOptional()
   description?: string;
 
+  @ApiPropertyOptional({ description: 'Maximum score' })
   @IsNumber()
   @IsOptional()
   max_score?: number;
 
+  @ApiPropertyOptional({ description: 'Due date in ISO 8601 format' })
   @IsDateString()
   @IsOptional()
   due_date?: string;
 }
 
 export class RecordPracticalScoreDto {
+  @ApiProperty({ description: 'Assessment identifier', format: 'uuid' })
   @IsUUID()
   assessment_id!: string;
 
+  @ApiProperty({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   student_id!: string;
 
+  @ApiProperty({ description: 'Score achieved' })
   @IsNumber()
   score!: number;
 
+  @ApiPropertyOptional({ description: 'Feedback for the student' })
   @IsString()
   @IsOptional()
   feedback?: string;
 }
 
 export class CreateCareerActivityDto {
+  @ApiProperty({ description: 'Activity name' })
   @IsString()
   name!: string;
 
+  @ApiPropertyOptional({ description: 'Activity category' })
   @IsString()
   @IsOptional()
   category?: string;
 
+  @ApiPropertyOptional({ description: 'Activity description' })
   @IsString()
   @IsOptional()
   description?: string;
 
+  @ApiPropertyOptional({ description: 'Activity date in ISO 8601 format' })
   @IsDateString()
   @IsOptional()
   activity_date?: string;
 }
 
 export class RecordCareerInterestDto {
+  @ApiPropertyOptional({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   @IsOptional()
   student_id?: string;
 
+  @ApiProperty({ description: 'Career interest' })
   @IsString()
   interest!: string;
 
+  @ApiPropertyOptional({ description: 'Additional notes' })
   @IsString()
   @IsOptional()
   notes?: string;
 }
 
 export class JoinClubDto {
+  @ApiProperty({ description: 'Club identifier', format: 'uuid' })
   @IsUUID()
   club_id!: string;
 
+  @ApiPropertyOptional({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   @IsOptional()
   student_id?: string;
 }
 
 export class CreateClubDto {
+  @ApiProperty({ description: 'Club name' })
   @IsString()
   name!: string;
 
+  @ApiPropertyOptional({ description: 'Club category' })
   @IsString()
   @IsOptional()
   category?: string;
 
+  @ApiPropertyOptional({ description: 'Club description' })
   @IsString()
   @IsOptional()
   description?: string;
 
+  @ApiPropertyOptional({ description: 'Patron (staff) identifier', format: 'uuid' })
   @IsUUID()
   @IsOptional()
   patron_id?: string;
 
+  @ApiPropertyOptional({ description: 'Meeting schedule' })
   @IsString()
   @IsOptional()
   meeting_schedule?: string;
 
+  @ApiPropertyOptional({ description: 'Meeting location' })
   @IsString()
   @IsOptional()
   meeting_location?: string;
 
+  @ApiPropertyOptional({ description: 'Maximum number of members' })
   @IsNumber()
   @IsOptional()
   max_members?: number;
 
+  @ApiPropertyOptional({ description: 'Requirements for joining' })
   @IsString()
   @IsOptional()
   requirements?: string;
 }
 
 export class UpdateClubDto {
+  @ApiPropertyOptional({ description: 'Club name' })
   @IsString()
   @IsOptional()
   name?: string;
 
+  @ApiPropertyOptional({ description: 'Club category' })
   @IsString()
   @IsOptional()
   category?: string;
 
+  @ApiPropertyOptional({ description: 'Club description' })
   @IsString()
   @IsOptional()
   description?: string;
 
+  @ApiPropertyOptional({ description: 'Patron (staff) identifier', format: 'uuid' })
   @IsUUID()
   @IsOptional()
   patron_id?: string;
 
+  @ApiPropertyOptional({ description: 'Meeting schedule' })
   @IsString()
   @IsOptional()
   meeting_schedule?: string;
 
+  @ApiPropertyOptional({ description: 'Meeting location' })
   @IsString()
   @IsOptional()
   meeting_location?: string;
 
+  @ApiPropertyOptional({ description: 'Maximum number of members' })
   @IsNumber()
   @IsOptional()
   max_members?: number;
 
+  @ApiPropertyOptional({ description: 'Requirements for joining' })
   @IsString()
   @IsOptional()
   requirements?: string;
 
+  @ApiPropertyOptional({ description: 'Whether the club is active' })
   @IsBoolean()
   @IsOptional()
   is_active?: boolean;
 }
 
 export class LeaveClubDto {
+  @ApiProperty({ description: 'Club identifier', format: 'uuid' })
   @IsUUID()
   club_id!: string;
 
+  @ApiPropertyOptional({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   @IsOptional()
   student_id?: string;
@@ -406,130 +501,162 @@ export class LeaveClubDto {
 // =============================================================================
 
 export class AppointPrefectDto {
+  @ApiProperty({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   student_id!: string;
 
+  @ApiProperty({ description: 'Prefect position title' })
   @IsString()
   position!: string;
 
+  @ApiPropertyOptional({ description: 'Appointment date in ISO 8601 format' })
   @IsDateString()
   @IsOptional()
   appointment_date?: string;
 
+  @ApiPropertyOptional({ description: 'Academic term' })
   @IsString()
   @IsOptional()
   term?: string;
 }
 
 export class CreateUniversityApplicationDto {
+  @ApiPropertyOptional({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   @IsOptional()
   student_id?: string;
 
+  @ApiProperty({ description: 'Name of the university' })
   @IsString()
   university_name!: string;
 
+  @ApiPropertyOptional({ description: 'Course applied for' })
   @IsString()
   @IsOptional()
   course?: string;
 
+  @ApiPropertyOptional({ description: 'Application status' })
   @IsString()
   @IsOptional()
   status?: string;
 
+  @ApiPropertyOptional({ description: 'Application date in ISO 8601 format' })
   @IsDateString()
   @IsOptional()
   application_date?: string;
 }
 
 export class UpdateUniversityApplicationDto {
+  @ApiPropertyOptional({ description: 'Application status' })
   @IsString()
   @IsOptional()
   status?: string;
 
+  @ApiPropertyOptional({ description: 'Additional notes' })
   @IsString()
   @IsOptional()
   notes?: string;
 
+  @ApiPropertyOptional({ description: 'Decision date in ISO 8601 format' })
   @IsDateString()
   @IsOptional()
   decision_date?: string;
 }
 
 export class CreateCareerAssessmentDto {
+  @ApiProperty({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   student_id!: string;
 
+  @ApiProperty({ description: 'Type of career assessment' })
   @IsString()
   assessment_type!: string;
 
+  @ApiPropertyOptional({ description: 'Assessment results' })
   @IsString()
   @IsOptional()
   results?: string;
 
+  @ApiPropertyOptional({ description: 'Recommendations based on assessment' })
   @IsString()
   @IsOptional()
   recommendations?: string;
 
+  @ApiPropertyOptional({ description: 'Assessment date in ISO 8601 format' })
   @IsDateString()
   @IsOptional()
   assessment_date?: string;
 }
 
 export class AssignPrefectDutyDto {
+  @ApiProperty({ description: 'Prefect identifier', format: 'uuid' })
   @IsUUID()
   prefect_id!: string;
 
+  @ApiProperty({ description: 'Duty description' })
   @IsString()
   duty!: string;
 
+  @ApiProperty({ description: 'Duty date in ISO 8601 format' })
   @IsDateString()
   duty_date!: string;
 
+  @ApiPropertyOptional({ description: 'Duty shift' })
   @IsString()
   @IsOptional()
   shift?: string;
 
+  @ApiPropertyOptional({ description: 'Additional notes' })
   @IsString()
   @IsOptional()
   notes?: string;
 }
 
 export class CreateSubjectCombinationDto {
+  @ApiProperty({ description: 'Combination code' })
   @IsString()
   combination_code!: string;
 
+  @ApiProperty({ description: 'Combination name' })
   @IsString()
   combination_name!: string;
 
+  @ApiPropertyOptional({ description: 'Stream identifier' })
   @IsString()
   @IsOptional()
   stream?: string;
 
+  @ApiProperty({ description: 'List of subject identifiers', type: [String] })
   @IsString({ each: true })
   subjects!: string[];
 
+  @ApiPropertyOptional({ description: 'Requirements for the combination' })
   @IsString()
   @IsOptional()
   requirements?: string;
 
+  @ApiPropertyOptional({ description: 'Career paths associated with this combination' })
   @IsString()
   @IsOptional()
   career_paths?: string;
 
+  @ApiPropertyOptional({ description: 'Maximum capacity' })
   @IsNumber()
   @IsOptional()
   max_capacity?: number;
 }
 
 export class RegisterCourseDto {
+  @ApiProperty({ description: 'Course identifier', format: 'uuid' })
   @IsUUID()
   course_id!: string;
 
+  @ApiPropertyOptional({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   @IsOptional()
   student_id?: string;
 
+  @ApiPropertyOptional({ description: 'Semester identifier', format: 'uuid' })
   @IsUUID()
   @IsOptional()
   semester_id?: string;
@@ -539,22 +666,27 @@ export class RegisterCourseDto {
 // Course Registration (Subject Combination)
 // -------------------------------------------------------
 export class RegisterSubjectCombinationDto {
+  @ApiProperty({ description: 'Combination identifier', format: 'uuid' })
   @IsUUID()
   combination_id!: string;
 
+  @ApiPropertyOptional({ description: 'Student identifier', format: 'uuid' })
   @IsUUID()
   @IsOptional()
   student_id?: string;
 
+  @ApiPropertyOptional({ description: 'Academic year identifier', format: 'uuid' })
   @IsUUID()
   @IsOptional()
   academic_year_id?: string;
 }
 
 export class WithdrawSubjectCombinationDto {
+  @ApiProperty({ description: 'Registration identifier', format: 'uuid' })
   @IsUUID()
   registration_id!: string;
 
+  @ApiPropertyOptional({ description: 'Reason for withdrawal' })
   @IsString()
   @IsOptional()
   reason?: string;

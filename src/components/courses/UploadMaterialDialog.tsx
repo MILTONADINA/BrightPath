@@ -37,6 +37,7 @@ import { toast } from "sonner";
 import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
+import { Box } from "@mui/material";
 
 const formSchema = z.object({
   title: z.string().min(2, "Title is required"),
@@ -140,7 +141,7 @@ export function UploadMaterialDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
           <DialogTitle>Upload Course Material</DialogTitle>
           <DialogDescription>
@@ -149,7 +150,7 @@ export function UploadMaterialDialog({
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <FormField
               control={form.control}
               name="title"
@@ -181,7 +182,7 @@ export function UploadMaterialDialog({
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
               <FormField
                 control={form.control}
                 name="course_id"
@@ -236,11 +237,11 @@ export function UploadMaterialDialog({
                   </FormItem>
                 )}
               />
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <FormLabel>File</FormLabel>
-              <div className="flex items-center gap-2">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Button
                   type="button"
                   variant="outline"
@@ -248,38 +249,38 @@ export function UploadMaterialDialog({
                     document.getElementById("file-upload")?.click()
                   }
                 >
-                  <UploadIcon className="mr-2 h-4 w-4" />
+                  <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   {selectedFile ? "Change File" : "Choose File"}
                 </Button>
                 {selectedFile && (
-                  <span className="text-sm text-muted-foreground">
+                  <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {selectedFile.name}
-                  </span>
+                  </Box>
                 )}
-                <input
+                <Box component="input"
                   id="file-upload"
                   type="file"
-                  className="hidden"
+                  sx={{ display: 'none' }}
                   onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
                   accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx"
                   aria-label="Upload course material file"
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
             <FormField
               control={form.control}
               name="is_published"
               render={({ field }) => (
-                <FormItem className="flex items-center justify-between rounded-lg border p-4">
-                  <div className="space-y-0.5">
-                    <FormLabel className="text-base">
+                <FormItem sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, border: 1, borderColor: 'divider', p: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+                    <FormLabel sx={{ fontSize: '1rem' }}>
                       Publish Immediately
                     </FormLabel>
-                    <div className="text-sm text-muted-foreground">
+                    <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Make this material visible to students
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                   <FormControl>
                     <Switch
                       checked={field.value}
@@ -290,7 +291,7 @@ export function UploadMaterialDialog({
               )}
             />
 
-            <div className="flex justify-end gap-2 pt-4">
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, pt: 2 }}>
               <Button
                 type="button"
                 variant="outline"
@@ -312,8 +313,8 @@ export function UploadMaterialDialog({
                   ? "Uploading..."
                   : "Upload Material"}
               </Button>
-            </div>
-          </form>
+            </Box>
+          </Box>
         </Form>
       </DialogContent>
     </Dialog>

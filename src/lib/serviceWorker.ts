@@ -84,7 +84,7 @@ export function registerServiceWorker(config: ServiceWorkerConfig = {}): void {
       });
 
     } catch (error) {
-      console.error('[SW] Registration failed:', error);
+      prodConsole.error('[SW] Registration failed:', error);
     }
   });
 }
@@ -94,7 +94,7 @@ export function unregisterServiceWorker(): Promise<boolean> {
     return navigator.serviceWorker.ready
       .then((registration) => registration.unregister())
       .catch((error) => {
-        console.error('[SW] Unregistration failed:', error);
+        prodConsole.error('[SW] Unregistration failed:', error);
         return false;
       });
   }

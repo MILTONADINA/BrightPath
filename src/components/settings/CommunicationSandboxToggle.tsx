@@ -15,6 +15,7 @@ import { fetchSandboxSettings, updateSandboxMode } from "@/lib/api/communication
 import { useToast } from "@/hooks/useToast";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { Box } from "@mui/material";
 
 export function CommunicationSandboxToggle() {
   const { toast } = useToast();
@@ -64,19 +65,19 @@ export function CommunicationSandboxToggle() {
 
   return (
     <>
-      <Card className="border-2">
+      <Card sx={{ border: 2 }}>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
-              <CardTitle className="flex items-center gap-2">
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 {tenant?.communication_sandbox_mode ? (
                   <>
-                    <SecurityIcon className="h-5 w-5 text-warning" />
+                    <SecurityIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
                     Communication Sandbox Mode
                   </>
                 ) : (
                   <>
-                    <CheckCircleIcon className="h-5 w-5 text-success" />
+                    <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
                     Live Communication Mode
                   </>
                 )}
@@ -94,61 +95,61 @@ export function CommunicationSandboxToggle() {
             >
               {tenant?.communication_sandbox_mode ? "Testing" : "Production"}
             </Badge>
-          </div>
+          </Box>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <p className="text-sm font-medium">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                 {tenant?.communication_sandbox_mode
                   ? "Enable Live Mode"
                   : "Enable Sandbox Mode"}
-              </p>
-              <p className="text-sm text-muted-foreground">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 {tenant?.communication_sandbox_mode
                   ? "Switch to production mode to send real communications"
                   : "Switch to sandbox mode for testing"}
-              </p>
-            </div>
+              </Box>
+            </Box>
             <Switch
               checked={!tenant?.communication_sandbox_mode}
               onCheckedChange={(checked) => handleToggle(!checked)}
               disabled={toggleSandbox.isPending}
             />
-          </div>
+          </Box>
 
           {!tenant?.communication_sandbox_mode &&
             tenant?.sandbox_approved_at && (
-              <div className="p-3 border border-success bg-success/10 rounded-lg">
-                <div className="flex items-start gap-2">
-                  <CheckCircleIcon className="h-5 w-5 text-success mt-0.5" />
-                  <div className="text-sm">
-                    <p className="font-medium">Live mode activated</p>
-                    <p className="text-muted-foreground">
+              <Box sx={{ p: 1.5, border: 1, borderColor: 'success.main', borderRadius: 2, bgcolor: 'success.light', opacity: 0.9 }}>{/* TODO: bg-success/10 alpha color - approximated */}
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                  <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', mt: 0.25 }} />
+                  <Box sx={{ fontSize: '0.875rem' }}>
+                    <Box component="p" sx={{ fontWeight: 500 }}>Live mode activated</Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>
                       Approved on{" "}
                       {new Date(
                         tenant.sandbox_approved_at
                       ).toLocaleDateString()}
-                    </p>
-                  </div>
-                </div>
-              </div>
+                    </Box>
+                  </Box>
+                </Box>
+              </Box>
             )}
 
           {tenant?.communication_sandbox_mode && (
-            <div className="p-3 border border-warning bg-warning/10 rounded-lg">
-              <div className="flex items-start gap-2">
-                <WarningIcon className="h-5 w-5 text-warning mt-0.5" />
-                <div className="text-sm">
-                  <p className="font-medium">Sandbox Mode Active</p>
-                  <p className="text-muted-foreground">
+            <Box sx={{ p: 1.5, border: 1, borderColor: 'warning.main', borderRadius: 2, bgcolor: 'warning.light', opacity: 0.9 }}>{/* TODO: bg-warning/10 alpha color - approximated */}
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main', mt: 0.25 }} />
+                <Box sx={{ fontSize: '0.875rem' }}>
+                  <Box component="p" sx={{ fontWeight: 500 }}>Sandbox Mode Active</Box>
+                  <Box component="p" sx={{ color: 'text.secondary' }}>
                     All outbound communications will be intercepted and sent to
                     test recipients only. No real parents, students, or staff
                     will receive messages.
-                  </p>
-                </div>
-              </div>
-            </div>
+                  </Box>
+                </Box>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>

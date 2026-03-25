@@ -52,6 +52,7 @@ import type { UnmatchedPayment, UnpaidInvoice } from "@/lib/api/finance";
 import { formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import Box from "@mui/material/Box";
 
 const Reconciliation = () => {
   const { profile } = useAuth();
@@ -123,9 +124,9 @@ const Reconciliation = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
@@ -133,8 +134,8 @@ const Reconciliation = () => {
   const unpaidCount = unpaidInvoices?.length || 0;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader
           title="Reconciliation"
           description="Match transactions to invoices and handle exceptions"
@@ -143,54 +144,54 @@ const Reconciliation = () => {
           onClick={() => autoMatchMutation.mutate()}
           disabled={autoMatchMutation.isPending || unmatchedCount === 0}
         >
-          <CheckCircleIcon className="mr-2 h-4 w-4" />
+          <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
           {autoMatchMutation.isPending ? "Matching..." : "Auto-Match"}
         </Button>
-      </div>
+      </Box>
 
       {/* Summary Card */}
       <Card>
-        <CardContent className="py-4">
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2">
-              <WarningIcon className="h-5 w-5 text-warning" />
+        <CardContent sx={{ py: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
               <div>
-                <p className="text-sm font-medium">{unmatchedCount} Unmatched Payments</p>
-                <p className="text-xs text-muted-foreground">Require matching to invoices</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{unmatchedCount} Unmatched Payments</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Require matching to invoices</Box>
               </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <ReceiptIcon className="h-5 w-5 text-destructive" />
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ReceiptIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
               <div>
-                <p className="text-sm font-medium">{unpaidCount} Unpaid Invoices</p>
-                <p className="text-xs text-muted-foreground">Outstanding balances</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{unpaidCount} Unpaid Invoices</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Outstanding balances</Box>
               </div>
-            </div>
+            </Box>
             {unmatchedCount === 0 && unpaidCount === 0 && (
-              <Badge variant="default" className="bg-green-500">
-                <CheckCircleIcon className="h-3 w-3 mr-1" />
+              <Badge variant="default" sx={{ bgcolor: 'success.main' }}>
+                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                 All Reconciled
               </Badge>
             )}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
-          <TabsTrigger value="unmatched" className="gap-2">
-            <WarningIcon className="h-4 w-4" />
+          <TabsTrigger value="unmatched" sx={{ gap: 1 }}>
+            <WarningIcon sx={{ height: 16, width: 16 }} />
             Unmatched Payments
             {unmatchedCount > 0 && (
-              <Badge variant="secondary" className="ml-1">{unmatchedCount}</Badge>
+              <Badge variant="secondary" sx={{ ml: 0.5 }}>{unmatchedCount}</Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="unpaid" className="gap-2">
-            <ReceiptIcon className="h-4 w-4" />
+          <TabsTrigger value="unpaid" sx={{ gap: 1 }}>
+            <ReceiptIcon sx={{ height: 16, width: 16 }} />
             Unpaid Invoices
             {unpaidCount > 0 && (
-              <Badge variant="secondary" className="ml-1">{unpaidCount}</Badge>
+              <Badge variant="secondary" sx={{ ml: 0.5 }}>{unpaidCount}</Badge>
             )}
           </TabsTrigger>
         </TabsList>
@@ -199,8 +200,8 @@ const Reconciliation = () => {
         <TabsContent value="unmatched">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <AttachMoneyIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AttachMoneyIcon sx={{ height: 20, width: 20 }} />
                 Unmatched Payments
               </CardTitle>
               <CardDescription>
@@ -210,40 +211,40 @@ const Reconciliation = () => {
             <CardContent>
               {unmatchedCount === 0 ? (
                 <Alert>
-                  <CheckCircleIcon className="h-4 w-4 text-green-600" />
+                  <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                   <AlertDescription>
                     All payments have been matched to invoices.
                   </AlertDescription>
                 </Alert>
               ) : (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {unmatchedPayments?.map((payment) => (
-                    <div key={payment.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <p className="font-medium">{payment.receipt_number}</p>
+                    <Box key={payment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                      <Box sx={{ flex: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Box component="p" sx={{ fontWeight: 500 }}>{payment.receipt_number}</Box>
                           <Badge variant="outline">{payment.payment_method}</Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {payment.students
                             ? `${payment.students.first_name} ${payment.students.last_name} (${payment.students.admission_number})`
                             : "Unknown Student"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {format(new Date(payment.payment_date), "MMM d, yyyy")}
                           {payment.payment_reference && ` • Ref: ${payment.payment_reference}`}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <p className="font-semibold text-lg">{formatCurrency(payment.amount)}</p>
+                        </Box>
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                        <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>{formatCurrency(payment.amount)}</Box>
                         <Button size="sm" onClick={() => openMatchDialog(payment)}>
-                          <LinkIcon className="mr-2 h-4 w-4" />
+                          <LinkIcon sx={{ mr: 1, height: 16, width: 16 }} />
                           Match
                         </Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -253,8 +254,8 @@ const Reconciliation = () => {
         <TabsContent value="unpaid">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ReceiptIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <ReceiptIcon sx={{ height: 20, width: 20 }} />
                 Unpaid Invoices
               </CardTitle>
               <CardDescription>
@@ -264,45 +265,45 @@ const Reconciliation = () => {
             <CardContent>
               {unpaidCount === 0 ? (
                 <Alert>
-                  <CheckCircleIcon className="h-4 w-4 text-green-600" />
+                  <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                   <AlertDescription>
                     All invoices have been fully paid.
                   </AlertDescription>
                 </Alert>
               ) : (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {unpaidInvoices?.map((invoice) => (
-                    <div key={invoice.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <p className="font-medium">{invoice.invoice_number}</p>
+                    <Box key={invoice.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                      <Box sx={{ flex: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Box component="p" sx={{ fontWeight: 500 }}>{invoice.invoice_number}</Box>
                           <Badge variant={invoice.status === "partial" ? "secondary" : "destructive"}>
                             {invoice.status}
                           </Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {invoice.students
                             ? `${invoice.students.first_name} ${invoice.students.last_name} (${invoice.students.admission_number})`
                             : "Unknown Student"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           Due: {format(new Date(invoice.due_date), "MMM d, yyyy")}
                           {new Date(invoice.due_date) < new Date() && (
-                            <span className="text-destructive ml-2">Overdue</span>
+                            <Box component="span" sx={{ color: 'error.main', ml: 1 }}>Overdue</Box>
                           )}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-sm text-muted-foreground">
+                        </Box>
+                      </Box>
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Paid: {formatCurrency(invoice.amount_paid || 0)} / {formatCurrency(invoice.total_amount)}
-                        </p>
-                        <p className="font-semibold text-lg text-destructive">
+                        </Box>
+                        <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem', color: 'error.main' }}>
                           Balance: {formatCurrency(invoice.balance || 0)}
-                        </p>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -320,23 +321,23 @@ const Reconciliation = () => {
           </DialogHeader>
 
           {selectedPayment && (
-            <div className="space-y-4">
-              <div className="p-4 bg-muted rounded-lg">
-                <div className="flex justify-between items-center">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <p className="font-medium">Payment: {selectedPayment.receipt_number}</p>
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontWeight: 500 }}>Payment: {selectedPayment.receipt_number}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {selectedPayment.students?.first_name} {selectedPayment.students?.last_name}
-                    </p>
+                    </Box>
                   </div>
-                  <p className="font-semibold text-lg">{formatCurrency(selectedPayment.amount)}</p>
-                </div>
-              </div>
+                  <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>{formatCurrency(selectedPayment.amount)}</Box>
+                </Box>
+              </Box>
 
-              <ArrowForwardIcon className="mx-auto h-6 w-6 text-muted-foreground" />
+              <ArrowForwardIcon sx={{ mx: 'auto', height: 24, width: 24, color: 'text.secondary' }} />
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Select Invoice</label>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Select Invoice</label>
                 <Select value={selectedInvoiceId} onValueChange={setSelectedInvoiceId}>
                   <SelectTrigger>
                     <SelectValue placeholder="Choose an invoice to match" />
@@ -350,12 +351,12 @@ const Reconciliation = () => {
                   </SelectContent>
                 </Select>
                 {(!studentInvoices || studentInvoices.length === 0) && (
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     No unpaid invoices found for this student
-                  </p>
+                  </Box>
                 )}
-              </div>
-            </div>
+              </Box>
+            </Box>
           )}
 
           <DialogFooter>
@@ -374,7 +375,7 @@ const Reconciliation = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

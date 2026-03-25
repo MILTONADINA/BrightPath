@@ -1,14 +1,8 @@
-/**
- * Switch Component
- * Migrated from Chakra UI to MUI
- */
-
-import MuiSwitch from "@mui/material/Switch";
+import MuiSwitch, { SwitchProps as MuiSwitchProps } from "@mui/material/Switch";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import * as React from "react";
-import { cn } from "@/lib/utils";
 
-export interface SwitchProps {
+export interface SwitchProps extends Omit<MuiSwitchProps, "onChange" | "checked"> {
   checked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
   className?: string;
@@ -25,7 +19,7 @@ const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
         ref={ref}
         checked={checked}
         onChange={(e) => onCheckedChange?.(e.target.checked)}
-        className={cn(className)}
+        className={className}
         size="small"
         {...props}
       />

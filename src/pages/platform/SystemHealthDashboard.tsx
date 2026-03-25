@@ -25,6 +25,7 @@ import {
 import { useSystemHealth } from "@/hooks/useSystemHealth";
 import { format, formatDistanceToNow } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const metricIcons: Record<string, React.ElementType> = {
   cpu: SpeedIcon,
@@ -70,9 +71,9 @@ export default function SystemHealthDashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -88,14 +89,14 @@ export default function SystemHealthDashboard() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="System Health"
         description="Monitor system performance and health metrics"
       />
 
       {/* Overall Health Status */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {metricTypes.length > 0 ? (
           metricTypes.slice(0, 4).map((type) => {
             const metric = latestMetrics![type];
@@ -104,39 +105,39 @@ export default function SystemHealthDashboard() {
 
             return (
               <Card key={type}>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium capitalize">
+                <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                  <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, textTransform: 'capitalize' }}>
                     {type.replace("_", " ")}
                   </CardTitle>
-                  <Icon className="h-4 w-4 text-muted-foreground" />
+                  <Icon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold">
+                  <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                     {metric.value}
-                    <span className="text-sm font-normal text-muted-foreground ml-1">
+                    <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 400, color: 'text.secondary', ml: 0.5 }}>
                       {metric.unit}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 mt-2">
+                    </Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
                     <Badge className={health.color}>{health.status}</Badge>
-                    <span className="text-xs text-muted-foreground">
+                    <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                       {formatDistanceToNow(new Date(metric.recorded_at), { addSuffix: true })}
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                 </CardContent>
               </Card>
             );
           })
         ) : (
-          <Card className="col-span-full">
-            <CardContent className="py-12 text-center text-muted-foreground">
-              <MonitorHeartIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+          <Card sx={{ gridColumn: '1 / -1' }}>
+            <CardContent sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>
+              <MonitorHeartIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No health metrics available</p>
-              <p className="text-sm mt-2">Metrics will appear here once the system starts collecting data</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>Metrics will appear here once the system starts collecting data</Box>
             </CardContent>
           </Card>
         )}
-      </div>
+      </Box>
 
       {/* Resource Usage */}
       {latestMetrics && Object.keys(latestMetrics).length > 0 && (
@@ -145,22 +146,22 @@ export default function SystemHealthDashboard() {
             <CardTitle>Resource Usage</CardTitle>
             <CardDescription>Current resource utilization</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {["cpu", "memory", "storage"].map((type) => {
               const metric = latestMetrics[type];
               if (!metric) return null;
               const health = getHealthStatus(type, metric.value);
 
               return (
-                <div key={type} className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-medium capitalize">{type}</span>
+                <Box key={type} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box component="span" sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{type}</Box>
                     <span className={health.color.replace("bg-", "text-").replace(" text-", " ")}>
                       {metric.value}{metric.unit}
                     </span>
-                  </div>
-                  <Progress value={metric.value} className="h-2" />
-                </div>
+                  </Box>
+                  <Progress value={metric.value} sx={{ height: 8 }} />
+                </Box>
               );
             })}
           </CardContent>
@@ -179,9 +180,9 @@ export default function SystemHealthDashboard() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Metric Type</TableHead>
-                  <TableHead className="text-right">Value</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Value</TableHead>
                   <TableHead>Unit</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
                   <TableHead>Recorded</TableHead>
                 </TableRow>
               </TableHeader>
@@ -193,14 +194,14 @@ export default function SystemHealthDashboard() {
                   return (
                     <TableRow key={metric.id}>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Icon className="h-4 w-4 text-muted-foreground" />
-                          <span className="capitalize">{metric.metric_type.replace("_", " ")}</span>
-                        </div>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Icon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                          <Box component="span" sx={{ textTransform: 'capitalize' }}>{metric.metric_type.replace("_", " ")}</Box>
+                        </Box>
                       </TableCell>
-                      <TableCell className="text-right font-mono">{metric.value}</TableCell>
-                      <TableCell className="text-muted-foreground">{metric.unit}</TableCell>
-                      <TableCell className="text-center">
+                      <TableCell sx={{ textAlign: 'right', fontFamily: 'monospace' }}>{metric.value}</TableCell>
+                      <TableCell sx={{ color: 'text.secondary' }}>{metric.unit}</TableCell>
+                      <TableCell sx={{ textAlign: 'center' }}>
                         <Badge className={health.color}>{health.status}</Badge>
                       </TableCell>
                       <TableCell>
@@ -214,13 +215,13 @@ export default function SystemHealthDashboard() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <MonitorHeartIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <MonitorHeartIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No metrics recorded yet</p>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

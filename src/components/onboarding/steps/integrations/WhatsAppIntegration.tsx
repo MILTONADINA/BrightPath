@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Box } from "@mui/material";
 
 const whatsappSchema = z.object({
   businessId: z.string().min(10, "Business ID is required"),
@@ -158,23 +159,23 @@ export function WhatsAppIntegration({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert>
-            <InfoIcon className="h-4 w-4" />
+            <InfoIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Get your WhatsApp Business credentials from the{" "}
               <a
                 href="https://business.facebook.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline"
+                sx={{ textDecoration: 'underline' }}
               >
                 Meta Business Suite
               </a>
             </AlertDescription>
           </Alert>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="businessId">WhatsApp Business Account ID *</Label>
             <Input
               id="businessId"
@@ -183,11 +184,11 @@ export function WhatsAppIntegration({
               aria-invalid={!!errors.businessId}
             />
             {errors.businessId && (
-              <p className="text-sm text-destructive">{errors.businessId.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.businessId.message}</Box>
             )}
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="accessToken">Access Token *</Label>
             <Input
               id="accessToken"
@@ -197,11 +198,11 @@ export function WhatsAppIntegration({
               aria-invalid={!!errors.accessToken}
             />
             {errors.accessToken && (
-              <p className="text-sm text-destructive">{errors.accessToken.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.accessToken.message}</Box>
             )}
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="phoneNumberId">Phone Number ID *</Label>
             <Input
               id="phoneNumberId"
@@ -210,14 +211,14 @@ export function WhatsAppIntegration({
               aria-invalid={!!errors.phoneNumberId}
             />
             {errors.phoneNumberId && (
-              <p className="text-sm text-destructive">{errors.phoneNumberId.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.phoneNumberId.message}</Box>
             )}
-          </div>
+          </Box>
 
-          <div className="border-t pt-4 space-y-4">
-            <h4 className="font-medium">Test Your Setup</h4>
+          <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box component="h4" sx={{ fontWeight: 500 }}>Test Your Setup</Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="testPhone">Test Phone Number *</Label>
               <Input
                 id="testPhone"
@@ -226,11 +227,11 @@ export function WhatsAppIntegration({
                 aria-invalid={!!errors.testPhone}
               />
               {errors.testPhone && (
-                <p className="text-sm text-destructive">{errors.testPhone.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.testPhone.message}</Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="testMessage">Test Message *</Label>
               <Textarea
                 id="testMessage"
@@ -239,43 +240,43 @@ export function WhatsAppIntegration({
                 aria-invalid={!!errors.testMessage}
               />
               {errors.testMessage && (
-                <p className="text-sm text-destructive">{errors.testMessage.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.testMessage.message}</Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {testResult && (
             <Alert variant={testResult.success ? "default" : "destructive"}>
               {testResult.success ? (
-                <CheckCircleIcon className="h-4 w-4" />
+                <CheckCircleIcon sx={{ height: 16, width: 16 }} />
               ) : (
-                <CancelIcon className="h-4 w-4" />
+                <CancelIcon sx={{ height: 16, width: 16 }} />
               )}
               <AlertDescription>
                 {testResult.message}
-                <span className="block text-xs mt-1 opacity-70">
+                <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', mt: 0.5, opacity: 0.7 }}>
                   {new Date(testResult.timestamp).toLocaleString()}
-                </span>
+                </Box>
               </AlertDescription>
             </Alert>
           )}
 
-          <div className="flex gap-2 justify-end pt-4">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', pt: 2 }}>
             <Button
               type="button"
               variant="outline"
               onClick={handleSubmit(onTest)}
               disabled={isTesting}
             >
-              {isTesting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isTesting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Send Test Message
             </Button>
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Save Settings
             </Button>
-          </div>
-        </form>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

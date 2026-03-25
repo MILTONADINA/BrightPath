@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
+import Box from "@mui/material/Box";
 
 interface ActivityEvent {
   id: string;
@@ -61,12 +62,12 @@ export default function LiveActivityFeed() {
 
   const getEventIcon = (type: string) => {
     switch (type) {
-      case "login": return <LoginIcon className="h-4 w-4 text-blue-600" />;
-      case "signup": return <PersonAddIcon className="h-4 w-4 text-green-600" />;
-      case "payment": return <PaymentIcon className="h-4 w-4 text-purple-600" />;
-      case "config": return <SettingsIcon className="h-4 w-4 text-gray-600" />;
-      case "error": return <ErrorIcon className="h-4 w-4 text-red-600" />;
-      default: return <NotificationsActiveIcon className="h-4 w-4" />;
+      case "login": return <LoginIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />;
+      case "signup": return <PersonAddIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
+      case "payment": return <PaymentIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />;
+      case "config": return <SettingsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
+      case "error": return <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
+      default: return <NotificationsActiveIcon sx={{ height: 16, width: 16 }} />;
     }
   };
 
@@ -117,9 +118,9 @@ export default function LiveActivityFeed() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -137,32 +138,32 @@ export default function LiveActivityFeed() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Live Activity Feed</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Live Activity Feed</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Real-time stream of platform events
-            </p>
+            </Box>
           </div>
-          <div className="flex items-center gap-2">
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Button
               variant={isPaused ? "default" : "secondary"}
               onClick={() => setIsPaused(!isPaused)}
             >
-              {isPaused ? <PlayArrowIcon className="h-4 w-4 mr-1" /> : <PauseIcon className="h-4 w-4 mr-1" />}
+              {isPaused ? <PlayArrowIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> : <PauseIcon sx={{ height: 16, width: 16, mr: 0.5 }} />}
               {isPaused ? "Resume" : "Pause"}
             </Button>
             {!isPaused && (
-              <Badge variant="default" className="animate-pulse">
+              <Badge variant="default" sx={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}>
                 🟢 Live
               </Badge>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-5">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
           {[
             { label: "All Events", value: counts.all, type: "all" },
             { label: "Logins", value: counts.login, type: "login" },
@@ -175,23 +176,23 @@ export default function LiveActivityFeed() {
               className={`cursor-pointer ${filterType === stat.type ? "ring-2 ring-primary" : ""}`}
               onClick={() => setFilterType(stat.type)}
             >
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stat.value}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
 
         {/* Feed */}
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <CardTitle>Activity Stream</CardTitle>
               <Select value={filterType} onValueChange={setFilterType}>
-                <SelectTrigger className="w-32">
+                <SelectTrigger sx={{ width: 128 }}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -202,10 +203,10 @@ export default function LiveActivityFeed() {
                   <SelectItem value="error">Errors</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2 max-h-[600px] overflow-y-auto">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxHeight: '600px', overflowY: 'auto' }}>
               {filteredEvents.map((event, index) => (
                 <div
                   key={event.id}
@@ -213,23 +214,23 @@ export default function LiveActivityFeed() {
                     index === 0 && !isPaused ? "animate-pulse" : ""
                   }`}
                 >
-                  <div className="shrink-0">{getEventIcon(event.type)}</div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium">{event.message}</p>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Box sx={{ flexShrink: 0 }}>{getEventIcon(event.type)}</Box>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{event.message}</Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.75rem', color: 'text.secondary' }}>
                       {event.tenant_name && <span>{event.tenant_name}</span>}
                       {event.user_name && <span>• {event.user_name}</span>}
-                    </div>
-                  </div>
-                  <div className="shrink-0 text-xs text-muted-foreground">
+                    </Box>
+                  </Box>
+                  <Box sx={{ flexShrink: 0, fontSize: '0.75rem', color: 'text.secondary' }}>
                     {formatDistanceToNow(new Date(event.created_at), { addSuffix: true })}
-                  </div>
+                  </Box>
                 </div>
               ))}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

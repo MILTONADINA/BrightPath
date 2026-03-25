@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useRef } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import Box from "@mui/material/Box";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { LoadingSpinner } from "./shared/LoadingSpinner";
@@ -49,9 +50,7 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
                   error
                 );
               })
-              .catch(() =>
-                console.error("[RBACRoute] Logger import failed, error:", error)
-              );
+              .catch(() => {});
           }
         }
 
@@ -80,9 +79,7 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
             .then(({ prodConsole }) => {
               prodConsole.error("[RBACRoute] Navigation error:", error);
             })
-            .catch(() =>
-              console.error("[RBACRoute] Logger import failed, error:", error)
-            );
+            .catch(() => {});
         }
       }
     }
@@ -93,7 +90,7 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
       <LoadingSpinner
         size="lg"
         text="Checking permissions..."
-        className="min-h-screen"
+        sx={{ minHeight: '100vh' }}
       />
     );
   }
@@ -108,22 +105,23 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
     // The useEffect should auto-redirect, but this provides fallback UI
     const homeRoute = getHomeRoute();
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background">
-        <div className="text-center space-y-4 p-8">
-          <div className="text-6xl">🚫</div>
-          <h1 className="text-2xl font-bold text-foreground">Access Denied</h1>
-          <p className="text-muted-foreground max-w-md">
-            You don't have permission to access this page. 
+      <Box sx={{  bgcolor: 'background.default' ,  minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'  }}>
+        <Box sx={{  display: 'flex', flexDirection: 'column', gap: 2 ,  textAlign: 'center', p: 4  }}>
+          <Box sx={{ fontSize: '3.75rem' }}>🚫</Box>
+          <Box component="h1" sx={{  color: 'text.primary' ,  fontSize: '1.5rem', fontWeight: 700  }}>Access Denied</Box>
+          <Box component="p" sx={{  color: 'text.secondary' ,  maxWidth: '28rem'  }}>
+            You don't have permission to access this page.
             Please contact your administrator if you believe this is an error.
-          </p>
-          <button
+          </Box>
+          <Box
+            component="button"
             onClick={() => navigate(homeRoute, { replace: true })}
-            className="px-6 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+            className="text-primary-foreground hover:bg-primary/90" sx={{  bgcolor: 'primary.main', transition: 'color 150ms, background-color 150ms' ,  px: 3, py: 1, borderRadius: '6px'  }}
           >
             Go to Dashboard
-          </button>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
     );
   }
 

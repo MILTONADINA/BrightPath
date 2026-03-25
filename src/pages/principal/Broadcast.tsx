@@ -33,6 +33,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import Box from "@mui/material/Box";
 
 const Broadcast = () => {
   const { profile, user } = useAuth();
@@ -114,23 +115,23 @@ const Broadcast = () => {
     (recipientCounts?.parents || 0);
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="School-wide Broadcast"
         description="Send announcements to staff, students, and parents"
       />
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="compose" className="gap-2">
-            <SendIcon className="h-4 w-4" />
+        <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
+          <TabsTrigger value="compose" sx={{ gap: 1 }}>
+            <SendIcon sx={{ height: 16, width: 16 }} />
             Compose
           </TabsTrigger>
-          <TabsTrigger value="history" className="gap-2">
-            <AccessTimeIcon className="h-4 w-4" />
+          <TabsTrigger value="history" sx={{ gap: 1 }}>
+            <AccessTimeIcon sx={{ height: 16, width: 16 }} />
             History
             {recentAnnouncements && recentAnnouncements.length > 0 && (
-              <Badge variant="secondary" className="ml-1">{recentAnnouncements.length}</Badge>
+              <Badge variant="secondary" sx={{ ml: 0.5 }}>{recentAnnouncements.length}</Badge>
             )}
           </TabsTrigger>
         </TabsList>
@@ -139,19 +140,19 @@ const Broadcast = () => {
         <TabsContent value="compose">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <NotificationsIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <NotificationsIcon sx={{ height: 20, width: 20 }} />
                 New Announcement
               </CardTitle>
               <CardDescription>
                 Compose and send announcements to your school community
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               {/* Target Audience */}
-              <div className="space-y-3">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Label>Target Audience</Label>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5 }}>
                   {[
                     { value: "all", label: "Everyone", icon: PeopleIcon, count: totalRecipients },
                     { value: "staff", label: "Staff", icon: HowToRegIcon, count: recipientCounts?.staff || 0 },
@@ -165,22 +166,22 @@ const Broadcast = () => {
                       onClick={() => setTargetAudience(option.value)}
                     >
                       <Checkbox checked={targetAudience === option.value} />
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <option.icon className="h-4 w-4" />
-                          <span className="font-medium text-sm">{option.label}</span>
-                        </div>
-                        <p className="text-xs text-muted-foreground">
+                      <Box sx={{ flex: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <option.icon sx={{ height: 16, width: 16 }} />
+                          <Box component="span" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>{option.label}</Box>
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {option.count} recipients
-                        </p>
-                      </div>
+                        </Box>
+                      </Box>
                     </div>
                   ))}
-                </div>
-              </div>
+                </Box>
+              </Box>
 
               {/* Title */}
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="title">Title</Label>
                 <Input
                   id="title"
@@ -188,10 +189,10 @@ const Broadcast = () => {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                 />
-              </div>
+              </Box>
 
               {/* Content */}
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="content">Message</Label>
                 <Textarea
                   id="content"
@@ -200,13 +201,13 @@ const Broadcast = () => {
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                 />
-              </div>
+              </Box>
 
               {/* Send Button */}
-              <div className="flex items-center justify-between pt-4 border-t">
-                <div className="text-sm text-muted-foreground">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 2, borderTop: 1, borderColor: 'divider' }}>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   <span>Target: <strong>{getAudienceLabel(targetAudience)}</strong></span>
-                </div>
+                </Box>
                 <Button
                   onClick={() => sendAnnouncementMutation.mutate()}
                   disabled={
@@ -215,10 +216,10 @@ const Broadcast = () => {
                     !content.trim()
                   }
                 >
-                  <SendIcon className="mr-2 h-4 w-4" />
+                  <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   {sendAnnouncementMutation.isPending ? "Sending..." : "Send Announcement"}
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -227,8 +228,8 @@ const Broadcast = () => {
         <TabsContent value="history">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <AccessTimeIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AccessTimeIcon sx={{ height: 20, width: 20 }} />
                 Recent Announcements
               </CardTitle>
               <CardDescription>
@@ -240,41 +241,41 @@ const Broadcast = () => {
                 <LoadingSpinner />
               ) : !recentAnnouncements || recentAnnouncements.length === 0 ? (
                 <Alert>
-                  <ErrorIcon className="h-4 w-4" />
+                  <ErrorIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>
                     No announcements sent yet. Compose your first announcement above.
                   </AlertDescription>
                 </Alert>
               ) : (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {recentAnnouncements.map((announcement) => (
-                    <div key={announcement.id} className="p-4 border rounded-lg">
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <h3 className="font-medium">{announcement.title}</h3>
-                          <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+                    <Box key={announcement.id} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                        <Box sx={{ flex: 1 }}>
+                          <Box component="h3" sx={{ fontWeight: 500 }}>{announcement.title}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                             {announcement.content}
-                          </p>
-                          <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
+                          </Box>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1, fontSize: '0.75rem', color: 'text.secondary' }}>
                             <span>{format(new Date(announcement.created_at), "MMM d, yyyy 'at' h:mm a")}</span>
                             <span>•</span>
                             <span>{getAudienceLabel(announcement.target_audience)}</span>
-                          </div>
-                        </div>
+                          </Box>
+                        </Box>
                         <Badge variant={announcement.is_published ? "default" : "secondary"}>
-                          <CheckCircleIcon className="h-3 w-3 mr-1" />
+                          <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                           {announcement.is_published ? "Published" : "Draft"}
                         </Badge>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 };
 

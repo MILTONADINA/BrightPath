@@ -28,6 +28,7 @@ import {
   useOutstandingInvoices,
 } from "@/hooks/usePlatformRevenue";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8"];
 
@@ -48,9 +49,9 @@ export default function PlatformRevenueDashboard() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -74,16 +75,16 @@ export default function PlatformRevenueDashboard() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Revenue Dashboard</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Revenue Dashboard</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Financial analytics and revenue tracking
-            </p>
+            </Box>
           </div>
           <Select value={timeRange} onValueChange={(v) => setTimeRange(v as typeof timeRange)}>
-            <SelectTrigger className="w-32">
+            <SelectTrigger sx={{ width: 128 }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -92,77 +93,77 @@ export default function PlatformRevenueDashboard() {
               <SelectItem value="all">All time</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
         {/* Key Metrics */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">MRR</CardTitle>
-              <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>MRR</CardTitle>
+              <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 KES {(mrrData?.mrr || 0).toLocaleString()}
-              </div>
-              <p className="text-xs text-muted-foreground">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Monthly Recurring Revenue
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">ARR</CardTitle>
-              <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>ARR</CardTitle>
+              <TrendingUpIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 KES {(mrrData?.arr || 0).toLocaleString()}
-              </div>
-              <p className="text-xs text-muted-foreground">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Annual Recurring Revenue
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Growth</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Growth</CardTitle>
               {Number(revenueGrowth) >= 0 ? (
-                <TrendingUpIcon className="h-4 w-4 text-green-600" />
+                <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               ) : (
-                <TrendingDownIcon className="h-4 w-4 text-red-600" />
+                <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
               )}
             </CardHeader>
             <CardContent>
               <div className={`text-2xl font-bold ${Number(revenueGrowth) >= 0 ? "text-green-600" : "text-red-600"}`}>
                 {revenueGrowth}%
               </div>
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Month-over-month
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Outstanding</CardTitle>
-              <ReceiptIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Outstanding</CardTitle>
+              <ReceiptIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-orange-600">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
                 KES {(outstandingData?.outstanding || 0).toLocaleString()}
-              </div>
-              <p className="text-xs text-muted-foreground">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 {outstandingData?.overdueCount || 0} overdue, {outstandingData?.pendingCount || 0} pending
-              </p>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Charts */}
-        <Tabs defaultValue="trend" className="space-y-4">
+        <Tabs defaultValue="trend" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TabsList>
             <TabsTrigger value="trend">Revenue Trend</TabsTrigger>
             <TabsTrigger value="plans">By Plan</TabsTrigger>
@@ -176,7 +177,7 @@ export default function PlatformRevenueDashboard() {
                 <CardDescription>Revenue collected over the last 12 months</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="h-[350px]">
+                <Box sx={{ height: '350px' }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={monthlyRevenue}>
                       <CartesianGrid strokeDasharray="3 3" />
@@ -194,7 +195,7 @@ export default function PlatformRevenueDashboard() {
                       />
                     </LineChart>
                   </ResponsiveContainer>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           </TabsContent>
@@ -205,8 +206,8 @@ export default function PlatformRevenueDashboard() {
                 <CardTitle>Revenue by Plan</CardTitle>
                 <CardDescription>MRR distribution across subscription tiers</CardDescription>
               </CardHeader>
-              <CardContent className="flex gap-8">
-                <div className="h-[300px] flex-1">
+              <CardContent sx={{ display: 'flex', gap: 4 }}>
+                <Box sx={{ height: '300px', flex: 1 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
@@ -225,27 +226,27 @@ export default function PlatformRevenueDashboard() {
                       <Tooltip formatter={(value: number) => [`KES ${value.toLocaleString()}`, "MRR"]} />
                     </PieChart>
                   </ResponsiveContainer>
-                </div>
-                <div className="flex-1">
+                </Box>
+                <Box sx={{ flex: 1 }}>
                   <Table>
                     <TableHeader>
                       <TableRow>
                         <TableHead>Plan</TableHead>
                         <TableHead>Tenants</TableHead>
-                        <TableHead className="text-right">MRR</TableHead>
+                        <TableHead sx={{ textAlign: 'right' }}>MRR</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {revenueByPlan?.map((plan) => (
                         <TableRow key={plan.tier}>
-                          <TableCell className="font-medium">{plan.name}</TableCell>
+                          <TableCell sx={{ fontWeight: 500 }}>{plan.name}</TableCell>
                           <TableCell>{plan.count}</TableCell>
-                          <TableCell className="text-right">KES {plan.revenue.toLocaleString()}</TableCell>
+                          <TableCell sx={{ textAlign: 'right' }}>KES {plan.revenue.toLocaleString()}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           </TabsContent>
@@ -256,8 +257,8 @@ export default function PlatformRevenueDashboard() {
                 <CardTitle>Revenue by Country</CardTitle>
                 <CardDescription>Geographic distribution of revenue</CardDescription>
               </CardHeader>
-              <CardContent className="flex gap-8">
-                <div className="h-[300px] flex-1">
+              <CardContent sx={{ display: 'flex', gap: 4 }}>
+                <Box sx={{ height: '300px', flex: 1 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={revenueByCountry?.slice(0, 10)} layout="vertical">
                       <CartesianGrid strokeDasharray="3 3" />
@@ -267,27 +268,27 @@ export default function PlatformRevenueDashboard() {
                       <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
-                </div>
-                <div className="flex-1">
+                </Box>
+                <Box sx={{ flex: 1 }}>
                   <Table>
                     <TableHeader>
                       <TableRow>
                         <TableHead>Country</TableHead>
                         <TableHead>Tenants</TableHead>
-                        <TableHead className="text-right">MRR</TableHead>
+                        <TableHead sx={{ textAlign: 'right' }}>MRR</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {revenueByCountry?.slice(0, 10).map((c) => (
                         <TableRow key={c.country}>
-                          <TableCell className="font-medium">{c.country}</TableCell>
+                          <TableCell sx={{ fontWeight: 500 }}>{c.country}</TableCell>
                           <TableCell>{c.count}</TableCell>
-                          <TableCell className="text-right">KES {c.revenue.toLocaleString()}</TableCell>
+                          <TableCell sx={{ textAlign: 'right' }}>KES {c.revenue.toLocaleString()}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           </TabsContent>
@@ -296,13 +297,13 @@ export default function PlatformRevenueDashboard() {
         {/* Top Tenants */}
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
                 <CardTitle>Top Paying Tenants</CardTitle>
                 <CardDescription>Highest revenue generating institutions</CardDescription>
               </div>
-              <BusinessIcon className="h-5 w-5 text-muted-foreground" />
-            </div>
+              <BusinessIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+            </Box>
           </CardHeader>
           <CardContent>
             <Table>
@@ -312,7 +313,7 @@ export default function PlatformRevenueDashboard() {
                   <TableHead>Institution</TableHead>
                   <TableHead>Country</TableHead>
                   <TableHead>Level</TableHead>
-                  <TableHead className="text-right">Monthly Revenue</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Monthly Revenue</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -321,10 +322,10 @@ export default function PlatformRevenueDashboard() {
                     <TableCell>
                       <Badge variant={index < 3 ? "default" : "outline"}>#{index + 1}</Badge>
                     </TableCell>
-                    <TableCell className="font-medium">{tenant.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{tenant.name}</TableCell>
                     <TableCell>{tenant.country}</TableCell>
-                    <TableCell className="capitalize">{tenant.level}</TableCell>
-                    <TableCell className="text-right font-medium">
+                    <TableCell sx={{ textTransform: 'capitalize' }}>{tenant.level}</TableCell>
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
                       KES {tenant.monthlyRevenue.toLocaleString()}
                     </TableCell>
                   </TableRow>
@@ -333,7 +334,7 @@ export default function PlatformRevenueDashboard() {
             </Table>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

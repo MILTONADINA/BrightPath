@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { fetchCountries } from "@/lib/api/settings";
 import { useToast } from "@/hooks/useToast";
 import { CountryPreset } from "@/types/common";
+import { Box } from "@mui/material";
 
 // Fallback countries in case database query fails
 const FALLBACK_COUNTRIES: CountryPreset[] = [
@@ -189,97 +190,101 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: { sm: 24 }, width: { sm: 24 }, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6 sm:space-y-5 md:space-y-4 max-w-4xl mx-auto px-4 sm:px-0">
-      <div className="text-center">
-        <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">
+    <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 }, maxWidth: '4xl', mx: 'auto', px: { sm: 0 } }}>
+      <Box sx={{ textAlign: 'center' }}>
+        <Box component="h2" sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>
           Select Your Country
-        </h2>
-        <p className="text-muted-foreground mt-2 text-base sm:text-sm md:text-xs">
+        </Box>
+        <Box component="p" sx={{ color: 'text.secondary', mt: 1, fontSize: { md: '0.75rem' } }}>
           This helps us configure the right currency, education system, and
           settings for your school.
-        </p>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="space-y-4 sm:space-y-3">
-        <div className="relative">
-          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-3 sm:w-3 text-muted-foreground" />
+      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
+        <Box sx={{ position: 'relative' }}>
+          {/* TODO: -translate-y-1/2 uses CSS transform — use style prop for precise vertical centering */}
+          <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: { sm: 12 }, width: { sm: 12 }, color: 'text.secondary' }} />
           <Input
             placeholder="Search for your country..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="pl-10 min-h-[48px] sm:min-h-[44px] text-base sm:text-sm"
+            sx={{ pl: 5, minHeight: { sm: '44px' }, fontSize: { sm: '0.875rem' } }}
           />
-        </div>
+        </Box>
 
-        <div className="grid md:grid-cols-2 gap-4 sm:gap-3 max-h-[500px] overflow-y-auto pr-2">
+        <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: { sm: 1.5 }, maxHeight: '500px', overflowY: 'auto', pr: 1 }}>
           {filteredCountries.map((country) => (
             <Card
               key={country.id}
-              className={`cursor-pointer transition-all touch-manipulation ${
-                selectedCountry === country.id
-                  ? "ring-2 ring-primary shadow-md"
-                  : "hover:shadow-sm active:scale-98"
-              }`}
+              sx={{
+                cursor: 'pointer',
+                transition: 'box-shadow 0.2s',
+                outline: selectedCountry === country.id ? '2px solid' : 'none',
+                outlineColor: 'primary.main',
+                boxShadow: selectedCountry === country.id ? 3 : 0,
+                '&:hover': { boxShadow: 1 },
+              }}
               onClick={() => handleSelectCountry(country.id)}
             >
-              <CardHeader className="pb-3 sm:pb-2">
-                <div className="flex items-center justify-between gap-2">
-                  <CardTitle className="text-lg sm:text-base md:text-sm">
+              <CardHeader sx={{ pb: { sm: 1 } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                  <CardTitle sx={{ fontSize: { md: '0.875rem' } }}>
                     {country.name}
                   </CardTitle>
-                  <div className="flex items-center gap-2 sm:gap-1.5">
-                    <span className="text-sm sm:text-xs font-mono text-muted-foreground">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 0.75 } }}>
+                    <Box component="span" sx={{ fontSize: { sm: '0.75rem' }, fontFamily: 'monospace', color: 'text.secondary' }}>
                       {country.id}
-                    </span>
+                    </Box>
                     {selectedCountry === country.id && (
-                      <div className="h-5 w-5 sm:h-4 sm:w-4 rounded-full bg-primary flex items-center justify-center shrink-0">
-                        <span className="text-xs sm:text-[10px] text-primary-foreground">
+                      <Box sx={{ height: { sm: 16 }, width: { sm: 16 }, borderRadius: '50%', bgcolor: 'primary.main', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <Box component="span" sx={{ fontSize: '0.75rem', color: 'primary.contrastText' }}>
                           ✓
-                        </span>
-                      </div>
+                        </Box>
+                      </Box>
                     )}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               </CardHeader>
               <CardContent>
-                <div className="flex items-center gap-2 sm:gap-1.5 text-sm sm:text-xs text-muted-foreground">
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 0.75 }, fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>
                   <span>Currency:</span>
-                  <span className="font-medium">
+                  <Box component="span" sx={{ fontWeight: 500 }}>
                     {country.currency?.code || "N/A"} (
                     {country.currency?.symbol || ""})
-                  </span>
-                </div>
+                  </Box>
+                </Box>
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
 
         {filteredCountries.length === 0 && (
-          <div className="text-center py-12 sm:py-10 md:py-8">
-            <p className="text-muted-foreground text-base sm:text-sm">
+          <Box sx={{ textAlign: 'center', py: { md: 4 } }}>
+            <Box component="p" sx={{ color: 'text.secondary', fontSize: { sm: '0.875rem' } }}>
               No countries found matching "{searchTerm}"
-            </p>
-          </div>
+            </Box>
+          </Box>
         )}
-      </div>
+      </Box>
 
-      <div className="flex justify-end pt-6 sm:pt-5 md:pt-4">
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', pt: { md: 2 } }}>
         <Button
           onClick={handleContinue}
           disabled={!selectedCountry}
           size="lg"
-          className="w-full sm:w-auto min-h-[52px] sm:touch-target-sm"
+          sx={{ width: { sm: 'auto' }, minHeight: '52px' }}
         >
           Continue
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

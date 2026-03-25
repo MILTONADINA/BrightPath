@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CameraAltIcon from "@mui/icons-material/CameraAlt";
 import CircularProgress from "@mui/material/CircularProgress";
 import CloseIcon from "@mui/icons-material/Close";
@@ -65,21 +66,21 @@ export function StudentPhotoUpload({
     .slice(0, 2);
 
   return (
-    <div className="flex flex-col items-center gap-4">
-      <Avatar className="h-32 w-32">
+    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
+      <Avatar sx={{ height: 128, width: 128 }}>
         <AvatarImage src={photoUrl} alt={studentName} />
-        <AvatarFallback className="text-2xl">{initials}</AvatarFallback>
+        <AvatarFallback sx={{ fontSize: '1.5rem' }}>{initials}</AvatarFallback>
       </Avatar>
 
-      <div className="flex gap-2">
-        <div className="relative">
+      <Box sx={{ display: 'flex', gap: 1 }}>
+        <Box sx={{ position: 'relative' }}>
           <Input
             id={`photo-upload-${studentId}`}
             type="file"
             accept="image/*"
             onChange={handleFileChange}
             disabled={isUploading}
-            className="hidden"
+            sx={{ display: 'none' }}
           />
           <Label htmlFor={`photo-upload-${studentId}`}>
             <Button
@@ -92,19 +93,19 @@ export function StudentPhotoUpload({
               <span>
                 {isUploading ? (
                   <>
-                    <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                    <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                     Uploading...
                   </>
                 ) : (
                   <>
-                    <CameraAltIcon className="mr-2 h-4 w-4" />
+                    <CameraAltIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Upload Photo
                   </>
                 )}
               </span>
             </Button>
           </Label>
-        </div>
+        </Box>
 
         {photoUrl && (
           <Button
@@ -114,15 +115,15 @@ export function StudentPhotoUpload({
             onClick={handleRemovePhoto}
             disabled={isUploading}
           >
-            <CloseIcon className="mr-2 h-4 w-4" />
+            <CloseIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Remove
           </Button>
         )}
-      </div>
+      </Box>
 
-      <p className="text-xs text-muted-foreground text-center">
+      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', textAlign: 'center' }}>
         Maximum size: 5MB. Formats: JPG, PNG, WebP
-      </p>
-    </div>
+      </Box>
+    </Box>
   );
 }

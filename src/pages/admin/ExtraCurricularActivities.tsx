@@ -45,6 +45,7 @@ import {
   useActivitiesStats,
 } from "@/hooks/useExtraCurricular";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const categoryOptions = [
   { value: "all", label: "All Categories" },
@@ -98,9 +99,9 @@ export default function ExtraCurricularActivities() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -116,63 +117,63 @@ export default function ExtraCurricularActivities() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Extra-Curricular Activities"
         description="Manage clubs, sports, and student activities"
       >
         <Button onClick={() => setShowCreateDialog(true)}>
-          <AddIcon className="h-4 w-4 mr-2" />
+          <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
           New Activity
         </Button>
       </PageHeader>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Activities</CardTitle>
-            <SportsEsportsIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Activities</CardTitle>
+            <SportsEsportsIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.totalActivities || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalActivities || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active</CardTitle>
-            <SportsEsportsIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+            <SportsEsportsIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {stats?.activeActivities || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Participants</CardTitle>
-            <GroupsIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Participants</CardTitle>
+            <GroupsIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.totalParticipation || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalParticipation || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Upcoming Sessions</CardTitle>
-            <EventIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Upcoming Sessions</CardTitle>
+            <EventIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.upcomingSessions || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.upcomingSessions || 0}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Filters */}
-      <div className="flex gap-4">
+      <Box sx={{ display: 'flex', gap: 2 }}>
         <Select value={category} onValueChange={setCategory}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger sx={{ width: '180px' }}>
             <SelectValue placeholder="Category" />
           </SelectTrigger>
           <SelectContent>
@@ -183,7 +184,7 @@ export default function ExtraCurricularActivities() {
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </Box>
 
       {/* Activities Table */}
       <Card>
@@ -200,8 +201,8 @@ export default function ExtraCurricularActivities() {
                   <TableHead>Category</TableHead>
                   <TableHead>Schedule</TableHead>
                   <TableHead>Location</TableHead>
-                  <TableHead className="text-center">Participants</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Participants</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -209,26 +210,26 @@ export default function ExtraCurricularActivities() {
                   <TableRow key={activity.id}>
                     <TableCell>
                       <div>
-                        <div className="font-medium">{activity.name}</div>
+                        <Box sx={{ fontWeight: 500 }}>{activity.name}</Box>
                         {activity.description && (
-                          <div className="text-xs text-muted-foreground truncate max-w-[200px]">
+                          <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '200px' }}>
                             {activity.description}
-                          </div>
+                          </Box>
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="capitalize">{activity.category}</TableCell>
+                    <TableCell sx={{ textTransform: 'capitalize' }}>{activity.category}</TableCell>
                     <TableCell>{activity.schedule || "-"}</TableCell>
                     <TableCell>{activity.location || "-"}</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       {activity._count?.activity_participation || 0}
                       {activity.max_participants && (
-                        <span className="text-muted-foreground">
+                        <Box component="span" sx={{ color: 'text.secondary' }}>
                           /{activity.max_participants}
-                        </span>
+                        </Box>
                       )}
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Badge className={statusColors[activity.status] || ""}>
                         {activity.status}
                       </Badge>
@@ -238,11 +239,11 @@ export default function ExtraCurricularActivities() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <SportsEsportsIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <SportsEsportsIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No activities found</p>
-              <p className="text-sm mt-2">Create your first activity to get started</p>
-            </div>
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>Create your first activity to get started</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -253,8 +254,8 @@ export default function ExtraCurricularActivities() {
           <DialogHeader>
             <DialogTitle>Create New Activity</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Activity Name</Label>
               <Input
                 id="name"
@@ -264,8 +265,8 @@ export default function ExtraCurricularActivities() {
                 }
                 placeholder="e.g., Basketball Club"
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="category">Category</Label>
               <Select
                 value={newActivity.category}
@@ -284,8 +285,8 @@ export default function ExtraCurricularActivities() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -295,9 +296,9 @@ export default function ExtraCurricularActivities() {
                 }
                 placeholder="Describe the activity..."
               />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="schedule">Schedule</Label>
                 <Input
                   id="schedule"
@@ -307,8 +308,8 @@ export default function ExtraCurricularActivities() {
                   }
                   placeholder="e.g., Mon & Wed 3-5pm"
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="location">Location</Label>
                 <Input
                   id="location"
@@ -318,9 +319,9 @@ export default function ExtraCurricularActivities() {
                   }
                   placeholder="e.g., Sports Hall"
                 />
-              </div>
-            </div>
-            <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="max">Max Participants</Label>
               <Input
                 id="max"
@@ -333,8 +334,8 @@ export default function ExtraCurricularActivities() {
                   })
                 }
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
               Cancel
@@ -345,6 +346,6 @@ export default function ExtraCurricularActivities() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

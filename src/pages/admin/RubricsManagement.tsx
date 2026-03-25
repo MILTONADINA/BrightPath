@@ -48,6 +48,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useRubrics, useCreateRubric, useDeleteRubric } from "@/hooks/useRubrics";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function RubricsManagement() {
   const { t } = useTranslation('pages');
@@ -105,9 +106,9 @@ export default function RubricsManagement() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -123,60 +124,60 @@ export default function RubricsManagement() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Grading Rubrics"
         description="Create and manage standardized grading rubrics"
       />
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Rubrics</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Rubrics</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{rubrics?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{rubrics?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-blue-600">Templates</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'primary.main' }}>Templates</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
               {rubrics?.filter((r) => r.is_template).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Active</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Active</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {rubrics?.filter((r) => r.is_active).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Actions Bar */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-sm">
-          <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+        <Box sx={{ position: 'relative', flex: 1, maxWidth: '24rem' }}>
+          <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
           <Input
             placeholder="Search rubrics..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            sx={{ pl: 4.5 }}
           />
-        </div>
+        </Box>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Rubric
         </Button>
-      </div>
+      </Box>
 
       {/* Rubrics Table */}
       <Card>
@@ -193,45 +194,45 @@ export default function RubricsManagement() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Description</TableHead>
-                  <TableHead className="text-center">Max Points</TableHead>
-                  <TableHead className="text-center">Type</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Max Points</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Type</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredRubrics.map((rubric) => (
                   <TableRow key={rubric.id}>
-                    <TableCell className="font-medium">{rubric.name}</TableCell>
-                    <TableCell className="max-w-[200px] truncate text-muted-foreground">
+                    <TableCell sx={{ fontWeight: 500 }}>{rubric.name}</TableCell>
+                    <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'text.secondary' }}>
                       {rubric.description || "-"}
                     </TableCell>
-                    <TableCell className="text-center">{rubric.max_points}</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>{rubric.max_points}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
                       {rubric.is_template ? (
-                        <Badge variant="outline" className="bg-blue-50">
+                        <Badge variant="outline" sx={{ bgcolor: 'primary.light' }}>
                           Template
                         </Badge>
                       ) : (
                         <Badge variant="outline">Custom</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Badge
                         variant={rubric.is_active ? "default" : "secondary"}
                       >
                         {rubric.is_active ? "Active" : "Inactive"}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <Tooltip title="Edit Rubric">
                         <IconButton size="small" onClick={() => {}} aria-label={`Edit ${rubric.name}`}>
-                          <EditIcon className="h-4 w-4" />
+                          <EditIcon sx={{ height: 16, width: 16 }} />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Duplicate Rubric">
                         <IconButton size="small" onClick={() => {}} aria-label={`Duplicate ${rubric.name}`}>
-                          <ContentCopyIcon className="h-4 w-4" />
+                          <ContentCopyIcon sx={{ height: 16, width: 16 }} />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Delete Rubric">
@@ -241,7 +242,7 @@ export default function RubricsManagement() {
                           onClick={() => setDeleteRubricId(rubric.id)}
                           aria-label={`Delete ${rubric.name}`}
                         >
-                          <DeleteIcon className="h-4 w-4" />
+                          <DeleteIcon sx={{ height: 16, width: 16 }} />
                         </IconButton>
                       </Tooltip>
                     </TableCell>
@@ -250,34 +251,34 @@ export default function RubricsManagement() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
               <p>No rubrics created yet</p>
-              <p className="text-sm mt-2">
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>
                 Create rubrics to standardize your grading criteria
-              </p>
+              </Box>
               <Button
                 variant="outline"
-                className="mt-4"
+                sx={{ mt: 2 }}
                 onClick={() => setIsCreateDialogOpen(true)}
               >
                 Create your first rubric
               </Button>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
           <DialogHeader>
             <DialogTitle>Create Rubric</DialogTitle>
             <DialogDescription>
               Create a new grading rubric. You can add criteria after creation.
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Rubric Name *</Label>
               <Input
                 id="name"
@@ -285,8 +286,8 @@ export default function RubricsManagement() {
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -294,8 +295,8 @@ export default function RubricsManagement() {
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="maxPoints">Maximum Points</Label>
               <Input
                 id="maxPoints"
@@ -307,22 +308,22 @@ export default function RubricsManagement() {
                   setFormData({ ...formData, max_points: parseInt(e.target.value) || 100 })
                 }
               />
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Save as Template</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Templates can be reused across courses
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={formData.is_template}
                 onCheckedChange={(checked) =>
                   setFormData({ ...formData, is_template: checked })
                 }
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
@@ -347,7 +348,7 @@ export default function RubricsManagement() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
               onClick={handleDelete}
             >
               Delete
@@ -355,6 +356,6 @@ export default function RubricsManagement() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }

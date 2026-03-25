@@ -20,6 +20,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useAccessibility, AccessibilityPreferences } from "@/hooks/useAccessibility";
+import { Box } from "@mui/material";
 
 export function AccessibilityMenu() {
   const { preferences, updatePreference, isUpdating } = useAccessibility();
@@ -36,7 +37,7 @@ export function AccessibilityMenu() {
     <Sheet>
       <SheetTrigger asChild>
         <Button variant="ghost" size="sm" aria-label="Accessibility settings">
-          <VisibilityIcon className="h-4 w-4" />
+          <VisibilityIcon sx={{ height: 16, width: 16 }} />
         </Button>
       </SheetTrigger>
       <SheetContent>
@@ -47,72 +48,72 @@ export function AccessibilityMenu() {
           </SheetDescription>
         </SheetHeader>
 
-        <div className="space-y-6 mt-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <VisibilityIcon className="h-4 w-4" />
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
+              <VisibilityIcon sx={{ height: 16, width: 16 }} />
               <Label htmlFor="high-contrast">High Contrast</Label>
-            </div>
+            </Box>
             <Switch
               id="high-contrast"
               checked={preferences?.high_contrast || false}
               onCheckedChange={() => toggleSetting('high_contrast')}
               disabled={isUpdating}
             />
-          </div>
+          </Box>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <TextFieldsIcon className="h-4 w-4" />
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
+              <TextFieldsIcon sx={{ height: 16, width: 16 }} />
               <Label htmlFor="large-text">Large Text</Label>
-            </div>
+            </Box>
             <Switch
               id="large-text"
               checked={preferences?.large_text || false}
               onCheckedChange={() => toggleSetting('large_text')}
               disabled={isUpdating}
             />
-          </div>
+          </Box>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <BoltIcon className="h-4 w-4" />
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
+              <BoltIcon sx={{ height: 16, width: 16 }} />
               <Label htmlFor="reduced-motion">Reduced Motion</Label>
-            </div>
+            </Box>
             <Switch
               id="reduced-motion"
               checked={preferences?.reduce_motion || false}
               onCheckedChange={() => toggleSetting('reduce_motion')}
               disabled={isUpdating}
             />
-          </div>
+          </Box>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <CenterFocusStrongIcon className="h-4 w-4" />
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
+              <CenterFocusStrongIcon sx={{ height: 16, width: 16 }} />
               <Label htmlFor="focus-indicators">Focus Indicators</Label>
-            </div>
+            </Box>
             <Switch
               id="focus-indicators"
               checked={preferences?.focus_indicators || true}
               onCheckedChange={() => toggleSetting('focus_indicators')}
               disabled={isUpdating}
             />
-          </div>
+          </Box>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <KeyboardIcon className="h-4 w-4" />
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
+              <KeyboardIcon sx={{ height: 16, width: 16 }} />
               <Label htmlFor="keyboard-nav">Keyboard Navigation</Label>
-            </div>
+            </Box>
             <Switch
               id="keyboard-nav"
               checked={preferences?.keyboard_navigation || true}
               onCheckedChange={() => toggleSetting('keyboard_navigation')}
               disabled={isUpdating}
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
       </SheetContent>
     </Sheet>
   );

@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function RegistrarDashboard() {
   const { t } = useTranslation('pages');
@@ -37,43 +38,43 @@ export default function RegistrarDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Registrar Dashboard</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Registrar Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Student records, admissions, and academic administration
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <DownloadIcon className="mr-2 h-4 w-4" />
+            <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Export Records
           </Button>
           <Button>
-            <PersonAddIcon className="mr-2 h-4 w-4" />
+            <PersonAddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             New Admission
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {isLoading ? "..." : stat.value.toLocaleString()}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -84,25 +85,25 @@ export default function RegistrarDashboard() {
           <TabsTrigger value="graduation">Graduation</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="students" className="space-y-4">
+        <TabsContent value="students" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* Search */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <SearchIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <SearchIcon sx={{ height: 20, width: 20 }} />
                 Student Search
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex gap-4">
+              <Box sx={{ display: 'flex', gap: 2 }}>
                 <Input
                   placeholder="Search by name or admission number..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="max-w-md"
+                  sx={{ maxWidth: 'md' }}
                 />
                 <Button variant="outline">Advanced Search</Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
@@ -116,27 +117,27 @@ export default function RegistrarDashboard() {
               {studentsLoading ? (
                 <p>Loading students...</p>
               ) : recentStudents && recentStudents.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full">
+                <Box sx={{ overflowX: 'auto' }}>
+                  <table sx={{ width: '100%' }}>
                     <thead>
-                      <tr className="border-b">
-                        <th className="text-left py-2 px-4">Name</th>
-                        <th className="text-left py-2 px-4">Admission No.</th>
-                        <th className="text-left py-2 px-4">Email</th>
-                        <th className="text-left py-2 px-4">Status</th>
-                        <th className="text-left py-2 px-4">Registered</th>
-                        <th className="text-left py-2 px-4">Actions</th>
+                      <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Name</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Admission No.</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Email</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Registered</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {recentStudents.map((student: Student) => (
-                        <tr key={student.id} className="border-b hover:bg-muted/50">
-                          <td className="py-2 px-4 font-medium">
+                        <tr key={student.id} className="hover:bg-muted/50" sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                          <td sx={{ py: 1, px: 2, fontWeight: 500 }}>
                             {student.first_name} {student.last_name}
                           </td>
-                          <td className="py-2 px-4">{student.admission_number}</td>
-                          <td className="py-2 px-4">{student.email}</td>
-                          <td className="py-2 px-4">
+                          <td sx={{ py: 1, px: 2 }}>{student.admission_number}</td>
+                          <td sx={{ py: 1, px: 2 }}>{student.email}</td>
+                          <td sx={{ py: 1, px: 2 }}>
                             <Badge
                               variant={
                                 student.status === "active"
@@ -149,22 +150,22 @@ export default function RegistrarDashboard() {
                               {student.status}
                             </Badge>
                           </td>
-                          <td className="py-2 px-4">
+                          <td sx={{ py: 1, px: 2 }}>
                             {format(new Date(student.created_at), "PP")}
                           </td>
-                          <td className="py-2 px-4">
+                          <td sx={{ py: 1, px: 2 }}>
                             <Button variant="ghost" size="sm">View</Button>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <PeopleIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No students found</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -173,27 +174,27 @@ export default function RegistrarDashboard() {
         <TabsContent value="admissions">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <PersonAddIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PersonAddIcon sx={{ height: 20, width: 20 }} />
                 Admissions Management
               </CardTitle>
               <CardDescription>Process new student admissions</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <Button variant="outline" className="h-20 flex-col">
-                  <PersonAddIcon className="h-6 w-6 mb-2" />
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <PersonAddIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   New Application
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <AssignmentTurnedInIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <AssignmentTurnedInIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Pending Review
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <DescriptionIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <DescriptionIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Admission Letters
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -201,29 +202,27 @@ export default function RegistrarDashboard() {
         <TabsContent value="transcripts">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <DescriptionIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <DescriptionIcon sx={{ height: 20, width: 20 }} />
                 Transcript Requests
               </CardTitle>
               <CardDescription>Process student transcript requests</CardDescription>
             </CardHeader>
             <CardContent>
               {transcriptRequests && transcriptRequests.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {transcriptRequests.map((request: TranscriptRequest) => (
-                    <div
-                      key={request.id}
-                      className="flex items-center justify-between p-4 border rounded-lg"
-                    >
+                    <Box
+                      key={request.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <div>
-                        <p className="font-medium">
+                        <Box component="p" sx={{ fontWeight: 500 }}>
                           {request.students?.first_name} {request.students?.last_name}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {request.students?.admission_number} • {request.request_type}
-                        </p>
+                        </Box>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Badge
                           variant={
                             request.status === "pending"
@@ -236,15 +235,15 @@ export default function RegistrarDashboard() {
                           {request.status}
                         </Badge>
                         <Button size="sm">Process</Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <DescriptionIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No pending transcript requests</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -253,31 +252,31 @@ export default function RegistrarDashboard() {
         <TabsContent value="graduation">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <SchoolIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <SchoolIcon sx={{ height: 20, width: 20 }} />
                 Graduation Management
               </CardTitle>
               <CardDescription>Manage graduation ceremonies and clearances</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <Button variant="outline" className="h-20 flex-col">
-                  <AssignmentTurnedInIcon className="h-6 w-6 mb-2" />
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <AssignmentTurnedInIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Clearance Status
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <CalendarTodayIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <CalendarTodayIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Ceremony Schedule
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <SchoolIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <SchoolIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Graduand List
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

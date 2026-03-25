@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DownloadIcon from "@mui/icons-material/Download";
 import HowToRegIcon from "@mui/icons-material/HowToReg";
@@ -21,7 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useQuery } from "@tanstack/react-query";
-import { query } from "@/lib/supabase-query";
+import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
@@ -54,120 +56,40 @@ export function AttendanceReportCard() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
-  // Fetch class sections
+  // Fetch class sections via backendApi
   const classesQuery = useQuery<ClassSection[]>({
     queryKey: ["class-sections", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return [];
-      const result = await query
-        .from("class_sections")
-        .select("id, name")
-        .eq("school_id", profile.school_id)
-        .order("name");
-
-      if (result.error) throw result.error;
-      return (result.data || []) as ClassSection[];
+      const { data } = await backendApi.get("/class-sections", {
+        params: { school_id: profile.school_id },
+      });
+      return (data || []) as ClassSection[];
     },
     enabled: !!profile?.school_id,
   });
   const classes = classesQuery.data || [];
 
-  // Fetch attendance data
+  // Fetch attendance data via Edge Function
   const attendanceQuery = useQuery({
     queryKey: ["attendance-report", selectedClass, startDate, endDate],
     queryFn: async () => {
       if (!selectedClass || !startDate || !endDate) return null;
 
-      // Get students in the class
-      const enrollResult = await query
-        .from("student_enrollments")
-        .select("student_id, students(id, profile_id)")
-        .eq("class_section_id", selectedClass);
+      const { data: result, error: fnError } = await supabase.functions.invoke(
+        "get-attendance-report",
+        {
+          body: {
+            class_section_id: selectedClass,
+            start_date: startDate,
+            end_date: endDate,
+            school_id: profile?.school_id,
+          },
+        }
+      );
 
-      if (enrollResult.error) throw enrollResult.error;
-
-      const enrollments = (enrollResult.data || []) as EnrollmentRow[];
-      const studentIds = enrollments.map((e) => e.student_id);
-
-      // Get student profiles separately
-      const profileResult = await query
-        .from("profiles")
-        .select("id, full_name")
-        .in(
-          "id",
-          enrollments
-            .map((e) => e.students?.profile_id)
-            .filter(Boolean) as string[]
-        );
-
-      const profiles = (profileResult.data || []) as ProfileRow[];
-      const profileMap = new Map(profiles.map((p) => [p.id, p.full_name]));
-
-      // Get attendance records
-      const attendanceResult = await query
-        .from("attendance_records")
-        .select("student_id, status, created_at")
-        .in("student_id", studentIds)
-        .gte("created_at", startDate)
-        .lte("created_at", endDate);
-
-      if (attendanceResult.error) throw attendanceResult.error;
-
-      const attendanceRecords = (attendanceResult.data ||
-        []) as AttendanceRow[];
-
-      // Calculate statistics
-      const totalStudents = enrollments.length;
-      const totalRecords = attendanceRecords.length;
-      const presentCount = attendanceRecords.filter(
-        (a) => a.status === "present"
-      ).length;
-      const absentCount = attendanceRecords.filter(
-        (a) => a.status === "absent"
-      ).length;
-      const lateCount = attendanceRecords.filter(
-        (a) => a.status === "late"
-      ).length;
-      const attendanceRate =
-        totalRecords > 0 ? (presentCount / totalRecords) * 100 : 0;
-
-      // Calculate per-student statistics
-      const studentStats = studentIds.map((id: string) => {
-        const studentRecords = attendanceRecords.filter(
-          (a) => a.student_id === id
-        );
-        const enrollment = enrollments.find((e) => e.student_id === id);
-        const profileId = enrollment?.students?.profile_id;
-        const studentName = profileMap.get(profileId || "") || "N/A";
-
-        return {
-          studentId: id,
-          studentName: studentName,
-          totalDays: studentRecords.length,
-          present: studentRecords.filter((r) => r.status === "present").length,
-          absent: studentRecords.filter((r) => r.status === "absent").length,
-          late: studentRecords.filter((r) => r.status === "late").length,
-          rate:
-            studentRecords.length > 0
-              ? (
-                  (studentRecords.filter((r) => r.status === "present").length /
-                    studentRecords.length) *
-                  100
-                ).toFixed(1)
-              : "0.0",
-        };
-      });
-
-      return {
-        totalStudents,
-        totalRecords,
-        presentCount,
-        absentCount,
-        lateCount,
-        attendanceRate: attendanceRate.toFixed(1),
-        studentStats,
-        profileMap,
-      };
+      if (fnError) throw fnError;
+      return result?.data || result;
     },
     enabled: !!selectedClass && !!startDate && !!endDate,
   });
@@ -214,36 +136,36 @@ export function AttendanceReportCard() {
   };
 
   return (
-    <div className="space-y-5">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CalendarTodayIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
             Attendance Reports
           </CardTitle>
           <CardDescription>
             Attendance trends, patterns, and alerts for classes
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="class">Class Section</Label>
               <Select value={selectedClass} onValueChange={setSelectedClass}>
                 <SelectTrigger id="class">
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {classes?.map((cls: unknown) => (
+                  {classes?.map((cls) => (
                     <SelectItem key={cls.id} value={cls.id}>
                       {cls.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="start-date">Start Date</Label>
               <Input
                 id="start-date"
@@ -251,9 +173,9 @@ export function AttendanceReportCard() {
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
               />
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="end-date">End Date</Label>
               <Input
                 id="end-date"
@@ -261,15 +183,15 @@ export function AttendanceReportCard() {
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {selectedClass && startDate && endDate && (
             <Button
               onClick={handleExport}
               disabled={isLoading || !attendanceData}
             >
-              <DownloadIcon className="mr-2 h-4 w-4" />
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Export Report
             </Button>
           )}
@@ -277,80 +199,80 @@ export function AttendanceReportCard() {
       </Card>
 
       {attendanceData && (
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' } }}>
           <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                   Attendance Rate
                 </CardTitle>
-                <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
-              </div>
+                <TrendingUpIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+              </Box>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {attendanceData.attendanceRate}%
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 Overall class rate
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">Present</CardTitle>
-                <HowToRegIcon className="h-4 w-4 text-success" />
-              </div>
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Present</CardTitle>
+                <HowToRegIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+              </Box>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-success">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
                 {attendanceData.presentCount}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 Days marked present
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">Absent</CardTitle>
-                <PersonOffIcon className="h-4 w-4 text-destructive" />
-              </div>
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Absent</CardTitle>
+                <PersonOffIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
+              </Box>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-destructive">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
                 {attendanceData.absentCount}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 Days marked absent
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                   Late Arrivals
                 </CardTitle>
-                <CalendarTodayIcon className="h-4 w-4 text-warning" />
-              </div>
+                <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+              </Box>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-warning">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>
                 {attendanceData.lateCount}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 Late to class
-              </p>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

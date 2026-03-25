@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentStatsCard } from "./StudentStatsCard";
 import { exportStudentReport } from "@/lib/exportUtils";
 import { toast } from "sonner";
+import { Box } from "@mui/material";
 
 export function StudentGradesView() {
   const { profile } = useAuth();
@@ -44,7 +45,7 @@ export function StudentGradesView() {
   if (studentError || gradesError) {
     return (
       <Alert variant="destructive">
-        <ErrorIcon className="h-4 w-4" />
+        <ErrorIcon sx={{ height: 16, width: 16 }} />
         <AlertDescription>
           {studentError?.message || gradesError?.message || "Failed to load grades. Please try again."}
         </AlertDescription>
@@ -55,7 +56,7 @@ export function StudentGradesView() {
   if (!studentData) {
     return (
       <Alert variant="destructive">
-        <ErrorIcon className="h-4 w-4" />
+        <ErrorIcon sx={{ height: 16, width: 16 }} />
         <AlertDescription>Student profile not found</AlertDescription>
       </Alert>
     );
@@ -86,74 +87,74 @@ export function StudentGradesView() {
   };
 
   return (
-    <div className="space-y-6 sm:space-y-5 md:space-y-6">
+    <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>
       {/* Student Statistics */}
       <StudentStatsCard studentId={studentData.id} />
 
       {/* Grades by Term */}
       <Card>
-        <CardHeader className="p-6 sm:p-5 md:p-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-3 md:gap-2">
-            <div className="flex-1 min-w-0">
-              <CardTitle className="text-2xl sm:text-xl md:text-lg">Academic Results</CardTitle>
-              <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1">Your released assessment results organized by term</CardDescription>
-            </div>
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { md: 1 } }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Academic Results</CardTitle>
+              <CardDescription sx={{ fontSize: { md: '0.875rem' }, mt: { sm: 0.5 } }}>Your released assessment results organized by term</CardDescription>
+            </Box>
             <Button
               variant="outline"
               onClick={handleExport}
               disabled={releasedGrades.length === 0}
-              className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
+sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}
             >
-              <DownloadIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+              <DownloadIcon sx={{ mr: { sm: 1 }, height: { md: 16 }, width: { md: 16 } }} />
               Export Report
             </Button>
-          </div>
+          </Box>
         </CardHeader>
-        <CardContent className="p-6 sm:p-5 md:p-6">
+        <CardContent sx={{ p: { md: 3 } }}>
           {releasedGrades.length === 0 ? (
-            <div className="text-center py-12 sm:py-10 md:py-8 text-muted-foreground">
-              <p className="text-xl sm:text-lg md:text-base">No grades released yet</p>
-            </div>
+            <Box sx={{ textAlign: 'center', py: { md: 4 }, color: 'text.secondary' }}>
+              <Box component="p" sx={{ fontSize: { md: '1rem' } }}>No grades released yet</Box>
+            </Box>
           ) : (
-            <Tabs defaultValue={Object.keys(gradesByTerm)[0]} className="space-y-5 sm:space-y-4">
-              <TabsList className="w-full sm:w-auto flex-wrap gap-2 sm:gap-1 p-2 sm:p-1 h-auto">
+            <Tabs defaultValue={Object.keys(gradesByTerm)[0]} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
+              <TabsList sx={{ width: { sm: 'auto' }, flexWrap: 'wrap', gap: { sm: 0.5 }, p: { sm: 0.5 }, height: 'auto' }}>
                 {Object.keys(gradesByTerm).map(term => (
-                  <TabsTrigger key={term} value={term} className="text-lg sm:text-base md:text-sm min-h-[52px] sm:min-h-[44px] md:min-h-[36px] px-5 sm:px-4 md:px-3 flex-1 sm:flex-initial touch-manipulation">
+                  <TabsTrigger key={term} value={term} sx={{ fontSize: { md: '0.875rem' }, minHeight: { md: '36px' }, px: { md: 1.5 }, flex: { xs: 1, sm: 'initial' } }}>
                     {term}
                   </TabsTrigger>
                 ))}
               </TabsList>
 
               {Object.entries(gradesByTerm).map(([term, termGrades]) => (
-                <TabsContent key={term} value={term} className="space-y-4">
+                <TabsContent key={term} value={term} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {termGrades.map((gradeRecord) => (
-                    <div
+                    <Box
                       key={gradeRecord.id}
-                      className="flex items-center justify-between p-4 border rounded-lg hover:bg-accent/50 transition-colors"
+                      sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }}
                     >
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-semibold">
+                      <Box sx={{ flex: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                          <Box component="h3" sx={{ fontWeight: 600 }}>
                             {gradeRecord.assessments?.courses?.name}
-                          </h3>
+                          </Box>
                           <Badge variant="outline">
                             {gradeRecord.assessments?.assessment_type}
                           </Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {gradeRecord.assessments?.name}
-                        </p>
+                        </Box>
                         {gradeRecord.remarks && (
-                          <p className="text-sm italic mt-1">{gradeRecord.remarks}</p>
+                          <Box component="p" sx={{ fontSize: '0.875rem', fontStyle: 'italic', mt: 0.5 }}>{gradeRecord.remarks}</Box>
                         )}
-                      </div>
-                      <div className="text-right">
-                        <div className="text-2xl font-bold">{gradeRecord.grade}</div>
-                        <div className="text-sm text-muted-foreground">
+                      </Box>
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{gradeRecord.grade}</Box>
+                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {gradeRecord.score}/{gradeRecord.assessments?.total_marks}
-                        </div>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                   ))}
                 </TabsContent>
               ))}
@@ -161,6 +162,6 @@ export function StudentGradesView() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

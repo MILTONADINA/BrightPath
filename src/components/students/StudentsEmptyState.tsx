@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import AddIcon from "@mui/icons-material/Add";
 import PeopleIcon from "@mui/icons-material/People";
@@ -10,48 +11,50 @@ interface StudentsEmptyStateProps {
   canManage?: boolean;
 }
 
-export function StudentsEmptyState({ 
-  onAddStudent, 
+export function StudentsEmptyState({
+  onAddStudent,
   onBulkImport,
-  canManage = true 
+  canManage = true
 }: StudentsEmptyStateProps) {
   return (
-    <Card className="p-12 text-center animate-fade-in">
-      <div className="flex flex-col items-center max-w-md mx-auto">
-        <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mb-6">
-          <PeopleIcon className="h-10 w-10 text-primary" />
-        </div>
-        
-        <h3 className="text-2xl font-semibold mb-2">No students yet</h3>
-        <p className="text-muted-foreground mb-6">
-          {canManage 
+    {/* TODO: animate-fade-in - Tailwind custom animation, use MUI Fade if needed */}
+    <Card sx={{ p: 6, textAlign: 'center' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', maxWidth: '28rem', mx: 'auto' }}>
+        {/* TODO: bg-primary/10 alpha color - approximated */}
+        <Box sx={{ height: 80, width: 80, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 3, bgcolor: 'primary.light', opacity: 0.8 }}>
+          <PeopleIcon sx={{ height: 40, width: 40, color: 'primary.main' }} />
+        </Box>
+
+        <Box component="h3" sx={{ fontSize: '1.5rem', fontWeight: 600, mb: 1 }}>No students yet</Box>
+        <Box component="p" sx={{ color: 'text.secondary', mb: 3 }}>
+          {canManage
             ? "Get started by adding your first student or importing multiple students at once."
             : "There are no students in the system yet."}
-        </p>
+        </Box>
 
         {canManage && (
-          <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
-            <Button 
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, width: '100%' ,  flexDirection: { sm: 'row' }, width: { sm: 'auto' } }}>
+            <Button
               onClick={onAddStudent}
-              className="min-h-[44px] w-full sm:w-auto"
+              sx={{ minHeight: '44px', width: { sm: 'auto' } }}
             >
-              <AddIcon className="mr-2 h-4 w-4" />
+              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Add First Student
             </Button>
-            
+
             {onBulkImport && (
-              <Button 
+              <Button
                 variant="outline"
                 onClick={onBulkImport}
-                className="min-h-[44px] w-full sm:w-auto"
+                sx={{ minHeight: '44px', width: { sm: 'auto' } }}
               >
-                <UploadIcon className="mr-2 h-4 w-4" />
+                <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Bulk Import
               </Button>
             )}
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     </Card>
   );
 }

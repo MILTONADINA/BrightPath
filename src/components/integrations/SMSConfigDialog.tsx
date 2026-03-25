@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import ErrorIcon from "@mui/icons-material/Error";
+import Box from "@mui/material/Box";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
@@ -43,13 +44,12 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
     api_key: "",
     username: "",
     sender_id: "",
-    account_sid: "", // Twilio Account SID
-    auth_token: "", // Twilio Auth Token
+    account_sid: "",
+    auth_token: "",
     is_enabled: false,
     is_sandbox: true,
   });
 
-  // Load existing SMS settings
   const { data: smsSettings, isLoading } = useQuery({
     queryKey: ["sms-settings", profile?.tenant_id],
     queryFn: async () => {
@@ -59,7 +59,6 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
     enabled: open && !!profile?.tenant_id,
   });
 
-  // Update form when settings load
   useEffect(() => {
     if (smsSettings) {
       setFormData({
@@ -75,13 +74,11 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
     }
   }, [smsSettings]);
 
-  // Save SMS settings mutation
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!profile?.tenant_id) {
         throw new Error("Tenant information not found");
       }
-
       await upsertSmsDialogSettings({
         tenant_id: profile.tenant_id,
         provider: formData.provider,
@@ -107,7 +104,6 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
     },
   });
 
-  // Test SMS connection
   const handleTestConnection = async () => {
     if (formData.provider === "africas_talking" && (!formData.api_key || !formData.username)) {
       toast.error("Please fill in API key and username to test connection");
@@ -120,7 +116,6 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
 
     setIsTesting(true);
     try {
-      // Test by sending a test SMS to a test number (if sandbox) or checking API credentials
       const data = await testSmsConnection({
         provider: formData.provider,
         api_key: formData.api_key,
@@ -130,7 +125,6 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
         auth_token: formData.auth_token,
         is_sandbox: formData.is_sandbox,
       });
-
       if (data?.success) {
         toast.success("SMS connection test successful!");
       } else {
@@ -148,7 +142,7 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent sx={{ maxWidth: '600px' }}>
         <DialogHeader>
           <DialogTitle>SMS Gateway Configuration</DialogTitle>
           <DialogDescription>
@@ -157,12 +151,12 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
         </DialogHeader>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-8">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
             <LoadingSpinner />
-          </div>
+          </Box>
         ) : (
-          <div className="space-y-6 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="provider">SMS Provider</Label>
               <Select
                 value={formData.provider}
@@ -176,16 +170,16 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
                   <SelectItem value="twilio">Twilio</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 {formData.provider === "africas_talking"
                   ? "Africa's Talking is optimized for African markets with competitive rates."
                   : "Twilio provides global SMS delivery with reliable infrastructure."}
-              </p>
-            </div>
+              </Box>
+            </Box>
 
             {formData.provider === "africas_talking" && (
               <>
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="username">Username *</Label>
                   <Input
                     id="username"
@@ -194,9 +188,9 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
                     placeholder="Enter your Africa's Talking username"
                     required
                   />
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="api_key">API Key *</Label>
                   <Input
                     id="api_key"
@@ -206,12 +200,12 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
                     placeholder="Enter your API key"
                     required
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Get your API key from your Africa's Talking dashboard
-                  </p>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="sender_id">Sender ID (Optional)</Label>
                   <Input
                     id="sender_id"
@@ -220,16 +214,16 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
                     placeholder="e.g., SCHOOL"
                     maxLength={11}
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Short code or alphanumeric sender ID (max 11 characters)
-                  </p>
-                </div>
+                  </Box>
+                </Box>
               </>
             )}
 
             {formData.provider === "twilio" && (
               <>
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="account_sid">Account SID *</Label>
                   <Input
                     id="account_sid"
@@ -238,12 +232,12 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
                     placeholder="Enter your Twilio Account SID"
                     required
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Get your Account SID from your Twilio Console
-                  </p>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="auth_token">Auth Token *</Label>
                   <Input
                     id="auth_token"
@@ -253,12 +247,12 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
                     placeholder="Enter your Twilio Auth Token"
                     required
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Get your Auth Token from your Twilio Console
-                  </p>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="sender_id">Phone Number (From) *</Label>
                   <Input
                     id="sender_id"
@@ -267,44 +261,44 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
                     placeholder="+1234567890"
                     required
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Your Twilio phone number in E.164 format (e.g., +1234567890)
-                  </p>
-                </div>
+                  </Box>
+                </Box>
               </>
             )}
 
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
                 <Label>Sandbox Mode</Label>
-                <p className="text-sm text-muted-foreground">Use test credentials for development</p>
-              </div>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Use test credentials for development</Box>
+              </Box>
               <Switch
                 checked={formData.is_sandbox}
                 onCheckedChange={(checked) => setFormData({ ...formData, is_sandbox: checked })}
               />
-            </div>
+            </Box>
 
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box>
                 <Label>Enable SMS</Label>
-                <p className="text-sm text-muted-foreground">Enable SMS sending for this tenant</p>
-              </div>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Enable SMS sending for this tenant</Box>
+              </Box>
               <Switch
                 checked={formData.is_enabled}
                 onCheckedChange={(checked) => setFormData({ ...formData, is_enabled: checked })}
               />
-            </div>
+            </Box>
 
             {formData.is_enabled && (
               <Alert>
-                <ErrorIcon className="h-4 w-4" />
+                <ErrorIcon sx={{ height: '1rem', width: '1rem' }} />
                 <AlertDescription>
                   SMS is enabled. Make sure to test the connection before using in production.
                 </AlertDescription>
               </Alert>
             )}
-          </div>
+          </Box>
         )}
 
         <DialogFooter>
@@ -322,12 +316,12 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
           >
             {isTesting ? (
               <>
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{  mr: 1, height: '1rem', width: '1rem' ,  animation: 'spin 1s linear infinite'  }} />
                 Testing...
               </>
             ) : (
               <>
-                <CheckCircleIcon className="mr-2 h-4 w-4" />
+                <CheckCircleIcon sx={{ mr: 1, height: '1rem', width: '1rem' }} />
                 Test Connection
               </>
             )}
@@ -342,7 +336,7 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
           >
             {saveMutation.isPending ? (
               <>
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{  mr: 1, height: '1rem', width: '1rem' ,  animation: 'spin 1s linear infinite'  }} />
                 Saving...
               </>
             ) : (
@@ -354,4 +348,3 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
     </Dialog>
   );
 }
-

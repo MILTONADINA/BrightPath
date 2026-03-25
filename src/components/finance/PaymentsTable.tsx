@@ -24,6 +24,7 @@ import { useIsMobile } from "@/hooks/useMobile";
 import { PaymentCard } from "./PaymentCard";
 import { useGenerateReceiptPDF, type Payment } from "@/hooks/useFees";
 import { useToast } from "@/hooks/useToast";
+import { Box } from "@mui/material";
 import {
   PAYMENT_METHODS,
 } from "@/lib/constants/finance";
@@ -61,14 +62,14 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
   };
 
   if (isLoading) {
-    return <div className="text-center py-8">Loading payments...</div>;
+    return <Box sx={{ textAlign: 'center', py: 4 }}>Loading payments...</Box>;
   }
 
   // Mobile card view
   if (isMobile) {
     return (
       <>
-        <div className="space-y-3">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {payments?.map((payment) => (
             <PaymentCard
               key={payment.id}
@@ -107,45 +108,45 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
             />
           ))}
           {(!payments || payments.length === 0) && (
-            <div className="text-center py-12 border rounded-lg">
-              <p className="text-muted-foreground">No payments found</p>
-            </div>
+            <Box sx={{ textAlign: 'center', py: 6, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+              <Box component="p" sx={{ color: 'text.secondary' }}>No payments found</Box>
+            </Box>
           )}
-        </div>
+        </Box>
         {selectedPayment && (
           <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
-            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
               <DialogHeader>
                 <DialogTitle>Payment Details</DialogTitle>
                 <DialogDescription>
                   View payment information and download receipt
                 </DialogDescription>
               </DialogHeader>
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                       Payment Amount
-                    </p>
-                    <p className="text-2xl font-bold text-primary">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'primary.main' }}>
                       ${selectedPayment.amount.toLocaleString()}
-                    </p>
+                    </Box>
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                       Payment Method
-                    </p>
-                    <p className="text-lg font-semibold">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>
                       {selectedPayment.payment_method}
-                    </p>
+                    </Box>
                   </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
+                </Box>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                       Payment Date
-                    </p>
-                    <p className="text-base">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '1rem' }}>
                       {selectedPayment.payment_date ||
                         selectedPayment.created_at
                         ? format(
@@ -156,48 +157,48 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                           "PPp"
                         )
                         : "-"}
-                    </p>
+                    </Box>
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                       Status
-                    </p>
+                    </Box>
                     <Badge variant="outline">
                       {selectedPayment.status || "Completed"}
                     </Badge>
                   </div>
-                </div>
+                </Box>
                 {selectedPayment.invoices?.invoice_number && (
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                       Invoice Number
-                    </p>
-                    <p className="text-base font-medium">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '1rem', fontWeight: 500 }}>
                       {selectedPayment.invoices.invoice_number}
-                    </p>
+                    </Box>
                   </div>
                 )}
                 {selectedPayment.invoices?.students?.profiles?.full_name && (
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                       Student
-                    </p>
-                    <p className="text-base">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '1rem' }}>
                       {selectedPayment.students?.first_name} {selectedPayment.students?.last_name}
-                    </p>
+                    </Box>
                   </div>
                 )}
                 {selectedPayment.idempotency_key && (
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">
+                    <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                       Transaction Reference
-                    </p>
-                    <p className="font-mono text-sm bg-muted p-2 rounded">
+                    </Box>
+                    <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem', bgcolor: 'grey.100', p: 1, borderRadius: 1 }}>
                       {selectedPayment.idempotency_key}
-                    </p>
+                    </Box>
                   </div>
                 )}
-                <div className="flex gap-2 pt-4 border-t">
+                <Box sx={{ display: 'flex', gap: 1, pt: 2, borderTop: 1, borderColor: 'divider' }}>
                   <Button
                     onClick={() => {
                       generateReceiptPDF.mutate(
@@ -221,13 +222,13 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                         }
                       );
                     }}
-                    className="flex-1"
+                    sx={{ flex: 1 }}
                   >
-                    <DownloadIcon className="h-4 w-4 mr-2" />
+                    <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Download Receipt
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             </DialogContent>
           </Dialog>
         )}
@@ -238,8 +239,8 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
   // Desktop table view
   return (
     <>
-      <div className="border rounded-lg overflow-hidden">
-        <div className="overflow-x-auto">
+      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
+        <Box sx={{ overflowX: 'auto' }}>
           <Table role="table" aria-label="Payments list">
             <TableHeader>
               <TableRow>
@@ -249,7 +250,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                 <TableHead scope="col">Amount</TableHead>
                 <TableHead scope="col">Method</TableHead>
                 <TableHead scope="col">Reference</TableHead>
-                <TableHead scope="col" className="text-right">
+                <TableHead scope="col" sx={{ textAlign: 'right' }}>
                   Actions
                 </TableHead>
               </TableRow>
@@ -265,18 +266,18 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                   <TableCell>
                     {payment.students?.first_name} {payment.students?.last_name}
                   </TableCell>
-                  <TableCell className="font-medium">
+                  <TableCell sx={{ fontWeight: 500 }}>
                     {payment.invoices?.invoice_number}
                   </TableCell>
-                  <TableCell className="font-semibold">
+                  <TableCell sx={{ fontWeight: 600 }}>
                     ${payment.amount.toLocaleString()}
                   </TableCell>
                   <TableCell>{getMethodBadge(payment.payment_method || "")}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
+                  <TableCell sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     {payment.payment_reference || "-"}
                   </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
+                  <TableCell sx={{ textAlign: 'right' }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                       <Button
                         variant="ghost"
                         size="icon"
@@ -286,7 +287,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                           setIsViewDialogOpen(true);
                         }}
                       >
-                        <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
+                        <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                       </Button>
                       <Button
                         variant="ghost"
@@ -316,9 +317,9 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                           );
                         }}
                       >
-                        <DownloadIcon className="h-4 w-4" aria-hidden="true" />
+                        <DownloadIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                       </Button>
-                    </div>
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))}
@@ -326,7 +327,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                 <TableRow>
                   <TableCell
                     colSpan={7}
-                    className="text-center py-8 text-muted-foreground"
+                    sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}
                   >
                     No payments found
                   </TableCell>
@@ -334,42 +335,42 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
               )}
             </TableBody>
           </Table>
-        </div>
-      </div>
+        </Box>
+      </Box>
       {selectedPayment && (
         <Dialog open={isViewDialogOpen} onOpenChange={setIsViewDialogOpen}>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
             <DialogHeader>
               <DialogTitle>Payment Details</DialogTitle>
               <DialogDescription>
                 View payment information and download receipt
               </DialogDescription>
             </DialogHeader>
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                     Payment Amount
-                  </p>
-                  <p className="text-2xl font-bold text-primary">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'primary.main' }}>
                     ${selectedPayment.amount.toLocaleString()}
-                  </p>
+                  </Box>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                     Payment Method
-                  </p>
-                  <p className="text-lg font-semibold">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>
                     {selectedPayment.method}
-                  </p>
+                  </Box>
                 </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
+              </Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                     Payment Date
-                  </p>
-                  <p className="text-base">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '1rem' }}>
                     {selectedPayment.payment_date || selectedPayment.created_at
                       ? format(
                         new Date(
@@ -379,53 +380,53 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                         "PPp"
                       )
                       : "-"}
-                  </p>
+                  </Box>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                     Status
-                  </p>
+                  </Box>
                   <Badge variant="outline">
                     {selectedPayment.status || "Completed"}
                   </Badge>
                 </div>
-              </div>
+              </Box>
               {selectedPayment.invoices?.invoice_number && (
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                     Invoice Number
-                  </p>
-                  <p className="text-base font-medium">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '1rem', fontWeight: 500 }}>
                     {selectedPayment.invoices.invoice_number}
-                  </p>
+                  </Box>
                 </div>
               )}
               {selectedPayment.invoices?.students?.profiles?.full_name && (
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                     Student
-                  </p>
-                  <p className="text-base">
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '1rem' }}>
                     {selectedPayment.invoices.students.profiles.full_name}
                     {selectedPayment.invoices.students.admission_number && (
-                      <span className="text-sm text-muted-foreground ml-2">
+                      <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary', ml: 1 }}>
                         (#{selectedPayment.invoices.students.admission_number})
-                      </span>
+                      </Box>
                     )}
-                  </p>
+                  </Box>
                 </div>
               )}
               {selectedPayment.payment_reference && (
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                     Transaction Reference
-                  </p>
-                  <p className="font-mono text-sm bg-muted p-2 rounded">
+                  </Box>
+                  <Box component="p" sx={{ fontFamily: 'monospace', fontSize: '0.875rem', bgcolor: 'grey.100', p: 1, borderRadius: 1 }}>
                     {selectedPayment.payment_reference}
-                  </p>
+                  </Box>
                 </div>
               )}
-              <div className="flex gap-2 pt-4 border-t">
+              <Box sx={{ display: 'flex', gap: 1, pt: 2, borderTop: 1, borderColor: 'divider' }}>
                 <Button
                   onClick={() => {
                     generateReceiptPDF.mutate(
@@ -448,13 +449,13 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                       }
                     );
                   }}
-                  className="flex-1"
+                  sx={{ flex: 1 }}
                 >
-                  <DownloadIcon className="h-4 w-4 mr-2" />
+                  <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   Download Receipt
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           </DialogContent>
         </Dialog>
       )}

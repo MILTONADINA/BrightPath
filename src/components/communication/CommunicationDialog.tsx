@@ -33,6 +33,7 @@ import { useCreateCommunication, useStudentsForCommunication, useParentsForCommu
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/queries/useStaff";
 import { fetchClassEnrollmentIds, fetchDepartmentStaffIds } from "@/lib/api/communication";
+import { Box } from "@mui/material";
 
 interface StudentRecipient {
   id: string;
@@ -323,13 +324,13 @@ export function CreateCommunicationDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto w-[95vw] sm:w-full p-6 sm:p-5 md:p-6">
+      <DialogContent sx={{ maxWidth: '4xl', maxHeight: '90vh', overflowY: 'auto', width: { sm: '100%' }, p: { md: 3 } }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-3 sm:gap-2 text-2xl sm:text-xl md:text-lg">
-            <span className="text-2xl sm:text-xl">{getCommunicationIcon(formData.type)}</span>
-            <span className="truncate">{isViewOnly ? "View Communication" : communication ? "Edit Communication" : "Create Communication"}</span>
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { md: '1.125rem' } }}>
+            <Box component="span" sx={{ fontSize: { sm: '1.25rem' } }}>{getCommunicationIcon(formData.type)}</Box>
+            <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{isViewOnly ? "View Communication" : communication ? "Edit Communication" : "Create Communication"}</Box>
           </DialogTitle>
-          <DialogDescription className="text-base sm:text-sm">
+          <DialogDescription sx={{ fontSize: { sm: '0.875rem' } }}>
             {isViewOnly
               ? "View communication details and recipients"
               : "Create a new communication to send to students, parents, or staff"
@@ -338,75 +339,74 @@ export function CreateCommunicationDialog({
         </DialogHeader>
 
         {isViewOnly ? (
-          <div className="space-y-6 sm:space-y-5 md:space-y-4 py-5 sm:py-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-5 md:gap-4">
+          <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 }, py: { sm: 2 } }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { md: 2 } }}>
               <div>
-                <Label className="text-base sm:text-sm">Type</Label>
-                <div className="flex items-center gap-3 sm:gap-2 mt-2 sm:mt-1">
-                  <span className="text-2xl sm:text-xl md:text-lg">{getCommunicationIcon(communication?.type || "")}</span>
-                  <span className="font-medium text-base sm:text-sm">{communication?.type?.toUpperCase()}</span>
-                </div>
+                <Label sx={{ fontSize: { sm: '0.875rem' } }}>Type</Label>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, mt: { sm: 0.5 } }}>
+                  <Box component="span" sx={{ fontSize: { md: '1.125rem' } }}>{getCommunicationIcon(communication?.type || "")}</Box>
+                  <Box component="span" sx={{ fontWeight: 500, fontSize: { sm: '0.875rem' } }}>{communication?.type?.toUpperCase()}</Box>
+                </Box>
               </div>
               <div>
-                <Label className="text-base sm:text-sm">Status</Label>
-                <div className="mt-2 sm:mt-1">
-                  <span className={`px-3 py-2 sm:px-2 sm:py-1 rounded text-base sm:text-sm ${
-                    communication?.status === "sent" ? "bg-green-100 text-green-800" :
-                    communication?.status === "sending" ? "bg-yellow-100 text-yellow-800" :
-                    communication?.status === "failed" ? "bg-red-100 text-red-800" :
-                    "bg-gray-100 text-gray-800"
-                  }`}>
+                <Label sx={{ fontSize: { sm: '0.875rem' } }}>Status</Label>
+                <Box sx={{ mt: { sm: 0.5 } }}>
+                  <Box component="span" sx={{
+                    px: { xs: 1.5, sm: 1 }, py: { xs: 1, sm: 0.5 }, borderRadius: 1, fontSize: { xs: '1rem', sm: '0.875rem' },
+                    bgcolor: communication?.status === "sent" ? 'success.light' : communication?.status === "sending" ? 'warning.light' : communication?.status === "failed" ? 'error.light' : 'grey.100',
+                    color: communication?.status === "sent" ? 'success.dark' : communication?.status === "sending" ? 'warning.dark' : communication?.status === "failed" ? 'error.dark' : 'text.secondary',
+                  }}>
                     {communication?.status}
-                  </span>
-                </div>
+                  </Box>
+                </Box>
               </div>
+            </Box>
+            <div>
+              <Label sx={{ fontSize: { sm: '0.875rem' } }}>Subject</Label>
+              <Box sx={{ mt: { sm: 0.5 }, p: { md: 1 }, bgcolor: 'grey.50', borderRadius: 1, fontSize: { sm: '0.875rem' } }}>{communication?.subject}</Box>
             </div>
             <div>
-              <Label className="text-base sm:text-sm">Subject</Label>
-              <div className="mt-2 sm:mt-1 p-4 sm:p-3 md:p-2 bg-gray-50 rounded text-base sm:text-sm">{communication?.subject}</div>
+              <Label sx={{ fontSize: { sm: '0.875rem' } }}>Content</Label>
+              <Box sx={{ mt: { sm: 0.5 }, p: { md: 1 }, bgcolor: 'grey.50', borderRadius: 1, whiteSpace: 'pre-wrap', fontSize: { sm: '0.875rem' } }}>{communication?.body}</Box>
             </div>
-            <div>
-              <Label className="text-base sm:text-sm">Content</Label>
-              <div className="mt-2 sm:mt-1 p-4 sm:p-3 md:p-2 bg-gray-50 rounded whitespace-pre-wrap text-base sm:text-sm">{communication?.body}</div>
-            </div>
-          </div>
+          </Box>
         ) : (
           <form onSubmit={handleSubmit}>
-            <div className="space-y-8 sm:space-y-7 md:space-y-6 py-5 sm:py-4">
+            <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 }, py: { sm: 2 } }}>
               {step === 1 && (
                 <>
-                  <div className="space-y-6 sm:space-y-5 md:space-y-4">
-                    <h3 className="text-xl sm:text-lg md:text-lg font-semibold">Communication Details</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 sm:gap-5 md:gap-4">
-                      <div className="space-y-3 sm:space-y-2">
-                        <Label htmlFor="type" className="text-base sm:text-sm">Type *</Label>
+                  <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
+                    <Box component="h3" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 600 }}>Communication Details</Box>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(3, 1fr)' }, gap: { md: 2 } }}>
+                      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+                        <Label htmlFor="type" sx={{ fontSize: { sm: '0.875rem' } }}>Type *</Label>
                         <Select
                           value={formData.type}
                           onValueChange={(value) => setFormData({ ...formData, type: value })}
                         >
-                          <SelectTrigger className="h-12 sm:h-11 md:h-10 text-base sm:text-sm">
+                          <SelectTrigger sx={{ height: { md: 40 }, fontSize: { sm: '0.875rem' } }}>
                             <SelectValue />
                           </SelectTrigger>
-                          <SelectContent className="text-base sm:text-sm">
+                          <SelectContent sx={{ fontSize: { sm: '0.875rem' } }}>
                             <SelectItem value="sms">📱 SMS</SelectItem>
                             <SelectItem value="email">📧 Email</SelectItem>
                             <SelectItem value="whatsapp">💬 WhatsApp</SelectItem>
                           </SelectContent>
                         </Select>
-                      </div>
-                    </div>
-                    <div className="space-y-3 sm:space-y-2">
-                      <Label htmlFor="subject" className="text-base sm:text-sm">Subject</Label>
+                      </Box>
+                    </Box>
+                    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+                      <Label htmlFor="subject" sx={{ fontSize: { sm: '0.875rem' } }}>Subject</Label>
                       <Input
                         id="subject"
                         placeholder="Enter subject (optional for SMS)"
                         value={formData.subject}
                         onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                        className="h-12 sm:h-11 md:h-10 text-base sm:text-sm"
+                        sx={{ height: { md: 40 }, fontSize: { sm: '0.875rem' } }}
                       />
-                    </div>
-                    <div className="space-y-3 sm:space-y-2">
-                      <Label htmlFor="body" className="text-base sm:text-sm">Message Content *</Label>
+                    </Box>
+                    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+                      <Label htmlFor="body" sx={{ fontSize: { sm: '0.875rem' } }}>Message Content *</Label>
                       <Textarea
                         id="body"
                         placeholder="Enter your message content..."
@@ -414,48 +414,48 @@ export function CreateCommunicationDialog({
                         onChange={(e) => setFormData({ ...formData, body: e.target.value })}
                         rows={6}
                         required
-                        className="text-base sm:text-sm min-h-[160px] sm:min-h-[140px]"
+                        sx={{ fontSize: { sm: '0.875rem' }, minHeight: { sm: '140px' } }}
                       />
-                      <p className="text-sm sm:text-xs text-muted-foreground">
+                      <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>
                         {formData.type === "sms" && "SMS messages should be under 160 characters"}
-                      </p>
-                    </div>
-                  </div>
+                      </Box>
+                    </Box>
+                  </Box>
                 </>
               )}
 
               {step === 2 && (
                 <>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-lg font-semibold">Select Recipients</h3>
-                      <Badge variant="secondary" className="text-sm">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Select Recipients</Box>
+                      <Badge variant="secondary" sx={{ fontSize: '0.875rem' }}>
                         {getTotalRecipients()} selected
                       </Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Choose recipients by groups or search for individuals
-                    </p>
+                    </Box>
 
                     <Tabs value={recipientTab} onValueChange={setRecipientTab}>
-                      <TabsList className="grid w-full grid-cols-2">
+                      <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
                         <TabsTrigger value="groups">Groups</TabsTrigger>
                         <TabsTrigger value="individuals">Individuals</TabsTrigger>
                       </TabsList>
 
-                      <TabsContent value="groups" className="space-y-4 mt-4">
-                        <div className="space-y-3">
+                      <TabsContent value="groups" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                           {/* Select All Groups */}
-                          <div className="p-4 border rounded-lg space-y-3">
-                            <Label className="text-base font-semibold">Quick Select</Label>
-                            <div className="flex flex-wrap gap-2">
+                          <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                            <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>Quick Select</Label>
+                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                               <Button
                                 type="button"
                                 variant="outline"
                                 size="sm"
                                 onClick={() => handleSelectAll("students")}
                               >
-                                <CheckCircleIcon className="h-3 w-3 mr-1" />
+                                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                                 All Students
                               </Button>
                               <Button
@@ -464,7 +464,7 @@ export function CreateCommunicationDialog({
                                 size="sm"
                                 onClick={() => handleSelectAll("parents")}
                               >
-                                <CheckCircleIcon className="h-3 w-3 mr-1" />
+                                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                                 All Parents
                               </Button>
                               <Button
@@ -473,20 +473,20 @@ export function CreateCommunicationDialog({
                                 size="sm"
                                 onClick={() => handleSelectAll("staff")}
                               >
-                                <CheckCircleIcon className="h-3 w-3 mr-1" />
+                                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                                 All Staff
                               </Button>
-                            </div>
-                          </div>
+                            </Box>
+                          </Box>
 
                           {/* By Class */}
-                          <div className="p-4 border rounded-lg space-y-3">
-                            <Label className="text-base font-semibold">By Class</Label>
+                          <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                            <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>By Class</Label>
                             <Select value={selectedClass} onValueChange={setSelectedClass}>
-                              <SelectTrigger className="bg-background">
+                              <SelectTrigger sx={{ bgcolor: 'background.default' }}>
                                 <SelectValue placeholder="Select a class" />
                               </SelectTrigger>
-                              <SelectContent className="bg-popover z-50">
+                              <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}>
                                 {classes?.map((cls: ClassSection) => (
                                   <SelectItem key={cls.id} value={cls.id}>
                                     {cls.name}
@@ -495,7 +495,7 @@ export function CreateCommunicationDialog({
                               </SelectContent>
                             </Select>
                             {selectedClass && (
-                              <div className="flex gap-2">
+                              <Box sx={{ display: 'flex', gap: 1 }}>
                                 <Button
                                   type="button"
                                   variant="secondary"
@@ -504,18 +504,18 @@ export function CreateCommunicationDialog({
                                 >
                                   Add Class Students
                                 </Button>
-                              </div>
+                              </Box>
                             )}
-                          </div>
+                          </Box>
 
                           {/* By Department */}
-                          <div className="p-4 border rounded-lg space-y-3">
-                            <Label className="text-base font-semibold">By Department</Label>
+                          <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                            <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>By Department</Label>
                             <Select value={selectedDepartment} onValueChange={setSelectedDepartment}>
-                              <SelectTrigger className="bg-background">
+                              <SelectTrigger sx={{ bgcolor: 'background.default' }}>
                                 <SelectValue placeholder="Select a department" />
                               </SelectTrigger>
-                              <SelectContent className="bg-popover z-50">
+                              <SelectContent sx={{ zIndex: 50, bgcolor: 'background.paper' }}>
                                 {(departments as Department[] | undefined)?.map((dept) => (
                                   <SelectItem key={dept.id} value={dept.id}>
                                     {dept.name}
@@ -524,7 +524,7 @@ export function CreateCommunicationDialog({
                               </SelectContent>
                             </Select>
                             {selectedDepartment && (
-                              <div className="flex gap-2">
+                              <Box sx={{ display: 'flex', gap: 1 }}>
                                 <Button
                                   type="button"
                                   variant="secondary"
@@ -533,35 +533,35 @@ export function CreateCommunicationDialog({
                                 >
                                   Add Department Staff
                                 </Button>
-                              </div>
+                              </Box>
                             )}
-                          </div>
-                        </div>
+                          </Box>
+                        </Box>
                       </TabsContent>
 
-                      <TabsContent value="individuals" className="space-y-4 mt-4">
+                      <TabsContent value="individuals" sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }}>
                         {/* Search */}
-                        <div className="relative">
-                          <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Box sx={{ position: 'relative' }}>
+                          <SearchIcon sx={{ position: 'absolute', left: 12, top: 12, height: 16, width: 16, color: 'text.secondary' }} />
                           <Input
                             placeholder="Search by name, email, or phone..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
-                            className="pl-9"
+                            sx={{ pl: 4.5 }}
                           />
-                        </div>
+                        </Box>
 
                         {/* Students */}
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <Label className="flex items-center gap-2">
-                              <PeopleIcon className="h-4 w-4" />
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Label sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <PeopleIcon sx={{ height: 16, width: 16 }} />
                               Students ({formData.recipients.students.length} selected)
                             </Label>
-                          </div>
-                          <ScrollArea className="h-40 border rounded-lg p-2">
+                          </Box>
+                          <ScrollArea sx={{ height: 160, border: 1, borderColor: 'divider', borderRadius: 2, p: 1 }}>
                             {getFilteredStudents().map((student: StudentRecipient) => (
-                              <div key={student.id} className="flex items-center space-x-2 py-2 hover:bg-muted/50 px-2 rounded">
+                              <Box key={student.id} sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1, py: 1, px: 1, borderRadius: 1, '&:hover': { bgcolor: 'action.selected' } }}>
                                 <Checkbox
                                   id={`student-${student.id}`}
                                   checked={formData.recipients.students.includes(student.id)}
@@ -569,28 +569,28 @@ export function CreateCommunicationDialog({
                                     handleRecipientChange("students", student.id, checked as boolean)
                                   }
                                 />
-                                <Label htmlFor={`student-${student.id}`} className="text-sm flex-1 cursor-pointer">
+                                <Label htmlFor={`student-${student.id}`} sx={{ fontSize: '0.875rem', flex: 1, cursor: 'pointer' }}>
                                   <div>{student.profiles?.full_name}</div>
-                                  <div className="text-xs text-muted-foreground">
+                                  <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                     {student.admission_number} • {student.profiles?.email}
-                                  </div>
+                                  </Box>
                                 </Label>
-                              </div>
+                              </Box>
                             ))}
                           </ScrollArea>
-                        </div>
+                        </Box>
 
                         {/* Parents */}
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <Label className="flex items-center gap-2">
-                              <MailIcon className="h-4 w-4" />
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Label sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <MailIcon sx={{ height: 16, width: 16 }} />
                               Parents ({formData.recipients.parents.length} selected)
                             </Label>
-                          </div>
-                          <ScrollArea className="h-40 border rounded-lg p-2">
+                          </Box>
+                          <ScrollArea sx={{ height: 160, border: 1, borderColor: 'divider', borderRadius: 2, p: 1 }}>
                             {getFilteredParents().map((parent: ParentRecipient, index: number) => (
-                              <div key={`parent-${index}`} className="flex items-center space-x-2 py-2 hover:bg-muted/50 px-2 rounded">
+                              <Box key={`parent-${index}`} sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1, py: 1, px: 1, borderRadius: 1, '&:hover': { bgcolor: 'action.selected' } }}>
                                 <Checkbox
                                   id={`parent-${index}`}
                                 checked={formData.recipients.parents.includes(parent.guardian_email || "")}
@@ -598,28 +598,28 @@ export function CreateCommunicationDialog({
                                   handleRecipientChange("parents", parent.guardian_email || "", checked as boolean)
                                   }
                                 />
-                                <Label htmlFor={`parent-${index}`} className="text-sm flex-1 cursor-pointer">
+                                <Label htmlFor={`parent-${index}`} sx={{ fontSize: '0.875rem', flex: 1, cursor: 'pointer' }}>
                                   <div>{parent.guardian_name}</div>
-                                  <div className="text-xs text-muted-foreground">
+                                  <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                     {parent.guardian_phone} • {parent.guardian_email}
-                                  </div>
+                                  </Box>
                                 </Label>
-                              </div>
+                              </Box>
                             ))}
                           </ScrollArea>
-                        </div>
+                        </Box>
 
                         {/* Staff */}
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <Label className="flex items-center gap-2">
-                              <ChatIcon className="h-4 w-4" />
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Label sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <ChatIcon sx={{ height: 16, width: 16 }} />
                               Staff ({formData.recipients.staff.length} selected)
                             </Label>
-                          </div>
-                          <ScrollArea className="h-40 border rounded-lg p-2">
+                          </Box>
+                          <ScrollArea sx={{ height: 160, border: 1, borderColor: 'divider', borderRadius: 2, p: 1 }}>
                             {getFilteredStaff().map((staffMember: StaffRecipient) => (
-                              <div key={staffMember.id} className="flex items-center space-x-2 py-2 hover:bg-muted/50 px-2 rounded">
+                              <Box key={staffMember.id} sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1, py: 1, px: 1, borderRadius: 1, '&:hover': { bgcolor: 'action.selected' } }}>
                                 <Checkbox
                                   id={`staff-${staffMember.id}`}
                                   checked={formData.recipients.staff.includes(staffMember.id)}
@@ -627,36 +627,36 @@ export function CreateCommunicationDialog({
                                     handleRecipientChange("staff", staffMember.id, checked as boolean)
                                   }
                                 />
-                                <Label htmlFor={`staff-${staffMember.id}`} className="text-sm flex-1 cursor-pointer">
+                                <Label htmlFor={`staff-${staffMember.id}`} sx={{ fontSize: '0.875rem', flex: 1, cursor: 'pointer' }}>
                                   <div>{staffMember.profiles?.full_name}</div>
-                                  <div className="text-xs text-muted-foreground">
+                                  <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                     {staffMember.profiles?.email}
-                                  </div>
+                                  </Box>
                                 </Label>
-                              </div>
+                              </Box>
                             ))}
                           </ScrollArea>
-                        </div>
+                        </Box>
                       </TabsContent>
                     </Tabs>
-                  </div>
+                  </Box>
                 </>
               )}
 
               {step === 3 && (
                 <>
-                  <div className="space-y-6">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <div>
-                      <h3 className="text-lg font-semibold mb-4">Review & Confirm</h3>
-                      <p className="text-sm text-muted-foreground mb-4">
+                      <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 2 }}>Review & Confirm</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
                         Please review your communication before sending
-                      </p>
+                      </Box>
                     </div>
 
                     {/* Communication Details */}
-                    <div className="border rounded-lg p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-semibold text-sm">Communication Details</h4>
+                    <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Box component="h4" sx={{ fontWeight: 600, fontSize: '0.875rem' }}>Communication Details</Box>
                         <Button
                           type="button"
                           variant="ghost"
@@ -665,36 +665,36 @@ export function CreateCommunicationDialog({
                         >
                           Edit
                         </Button>
-                      </div>
-                      <div className="space-y-2 text-sm">
-                        <div className="flex items-center gap-2">
-                          <span className="text-muted-foreground">Type:</span>
-                          <span className="flex items-center gap-1">
+                      </Box>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Box component="span" sx={{ color: 'text.secondary' }}>Type:</Box>
+                          <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                             {getCommunicationIcon(formData.type)} {formData.type.toUpperCase()}
-                          </span>
-                        </div>
+                          </Box>
+                        </Box>
                         {formData.subject && (
-                          <div className="flex items-start gap-2">
-                            <span className="text-muted-foreground">Subject:</span>
-                            <span className="flex-1">{formData.subject}</span>
-                          </div>
+                          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                            <Box component="span" sx={{ color: 'text.secondary' }}>Subject:</Box>
+                            <Box component="span" sx={{ flex: 1 }}>{formData.subject}</Box>
+                          </Box>
                         )}
-                        <div className="flex items-start gap-2">
-                          <span className="text-muted-foreground">Message:</span>
-                          <div className="flex-1 bg-muted/50 p-3 rounded text-sm whitespace-pre-wrap">
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                          <Box component="span" sx={{ color: 'text.secondary' }}>Message:</Box>
+                          <Box sx={{ flex: 1, p: 1.5, borderRadius: 1, fontSize: '0.875rem', whiteSpace: 'pre-wrap', bgcolor: 'action.selected' }}>
                             {formData.body}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          </Box>
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.75rem', color: 'text.secondary' }}>
                           {formData.type === "sms" && `${formData.body.length} characters`}
-                        </div>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
 
                     {/* Recipients Summary */}
-                    <div className="border rounded-lg p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <h4 className="font-semibold text-sm">Recipients</h4>
+                    <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Box component="h4" sx={{ fontWeight: 600, fontSize: '0.875rem' }}>Recipients</Box>
                         <Button
                           type="button"
                           variant="ghost"
@@ -703,62 +703,62 @@ export function CreateCommunicationDialog({
                         >
                           Edit
                         </Button>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge variant="secondary" className="text-base font-semibold">
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Badge variant="secondary" sx={{ fontSize: '1rem', fontWeight: 600 }}>
                           {getTotalRecipients()} Total Recipients
                         </Badge>
-                      </div>
-                      <div className="grid grid-cols-3 gap-2 text-sm">
+                      </Box>
+                      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 1, fontSize: '0.875rem' }}>
                         {formData.recipients.students.length > 0 && (
-                          <div className="flex items-center gap-1">
-                            <PeopleIcon className="h-4 w-4 text-blue-500" />
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <PeopleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
                             <span>{formData.recipients.students.length} Students</span>
-                          </div>
+                          </Box>
                         )}
                         {formData.recipients.parents.length > 0 && (
-                          <div className="flex items-center gap-1">
-                            <MailIcon className="h-4 w-4 text-green-500" />
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <MailIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                             <span>{formData.recipients.parents.length} Parents</span>
-                          </div>
+                          </Box>
                         )}
                         {formData.recipients.staff.length > 0 && (
-                          <div className="flex items-center gap-1">
-                            <ChatIcon className="h-4 w-4 text-purple-500" />
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <ChatIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
                             <span>{formData.recipients.staff.length} Staff</span>
-                          </div>
+                          </Box>
                         )}
-                      </div>
+                      </Box>
 
                       {/* Recipient List Preview */}
-                      <ScrollArea className="max-h-32 border rounded p-2 mt-2">
-                        <div className="space-y-1">
+                      <ScrollArea sx={{ maxHeight: 128, border: 1, borderColor: 'divider', borderRadius: 1, p: 1, mt: 1 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                           {getRecipientDetails().slice(0, 10).map((recipient, idx) => (
-                            <div key={idx} className="text-sm flex items-center gap-2">
-                              <Badge variant="outline" className="text-xs">
+                            <Box key={idx} sx={{ fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                                 {recipient.type}
                               </Badge>
                               <span>{recipient.name}</span>
-                            </div>
+                            </Box>
                           ))}
                           {getRecipientDetails().length > 10 && (
-                            <div className="text-xs text-muted-foreground italic">
+                            <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', fontStyle: 'italic' }}>
                               + {getRecipientDetails().length - 10} more recipients
-                            </div>
+                            </Box>
                           )}
-                        </div>
+                        </Box>
                       </ScrollArea>
-                    </div>
+                    </Box>
 
                     {getTotalRecipients() === 0 && (
-                      <div className="p-4 border border-warning/50 bg-warning/10 rounded-lg text-sm text-warning-foreground">
+                      <Box sx={{ p: 2, border: 1, borderColor: 'warning.light', borderRadius: 2, fontSize: '0.875rem', bgcolor: 'warning.light', color: 'warning.contrastText' }}>
                         No recipients selected. Please go back and select at least one recipient.
-                      </div>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
                 </>
               )}
-            </div>
+            </Box>
 
             <DialogFooter>
               {step === 1 && (
@@ -805,9 +805,9 @@ export function CreateCommunicationDialog({
                     disabled={createMutation.isPending || addRecipientsMutation.isPending || getTotalRecipients() === 0}
                   >
                     {(createMutation.isPending || addRecipientsMutation.isPending) && (
-                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                     )}
-                    <SendIcon className="mr-2 h-4 w-4" />
+                    <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Send Communication
                   </Button>
                 </>

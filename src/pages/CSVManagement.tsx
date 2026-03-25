@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchStudentsForExport, fetchStaffForExport } from "@/lib/api/students";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
+import { Box } from "@mui/material";
 
 type StudentExport = {
   full_name: string | null;
@@ -79,37 +80,37 @@ export default function CSVManagement() {
   // Block if user has no school context
   if (!profile?.school_id) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">CSV Import/Export</h1>
-          <p className="text-muted-foreground mt-2">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>CSV Import/Export</Box>
+          <Box component="p" sx={{ color: 'text.secondary', mt: 1 }}>
             Bulk import and export data using CSV files
-          </p>
+          </Box>
         </div>
         <Alert variant="destructive">
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertTitle>School Context Required</AlertTitle>
           <AlertDescription>
             You must have a school assigned to import or export data. Please contact your administrator or select a school context.
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-8 sm:space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <div>
-        <h1 className="text-5xl sm:text-3xl font-bold">CSV Import/Export</h1>
-        <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>CSV Import/Export</Box>
+        <Box component="p" sx={{ fontSize: '1rem', color: 'text.secondary', mt: 1 }}>
           Bulk import and export data using CSV files
-        </p>
+        </Box>
       </div>
 
       <Tabs defaultValue="import">
         <TabsList>
-          <TabsTrigger value="import" className="touch-manipulation">Import</TabsTrigger>
-          <TabsTrigger value="export" className="touch-manipulation">Export</TabsTrigger>
+          <TabsTrigger value="import">Import</TabsTrigger>
+          <TabsTrigger value="export">Export</TabsTrigger>
         </TabsList>
 
         <TabsContent value="import">
@@ -119,20 +120,20 @@ export default function CSVManagement() {
         <TabsContent value="export">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-3 sm:gap-2">
-                <TableChartIcon className="h-8 w-8 sm:h-5 sm:w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <TableChartIcon sx={{ height: 20, width: 20 }} />
                 Export Data
               </CardTitle>
               <CardDescription>
                 Download your data in Excel format for external analysis
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6 sm:space-y-4">
-              <div className="space-y-3">
-                <div className="space-y-2">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="export-type">Select Data to Export</Label>
                   <Select value={exportType} onValueChange={setExportType}>
-                    <SelectTrigger id="export-type" className="w-full">
+                    <SelectTrigger id="export-type" sx={{ width: '100%' }}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -140,7 +141,7 @@ export default function CSVManagement() {
                       <SelectItem value="staff">Staff</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
 
                 <CSVExportButton
                   data={getExportData()}
@@ -149,22 +150,22 @@ export default function CSVManagement() {
                 />
 
                 {isLoading && (
-                  <p className="text-sm text-muted-foreground">Loading data...</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Loading data...</Box>
                 )}
-                
+
                 {!isLoading && getExportData().length === 0 && (
                   <Alert>
-                    <ErrorIcon className="h-4 w-4" />
+                    <ErrorIcon sx={{ height: 16, width: 16 }} />
                     <AlertDescription>
                       No {exportType} data found to export.
                     </AlertDescription>
                   </Alert>
                 )}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

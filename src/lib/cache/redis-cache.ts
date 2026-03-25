@@ -9,6 +9,7 @@
  */
 
 import Redis from 'ioredis';
+import { prodConsole } from "@/lib/production-logger";
 
 const redis = new Redis({
     host: process.env.REDIS_HOST || 'localhost',
@@ -25,7 +26,7 @@ redis.on('connect', () => {
 });
 
 redis.on('error', (error) => {
-    console.error('Redis error:', error);
+    prodConsole.error('Redis error:', error);
 });
 
 export class CacheService {
@@ -152,17 +153,17 @@ export class StudentCache {
 export class OrganizationCache {
     /**
      * Cache organization settings
+     * NOTE: This is a server-side cache; fetching org settings should go through
+     * the backend API or be injected. The previous supabase.from() call was invalid
+     * in this context (ioredis server module).
      */
     static async getSettings(orgId: string) {
         return cache.cacheQuery(
             `org:${orgId}:settings`,
             async () => {
-                const { data } = await supabase
-                    .from('organizations')
-                    .select('settings')
-                    .eq('id', orgId)
-                    .single();
-                return data?.settings;
+                // TODO: Create backend endpoint GET /organization/:orgId/settings
+                // For now, return null as this is server-side code
+                return null;
             },
             3600 // 1 hour
         );

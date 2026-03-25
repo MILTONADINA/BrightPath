@@ -1,4 +1,5 @@
-import { useState } from "react";
+import React, { useState } from "react";
+import Box from "@mui/material/Box";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import SearchIcon from "@mui/icons-material/Search";
@@ -28,7 +29,7 @@ interface DataTableProps<T> {
   pageSize?: number;
 }
 
-export function DataTable<T extends { id: string }>({
+function DataTableInner<T extends { id: string }>({
   data,
   columns,
   searchable = false,
@@ -53,13 +54,13 @@ export function DataTable<T extends { id: string }>({
   const paginatedData = filteredData.slice(startIndex, endIndex);
 
   return (
-    <div className="space-y-4">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {searchable && (
-        <div className="relative">
-          <label htmlFor="data-table-search" className="sr-only">
+        <Box sx={{ position: 'relative' }}>
+          <Box component="label" htmlFor="data-table-search" sx={{ position: 'absolute', width: 1, height: 1, p: 0, m: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', borderWidth: 0 }}>
             Search table
-          </label>
-          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          </Box>
+          <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} aria-hidden="true" />
           <Input
             id="data-table-search"
             placeholder="Search..."
@@ -68,14 +69,14 @@ export function DataTable<T extends { id: string }>({
               setSearchTerm(e.target.value);
               setCurrentPage(1);
             }}
-            className="pl-10"
+            sx={{ pl: 5 }}
             aria-label="Search table"
           />
-        </div>
+        </Box>
       )}
 
       <Card>
-        <CardContent className="p-0">
+        <CardContent sx={{ p: 0 }}>
           <Table role="table" aria-label="Data table">
             <TableHeader>
               <TableRow>
@@ -89,14 +90,14 @@ export function DataTable<T extends { id: string }>({
                 <TableRow>
                   <TableCell
                     colSpan={columns.length}
-                    className="text-center py-8 text-muted-foreground"
+                    sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}
                   >
                     No data available
                   </TableCell>
                 </TableRow>
               ) : (
                 paginatedData.map((row) => (
-                  <TableRow key={row.id} className="hover:bg-muted/50 transition-colors duration-200 cursor-pointer">
+                  <TableRow key={row.id} sx={{ transition: 'color 150ms, background-color 150ms', cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}>
                     {columns.map((column) => (
                       <TableCell key={`${row.id}-${String(column.key)}`}>
                         {column.render
@@ -113,19 +114,19 @@ export function DataTable<T extends { id: string }>({
       </Card>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
             Showing {startIndex + 1} to {Math.min(endIndex, filteredData.length)} of{" "}
             {filteredData.length} results
-          </p>
-          <div className="flex gap-2">
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
             >
-              <ChevronLeftIcon className="h-4 w-4" />
+              <ChevronLeftIcon sx={{ height: 16, width: 16 }} />
               Previous
             </Button>
             <Button
@@ -135,11 +136,13 @@ export function DataTable<T extends { id: string }>({
               disabled={currentPage === totalPages}
             >
               Next
-              <ChevronRightIcon className="h-4 w-4" />
+              <ChevronRightIcon sx={{ height: 16, width: 16 }} />
             </Button>
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }
+
+export const DataTable = React.memo(DataTableInner) as typeof DataTableInner;

@@ -16,6 +16,8 @@ import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import TimerIcon from "@mui/icons-material/Timer";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
+import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 // Constants
 const QUERY_STALE_TIME = 5 * 60 * 1000; // 5 minutes
@@ -131,7 +133,7 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
       toast.success("Test completed and results saved!");
     },
     onError: (error: Error) => {
-      console.error("Error saving test results:", error);
+      prodConsole.error("Error saving test results:", error);
       toast.error("Test completed, but failed to save results. Your score was calculated locally.");
     }
   });
@@ -234,7 +236,7 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
+        <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
           Loading practice tests...
         </CardContent>
       </Card>
@@ -245,9 +247,9 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
   if (isError) {
     return (
       <Card>
-        <CardContent className="py-8">
+        <CardContent sx={{ py: 4 }}>
           <Alert variant="destructive">
-            <ErrorOutlineIcon className="h-4 w-4" />
+            <ErrorOutlineIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Failed to load practice tests: {error instanceof Error ? error.message : "Unknown error"}
             </AlertDescription>
@@ -261,28 +263,28 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
   if (activeTest && showResults && testResults) {
     return (
       <Card>
-        <CardHeader className="text-center">
+        <CardHeader sx={{ textAlign: 'center' }}>
           <CheckCircleIcon 
-            className={`h-16 w-16 mx-auto ${testResults.score >= 50 ? "text-green-500" : "text-orange-500"}`} 
+            sx={{ height: 64, width: 64, mx: 'auto', color: testResults.score >= 50 ? 'success.main' : 'warning.main' }}
           />
-          <CardTitle className="text-2xl">Test Complete!</CardTitle>
+          <CardTitle sx={{ fontSize: '1.5rem' }}>Test Complete!</CardTitle>
           <CardDescription>{activeTest.topic}</CardDescription>
         </CardHeader>
-        <CardContent className="text-center space-y-4">
-          <div className="text-5xl font-bold">{testResults.score}%</div>
-          <p className="text-muted-foreground">
+        <CardContent sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ fontSize: '3rem', fontWeight: 700 }}>{testResults.score}%</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             You got {testResults.correctCount} out of {testResults.totalQuestions} questions correct
-          </p>
-          <div className="flex items-center justify-center gap-2 text-muted-foreground">
-            <TimerIcon className="h-4 w-4" />
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, color: 'text.secondary' }}>
+            <TimerIcon sx={{ height: 16, width: 16 }} />
             <span>Time: {formatTime(elapsedTime)}</span>
-          </div>
+          </Box>
           <Badge variant={testResults.score >= 70 ? "default" : testResults.score >= 50 ? "secondary" : "destructive"}>
             {testResults.score >= 70 ? "Excellent" : testResults.score >= 50 ? "Good" : "Needs Improvement"}
           </Badge>
-          <div className="pt-4">
+          <Box sx={{ pt: 2 }}>
             <Button onClick={exitTest}>Back to Tests</Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
     );
@@ -297,32 +299,32 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
     return (
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle className="text-lg">{activeTest.topic}</CardTitle>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 text-muted-foreground bg-muted px-3 py-1 rounded-full">
-                <TimerIcon className="h-4 w-4" />
-                <span className="font-mono">{formatTime(elapsedTime)}</span>
-              </div>
-              <span className="text-sm text-muted-foreground">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <CardTitle sx={{ fontSize: '1.125rem' }}>{activeTest.topic}</CardTitle>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary', bgcolor: 'grey.100', px: 1.5, py: 0.5, borderRadius: '50%' }}>
+                <TimerIcon sx={{ height: 16, width: 16 }} />
+                <Box component="span" sx={{ fontFamily: 'monospace' }}>{formatTime(elapsedTime)}</Box>
+              </Box>
+              <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Question {currentQuestionIndex + 1} of {totalQuestions}
-              </span>
-            </div>
-          </div>
-          <Progress value={progress} className="mt-2" />
+              </Box>
+            </Box>
+          </Box>
+          <Progress value={progress} sx={{ mt: 1 }} />
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <fieldset>
-            <legend className="text-lg font-medium mb-4">{currentQuestion.question}</legend>
+            <legend sx={{ fontSize: '1.125rem', fontWeight: 500, mb: 2 }}>{currentQuestion.question}</legend>
             
             <RadioGroup
               value={answers[currentQuestion.id]?.toString() || ""}
               onValueChange={(value) => selectAnswer(currentQuestion.id, parseInt(value))}
             >
               {currentQuestion.options.map((option, index) => (
-                <div 
+                <Box 
                   key={`${currentQuestion.id}-option-${index}`} 
-                  className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-muted/50 cursor-pointer"
+                  sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                 >
                   <RadioGroupItem 
                     value={index.toString()} 
@@ -330,17 +332,17 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
                   />
                   <Label 
                     htmlFor={`question-${currentQuestion.id}-option-${index}`} 
-                    className="flex-1 cursor-pointer"
+                    sx={{ flex: 1, cursor: 'pointer' }}
                   >
                     {option}
                   </Label>
-                </div>
+                </Box>
               ))}
             </RadioGroup>
           </fieldset>
 
-          <div className="flex justify-between pt-4">
-            <div className="flex gap-2">
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 2 }}>
+            <Box sx={{ display: 'flex', gap: 1 }}>
               <Button variant="outline" onClick={exitTest}>
                 Exit Test
               </Button>
@@ -350,10 +352,10 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
                 disabled={isFirstQuestion}
                 aria-label="Go to previous question"
               >
-                <ChevronLeftIcon className="h-4 w-4 mr-1" />
+                <ChevronLeftIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                 Previous
               </Button>
-            </div>
+            </Box>
             <Button 
               onClick={goToNextQuestion}
               disabled={!hasAnswered}
@@ -362,10 +364,10 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
               {isLastQuestion ? (
                 "Submit Test"
               ) : (
-                <>Next <ChevronRightIcon className="h-4 w-4 ml-1" /></>
+                <>Next <ChevronRightIcon sx={{ height: 16, width: 16, ml: 0.5 }} /></>
               )}
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
     );
@@ -375,7 +377,7 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
   if (tests.length === 0) {
     return (
       <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
+        <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
           No practice tests available yet. Tests will appear here when modules have practice questions.
         </CardContent>
       </Card>
@@ -384,14 +386,14 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
 
   // Tests list view
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
       {tests.map((test) => (
-        <Card key={test.id} className="overflow-hidden hover:shadow-md transition-shadow">
-          <CardHeader className="pb-2">
-            <Badge variant="outline" className="w-fit mb-2 capitalize">
+        <Card key={test.id} sx={{ overflow: 'hidden', transition: 'box-shadow 150ms', '&:hover': { boxShadow: 3 } }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <Badge variant="outline" sx={{ width: 'fit-content', mb: 1, textTransform: 'capitalize' }}>
               {test.subject.replace("_", " ")}
             </Badge>
-            <CardTitle className="text-lg">{test.topic}</CardTitle>
+            <CardTitle sx={{ fontSize: '1.125rem' }}>{test.topic}</CardTitle>
             <CardDescription>
               {test.practice_questions.length} questions • {test.difficulty_level}
             </CardDescription>
@@ -399,15 +401,15 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
           <CardContent>
             <Button 
               onClick={() => startTest(test)} 
-              className="w-full"
+              sx={{ width: '100%' }}
               aria-label={`Start ${test.topic} practice test`}
             >
-              <PlayArrowIcon className="h-4 w-4 mr-2" />
+              <PlayArrowIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Start Test
             </Button>
           </CardContent>
         </Card>
       ))}
-    </div>
+    </Box>
   );
 }

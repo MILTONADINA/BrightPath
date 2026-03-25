@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect, TouchEvent, KeyboardEvent, ReactNode } from 'react';
-import { cn } from '@/lib/utils';
+import { Box } from "@mui/material";
 
 // Constants
 const MIN_SWIPE_DISTANCE = 50;
@@ -100,29 +100,35 @@ export function SwipeableSteps({
     }, [onStepChange]);
 
     return (
-        <div 
-            className={cn('relative overflow-hidden', className)} 
+        <Box
+            sx={{ position: 'relative', overflow: 'hidden' }}
+            className={className}
             ref={containerRef}
             role="region"
             aria-label="Step navigation"
         >
             {/* Step indicators */}
-            <div 
-                className="flex justify-center gap-2 mb-4"
+            <Box 
+                sx={{ display: 'flex', justifyContent: 'center', gap: 1, mb: 2 }}
                 role="tablist"
                 aria-label="Steps"
             >
                 {steps.map((_, index) => {
                     const stepId = stepIds[index] || `step-${index}`;
                     return (
-                        <button
+                        <Box
+                            component="button"
                             key={stepId}
                             onClick={() => handleIndicatorClick(index)}
                             onKeyDown={(e) => handleIndicatorKeyDown(e, index)}
-                            className={cn(
-                                'h-2 rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2',
-                                index === currentStep ? 'w-8 bg-primary' : 'w-2 bg-muted-foreground/30'
-                            )}
+                            sx={{
+                                height: 8, borderRadius: '9999px', transition: 'all 150ms',
+                                width: index === currentStep ? 32 : 8,
+                                bgcolor: index === currentStep ? 'primary.main' : 'action.disabled',
+                                border: 'none', cursor: 'pointer', p: 0,
+                                '&:focus': { outline: 'none' },
+                                '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
+                            }}
                             role="tab"
                             aria-selected={index === currentStep}
                             aria-label={`Go to step ${index + 1} of ${steps.length}`}
@@ -130,19 +136,19 @@ export function SwipeableSteps({
                         />
                     );
                 })}
-            </div>
+            </Box>
 
             {/* Swipeable content */}
-            <div
-                className="relative"
+            <Box
+                sx={{ position: 'relative' }}
                 onTouchStart={handleTouchStart}
                 onTouchMove={handleTouchMove}
                 onTouchEnd={handleTouchEnd}
                 role="tabpanel"
                 aria-label={`Step ${currentStep + 1} of ${steps.length}`}
             >
-                <div
-                    className="flex transition-transform"
+                <Box
+                    sx={{ display: 'flex', transition: 'transform 300ms' }}
                     style={{
                         transform: `translateX(calc(-${currentStep * 100}% + ${swipeOffset}px))`,
                         transitionDuration: swiping ? '0ms' : `${TRANSITION_DURATION_MS}ms`,
@@ -151,22 +157,22 @@ export function SwipeableSteps({
                     {steps.map((step, index) => {
                         const stepId = stepIds[index] || `step-content-${index}`;
                         return (
-                            <div 
+                            <Box 
                                 key={stepId} 
-                                className="w-full shrink-0"
+                                sx={{ width: '100%', flexShrink: 0 }}
                                 aria-hidden={index !== currentStep}
                             >
                                 {step}
-                            </div>
+                            </Box>
                         );
                     })}
-                </div>
-            </div>
+                </Box>
+            </Box>
 
             {/* Screen reader instructions */}
-            <div className="sr-only" aria-live="polite">
+            <Box sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)' }} aria-live="polite">
                 Use arrow keys to navigate between steps. Currently on step {currentStep + 1} of {steps.length}.
-            </div>
-        </div>
+            </Box>
+        </Box>
     );
 }

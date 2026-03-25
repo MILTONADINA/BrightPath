@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Box from "@mui/material/Box";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -95,8 +96,8 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Department Name *</Label>
               <Input
                 id="name"
@@ -105,8 +106,8 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 required
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="code">Department Code *</Label>
               <Input
                 id="code"
@@ -116,11 +117,11 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
                 required
                 maxLength={10}
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Short code for the department (max 10 characters)
-              </p>
-            </div>
-            <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -128,8 +129,8 @@ export function CreateDepartmentDialog({ open, onOpenChange, department }: Creat
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel

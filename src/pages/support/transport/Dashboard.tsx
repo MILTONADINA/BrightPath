@@ -43,6 +43,7 @@ import {
   TransportRoute,
 } from "@/hooks/useTransport";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function TransportOfficerDashboard() {
   const { t } = useTranslation('pages');
@@ -84,13 +85,13 @@ export default function TransportOfficerDashboard() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "completed":
-        return <Badge className="bg-green-100 text-green-800">Completed</Badge>;
+        return <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Completed</Badge>;
       case "in_progress":
-        return <Badge className="bg-blue-100 text-blue-800">In Progress</Badge>;
+        return <Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>In Progress</Badge>;
       case "scheduled":
-        return <Badge className="bg-yellow-100 text-yellow-800">Scheduled</Badge>;
+        return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Scheduled</Badge>;
       case "cancelled":
-        return <Badge className="bg-red-100 text-red-800">Cancelled</Badge>;
+        return <Badge sx={{ bgcolor: 'error.light', color: 'error.main' }}>Cancelled</Badge>;
       default:
         return <Badge variant="secondary">{status}</Badge>;
     }
@@ -111,38 +112,38 @@ export default function TransportOfficerDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Transport Officer Dashboard</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Transport Officer Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Fleet management, route planning, and trip scheduling
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <Fuel className="mr-2 h-4 w-4" />
+            <Fuel sx={{ mr: 1, height: 16, width: 16 }} />
             Fuel Log
           </Button>
           <Button onClick={() => setIsTripDialogOpen(true)}>
-            <AddIcon className="mr-2 h-4 w-4" />
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Schedule Trip
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Service Alert */}
       {stats?.needsService && stats.needsService > 0 && (
-        <Card className="border-orange-200 bg-orange-50">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-orange-800">
-              <WarningIcon className="h-5 w-5" />
+        <Card className="border-orange-200" sx={{ bgcolor: 'warning.light' }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.main' }}>
+              <WarningIcon sx={{ height: 20, width: 20 }} />
               {stats.needsService} Vehicle{stats.needsService > 1 ? "s" : ""} Need Service
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Button size="sm" variant="outline" className="bg-white">
+            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }}>
               View Details
             </Button>
           </CardContent>
@@ -150,21 +151,21 @@ export default function TransportOfficerDashboard() {
       )}
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {statsLoading ? "..." : stat.value}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -175,11 +176,11 @@ export default function TransportOfficerDashboard() {
           <TabsTrigger value="fuel">Fuel Logs</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="fleet" className="space-y-4">
+        <TabsContent value="fleet" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <DirectionsBusIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <DirectionsBusIcon sx={{ height: 20, width: 20 }} />
                 Vehicle Fleet
               </CardTitle>
               <CardDescription>Manage school vehicles</CardDescription>
@@ -188,38 +189,38 @@ export default function TransportOfficerDashboard() {
               {vehiclesLoading ? (
                 <p>Loading vehicles...</p>
               ) : vehicles && vehicles.length > 0 ? (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
                   {vehicles.map((vehicle: Vehicle) => (
-                    <div key={vehicle.id} className="border rounded-lg p-4">
-                      <div className="flex justify-between items-start mb-2">
+                    <Box key={vehicle.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                         <div>
-                          <h4 className="font-medium">{vehicle.registration_number}</h4>
-                          <p className="text-sm text-muted-foreground">{vehicle.type} • {vehicle.make} {vehicle.model}</p>
+                          <Box component="h4" sx={{ fontWeight: 500 }}>{vehicle.registration_number}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{vehicle.type} • {vehicle.make} {vehicle.model}</Box>
                         </div>
                         <Badge variant={vehicle.status === "available" ? "default" : "secondary"}>
                           {vehicle.status}
                         </Badge>
-                      </div>
-                      <div className="text-sm space-y-1">
+                      </Box>
+                      <Box sx={{ fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                         <p>Capacity: {vehicle.capacity} passengers</p>
                         {vehicle.current_mileage && (
-                          <p className="text-muted-foreground">Mileage: {vehicle.current_mileage.toLocaleString()} km</p>
+                          <Box component="p" sx={{ color: 'text.secondary' }}>Mileage: {vehicle.current_mileage.toLocaleString()} km</Box>
                         )}
                         {vehicle.service_due && (
-                          <p className="text-orange-600 flex items-center gap-1">
-                            <WarningIcon className="h-3 w-3" />
+                          <Box component="p" sx={{ color: 'warning.main', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <WarningIcon sx={{ height: 12, width: 12 }} />
                             Service due
-                          </p>
+                          </Box>
                         )}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <DirectionsBusIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <DirectionsBusIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No vehicles registered</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -228,46 +229,44 @@ export default function TransportOfficerDashboard() {
         <TabsContent value="routes">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Route className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Route sx={{ height: 20, width: 20 }} />
                 Transport Routes
               </CardTitle>
               <CardDescription>School bus routes and schedules</CardDescription>
             </CardHeader>
             <CardContent>
               {routes && routes.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {routes.map((route: TransportRoute) => (
-                    <div
-                      key={route.id}
-                      className="flex items-center justify-between p-4 border rounded-lg"
-                    >
+                    <Box
+                      key={route.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-medium">{route.route_name}</h4>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Box component="h4" sx={{ fontWeight: 500 }}>{route.route_name}</Box>
                           <Badge variant={route.is_active ? "default" : "secondary"}>
                             {route.is_active ? "Active" : "Inactive"}
                           </Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground flex items-center gap-1">
-                          <PlaceIcon className="h-3 w-3" />
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <PlaceIcon sx={{ height: 12, width: 12 }} />
                           {route.description || "No description"}
-                        </p>
+                        </Box>
                         {route.capacity && (
-                          <p className="text-xs text-muted-foreground">
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             Capacity: {route.capacity}
-                          </p>
+                          </Box>
                         )}
                       </div>
                       <Button size="sm" variant="outline">View Stops</Button>
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Route className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <Route sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No routes configured</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -276,32 +275,30 @@ export default function TransportOfficerDashboard() {
         <TabsContent value="trips">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CalendarTodayIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
                 Scheduled Trips
               </CardTitle>
               <CardDescription>Upcoming and recent trips</CardDescription>
             </CardHeader>
             <CardContent>
               {trips && trips.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {trips.map((trip: TransportTrip) => (
-                    <div
-                      key={trip.id}
-                      className="flex items-center justify-between p-4 border rounded-lg"
-                    >
+                    <Box
+                      key={trip.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <div>
-                        <p className="font-medium">{trip.vehicle?.registration_number || "No vehicle"}</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>{trip.vehicle?.registration_number || "No vehicle"}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {trip.route?.route_name || trip.purpose || "No route"}
-                        </p>
-                        <p className="text-xs text-muted-foreground flex items-center gap-1">
-                          <AccessTimeIcon className="h-3 w-3" />
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <AccessTimeIcon sx={{ height: 12, width: 12 }} />
                           {format(new Date(trip.trip_date), "PP")}
                           {trip.departure_time && ` at ${trip.departure_time}`}
-                        </p>
+                        </Box>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {getStatusBadge(trip.status)}
                         {trip.status === "scheduled" && (
                           <Button
@@ -316,19 +313,19 @@ export default function TransportOfficerDashboard() {
                             size="sm"
                             onClick={() => updateTripStatusMutation.mutate({ tripId: trip.id, status: "completed" })}
                           >
-                            <CheckCircleIcon className="h-4 w-4 mr-1" />
+                            <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                             Complete
                           </Button>
                         )}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <CalendarTodayIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <CalendarTodayIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No trips scheduled</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -337,41 +334,39 @@ export default function TransportOfficerDashboard() {
         <TabsContent value="fuel">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Fuel className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Fuel sx={{ height: 20, width: 20 }} />
                 Fuel Logs
               </CardTitle>
               <CardDescription>Track fuel consumption and costs</CardDescription>
             </CardHeader>
             <CardContent>
               {fuelLogs && fuelLogs.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {fuelLogs.map((log: FuelLog) => (
-                    <div
-                      key={log.id}
-                      className="flex items-center justify-between p-4 border rounded-lg"
-                    >
+                    <Box
+                      key={log.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <div>
-                        <p className="font-medium">{log.vehicle?.registration_number || "Unknown vehicle"}</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>{log.vehicle?.registration_number || "Unknown vehicle"}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {format(new Date(log.date), "PP")}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           Odometer: {log.odometer_reading?.toLocaleString() || "N/A"} km
-                        </p>
+                        </Box>
                       </div>
-                      <div className="text-right">
-                        <p className="font-bold">{log.liters} L</p>
-                        <p className="text-sm text-green-600">{formatCurrency(log.cost)}</p>
-                      </div>
-                    </div>
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Box component="p" sx={{ fontWeight: 700 }}>{log.liters} L</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'success.main' }}>{formatCurrency(log.cost)}</Box>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <Fuel className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <Fuel sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No fuel logs recorded</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -385,14 +380,14 @@ export default function TransportOfficerDashboard() {
             <DialogTitle>Schedule Trip</DialogTitle>
             <DialogDescription>Plan a new transport trip</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
-              <label className="text-sm font-medium">Vehicle</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Vehicle</label>
               <Select
                 value={newTrip.vehicle_id}
                 onValueChange={(value) => setNewTrip({ ...newTrip, vehicle_id: value })}
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger sx={{ mt: 0.5 }}>
                   <SelectValue placeholder="Select vehicle" />
                 </SelectTrigger>
                 <SelectContent>
@@ -405,12 +400,12 @@ export default function TransportOfficerDashboard() {
               </Select>
             </div>
             <div>
-              <label className="text-sm font-medium">Route</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Route</label>
               <Select
                 value={newTrip.route_id}
                 onValueChange={(value) => setNewTrip({ ...newTrip, route_id: value })}
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger sx={{ mt: 0.5 }}>
                   <SelectValue placeholder="Select route" />
                 </SelectTrigger>
                 <SelectContent>
@@ -423,24 +418,24 @@ export default function TransportOfficerDashboard() {
               </Select>
             </div>
             <div>
-              <label className="text-sm font-medium">Date</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</label>
               <Input
                 type="date"
                 value={newTrip.trip_date}
                 onChange={(e) => setNewTrip({ ...newTrip, trip_date: e.target.value })}
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Purpose</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Purpose</label>
               <Textarea
                 value={newTrip.purpose}
                 onChange={(e) => setNewTrip({ ...newTrip, purpose: e.target.value })}
                 placeholder="Trip purpose..."
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsTripDialogOpen(false)}>
               Cancel
@@ -454,6 +449,6 @@ export default function TransportOfficerDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

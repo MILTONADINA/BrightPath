@@ -39,6 +39,7 @@ import {
   StoreRequisition,
 } from "@/hooks/useStores";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function StoresDashboard() {
   const { t } = useTranslation('pages');
@@ -100,39 +101,39 @@ export default function StoresDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Store Keeper Dashboard</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Store Keeper Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Inventory management, stock control, and requisitions
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline" onClick={() => openStockDialog("out")}>
-            <PackageMinus className="mr-2 h-4 w-4" />
+            <PackageMinus sx={{ mr: 1, height: 16, width: 16 }} />
             Stock Out
           </Button>
           <Button onClick={() => openStockDialog("in")}>
-            <PackagePlus className="mr-2 h-4 w-4" />
+            <PackagePlus sx={{ mr: 1, height: 16, width: 16 }} />
             Stock In
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Alerts */}
       {(stats?.lowStock || 0) > 0 && (
-        <Card className="border-orange-200 bg-orange-50">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-orange-800">
-              <WarningIcon className="h-5 w-5" />
+        <Card className="border-orange-200" sx={{ bgcolor: 'warning.light' }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.main' }}>
+              <WarningIcon sx={{ height: 20, width: 20 }} />
               {stats?.lowStock} Item{(stats?.lowStock || 0) > 1 ? "s" : ""} Running Low
               {stats?.outOfStock && stats.outOfStock > 0 && ` • ${stats.outOfStock} Out of Stock`}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Button size="sm" variant="outline" className="bg-white">
+            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }}>
               View Low Stock Items
             </Button>
           </CardContent>
@@ -140,21 +141,21 @@ export default function StoresDashboard() {
       )}
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {statsLoading ? "..." : stat.value}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -165,33 +166,33 @@ export default function StoresDashboard() {
           <TabsTrigger value="reports">Reports</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="inventory" className="space-y-4">
+        <TabsContent value="inventory" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <div className="flex justify-between items-center">
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <Inventory2Icon className="h-5 w-5" />
+                  <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Inventory2Icon sx={{ height: 20, width: 20 }} />
                     Store Inventory
                   </CardTitle>
                   <CardDescription>All items in storage</CardDescription>
                 </div>
-                <div className="relative">
-                  <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Box sx={{ position: 'relative' }}>
+                  <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
                   <Input
                     placeholder="Search items..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-8 w-72"
+                    sx={{ pl: 4, width: 288 }}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
             </CardHeader>
             <CardContent>
               {inventoryLoading ? (
                 <p>Loading inventory...</p>
               ) : inventory && inventory.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {inventory.map((item: StoreItem) => {
                     const status = getStockStatus(item.current_quantity, item.min_stock_level || 10);
                     return (
@@ -200,34 +201,34 @@ export default function StoresDashboard() {
                         className={`flex items-center justify-between p-4 border rounded-lg ${item.current_quantity === 0 ? "border-red-200 bg-red-50" : item.current_quantity < (item.min_stock_level || 10) ? "border-orange-200 bg-orange-50" : ""}`}
                       >
                         <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="font-medium">{item.name}</h4>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box component="h4" sx={{ fontWeight: 500 }}>{item.name}</Box>
                             <Badge variant={status.variant === "warning" ? "outline" : status.variant}>
                               {status.label}
                             </Badge>
-                          </div>
-                          <p className="text-sm text-muted-foreground">
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             SKU: {item.sku} • {item.category}
-                          </p>
+                          </Box>
                           {item.location && (
-                            <p className="text-xs text-muted-foreground">Location: {item.location}</p>
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Location: {item.location}</Box>
                           )}
                         </div>
-                        <div className="text-right">
+                        <Box sx={{ textAlign: 'right' }}>
                           <p className={`text-2xl font-bold ${item.current_quantity === 0 ? "text-red-600" : item.current_quantity < (item.min_stock_level || 10) ? "text-orange-600" : ""}`}>
                             {item.current_quantity}
                           </p>
-                          <p className="text-xs text-muted-foreground">{item.unit || "units"}</p>
-                        </div>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{item.unit || "units"}</Box>
+                        </Box>
                       </div>
                     );
                   })}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <InventoryIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <InventoryIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>{searchTerm ? `No items found matching "${searchTerm}"` : "No items in inventory"}</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -236,46 +237,44 @@ export default function StoresDashboard() {
         <TabsContent value="transactions">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ArrowUpDown className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <ArrowUpDown sx={{ height: 20, width: 20 }} />
                 Stock Transactions
               </CardTitle>
               <CardDescription>Recent stock movements</CardDescription>
             </CardHeader>
             <CardContent>
               {transactions && transactions.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {transactions.map((tx: StoreTransaction) => (
-                    <div
-                      key={tx.id}
-                      className="flex items-center justify-between p-4 border rounded-lg"
-                    >
-                      <div className="flex items-center gap-3">
+                    <Box
+                      key={tx.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                         {tx.type === "stock_in" ? (
-                          <PackagePlus className="h-5 w-5 text-green-600" />
+                          <PackagePlus sx={{ height: 20, width: 20, color: 'success.main' }} />
                         ) : (
-                          <PackageMinus className="h-5 w-5 text-red-600" />
+                          <PackageMinus sx={{ height: 20, width: 20, color: 'error.main' }} />
                         )}
                         <div>
-                          <p className="font-medium">{tx.store_item?.name}</p>
-                          <p className="text-sm text-muted-foreground">{tx.reason}</p>
-                          <p className="text-xs text-muted-foreground">
+                          <Box component="p" sx={{ fontWeight: 500 }}>{tx.store_item?.name}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{tx.reason}</Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {format(new Date(tx.created_at), "PP p")}
                             {tx.reference && ` • Ref: ${tx.reference}`}
-                          </p>
+                          </Box>
                         </div>
-                      </div>
+                      </Box>
                       <div className={`text-right font-bold ${tx.type === "stock_in" ? "text-green-600" : "text-red-600"}`}>
                         {tx.type === "stock_in" ? "+" : "-"}{tx.quantity}
                       </div>
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <ArrowUpDown className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <ArrowUpDown sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No transactions recorded</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -284,30 +283,28 @@ export default function StoresDashboard() {
         <TabsContent value="requisitions">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <AssignmentIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AssignmentIcon sx={{ height: 20, width: 20 }} />
                 Pending Requisitions
               </CardTitle>
               <CardDescription>Item requests from departments</CardDescription>
             </CardHeader>
             <CardContent>
               {requisitions && requisitions.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {requisitions.map((req: StoreRequisition) => (
-                    <div
-                      key={req.id}
-                      className="flex items-center justify-between p-4 border rounded-lg"
-                    >
+                    <Box
+                      key={req.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <div>
-                        <p className="font-medium">{req.item_name}</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>{req.item_name}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Quantity: {req.quantity} • {req.department}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {format(new Date(req.created_at), "PP")} • {req.requested_by}
-                        </p>
+                        </Box>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Button
                           size="sm"
                           variant="outline"
@@ -321,15 +318,15 @@ export default function StoresDashboard() {
                         >
                           Approve & Issue
                         </Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <AssignmentIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <AssignmentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No pending requisitions</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -342,20 +339,20 @@ export default function StoresDashboard() {
               <CardDescription>Generate stock and usage reports</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <Button variant="outline" className="h-20 flex-col">
-                  <BarChartIcon className="h-6 w-6 mb-2" />
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <BarChartIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Stock Valuation
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <ArrowUpDown className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <ArrowUpDown sx={{ height: 24, width: 24, mb: 1 }} />
                   Movement Report
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <WarningIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <WarningIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Reorder Report
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -370,14 +367,14 @@ export default function StoresDashboard() {
               {stockAction === "in" ? "Add items to inventory" : "Issue items from inventory"}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
-              <label className="text-sm font-medium">Item</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Item</label>
               <Select
                 value={stockEntry.itemId}
                 onValueChange={(value) => setStockEntry({ ...stockEntry, itemId: value })}
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger sx={{ mt: 0.5 }}>
                   <SelectValue placeholder="Select item" />
                 </SelectTrigger>
                 <SelectContent>
@@ -390,22 +387,22 @@ export default function StoresDashboard() {
               </Select>
             </div>
             <div>
-              <label className="text-sm font-medium">Quantity</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Quantity</label>
               <Input
                 type="number"
                 value={stockEntry.quantity}
                 onChange={(e) => setStockEntry({ ...stockEntry, quantity: e.target.value })}
                 placeholder="Enter quantity"
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Reason</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Reason</label>
               <Select
                 value={stockEntry.reason}
                 onValueChange={(value) => setStockEntry({ ...stockEntry, reason: value })}
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger sx={{ mt: 0.5 }}>
                   <SelectValue placeholder="Select reason" />
                 </SelectTrigger>
                 <SelectContent>
@@ -429,15 +426,15 @@ export default function StoresDashboard() {
               </Select>
             </div>
             <div>
-              <label className="text-sm font-medium">Reference (Optional)</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Reference (Optional)</label>
               <Input
                 value={stockEntry.reference}
                 onChange={(e) => setStockEntry({ ...stockEntry, reference: e.target.value })}
                 placeholder="PO number, Requisition ID, etc."
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsStockDialogOpen(false)}>
               Cancel
@@ -451,6 +448,6 @@ export default function StoresDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

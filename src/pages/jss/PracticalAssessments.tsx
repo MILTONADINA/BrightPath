@@ -28,6 +28,7 @@ import {
   type JSSPracticalScore
 } from '@/lib/api/institution';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const PracticalAssessments: React.FC = () => {
   const { profile, error: authError } = useAuth();
@@ -114,77 +115,77 @@ const PracticalAssessments: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <ConstructionIcon className="h-8 w-8 text-orange-500" />
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ConstructionIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
             Practical Assessments
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             CBC hands-on skills assessment for JSS
-          </p>
+          </Box>
         </div>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Assessment
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Assessments</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Assessments</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{assessments?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{assessments?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">This Term</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>This Term</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{assessments?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{assessments?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Subjects</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Subjects</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>
               {new Set(assessments?.map(a => a.subject)).size || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Students Assessed</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Students Assessed</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{scores?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{scores?.length || 0}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Assessment List */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AssignmentTurnedInIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <AssignmentTurnedInIcon sx={{ height: 20, width: 20 }} />
             Assessment Records
           </CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="text-center py-8">Loading assessments...</div>
+            <Box sx={{ textAlign: 'center', py: 4 }}>Loading assessments...</Box>
           ) : assessments?.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               No assessments found. Create one to get started.
-            </div>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -194,13 +195,13 @@ const PracticalAssessments: React.FC = () => {
                   <TableHead>Date</TableHead>
                   <TableHead>Max Score</TableHead>
                   <TableHead>Skills</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {assessments?.map((assessment) => (
                   <TableRow key={assessment.id}>
-                    <TableCell className="font-medium">{assessment.assessment_name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{assessment.assessment_name}</TableCell>
                     <TableCell>
                       <Badge className={getSubjectColor(assessment.subject)}>
                         {assessment.subject}
@@ -209,16 +210,16 @@ const PracticalAssessments: React.FC = () => {
                     <TableCell>{format(new Date(assessment.assessment_date), 'MMM d, yyyy')}</TableCell>
                     <TableCell>{assessment.max_score}</TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-1">
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {assessment.skills_assessed?.slice(0, 2).map((skill) => (
-                          <Badge key={skill} variant="outline" className="text-xs">{skill}</Badge>
+                          <Badge key={skill} variant="outline" sx={{ fontSize: '0.75rem' }}>{skill}</Badge>
                         ))}
                         {(assessment.skills_assessed?.length || 0) > 2 && (
-                          <Badge variant="outline" className="text-xs">+{(assessment.skills_assessed?.length || 0) - 2}</Badge>
+                          <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>+{(assessment.skills_assessed?.length || 0) - 2}</Badge>
                         )}
-                      </div>
+                      </Box>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <Button 
                         variant="outline" 
                         size="sm"
@@ -237,14 +238,14 @@ const PracticalAssessments: React.FC = () => {
 
       {/* Create Assessment Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent sx={{ maxWidth: 'lg' }}>
           <DialogHeader>
             <DialogTitle>Create Practical Assessment</DialogTitle>
             <DialogDescription>
               Set up a new hands-on skills assessment for students
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
               <Label>Subject</Label>
               <Select value={newAssessment.subject} onValueChange={(v) => setNewAssessment(prev => ({ ...prev, subject: v }))}>
@@ -266,7 +267,7 @@ const PracticalAssessments: React.FC = () => {
                 onChange={(e) => setNewAssessment(prev => ({ ...prev, assessment_name: e.target.value }))}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               <div>
                 <Label>Max Score</Label>
                 <Input 
@@ -283,7 +284,7 @@ const PracticalAssessments: React.FC = () => {
                   onChange={(e) => setNewAssessment(prev => ({ ...prev, assessment_date: e.target.value }))}
                 />
               </div>
-            </div>
+            </Box>
             <div>
               <Label>Skills to Assess (comma separated)</Label>
               <Input 
@@ -301,7 +302,7 @@ const PracticalAssessments: React.FC = () => {
                 onChange={(e) => setNewAssessment(prev => ({ ...prev, description: e.target.value }))}
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
@@ -318,18 +319,18 @@ const PracticalAssessments: React.FC = () => {
 
       {/* Scores Dialog */}
       <Dialog open={!!selectedAssessment} onOpenChange={() => setSelectedAssessment(null)}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent sx={{ maxWidth: '2xl' }}>
           <DialogHeader>
             <DialogTitle>{selectedAssessment?.assessment_name}</DialogTitle>
             <DialogDescription>
               Student scores for this assessment
             </DialogDescription>
           </DialogHeader>
-          <div className="py-4">
+          <Box sx={{ py: 2 }}>
             {scores?.length === 0 ? (
-              <div className="text-center py-8 text-muted-foreground">
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                 No scores recorded yet.
-              </div>
+              </Box>
             ) : (
               <Table>
                 <TableHeader>
@@ -350,10 +351,10 @@ const PracticalAssessments: React.FC = () => {
                 </TableBody>
               </Table>
             )}
-          </div>
+          </Box>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import FilterListIcon from "@mui/icons-material/FilterList";
@@ -102,53 +103,53 @@ export function RecipientsTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Search and Filters */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <PeopleIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <PeopleIcon sx={{ height: 20, width: 20 }} />
             Recipients Management
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex gap-4">
-            <div className="flex-1">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', gap: 2 }}>
+            <Box sx={{ flex: 1 }}>
               <Label htmlFor="search">Search Recipients</Label>
-              <div className="relative">
-                <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Box sx={{ position: 'relative' }}>
+                <SearchIcon sx={{ position: 'absolute', left: 12, top: 12, height: 16, width: 16, color: 'text.secondary' }} />
                 <Input
                   id="search"
                   placeholder="Search by name, phone, or email..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
+                  sx={{ pl: 5 }}
                 />
-              </div>
-            </div>
-            <div className="w-48">
+              </Box>
+            </Box>
+            <Box sx={{ width: '12rem' }}>
               <Label htmlFor="filter">Filter by Type</Label>
               <select
                 id="filter"
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
-                className="w-full p-2 border rounded-md"
+                sx={{ width: '100%', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}
               >
                 <option value="all">All Types</option>
                 <option value="student">Students</option>
                 <option value="parent">Parents</option>
                 <option value="staff">Staff</option>
               </select>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {selectedRecipients.length > 0 && (
-            <div className="flex items-center gap-2 p-3 bg-muted rounded-lg">
-              <span className="text-sm font-medium">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1.5, bgcolor: 'action.hover', borderRadius: 2 }}>
+              <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                 {selectedRecipients.length} selected
-              </span>
+              </Box>
               <Button size="sm" onClick={() => handleBulkAction("add")}>
-                <AddIcon className="h-4 w-4 mr-1" />
+                <AddIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                 Add to Message
               </Button>
               <Button
@@ -156,10 +157,10 @@ export function RecipientsTab() {
                 variant="outline"
                 onClick={() => handleBulkAction("remove")}
               >
-                <DeleteIcon className="h-4 w-4 mr-1" />
+                <DeleteIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                 Remove
               </Button>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -173,7 +174,7 @@ export function RecipientsTab() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-12">
+                <TableHead sx={{ width: 48 }}>
                   <Checkbox
                     checked={
                       selectedRecipients.length === filteredRecipients.length &&
@@ -200,7 +201,7 @@ export function RecipientsTab() {
                       }
                     />
                   </TableCell>
-                  <TableCell className="font-medium">
+                  <TableCell sx={{ fontWeight: 500 }}>
                     {recipient.name}
                   </TableCell>
                   <TableCell>
@@ -210,28 +211,28 @@ export function RecipientsTab() {
                   </TableCell>
                   <TableCell>
                     {recipient.type === "student" && (
-                      <span className="text-sm text-muted-foreground">
+                      <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {recipient.class}
-                      </span>
+                      </Box>
                     )}
                     {recipient.type === "parent" && (
-                      <span className="text-sm text-muted-foreground">
+                      <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         Parent of {recipient.student}
-                      </span>
+                      </Box>
                     )}
                     {recipient.type === "staff" && (
-                      <span className="text-sm text-muted-foreground">
+                      <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {recipient.role}
-                      </span>
+                      </Box>
                     )}
                   </TableCell>
                   <TableCell>
-                    <div className="space-y-1">
-                      <p className="text-sm">{recipient.phone}</p>
-                      <p className="text-xs text-muted-foreground">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                      <Box component="p" sx={{ fontSize: '0.875rem' }}>{recipient.phone}</Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         {recipient.email}
-                      </p>
-                    </div>
+                      </Box>
+                    </Box>
                   </TableCell>
                   <TableCell>
                     <Badge variant={getStatusColor(recipient.status)}>
@@ -251,22 +252,22 @@ export function RecipientsTab() {
           <CardTitle>Quick Actions</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex gap-4">
+          <Box sx={{ display: 'flex', gap: 2 }}>
             <Button>
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add New Recipient
             </Button>
             <Button variant="outline">
-              <FilterListIcon className="h-4 w-4 mr-2" />
+              <FilterListIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Advanced Filters
             </Button>
             <Button variant="outline">
-              <PeopleIcon className="h-4 w-4 mr-2" />
+              <PeopleIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Import Recipients
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

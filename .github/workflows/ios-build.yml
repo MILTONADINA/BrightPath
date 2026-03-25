@@ -1,0 +1,94 @@
+name: iOS Build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/flutter/**'
+  workflow_dispatch:
+
+# Cancel any in-progress run for the same branch so we don't burn macOS
+# runner minutes on stale commits.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    name: Build iOS (unsigned)
+    runs-on: macos-latest
+
+    defaults:
+      run:
+        working-directory: apps/flutter
+
+    steps:
+      # ── Checkout ────────────────────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # ── Flutter ─────────────────────────────────────────────────────────────
+      # Pin to the same minor as flutter-ci.yml (3.41.x) so every workflow
+      # tests against an identical toolchain.
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.x'
+          channel: 'stable'
+          cache: true
+
+      # ── Dart / pub cache ────────────────────────────────────────────────────
+      # subosito/flutter-action caches the SDK; separately cache .pub-cache so
+      # `flutter pub get` is fast on cache hits.
+      - name: Cache pub dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('apps/flutter/pubspec.lock') }}
+          restore-keys: |
+            pub-${{ runner.os }}-
+
+      # ── CocoaPods cache ─────────────────────────────────────────────────────
+      # CocoaPods downloads are the single biggest time sink on macOS runners.
+      # Cache the entire Pods directory keyed on the Podfile.lock so we only
+      # re-resolve when iOS dependencies actually change.
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: apps/flutter/ios/Pods
+          key: pods-${{ runner.os }}-${{ hashFiles('apps/flutter/ios/Podfile.lock') }}
+          restore-keys: |
+            pods-${{ runner.os }}-
+
+      # ── Dependencies ────────────────────────────────────────────────────────
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      # ── Code quality ────────────────────────────────────────────────────────
+      # --fatal-infos keeps us honest; mirrors what flutter-ci.yml enforces.
+      - name: Analyze (lint + type check)
+        run: flutter analyze --fatal-infos
+
+      # ── Tests ───────────────────────────────────────────────────────────────
+      - name: Run unit & widget tests
+        run: flutter test --coverage
+
+      # ── iOS build ───────────────────────────────────────────────────────────
+      # --no-codesign skips the Apple Developer signing step so the build
+      # succeeds without a provisioning profile.  The output is a valid
+      # Release.app suitable for simulator or Ad Hoc signing downstream.
+      - name: Build iOS release (unsigned)
+        run: flutter build ios --release --no-codesign
+
+      # ── Artifact upload ─────────────────────────────────────────────────────
+      # Upload the entire iphoneos output directory.  The .app bundle lives at
+      # build/ios/iphoneos/Runner.app — uploading the parent directory keeps
+      # any sibling dSYM bundles that Xcode produces alongside it.
+      - name: Upload iOS build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-${{ github.sha }}
+          path: apps/flutter/build/ios/iphoneos/
+          retention-days: 30
+          if-no-files-found: error

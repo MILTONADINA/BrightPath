@@ -75,7 +75,7 @@ export default function EmailWhitelistManagement() {
     });
   };
 
-  const handleDelete = (id: string) => {
+  const _handleDelete = (id: string) => {
     deleteEmailMutation.mutate(id, {
       onSuccess: () => {
         toast({

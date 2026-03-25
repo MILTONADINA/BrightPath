@@ -54,7 +54,7 @@ export default function CateringDashboard() {
 
   // Use hooks
   const { data: stats, isLoading: statsLoading, } = useCateringStats();
-  const { data: mealPlans, isLoading: mealPlansLoading, } = useMealPlans(14);
+  const { data: mealPlans } = useMealPlans(14);
   const { data: inventory, } = useKitchenInventory();
 
   const createMenuMutation = useCreateMealPlan();

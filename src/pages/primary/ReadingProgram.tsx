@@ -20,15 +20,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import Box from "@mui/material/Box";
 
 const ReadingProgram: React.FC = () => {
-  const { PersonIcon, tenantId, error: authError } = useAuth();
+  const { PersonIcon, tenantId } = useAuth();
   const [selectedClass, setSelectedClass] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
   // Use existing hook instead of inline query
-  const { classes, error } = useClasses();
+  const { classes } = useClasses();
 
   // Use hook instead of inline query
-  const { data: readingData, isLoading, error: readingDataError } = useReadingLevelsWithStudents(tenantId, selectedClass);
+  const { data: readingData, isLoading } = useReadingLevelsWithStudents(tenantId, selectedClass);
 
   // Reading level definitions
   const readingLevels = [

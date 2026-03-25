@@ -81,7 +81,7 @@ export function StudentGradesView() {
       const studentName = profile?.full_name || "Student";
       exportStudentReport(studentName, releasedGrades);
       toast.success("Report exported successfully");
-    } catch (_error) {
+    } catch {
       toast.error("Failed to export report");
     }
   };

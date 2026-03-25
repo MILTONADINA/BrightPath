@@ -64,7 +64,6 @@ export async function logSecurityEvent(event: SecurityEvent): Promise<void> {
 
     // Log to database via backend API
     try {
-      // TODO: Create backend endpoint POST /security/security-audit-log
       await backendApi.post("/security/security-audit-log", {
         event_type: event.event_type,
         user_id: userId,

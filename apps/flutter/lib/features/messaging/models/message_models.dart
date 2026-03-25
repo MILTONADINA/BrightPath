@@ -1,5 +1,5 @@
-/// Data models for the real-time messaging feature.
-/// Maps to backend DTOs from messages module (Batch 10.3).
+// Data models for the real-time messaging feature.
+// Maps to backend DTOs from messages module (Batch 10.3).
 
 class Message {
   final String id;

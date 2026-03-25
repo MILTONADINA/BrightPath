@@ -24,7 +24,7 @@ export default function InstructorDashboard() {
   const [activeTab, setActiveTab] = useState("units");
 
   // Use hooks instead of inline queries
-  const { data: myUnits, isLoading: myUnitsLoading, } = useTVETInstructorUnits(tenantId, user?.id);
+  const { data: myUnits } = useTVETInstructorUnits(tenantId, user?.id);
   const { data: pendingAssessments, } = useTVETPendingAssessments(tenantId, user?.id);
   const { data: pendingLogbooks, } = useInstructorPendingLogbooks(tenantId);
   const { data: traineeCount, } = useInstructorTraineeCount(tenantId, user?.id);

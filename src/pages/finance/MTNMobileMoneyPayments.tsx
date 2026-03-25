@@ -28,7 +28,7 @@ export default function MTNMobileMoneyPayments() {
   const [paymentId, setPaymentId] = useState<string | null>(null);
 
   const initiatePayment = useInitiateMTNPayment();
-  const { data: paymentStatus, isLoading: paymentStatusLoading, } = useMTNPaymentStatus(paymentId);
+  const { data: paymentStatus } = useMTNPaymentStatus(paymentId);
 
   const handleInitiate = () => {
     if (!invoiceId || !phoneNumber) return;

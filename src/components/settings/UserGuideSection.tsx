@@ -75,7 +75,7 @@ export function UserGuideSection() {
           </Box>
         </Box>
 
-        {/* TODO: dark:bg-blue-950 dark:border-blue-800 dark:text-blue-* - dark mode Tailwind classes, use MUI theme.palette when dark theme is configured */}
+
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 2, bgcolor: 'primary.light', borderRadius: 2, border: 1, borderColor: 'divider' }}>
           <MenuBookIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
           <Box sx={{ flex: 1 }}>

@@ -83,7 +83,7 @@ export default function CourseRegistration() {
   const [selectedCourse, setSelectedCourse] = useState<string>("");
 
   // Use existing hooks instead of inline queries
-  const { data: availableCourses, isLoading: availableCoursesLoading, } = useCourseOfferings();
+  const { data: availableCourses } = useCourseOfferings();
   const { data: registrations, isLoading: registrationsLoading, } = useStudentEnrollments(user?.id);
 
   // Get current term for enrollment

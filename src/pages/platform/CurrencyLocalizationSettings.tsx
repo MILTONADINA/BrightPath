@@ -68,8 +68,8 @@ export default function CurrencyLocalizationSettings() {
   const { toast, } = useToast();
 
   // Use hooks instead of inline Supabase calls
-  const { data: savedCurrencies, isLoading: savedCurrenciesLoading, } = usePlatformSettingsValue<Currency[]>("currencies");
-  const { data: savedLanguages, isLoading: savedLanguagesLoading, } = usePlatformSettingsValue<Language[]>("languages");
+  const { data: savedCurrencies } = usePlatformSettingsValue<Currency[]>("currencies");
+  const { data: savedLanguages } = usePlatformSettingsValue<Language[]>("languages");
   const { data: savedDefaultCurrency, } = usePlatformSettingsValue<string>("default_currency");
   const { data: savedDefaultLanguage, } = usePlatformSettingsValue<string>("default_language");
   const saveMutation = useSavePlatformSettingsValue();
@@ -88,7 +88,7 @@ export default function CurrencyLocalizationSettings() {
     if (savedDefaultLanguage) setDefaultLanguage(savedDefaultLanguage);
   }, [savedCurrencies, savedLanguages, savedDefaultCurrency, savedDefaultLanguage]);
 
-  const handleSaveCurrencies = () => {
+  const _handleSaveCurrencies = () => {
     saveMutation.mutate({ key: "currencies", value: currencies }, {
       onSuccess: () => {
         saveMutation.mutate({ key: "default_currency", value: defaultCurrency });
@@ -97,7 +97,7 @@ export default function CurrencyLocalizationSettings() {
     });
   };
 
-  const handleSaveLanguages = () => {
+  const _handleSaveLanguages = () => {
     saveMutation.mutate({ key: "languages", value: languages }, {
       onSuccess: () => {
         saveMutation.mutate({ key: "default_language", value: defaultLanguage });

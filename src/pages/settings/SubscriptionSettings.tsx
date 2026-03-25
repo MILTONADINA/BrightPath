@@ -21,7 +21,7 @@ import Box from "@mui/material/Box";
 
 export default function SubscriptionSettings() {
   const { subscription, entitlements, isLoading } = useEntitlements();
-  const { profile } = useAuth();
+  useAuth();
 
   if (isLoading) {
     return <LoadingSpinner size="lg" text="Loading subscription..." />;

@@ -1,7 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as tenantApi from "@/lib/api/tenant";
 import * as platformApi from "@/lib/api/platform";
-import * as authApi from "@/lib/api/auth";
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";

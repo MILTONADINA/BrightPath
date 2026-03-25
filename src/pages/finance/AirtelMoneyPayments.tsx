@@ -26,7 +26,7 @@ export default function AirtelMoneyPayments() {
   const [paymentId, setPaymentId] = useState<string | null>(null);
 
   const initiatePayment = useInitiateAirtelPayment();
-  const { data: paymentStatus, isLoading: paymentStatusLoading, } = useAirtelPaymentStatus(paymentId);
+  const { data: paymentStatus } = useAirtelPaymentStatus(paymentId);
 
   const handleInitiate = () => {
     if (invoiceId && phoneNumber) {

@@ -39,7 +39,7 @@ export const StudentCard = React.memo(function StudentCard({ student, isSelected
   };
 
   return (
-    /* TODO: animate-fade-in - Tailwind custom animation, use MUI Fade if needed */
+
     <Card sx={{ p: { md: 2 }, transition: 'box-shadow 150ms', '&:hover': { boxShadow: 4 } }}>
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { xs: 2, sm: 1.5 } }}>
         {onSelect && (

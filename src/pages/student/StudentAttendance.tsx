@@ -259,8 +259,8 @@ const StudentAttendance = () => {
             {/* Calendar days */}
             {calendarDays.map((date) => {
               const attendance = getAttendanceForDate(date);
-              const isWeekendDay = isWeekend(date);
-              const isFuture = date > new Date();
+              const _isWeekendDay = isWeekend(date);
+              const _isFuture = date > new Date();
 
               return (
                 <div

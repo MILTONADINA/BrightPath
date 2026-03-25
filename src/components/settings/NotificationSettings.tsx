@@ -433,7 +433,7 @@ export function NotificationSettings() {
       </Card>
 
       {/* Save Button */}
-      {/* TODO: bg-background/95 backdrop-blur - complex Tailwind glass effect, use bgcolor approximation */}
+
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', position: 'sticky', bottom: 0, py: { sm: 2 }, bgcolor: 'background.paper' }}>
         <Button onClick={handleSave} sx={{ touchAction: 'manipulation', width: { sm: 'auto' }, height: { md: 40 }, fontSize: { sm: '1rem' } }}>
           <SaveIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { sm: 1 } }} />

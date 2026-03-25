@@ -66,7 +66,7 @@ export async function markAttendance(input: MarkAttendanceInput, userId: string)
     // But attendance.ts used separate record creation then entry insertion.
     // Backend `markBulkAttendance` does exactly this (Upserts record then entries).
     // We map input to backend format.
-    const studentIds = input.entries.map(e => e.student_id);
+    const _studentIds = input.entries.map(e => e.student_id);
     // Warning: Backend `markBulkAttendance` takes ONE status for ALL students?
     // See AttendanceController: `data: { classId, date, studentIds, status }`
     // This is for "Bulk Mark All Present".

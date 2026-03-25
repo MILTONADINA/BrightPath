@@ -33,7 +33,7 @@ import Box from "@mui/material/Box";
 
 export default function TeacherHome() {
   const navigate = useNavigate();
-  const { profile, user } = useAuth();
+  const { user } = useAuth();
 
   // Get current day of week (0 = Sunday, 1 = Monday, etc.)
   const today = new Date();
@@ -51,7 +51,7 @@ export default function TeacherHome() {
   const studentCountError = null;
 
   // Get pending assessments (not graded yet)
-  const { data: assessments, isLoading: assessmentsLoading, error: assessmentsError } = useAssessments();
+  const { data: assessments, error: assessmentsError } = useAssessments();
   type Assessment = { workflow_status?: string;[key: string]: unknown };
   const assessmentsArray = Array.isArray(assessments) ? assessments : [];
   const pendingAssessments = assessmentsArray.filter(
@@ -59,10 +59,10 @@ export default function TeacherHome() {
   );
 
   // Use new hooks for teacher stats
-  const { data: teacherAttendanceStats, isLoading: attendanceStatsLoading, error: attendanceStatsError } = useTeacherAttendanceStats(user?.id || "");
-  const { data: teacherAssessmentStats, isLoading: assessmentStatsLoading, error: assessmentStatsError } = useTeacherAssessmentStats(user?.id || "");
-  const { data: recentActivity, isLoading: activityLoading, error: activityError } = useRecentTeacherActivity(user?.id || "", 5);
-  const { data: classPerformance, isLoading: classPerformanceLoading, error: classPerformanceError } = useClassPerformanceOverview(user?.id || "");
+  const { data: teacherAttendanceStats, error: attendanceStatsError } = useTeacherAttendanceStats(user?.id || "");
+  const { data: teacherAssessmentStats, error: assessmentStatsError } = useTeacherAssessmentStats(user?.id || "");
+  const { data: recentActivity, error: activityError } = useRecentTeacherActivity(user?.id || "", 5);
+  const { data: classPerformance, error: classPerformanceError } = useClassPerformanceOverview(user?.id || "");
 
   // Get ungraded assessments count from stats
   const ungradedCount = teacherAssessmentStats?.ungradedSubmissions || 0;
@@ -71,7 +71,7 @@ export default function TeacherHome() {
 
   // Show header immediately to prevent test flakiness - don't block on loading
   // Collect all errors for potential display
-  const errors = [
+  const _errors = [
     scheduleError,
     classesError,
     studentCountError,

@@ -23,7 +23,7 @@ import { PracticeTestList } from '@/components/exams/PracticeTestList';
 import Box from "@mui/material/Box";
 
 const BECEPrep: React.FC = () => {
-  const { profile, error: authError } = useAuth();
+  const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
   const [selectedStudent, setSelectedStudent] = useState<string>('');
@@ -42,14 +42,14 @@ const BECEPrep: React.FC = () => {
   ];
 
   // Fetch students using service layer
-  const { data: students, error: studentsError } = useQuery({
+  const { data: students } = useQuery({
     queryKey: ['jss-students', tenantId],
     queryFn: () => fetchActiveStudents(tenantId!),
     enabled: !!tenantId
   });
 
   // Fetch BECE modules using service layer
-  const { data: modules, isLoading, error: modulesError } = useQuery({
+  const { data: modules, isLoading } = useQuery({
     queryKey: ['bece-modules', tenantId, selectedSubject],
     queryFn: () => fetchBECEPrepModules(
       tenantId!,

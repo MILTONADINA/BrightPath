@@ -61,7 +61,7 @@ interface LeaveRequest {
 
 export function StaffLeaveManagementPage() {
     const [requestDialogOpen, setRequestDialogOpen] = useState(false);
-    const [selectedRequest, setSelectedRequest] = useState<LeaveRequest | null>(null);
+    const [setSelectedRequest] = useState<LeaveRequest | null>(null);
     const { user } = useAuth();
 
     const { data: allRequests } = useLeaveRequests({});

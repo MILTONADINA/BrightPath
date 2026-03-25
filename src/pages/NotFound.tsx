@@ -14,7 +14,7 @@ import { useAuth } from "@/contexts/AuthContext";
 
 export default function NotFound() {
   const navigate = useNavigate();
-  const location = useLocation();
+  const _location = useLocation();
   const { profile, hasRole } = useAuth();
 
   const getHomeRoute = () => {

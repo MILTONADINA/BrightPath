@@ -47,14 +47,14 @@ const ActivityAssessment: React.FC = () => {
   });
 
   // Fetch children using service layer
-  const { data: children, error: childrenError } = useQuery({
+  const { data: children } = useQuery({
     queryKey: ['preprimary-children', tenantId],
     queryFn: () => fetchActiveStudents(tenantId!),
     enabled: !!tenantId
   });
 
   // Fetch activity assessments using service layer
-  const { data: assessments, isLoading: assessmentsLoading, error: assessmentsError } = useQuery({
+  const { data: assessments, isLoading: assessmentsLoading } = useQuery({
     queryKey: ['activity-assessments', tenantId, selectedChild, selectedActivityType],
     queryFn: () => fetchActivityAssessments(tenantId!, {
       studentId: selectedChild !== 'all' ? selectedChild : undefined,
@@ -64,7 +64,7 @@ const ActivityAssessment: React.FC = () => {
   });
 
   // Fetch stats using service layer
-  const { data: stats, error: statsError } = useQuery({
+  const { data: stats } = useQuery({
     queryKey: ['activity-assessment-stats', tenantId],
     queryFn: () => getActivityAssessmentStats(tenantId!),
     enabled: !!tenantId

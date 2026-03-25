@@ -90,17 +90,17 @@ export default function ParentHome() {
   });
 
   // Disable queries if no child selected
-  const hasChildSelected = !!effectiveChildId;
+  const _hasChildSelected = !!effectiveChildId;
 
   // Use new hooks for parent dashboard data (only if we have a child selected)
-  const { data: feeSummaryData, isLoading: feeLoading, error: feeError } = useStudentFeeSummaryDashboard(effectiveChildId || "");
-  const { data: academicPerformance, isLoading: academicLoading, error: academicError } = useStudentAcademicPerformance(
+  const { data: feeSummaryData } = useStudentFeeSummaryDashboard(effectiveChildId || "");
+  const { data: academicPerformance } = useStudentAcademicPerformance(
     effectiveChildId || "",
     currentTerm?.id || ""
   );
-  const { data: attendanceStats, isLoading: attendanceLoading, error: attendanceError } = useStudentAttendanceStats(effectiveChildId || "");
-  const { data: unreadMessages, isLoading: messagesLoading, error: messagesError } = useUnreadMessages(profile?.id || "", effectiveChildId || undefined);
-  const { data: upcomingEvents, isLoading: eventsLoading, error: eventsError } = useStudentUpcomingEvents(effectiveChildId || "", 3);
+  const { data: attendanceStats } = useStudentAttendanceStats(effectiveChildId || "");
+  const { data: unreadMessages } = useUnreadMessages(profile?.id || "", effectiveChildId || undefined);
+  const { data: upcomingEvents } = useStudentUpcomingEvents(effectiveChildId || "", 3);
 
   // Transform fee summary to match expected format
   const feeSummary = feeSummaryData ? {

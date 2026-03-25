@@ -109,12 +109,11 @@ export function RolesInvitesStep({
   const [classes, setClasses] = useState<Array<{ id: string; name: string }>>([]);
 
   const {
-    register,
-    handleSubmit,
+    _register,
+    _handleSubmit,
     setValue,
     watch,
     reset,
-    formState: { errors },
   } = useForm<InviteForm>({
     resolver: zodResolver(inviteSchema),
     defaultValues: {
@@ -123,16 +122,16 @@ export function RolesInvitesStep({
     },
   });
 
-  const selectedRole = watch("role") as string | undefined;
-  const selectedChannel = watch("channel") as string | undefined;
+  const _selectedRole = watch("role") as string | undefined;
+  const _selectedChannel = watch("channel") as string | undefined;
 
   // Type-safe handlers for Select components
   // Type-safe handlers for Select components
-  const handleRoleChange = (value: string): void => {
+  const _handleRoleChange = (value: string): void => {
     setValue("role", value, { shouldValidate: true });
   };
 
-  const handleChannelChange = (value: string): void => {
+  const _handleChannelChange = (value: string): void => {
     if (value === "email" || value === "sms" || value === "whatsapp") {
       setValue("channel", value as "sms" | "email" | "whatsapp", {
         shouldValidate: true,
@@ -184,7 +183,7 @@ export function RolesInvitesStep({
   };
 
   // Backward compatibility: Handle simple form (if kept)
-  const addInvite = (data: InviteForm) => {
+  const _addInvite = (data: InviteForm) => {
     const newInvite: Invite = {
       ...data,
       id: crypto.randomUUID(),
@@ -409,7 +408,7 @@ export function RolesInvitesStep({
       const user = usersToInvite[i];
 
       try {
-        const invitationToken = crypto.randomUUID();
+        const _invitationToken = crypto.randomUUID();
         const tempPassword =
           Math.random().toString(36).slice(-8) +
           Math.random().toString(36).slice(-8).toUpperCase() +

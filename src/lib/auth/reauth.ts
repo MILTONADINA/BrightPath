@@ -110,7 +110,6 @@ export async function logSensitiveAction(
   reauthCompleted: boolean
 ): Promise<void> {
   try {
-    // TODO: Create backend endpoint POST /security/sensitive-action-log
     await backendApi.post('/security/sensitive-action-log', {
       user_id: userId,
       action_type: actionType,

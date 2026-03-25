@@ -26,7 +26,6 @@ export function TeamsIntegration() {
         queryKey: ['teams-integration'],
         queryFn: async () => {
             try {
-                // TODO: Create backend endpoint GET /integrations/provider/microsoft_teams
                 const { data } = await backendApi.get('/integrations/provider/microsoft_teams');
                 return data;
             } catch (err) {
@@ -64,7 +63,7 @@ export function TeamsIntegration() {
         window.location.href = authUrl;
     };
 
-    const createTeamForClass = useMutation({
+    const _createTeamForClass = useMutation({
         mutationFn: async (className: string) => {
             setSyncing(true);
 

@@ -51,7 +51,7 @@ export function BankTransferVerification() {
     try {
       const data = await loadBankTransferRequests(filter);
       setRequests(data);
-    } catch (_error) {
+    } catch {
       toast({
         title: 'Error',
         description: 'Failed to load bank transfer requests',
@@ -88,7 +88,7 @@ export function BankTransferVerification() {
       setSelectedRequest(null);
       setVerificationNotes('');
       loadRequests();
-    } catch (_error) {
+    } catch {
       toast({
         title: 'Error',
         description: `Failed to ${action} bank transfer`,

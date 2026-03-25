@@ -301,7 +301,7 @@ export async function fetchInvitationByToken(token: string): Promise<UserInvitat
     try {
         const { data } = await backendApi.get(`/invitations/${token}`);
         return data;
-    } catch (_e) {
+    } catch {
         // Handle not found
         return null;
     }

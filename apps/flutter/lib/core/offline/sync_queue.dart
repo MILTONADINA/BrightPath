@@ -45,15 +45,15 @@ class SyncOperation {
   };
 
   factory SyncOperation.fromJson(Map<String, dynamic> json) => SyncOperation(
-    id: json['id'],
-    type: SyncOperationType.values.byName(json['type']),
-    table: json['table'],
-    data: Map<String, dynamic>.from(json['data']),
-    tenantId: json['tenantId'],
-    conflictStrategy: ConflictStrategy.values.byName(json['conflictStrategy']),
-    retries: json['retries'] ?? 0,
-    status: SyncStatus.values.byName(json['status'] ?? 'pending'),
-    lastError: json['lastError'],
+    id: json['id'] as String,
+    type: SyncOperationType.values.byName(json['type'] as String),
+    table: json['table'] as String,
+    data: Map<String, dynamic>.from(json['data'] as Map),
+    tenantId: json['tenantId'] as String,
+    conflictStrategy: ConflictStrategy.values.byName(json['conflictStrategy'] as String),
+    retries: (json['retries'] as int?) ?? 0,
+    status: SyncStatus.values.byName((json['status'] as String?) ?? 'pending'),
+    lastError: json['lastError'] as String?,
   );
 }
 

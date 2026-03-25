@@ -12,7 +12,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { assignInstructorToSection, createCourseSection } from "@/lib/api/university";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDeptChairStats, useDeptCourses, useDeptStaff } from "@/hooks/useUniversity";
-import type { Course, StaffMember } from "@/hooks/useUniversity";
+import type { Course } from "@/hooks/useUniversity";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -43,7 +43,7 @@ export default function DepartmentChairDashboard() {
   const { data: staffMembers } = useDeptStaff(tenantId);
 
   // Mutation for assigning instructor to section
-  const assignInstructorMutation = useMutation({
+  const _assignInstructorMutation = useMutation({
     mutationFn: async ({ sectionId, instructorId }: { sectionId: string; instructorId: string }) => {
       await assignInstructorToSection(sectionId, instructorId);
     },

@@ -65,7 +65,7 @@ interface PaymentRecord {
 
 export default function FinanceDashboard() {
   const navigate = useNavigate();
-  const { profile } = useAuth(); // kept for context if needed, though stats are now user-agnostic on frontend (backend handles scope)
+  useAuth(); // kept for context if needed, though stats are now user-agnostic on frontend (backend handles scope);
 
   // Fetch fee statistics from backend
   const { data: feeStats, isLoading: statsLoading, error: statsError } = useFinanceStats();

@@ -28,7 +28,7 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
         </CardHeader>
         <CardContent>
           <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
-            {/* TODO: loading loading-spinner loading-md - DaisyUI/Tailwind spinner class, use MUI CircularProgress */}
+
             <Box component="span" sx={{ display: 'inline-block', width: 24, height: 24, border: '3px solid', borderColor: 'primary.light', borderTopColor: 'primary.main', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
           </Box>
         </CardContent>

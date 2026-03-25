@@ -31,7 +31,7 @@ import { useStudents } from "@/hooks/useStudents";
 import Box from "@mui/material/Box";
 
 const Students = () => {
-  const { hasRole } = useAuth();
+  useAuth();
   const { visibilityFlags } = useVisibility();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -46,7 +46,7 @@ const Students = () => {
 
   const canManageStudents = visibilityFlags.canAddStudents || visibilityFlags.canImportStudents;
 
-  const { profile } = useAuth();
+  useAuth();
 
   // Fetch students to check if empty
   const { data: studentsData, isLoading, error } = useStudents();

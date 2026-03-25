@@ -32,7 +32,7 @@ type NetworkFormData = z.infer<typeof networkSchema>;
 
 export default function NetworkWizard() {
   const [step, setStep] = useState(1);
-  const [networkId, setNetworkId] = useState<string | null>(null);
+  const [setNetworkId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
   const navigate = useNavigate();

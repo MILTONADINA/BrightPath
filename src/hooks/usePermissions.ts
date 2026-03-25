@@ -66,7 +66,7 @@ export interface UsePermissionsReturn {
  * Hook to access and check user permissions
  */
 export function usePermissions(): UsePermissionsReturn {
-    const { user, profile, roles: authRoles, isLoading } = useAuth();
+    const { profile, roles: authRoles, isLoading } = useAuth();
 
     // Get user roles from AuthContext (loaded from user_roles table)
     const roles = useMemo<Role[]>(() => {

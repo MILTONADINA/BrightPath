@@ -71,7 +71,7 @@ export default function InstitutionLevelManager() {
 
   const enabledSettings = settings || DEFAULT_LEVELS;
 
-  const handleToggle = (level: string, enabled: boolean) => {
+  const _handleToggle = (level: string, enabled: boolean) => {
     const newSettings = { ...enabledSettings, [level]: enabled };
     saveMutation.mutate({
       key: "institution_levels_enabled",

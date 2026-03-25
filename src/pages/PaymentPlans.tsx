@@ -20,7 +20,7 @@ import Box from "@mui/material/Box";
 
 export default function PaymentPlans() {
   const { plans, isLoading } = usePaymentPlans();
-  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
+  const [setSelectedStudentId] = useState<string | null>(null);
 
   const getStatusColor = (status: string) => {
     switch (status) {

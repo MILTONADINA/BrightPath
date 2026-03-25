@@ -7,7 +7,7 @@
 import * as React from "react";
 import MuiButton from "@mui/material/Button";
 import IconButton from "@mui/material/IconButton";
-import { buttonVariants } from "./button-variants";
+
 
 export interface ButtonProps
   extends Omit<React.ComponentProps<typeof MuiButton>, "variant" | "color" | "size"> {
@@ -140,4 +140,4 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
 Button.displayName = "Button";
 
-export { Button, buttonVariants };
+export { Button };

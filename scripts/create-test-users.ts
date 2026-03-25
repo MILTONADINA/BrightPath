@@ -398,7 +398,7 @@ async function createTestUsers() {
   for (const user of TEST_USERS) {
     try {
       // 1. Create or get user in auth.users
-      const { data: { users }, error: listError } = await supabase.auth.admin.listUsers();
+      const { data: { users } } = await supabase.auth.admin.listUsers();
       const existingUser = users?.find(u => u.email === user.email);
       let userId = existingUser?.id;
 

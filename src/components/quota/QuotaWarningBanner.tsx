@@ -40,9 +40,9 @@ export function QuotaWarningBanner({
     percentUsed,
     isAtLimit,
     isAtWarning95,
-    isAtWarning80,
+    _isAtWarning80,
     shouldShowWarning,
-    warningLevel,
+    _warningLevel,
     remaining,
     resetDate,
   } = warningState;

@@ -111,7 +111,7 @@ const ChildAttendance = () => {
     return attendanceRecords?.find(r => isSameDay(new Date(r.date), date));
   };
 
-  const getStatusColor = (status: AttendanceStatus) => {
+  const _getStatusColor = (status: AttendanceStatus) => {
     switch (status) {
       case "present":
         return "bg-green-500";
@@ -346,8 +346,8 @@ const ChildAttendance = () => {
                     {/* Calendar days */}
                     {calendarDays.map((date) => {
                       const attendance = getAttendanceForDate(date);
-                      const isWeekendDay = isWeekend(date);
-                      const isFuture = date > new Date();
+                      const _isWeekendDay = isWeekend(date);
+                      const _isFuture = date > new Date();
 
                       return (
                         <div

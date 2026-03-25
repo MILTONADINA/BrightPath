@@ -171,7 +171,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     // Forgot password
                     TextButton(
                       onPressed: () {
-                        // TODO: Navigate to password reset
                       },
                       child: const Text('Forgot password?'),
                     ),

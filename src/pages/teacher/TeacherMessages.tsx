@@ -125,7 +125,7 @@ export default function TeacherMessages() {
   const [body, setBody] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState<string>("");
   const [isSending, setIsSending] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
+  useState(false);
   const [showSentMessages, setShowSentMessages] = useState(false);
 
   // Get teacher's classes
@@ -172,7 +172,7 @@ export default function TeacherMessages() {
       : channel === "sms"
         ? smsQuota.status
         : whatsappQuota.status;
-  const quotaWarning =
+  const _quotaWarning =
     quotaStatus &&
     !quotaStatus.unlimited &&
     quotaStatus.percentUsed &&

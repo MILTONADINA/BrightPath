@@ -60,7 +60,7 @@ const StudentAnnouncements = () => {
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
 
   // Get student ID
-  const { data: studentData, isLoading: studentLoading } = useQuery({
+  const { isLoading: studentLoading } = useQuery({
     queryKey: ["student-for-announcements", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;

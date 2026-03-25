@@ -40,7 +40,7 @@ export default function ActivitiesDashboard() {
   const typedActivities = (activities || []) as Activity[];
   const active = typedActivities.filter(a => a.status === "active");
   const sports = typedActivities.filter(a => a.activity_type === "sport");
-  const clubs = typedActivities.filter(a => a.activity_type === "club");
+  const _clubs = typedActivities.filter(a => a.activity_type === "club");
   const totalParticipants = typedActivities.reduce((s, a) => s + (a._count?.activity_participation || 0), 0);
 
   const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", inactive: "bg-gray-100 text-gray-800", completed: "bg-blue-100 text-blue-800" };

@@ -110,7 +110,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
               { invoiceId, phoneNumber: phone, amount: Math.ceil(amount) },
               `${Date.now()}-${Math.random().toString(36).substring(7)}`
             );
-          } catch (_mpesaError) {
+          } catch {
             // Handle mpesa error below
           }
 
@@ -461,7 +461,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
                   onChange={(e) => setBankDetails({ ...bankDetails, accountNumber: e.target.value })}
                 />
               </Box>
-              {/* TODO: dark:bg-blue-950 / dark:text-blue-100 require dark mode CSS — use theme.palette.mode check or MUI dark theme */}
+
               <Box sx={{ p: 1.5, bgcolor: 'info.light', borderRadius: 1, border: 1, borderColor: 'info.light' }}>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'info.dark' }}>
                   <strong>Note:</strong> After submitting, you'll receive bank details to complete the transfer. Your account will be activated once payment is verified.

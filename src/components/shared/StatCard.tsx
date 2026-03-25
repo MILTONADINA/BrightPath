@@ -22,8 +22,8 @@ export const StatCard = React.memo(function StatCard({
   icon: Icon,
   description,
   trend,
-  iconColor = "text-primary",
-  iconBgColor = "bg-primary/10",
+  _iconColor = "text-primary",
+  _iconBgColor = "bg-primary/10",
 }: StatCardProps) {
   return (
     <Card sx={{ transition: 'all 300ms', cursor: 'pointer', '&:hover': { boxShadow: 8, transform: 'translateY(-4px)' } }}>

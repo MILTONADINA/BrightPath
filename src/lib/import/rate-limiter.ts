@@ -45,7 +45,6 @@ export async function checkInviteRateLimit(
   }
 
   try {
-    // TODO: Create backend endpoint POST /import/rate-limit/check
     const { data } = await backendApi.post<{
       allowed: boolean;
       remaining: number;
@@ -78,7 +77,6 @@ export async function checkInviteRateLimit(
  */
 export async function getTenantRateLimits(tenantId: string): Promise<RateLimitConfig> {
   try {
-    // TODO: Create backend endpoint GET /import/rate-limit/config/:tenantId
     const { data } = await backendApi.get<RateLimitConfig>(`/import/rate-limit/config/${tenantId}`);
     return data || DEFAULT_CONFIG;
   } catch {

@@ -22,7 +22,7 @@ import { fetchJSSPracticalAssessments, createJSSPracticalAssessment, fetchJSSPra
 import Box from "@mui/material/Box";
 
 const PracticalAssessments: React.FC = () => {
-  const { profile, error: authError } = useAuth();
+  const { profile } = useAuth();
   const tenantId = profile?.tenant_id;
   const queryClient = useQueryClient();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -50,14 +50,14 @@ const PracticalAssessments: React.FC = () => {
   ];
 
   // Fetch assessments using service layer
-  const { data: assessments, isLoading, error: assessmentsError } = useQuery({
+  const { data: assessments, isLoading } = useQuery({
     queryKey: ['jss-practical-assessments', tenantId],
     queryFn: () => fetchJSSPracticalAssessments(tenantId!),
     enabled: !!tenantId
   });
 
   // Fetch scores for selected assessment
-  const { data: scores, error: scoresError } = useQuery({
+  const { data: scores } = useQuery({
     queryKey: ['jss-practical-scores', tenantId, selectedAssessment?.id],
     queryFn: () => fetchJSSPracticalScores(tenantId!, selectedAssessment!.id),
     enabled: !!tenantId && !!selectedAssessment?.id

@@ -63,14 +63,12 @@ class _MobileMessagesView extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.search),
             onPressed: () {
-              // TODO: Search conversations
             },
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          // TODO: Compose new conversation
         },
         child: const Icon(Icons.edit),
       ),
@@ -132,14 +130,12 @@ class _MasterDetailMessagesView extends ConsumerWidget {
                       IconButton(
                         icon: const Icon(Icons.search),
                         onPressed: () {
-                          // TODO: Search conversations
                         },
                       ),
                       IconButton(
                         icon: const Icon(Icons.edit),
                         tooltip: 'New conversation',
                         onPressed: () {
-                          // TODO: Compose new conversation
                         },
                       ),
                     ],

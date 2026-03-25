@@ -19,7 +19,7 @@ async function checkUser(email: string) {
   console.log(`Checking user: ${email}`);
   
   // 1. Auth User
-  const { data: { users }, error: authError } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  const { data: { users } } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1000 });
   const user = users.find(u => u.email === email);
   
   if (!user) {

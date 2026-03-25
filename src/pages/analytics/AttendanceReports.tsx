@@ -44,7 +44,7 @@ export default function AttendanceReports() {
   const { profile, } = useAuth();
 
   // Use existing hook instead of inline query
-  const { data: trendData, isLoading: trendDataLoading, } = useAttendanceTrends(profile?.school_id, 7);
+  const { data: trendData } = useAttendanceTrends(profile?.school_id, 7);
 
   // Calculate average attendance rate for the week
   const weeklyAverage = useMemo(() => {

@@ -61,7 +61,7 @@ import Box from "@mui/material/Box";
 
 export default function TeacherAssignments() {
   const navigate = useNavigate();
-  const { profile } = useAuth();
+  useAuth();
   const [statusFilter, setStatusFilter] = useState<AssignmentStatus | "all">(
     "all"
   );

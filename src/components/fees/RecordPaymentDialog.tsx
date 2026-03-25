@@ -168,7 +168,7 @@ export function RecordPaymentDialog({
             )}, Reference: ${paymentRef}`,
           });
           toast.success("SMS receipt sent");
-        } catch (_error) {
+        } catch {
           toast.error("Failed to send SMS receipt");
         }
       }

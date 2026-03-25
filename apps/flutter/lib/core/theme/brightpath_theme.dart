@@ -6,7 +6,7 @@ class BrightPathTheme {
   static const _primaryColor = Color(0xFF0066CC);
   static const _secondaryColor = Color(0xFF00A86B);
   static const _errorColor = Color(0xFFDC143C);
-  static const _warningColor = Color(0xFFFF8C00);
+  static const _warningColor = Color(0xFFFF8C00); // ignore: unused_field
 
   static ThemeData get light => ThemeData(
     useMaterial3: true,

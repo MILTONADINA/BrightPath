@@ -44,7 +44,6 @@ export interface TransferStudentData {
  */
 export async function getCurrentClass(studentId: string): Promise<string | null> {
   try {
-    // TODO: Create backend endpoint GET /academic/enrollment/current-class/:studentId
     const { data } = await backendApi.get<{ class_id: string | null }>(`/academic/enrollment/current-class/${studentId}`);
     return data?.class_id ?? null;
   } catch (error) {
@@ -60,7 +59,6 @@ export async function getCurrentClass(studentId: string): Promise<string | null>
 export async function getStudentEnrollmentHistory(
   studentId: string
 ): Promise<EnrollmentHistory[]> {
-  // TODO: Create backend endpoint GET /academic/enrollment/history/student/:studentId
   const { data } = await backendApi.get<EnrollmentHistory[]>(`/academic/enrollment/history/student/${studentId}`);
   return data || [];
 }
@@ -72,7 +70,6 @@ export async function getCurrentEnrollment(
   studentId: string
 ): Promise<EnrollmentHistory | null> {
   try {
-    // TODO: Create backend endpoint GET /academic/enrollment/current/:studentId
     const { data } = await backendApi.get<EnrollmentHistory | null>(`/academic/enrollment/current/${studentId}`);
     return data ?? null;
   } catch {
@@ -87,7 +84,6 @@ export async function createEnrollment(
   enrollmentData: CreateEnrollmentData
 ): Promise<{ success: boolean; enrollment?: EnrollmentHistory; error?: string }> {
   try {
-    // TODO: Create backend endpoint POST /academic/enrollment
     const { data } = await backendApi.post<EnrollmentHistory>("/academic/enrollment", enrollmentData);
     return { success: true, enrollment: data };
   } catch (error: unknown) {
@@ -104,7 +100,6 @@ export async function transferStudent(
   transferData: TransferStudentData
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    // TODO: Create backend endpoint POST /academic/enrollment/transfer
     await backendApi.post("/academic/enrollment/transfer", transferData);
     return { success: true };
   } catch (error: unknown) {
@@ -123,7 +118,6 @@ export async function markStudentRepeating(
   exitReason: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    // TODO: Create backend endpoint POST /academic/enrollment/repeat
     await backendApi.post("/academic/enrollment/repeat", {
       student_id: studentId,
       class_id: currentClassId,
@@ -147,7 +141,6 @@ export async function exitStudent(
   exitDate?: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    // TODO: Create backend endpoint POST /academic/enrollment/exit
     await backendApi.post("/academic/enrollment/exit", {
       student_id: studentId,
       class_id: classId,
@@ -168,7 +161,6 @@ export async function exitStudent(
 export async function getClassEnrollmentHistory(
   classId: string
 ): Promise<EnrollmentHistory[]> {
-  // TODO: Create backend endpoint GET /academic/enrollment/history/class/:classId
   const { data } = await backendApi.get<EnrollmentHistory[]>(`/academic/enrollment/history/class/${classId}`);
   return data || [];
 }
@@ -179,7 +171,6 @@ export async function getClassEnrollmentHistory(
 export async function getCurrentClassEnrollments(
   classId: string
 ): Promise<EnrollmentHistory[]> {
-  // TODO: Create backend endpoint GET /academic/enrollment/current-class-enrollments/:classId
   const { data } = await backendApi.get<EnrollmentHistory[]>(`/academic/enrollment/current-class-enrollments/${classId}`);
   return data || [];
 }

@@ -75,7 +75,7 @@ export const MoneyField = forwardRef<HTMLInputElement, MoneyFieldProps>(
             <Box component="span" sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontSize: { xs: '1rem', sm: '0.875rem' } ,  color: 'text.secondary' }}>
               {selectedCurrency.symbol}
             </Box>
-            {/* TODO: shadcn/ui Input Tailwind classes required for focus ring and error state tokens */}
+
             <Input
               ref={ref}
               type="text"

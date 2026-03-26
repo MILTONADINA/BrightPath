@@ -6,6 +6,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useTheme } from "@/components/theme-provider"
+import Box from "@mui/material/Box"
 
 export function ThemeToggle() {
   const { setTheme } = useTheme()
@@ -14,9 +15,9 @@ export function ThemeToggle() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="icon" aria-label="Toggle theme">
-          <LightModeIcon className="rotate-0 scale-100 dark:-rotate-90 dark:scale-0" sx={{ height: '1.2rem', width: '1.2rem', transition: 'all 150ms' }} aria-hidden="true" />
-          <DarkModeIcon className="rotate-90 scale-0 dark:rotate-0 dark:scale-100" sx={{ position: 'absolute', height: '1.2rem', width: '1.2rem', transition: 'all 150ms' }} aria-hidden="true" />
-          <span className="sr-only">Toggle theme</span>
+          <LightModeIcon sx={{ height: '1.2rem', width: '1.2rem', transition: 'all 150ms', transform: 'rotate(0deg) scale(1)', '.dark &': { transform: 'rotate(-90deg) scale(0)' } }} aria-hidden="true" />
+          <DarkModeIcon sx={{ position: 'absolute', height: '1.2rem', width: '1.2rem', transition: 'all 150ms', transform: 'rotate(90deg) scale(0)', '.dark &': { transform: 'rotate(0deg) scale(1)' } }} aria-hidden="true" />
+          <Box component="span" sx={{ position: 'absolute', width: 1, height: 1, p: 0, m: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}>Toggle theme</Box>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

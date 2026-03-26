@@ -50,9 +50,7 @@ export function ClassPerformanceWidget() {
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <TrendingUpIcon
-                    className={`h-4 w-4 ${
-                      cls.trend === "up" ? "text-green-500" : "text-red-500"
-                    }`}
+                    sx={{ width: 16, height: 16, color: cls.trend === "up" ? '#22c55e' : '#ef4444' }}
                   />
                   <Box component="p" sx={{ fontWeight: 700 }}>{cls.average}%</Box>
                 </Box>

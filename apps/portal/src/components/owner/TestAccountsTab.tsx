@@ -69,16 +69,16 @@ export function TestAccountsTab() {
 
   const getRoleBadgeColor = (role: string) => {
     const colors: Record<string, string> = {
-      owner: 'bg-purple-500',
-      principal: 'bg-blue-500',
-      admin: 'bg-indigo-500',
-      finance: 'bg-green-500',
-      exam_officer: 'bg-yellow-500',
-      teacher: 'bg-orange-500',
-      parent: 'bg-pink-500',
-      student: 'bg-gray-500',
+      owner: '#a855f7',
+      principal: '#3b82f6',
+      admin: '#6366f1',
+      finance: '#22c55e',
+      exam_officer: '#eab308',
+      teacher: '#f97316',
+      parent: '#ec4899',
+      student: '#6b7280',
     };
-    return colors[role] || 'bg-gray-500';
+    return colors[role] || '#6b7280';
   };
 
   return (
@@ -178,7 +178,7 @@ export function TestAccountsTab() {
                         {account.school}
                       </TableCell>
                       <TableCell>
-                        <Badge className={getRoleBadgeColor(account.role)}>
+                        <Badge sx={{ bgcolor: getRoleBadgeColor(account.role), color: '#fff' }}>
                           {account.role}
                         </Badge>
                       </TableCell>

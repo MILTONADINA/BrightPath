@@ -116,7 +116,7 @@ export function CommunicationsTab() {
                         <Box component="span" sx={{ fontSize: '1.125rem' }}>
                           {getCommunicationIcon(communication.type)}
                         </Box>
-                        <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }} className={getCommunicationColor(communication.type)}>
+                        <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, color: getCommunicationColor(communication.type) }}>
                           {communication.type.toUpperCase()}
                         </Box>
                       </Box>

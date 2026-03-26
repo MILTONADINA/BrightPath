@@ -51,7 +51,7 @@ export function UpgradeCTA({ featureKey, compact = false }: UpgradeCTAProps) {
 
   if (compact) {
     return (
-      <Box className="border-dashed bg-muted/50" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, border: '1px dashed', borderColor: 'divider', borderRadius: 2, bgcolor: 'action.hover' }}>
         <LockIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
         <Box sx={{ flex: 1 }}>
           <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{featureInfo.name}</Box>
@@ -68,7 +68,7 @@ export function UpgradeCTA({ featureKey, compact = false }: UpgradeCTAProps) {
     <Card>
       <CardHeader>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Box className="bg-primary/10" sx={{ p: 1.5, borderRadius: '50%' }}>
+          <Box sx={{ p: 1.5, borderRadius: '50%', bgcolor: 'primary.light', opacity: 0.9 }}>
             <LockIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
           </Box>
           <div>

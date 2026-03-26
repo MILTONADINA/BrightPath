@@ -40,7 +40,7 @@ export const ErrorLogsTable = ({ tenantId }: { tenantId?: string }) => {
           {errors?.map((error) => (
             <Box
               key={error.id}
-              className="last:border-0" sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', borderBottom: 1, borderColor: 'divider', pb: 2 }}
+              sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', borderBottom: 1, borderColor: 'divider', pb: 2, '&:last-child': { borderBottom: 0 } }}
             >
               <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

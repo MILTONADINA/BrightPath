@@ -34,7 +34,7 @@ jobs:
           VITE_SUPABASE_PROJECT_ID: test-project
 
       - name: ESLint Check (allowing intentional warnings)
-        run: pnpm --filter @brightpath/portal lint -- --max-warnings=500
+        run: pnpm --filter @brightpath/portal lint:ci
 
       - name: Success
         run: echo "Basic quality checks passed!"

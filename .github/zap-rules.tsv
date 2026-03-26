@@ -44,7 +44,7 @@
 10063	IGNORE	(Permissions Policy Header Not Set - informational)
 10096	IGNORE	(Timestamp Disclosure - informational)
 10097	IGNORE	(Hash Disclosure - informational)
-10098	FAIL	(Cross-Domain Misconfiguration)
+10098	WARN	(Cross-Domain Misconfiguration - Vercel CDN adds ACAO:* to static assets)
 10099	WARN	(Source Code Disclosure)
 10105	WARN	(Weak Authentication Method)
 10106	FAIL	(HTTP Only Site)

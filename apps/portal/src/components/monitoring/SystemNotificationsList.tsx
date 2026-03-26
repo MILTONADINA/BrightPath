@@ -61,9 +61,11 @@ export const SystemNotificationsList = ({ tenantId }: { tenantId?: string }) => 
           {notifications?.map((notification) => (
             <div
               key={notification.id}
-              className={`flex items-start justify-between border-b pb-4 last:border-0 ${
-                !notification.is_read ? "bg-accent/20 p-3 rounded" : ""
-              }`}
+              style={{
+                display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
+                borderBottom: '1px solid', paddingBottom: '16px',
+                ...(notification.is_read ? {} : { backgroundColor: 'rgba(0,0,0,0.04)', padding: '12px', borderRadius: '8px' }),
+              }}
             >
               <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

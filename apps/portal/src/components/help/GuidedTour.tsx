@@ -127,7 +127,7 @@ export function GuidedTour({
               {completedSteps.has(index) || index < currentStep ? (
                 <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
               ) : (
-                <Box className="border-2 border-muted-foreground" sx={{ height: 16, width: 16, borderRadius: '50%' }} />
+                <Box sx={{ height: 16, width: 16, borderRadius: '50%', border: '2px solid', borderColor: 'text.secondary' }} />
               )}
               <span>{step.title}</span>
             </div>

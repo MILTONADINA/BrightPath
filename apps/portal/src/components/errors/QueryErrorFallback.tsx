@@ -33,7 +33,7 @@ export function QueryErrorFallback({ error, resetError, queryKey }: QueryErrorFa
     <Card sx={{ maxWidth: '2xl', width: '100%', mx: 'auto', mt: 4 }}>
       <CardHeader>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          <Box className="bg-destructive/10" sx={{ height: 48, width: 48, borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Box sx={{ height: 48, width: 48, borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'error.light', opacity: 0.9 }}>
             <ErrorIcon sx={{ height: 24, width: 24, color: 'error.main' }} />
           </Box>
           <div>

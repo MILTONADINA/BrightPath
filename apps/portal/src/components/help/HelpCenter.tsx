@@ -119,7 +119,7 @@ export function HelpCenter() {
       <Box sx={{ display: 'flex', gap: 2 }}>
         <Box sx={{ flex: 1 }}>
           <Box sx={{ position: 'relative' }}>
-            <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+            <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
             <Input
               placeholder="Search help articles..."
               value={searchQuery}
@@ -151,7 +151,7 @@ export function HelpCenter() {
         {filteredArticles.map((article) => (
           <Card
             key={article.id}
-            className="hover:shadow-md transition-shadow" sx={{ cursor: 'pointer' }}
+            sx={{ cursor: 'pointer', transition: 'box-shadow 150ms', '&:hover': { boxShadow: 3 } }}
           >
             <CardHeader>
               <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>

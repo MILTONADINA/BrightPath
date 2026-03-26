@@ -49,25 +49,23 @@ export function UsageMeter({
           {label || "Usage"}: {used} / {limit}
         </Box>
         {remaining !== null && (
-          <span
-            className={`text-xs ${
-              isAtLimit
-                ? "text-destructive"
-                : isNearLimit
-                ? "text-yellow-500"
-                : "text-muted-foreground"
-            }`}
+          <Box
+            component="span"
+            sx={{
+              fontSize: '0.75rem',
+              color: isAtLimit ? 'error.main' : isNearLimit ? '#eab308' : 'text.secondary',
+            }}
           >
             {remaining} remaining
-          </span>
+          </Box>
         )}
       </Box>
       <Progress
         value={percentUsed}
-        className={`h-2 ${isAtLimit ? "bg-destructive/20" : isNearLimit ? "bg-yellow-500/20" : ""}`}
+        sx={{ height: 8, bgcolor: isAtLimit ? 'error.light' : isNearLimit ? '#fef9c3' : undefined }}
       />
       {isAtLimit && showUpgrade && (
-        <Box className="bg-destructive/10" sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1, borderRadius: 1, color: 'error.main' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1, borderRadius: 1, color: 'error.main', bgcolor: 'error.light' }}>
           <WarningIcon sx={{ height: 16, width: 16, flexShrink: 0 }} />
           <Box component="span" sx={{ fontSize: '0.75rem', flex: 1 }}>Limit reached</Box>
           <Button

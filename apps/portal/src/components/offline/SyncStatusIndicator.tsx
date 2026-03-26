@@ -63,7 +63,7 @@ export function SyncStatusIndicator() {
           {totalPending > 0 && (
             <Badge
               variant="destructive"
-              className="-top-2 -right-2" sx={{ position: 'absolute', height: 20, width: 20, borderRadius: '50%', p: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem' }}
+              sx={{ position: 'absolute', top: -8, right: -8, height: 20, width: 20, borderRadius: '50%', p: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem' }}
             >
               {totalPending}
             </Badge>
@@ -156,7 +156,7 @@ export function SyncStatusIndicator() {
                 size="sm"
                 variant="ghost"
                 onClick={clearQueue}
-                className="hover:text-destructive" sx={{ color: 'error.main' }}
+                sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}
               >
                 <CloseIcon sx={{ height: 16, width: 16 }} />
               </Button>

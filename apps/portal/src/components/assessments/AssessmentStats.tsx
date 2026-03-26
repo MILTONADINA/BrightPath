@@ -20,25 +20,25 @@ export default function AssessmentStats() {
       title: "Total Assessments",
       value: stats?.total || 0,
       icon: AssignmentIcon,
-      color: "text-blue-500",
+      color: "#3b82f6",
     },
     {
       title: "Completed",
       value: stats?.completed || 0,
       icon: CheckCircleIcon,
-      color: "text-green-500",
+      color: "#22c55e",
     },
     {
       title: "Pending",
       value: stats?.pending || 0,
       icon: AccessTimeIcon,
-      color: "text-yellow-500",
+      color: "#eab308",
     },
     {
       title: "In Review",
       value: stats?.inReview || 0,
       icon: ErrorIcon,
-      color: "text-orange-500",
+      color: "#f97316",
     },
   ];
 
@@ -50,7 +50,7 @@ export default function AssessmentStats() {
           <Card key={stat.title}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.title}</CardTitle>
-              <Icon className={`h-4 w-4 ${stat.color}`} />
+              <Icon sx={{ width: 16, height: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>

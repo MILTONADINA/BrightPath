@@ -116,7 +116,7 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
           <Box
             component="button"
             onClick={() => navigate(homeRoute, { replace: true })}
-            className="text-primary-foreground hover:bg-primary/90" sx={{  bgcolor: 'primary.main', transition: 'color 150ms, background-color 150ms' ,  px: 3, py: 1, borderRadius: '6px'  }}
+            sx={{ bgcolor: 'primary.main', color: 'primary.contrastText', transition: 'color 150ms, background-color 150ms', px: 3, py: 1, borderRadius: '6px', '&:hover': { bgcolor: 'primary.dark' }, border: 'none', cursor: 'pointer' }}
           >
             Go to Dashboard
           </Box>

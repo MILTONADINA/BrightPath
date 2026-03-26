@@ -104,7 +104,7 @@ export function PricingPreview({
                 </Badge>
                 <Box component="span" sx={{ fontSize: '0.875rem' }}>{item.description}</Box>
               </Box>
-              <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }} className={item.amount < 0 ? "text-success" : ""}>
+              <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, color: item.amount < 0 ? 'success.main' : undefined }}>
                 {item.amount < 0 ? "-" : "+"} {formatCurrency(Math.abs(item.amount))}
               </Box>
             </Box>

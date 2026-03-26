@@ -129,15 +129,15 @@ export function getActivityIcon(type: string): string {
  */
 export function getActivityColor(type: string): string {
   const colorMap: Record<string, string> = {
-    student_enrolled: "text-green-600",
-    grades_recorded: "text-blue-600",
-    grade_submitted: "text-blue-600",
-    payment_received: "text-emerald-600",
-    attendance_marked: "text-purple-600",
-    timetable_slot_created: "text-orange-600",
-    staff_added: "text-cyan-600",
+    student_enrolled: "#16a34a",
+    grades_recorded: "#2563eb",
+    grade_submitted: "#2563eb",
+    payment_received: "#059669",
+    attendance_marked: "#9333ea",
+    timetable_slot_created: "#ea580c",
+    staff_added: "#0891b2",
   };
-  return colorMap[type] || "text-gray-600";
+  return colorMap[type] || "#4b5563";
 }
 
 /**

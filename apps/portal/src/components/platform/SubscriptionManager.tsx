@@ -210,7 +210,7 @@ export function SubscriptionManager() {
                 ) : plans && plans.length > 0 ? (
                   plans.map((plan: SubscriptionPlan) => (
                     <Card key={plan.id} sx={{ overflow: 'hidden' }}>
-                      <CardHeader className="bg-muted/50">
+                      <CardHeader sx={{ bgcolor: 'action.hover' }}>
                         <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                           <div>
                             <CardTitle sx={{ fontSize: '1.125rem' }}>{plan.name}</CardTitle>

@@ -117,7 +117,7 @@ export function DataTable<TData, TValue>({
         <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, gap: 1, flex: 1, minWidth: 0 }}>
           {searchable && (
             <Box sx={{ position: 'relative', width: '100%', flex: { sm: 1 }, maxWidth: { sm: '24rem' } }}>
-              <SearchIcon className="left-2.5 top-1/2 -translate-y-1/2" sx={{ position: 'absolute', height: 16, width: 16, color: 'text.secondary', pointerEvents: 'none' }} aria-hidden="true" />
+              <SearchIcon sx={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary', pointerEvents: 'none' }} aria-hidden="true" />
               <Input
                 placeholder={searchPlaceholder}
                 value={globalFilter}

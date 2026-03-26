@@ -54,7 +54,7 @@ export function PWAInstallPrompt() {
   if (!showPrompt || !deferredPrompt) return null;
 
   return (
-    <Box sx={{ position: 'fixed', bottom: 16, right: 16, zIndex: 50 }} className="animate-in slide-in-from-bottom-4 duration-300">
+    <Box sx={{ position: 'fixed', bottom: 16, right: 16, zIndex: 50, '@keyframes slideInFromBottom': { from: { transform: 'translateY(100%)' }, to: { transform: 'translateY(0)' } }, animation: 'slideInFromBottom 0.3s ease-out' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 2, pr: 1, py: 1, bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 2, boxShadow: 3 }}>
         <GetAppIcon sx={{ height: 16, width: 16 }} />
         <Box

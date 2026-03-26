@@ -178,7 +178,7 @@ export function SyncStatusPanel() {
               </CardContent>
             </Card>
             {failedOperations.length > 0 && (
-              <Card className="border-destructive">
+              <Card sx={{ borderColor: 'error.main' }}>
                 <CardHeader sx={{ pb: 1 }}>
                   <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'error.main' }}>Failed</CardTitle>
                 </CardHeader>
@@ -188,7 +188,7 @@ export function SyncStatusPanel() {
               </Card>
             )}
             {conflictedOperations.length > 0 && (
-              <Card className="border-warning">
+              <Card sx={{ borderColor: 'warning.main' }}>
                 <CardHeader sx={{ pb: 1 }}>
                   <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Conflicts</CardTitle>
                 </CardHeader>
@@ -242,7 +242,7 @@ export function SyncStatusPanel() {
 
           {/* Failed Operations */}
           {failedOperations.length > 0 && (
-            <Card className="border-destructive">
+            <Card sx={{ borderColor: 'error.main' }}>
               <CardHeader>
                 <CardTitle sx={{ fontSize: '1rem', color: 'error.main' }}>Failed to Sync</CardTitle>
                 <CardDescription>These changes couldn't be synced</CardDescription>
@@ -251,7 +251,7 @@ export function SyncStatusPanel() {
                 {failedOperations.map((op: QueuedOperation) => (
                   <Box
                     key={op.id}
-                    className="border-destructive" sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}
+                    sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'error.main', borderRadius: 2 }}
                   >
                     <Box sx={{ flex: 1 }}>
                       <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{getOperationLabel(op)}</Box>
@@ -280,7 +280,7 @@ export function SyncStatusPanel() {
 
           {/* Conflicted Operations */}
           {conflictedOperations.length > 0 && (
-            <Card className="border-warning">
+            <Card sx={{ borderColor: 'warning.main' }}>
               <CardHeader>
                 <CardTitle sx={{ fontSize: '1rem', color: 'warning.main' }}>Conflicts Detected</CardTitle>
                 <CardDescription>These changes conflict with server data</CardDescription>
@@ -289,7 +289,7 @@ export function SyncStatusPanel() {
                 {conflictedOperations.map((op: QueuedOperation) => (
                   <Box
                     key={op.id}
-                    className="border-warning" sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}
+                    sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'warning.main', borderRadius: 2 }}
                   >
                     <Box sx={{ flex: 1 }}>
                       <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{getOperationLabel(op)}</Box>

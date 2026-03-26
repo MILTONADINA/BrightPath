@@ -38,17 +38,17 @@ export function DigitalResourceCard({
   };
 
   return (
-    <Card className="hover:shadow-md transition-shadow">
+    <Card sx={{ transition: 'box-shadow 150ms', '&:hover': { boxShadow: 3 } }}>
       <CardHeader>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
-          <Box className="bg-primary/10" sx={{ p: 1.5, borderRadius: 2 }}>
+          <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'primary.light', opacity: 0.9 }}>
             {getResourceIcon(resource.resource_type)}
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <CardTitle className="line-clamp-2" sx={{ fontSize: '1rem' }}>
+            <CardTitle sx={{ fontSize: '1rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
               {resource.title}
             </CardTitle>
-            <CardDescription className="line-clamp-1">
+            <CardDescription sx={{ display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
               {resource.author ||
                 resource.authors?.join(", ") ||
                 "Unknown Author"}

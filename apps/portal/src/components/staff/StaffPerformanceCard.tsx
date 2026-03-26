@@ -31,28 +31,28 @@ export function StaffPerformanceCard({
       label: "Classes Assigned",
       value: metrics.classesAssigned,
       icon: GpsFixedIcon,
-      color: "text-blue-500",
+      color: "#3b82f6",
     },
     {
       label: "Attendance Rate",
       value: `${metrics.attendanceRate}%`,
       progress: metrics.attendanceRate,
       icon: AccessTimeIcon,
-      color: "text-green-500",
+      color: "#22c55e",
     },
     {
       label: "Grading Compliance",
       value: `${metrics.gradingCompliance}%`,
       progress: metrics.gradingCompliance,
       icon: EmojiEventsIcon,
-      color: "text-purple-500",
+      color: "#a855f7",
     },
     {
       label: "Student Satisfaction",
       value: `${metrics.studentSatisfaction}%`,
       progress: metrics.studentSatisfaction,
       icon: TrendingUpIcon,
-      color: "text-orange-500",
+      color: "#f97316",
     },
   ];
 
@@ -70,7 +70,7 @@ export function StaffPerformanceCard({
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
 
-                  <Icon className={`h-4 w-4 ${metric.color}`} />
+                  <Icon sx={{ width: 16, height: 16, color: metric.color }} />
                   <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{metric.label}</Box>
                 </Box>
                 <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 700 }}>{metric.value}</Box>

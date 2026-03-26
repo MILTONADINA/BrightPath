@@ -48,7 +48,7 @@ export function RolePermissionsReference() {
       <ScrollArea sx={{ height: '600px', pr: 2 }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {roles?.map((role) => (
-            <Card key={role.role} className="border-l-4 border-l-primary">
+            <Card key={role.role} sx={{ borderLeft: '4px solid', borderLeftColor: 'primary.main' }}>
               <CardHeader>
                 <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
@@ -82,7 +82,7 @@ export function RolePermissionsReference() {
         </Box>
       </ScrollArea>
 
-      <Card className="bg-muted/50" sx={{ mt: 3 }}>
+      <Card sx={{ mt: 3, bgcolor: 'action.hover' }}>
         <CardHeader>
           <CardTitle sx={{ fontSize: '1.125rem' }}>Multi-Role Users</CardTitle>
         </CardHeader>

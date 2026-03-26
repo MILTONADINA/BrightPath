@@ -184,21 +184,21 @@ export const getCommunicationIcon = (type: string) => {
 
 export const getCommunicationColor = (type: string) => {
   const colors: Record<string, string> = {
-    email: "text-blue-600",
-    sms: "text-green-600",
-    whatsapp: "text-emerald-600",
+    email: "#2563eb",
+    sms: "#16a34a",
+    whatsapp: "#059669",
   };
-  return colors[type] || "text-gray-600";
+  return colors[type] || "#4b5563";
 };
 
 export const getStatusColor = (status: string) => {
   const colors: Record<string, string> = {
-    draft: "text-gray-600",
-    sending: "text-orange-600",
-    sent: "text-green-600",
-    failed: "text-red-600",
+    draft: "#4b5563",
+    sending: "#ea580c",
+    sent: "#16a34a",
+    failed: "#dc2626",
   };
-  return colors[status] || "text-gray-600";
+  return colors[status] || "#4b5563";
 };
 
 /**

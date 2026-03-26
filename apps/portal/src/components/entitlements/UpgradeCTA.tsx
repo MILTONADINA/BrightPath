@@ -67,10 +67,10 @@ export function UpgradeCTA({ featureKey, title, description }: UpgradeCTAProps) 
   };
 
   return (
-    <Card className="border-primary/20">
+    <Card sx={{ borderColor: 'primary.light' }}>
       <CardHeader>
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
-          <Box className="bg-primary/10" sx={{ p: 1, borderRadius: 2 }}>
+          <Box sx={{ p: 1, borderRadius: 2, bgcolor: 'primary.light', opacity: 0.9 }}>
             <LockIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
           </Box>
           <Box sx={{ flex: 1 }}>

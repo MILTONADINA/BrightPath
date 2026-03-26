@@ -124,7 +124,7 @@ export function CourseMaterialsTab() {
           {/* Filters */}
           <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, gap: 1.5 }}>
             <Box sx={{ position: 'relative', flex: 1 }}>
-              <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+              <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search materials..."
                 value={searchQuery}
@@ -279,7 +279,7 @@ export function CourseMaterialsTab() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="text-destructive-foreground hover:bg-destructive/90" sx={{ bgcolor: 'error.main' }}>
+            <AlertDialogAction onClick={handleDelete} sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}>
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

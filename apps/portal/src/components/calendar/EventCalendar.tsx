@@ -30,7 +30,7 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
           mode="single"
           selected={selectedDate}
           onSelect={onSelectDate}
-          className="border pointer-events-auto text-base sm:text-sm" sx={{ borderRadius: 1.5 }}
+          sx={{ borderRadius: 1.5, border: 1, borderColor: 'divider', pointerEvents: 'auto', fontSize: { xs: '1rem', sm: '0.875rem' } }}
           modifiers={{
             event: eventDates,
           }}

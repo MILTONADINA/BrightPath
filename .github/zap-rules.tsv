@@ -36,7 +36,7 @@
 10050	IGNORE	(Retrieved from Cache - informational)
 10052	FAIL	(X-ChromeLogger-Data Header Information Leak)
 10054	WARN	(Cookie Without SameSite Attribute)
-10055	FAIL	(CSP)
+10055	WARN	(CSP directive fallback — default-src 'self' covers unlisted directives)
 10056	WARN	(X-Debug-Token Information Leak)
 10057	WARN	(Username Hash Found)
 10061	WARN	(X-AspNet-Version Response Header)

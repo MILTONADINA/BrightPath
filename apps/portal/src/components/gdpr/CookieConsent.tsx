@@ -96,8 +96,7 @@ export function CookieConsent() {
 
   return (
     <Box
-      sx={{ position: 'fixed', inset: 0, display: 'flex', alignItems: { xs: 'flex-end', sm: 'center' }, justifyContent: 'center', p: 2, zIndex: 50 }}
-      className="bg-background/80 backdrop-blur-sm"
+      sx={{ position: 'fixed', inset: 0, display: 'flex', alignItems: { xs: 'flex-end', sm: 'center' }, justifyContent: 'center', p: 2, zIndex: 50, bgcolor: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="cookie-consent-title"
@@ -209,7 +208,7 @@ export function CookieConsent() {
             <Box component="p" sx={{  fontSize: '0.75rem' ,  color: 'text.secondary'  }}>
               You can change your preferences anytime in Settings &rarr; Privacy.
               See our{" "}
-              <Box component="a" href="/privacy" className="hover:text-foreground" sx={{ textDecoration: 'underline' }}>
+              <Box component="a" href="/privacy" sx={{ textDecoration: 'underline', '&:hover': { color: 'text.primary' } }}>
                 Privacy Policy
               </Box>{" "}
               for more information.

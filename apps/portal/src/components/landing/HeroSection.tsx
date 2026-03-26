@@ -37,16 +37,16 @@ export function HeroSection() {
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2, alignItems: { sm: 'center' }, justifyContent: 'center', width: { sm: 'auto' }, px: 2 }}>
               <Button
                 size="lg"
-                className="hover:shadow-lg duration-200 group sm:touch-target-sm" sx={{ height: { sm: 56 }, px: { sm: 5 }, fontSize: { sm: '1rem' }, fontWeight: 600, boxShadow: 2, transition: 'all 150ms', minHeight: '64px', width: { sm: 'auto' } }}
+                sx={{ height: { sm: 56 }, px: { sm: 5 }, fontSize: { sm: '1rem' }, fontWeight: 600, boxShadow: 2, transition: 'all 200ms', minHeight: '64px', width: { sm: 'auto' }, '&:hover': { boxShadow: 4 } }}
                 onClick={() => navigate("/school-admin/signup")}
               >
                 Get Started Free
-                <ArrowRight className="group-hover:translate-x-1 transition-transform" sx={{ ml: { sm: 1 }, height: { sm: 20 }, width: { sm: 20 } }} />
+                <ArrowRight sx={{ ml: { sm: 1 }, height: { sm: 20 }, width: { sm: 20 }, transition: 'transform 150ms' }} />
               </Button>
               <Button
                 size="lg"
                 variant="outline"
-                className="border-2 hover:bg-muted/50 duration-200 sm:touch-target-sm" sx={{ height: { sm: 56 }, px: { sm: 5 }, fontSize: { sm: '1rem' }, fontWeight: 600, transition: 'all 150ms', minHeight: '64px', width: { sm: 'auto' } }}
+                sx={{ height: { sm: 56 }, px: { sm: 5 }, fontSize: { sm: '1rem' }, fontWeight: 600, transition: 'all 200ms', minHeight: '64px', width: { sm: 'auto' }, borderWidth: 2, '&:hover': { bgcolor: 'action.hover' } }}
                 onClick={() => navigate("/auth")}
               >
                 Sign in

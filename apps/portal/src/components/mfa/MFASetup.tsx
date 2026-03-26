@@ -157,7 +157,7 @@ export function MFASetup() {
                         {method === 'totp' && (
                           <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'grey.100' }}>
                             <Box component="p" sx={{ fontSize: '0.875rem', mb: 1 }}>Scan this QR code with your authenticator app:</Box>
-                            <Box className="bg-card" sx={{ p: 2, borderRadius: 1, display: 'inline-block', border: 1, borderColor: 'divider' }}>
+                            <Box sx={{ p: 2, borderRadius: 1, display: 'inline-block', border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
                               {/* QR code would go here */}
                               <Box sx={{ width: 192, height: 192, bgcolor: 'grey.100', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                 QR Code

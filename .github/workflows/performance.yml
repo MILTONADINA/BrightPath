@@ -26,7 +26,7 @@ jobs:
         run: pnpm install
 
       - name: Build application
-        run: pnpm run build
+        run: pnpm --filter @brightpath/portal build
         env:
           VITE_SUPABASE_URL: https://test.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: test-key
@@ -34,7 +34,7 @@ jobs:
 
       # Start server BEFORE running Lighthouse
       - name: Start preview server
-        run: pnpm run preview &
+        run: pnpm --filter @brightpath/portal preview &
         env:
           PORT: 4173
 
@@ -46,7 +46,7 @@ jobs:
         with:
           urls: |
             http://localhost:4173
-          budgetPath: ./lighthouse-budget.json
+          budgetPath: ./apps/portal/lighthouse-budget.json
           uploadArtifacts: true
           artifactName: lighthouse-report
           temporaryPublicStorage: true
@@ -73,7 +73,7 @@ jobs:
         run: pnpm install
 
       - name: Build
-        run: pnpm run build
+        run: pnpm --filter @brightpath/portal build
         env:
           VITE_SUPABASE_URL: https://test.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: test-key
@@ -82,15 +82,15 @@ jobs:
       - name: Check bundle size
         run: |
           # Get total dist size
-          TOTAL_SIZE=$(du -sk dist | cut -f1)
+          TOTAL_SIZE=$(du -sk apps/portal/dist | cut -f1)
           MAX_SIZE=20000  # 20MB limit
-          
+
           echo "Total bundle size: ${TOTAL_SIZE}KB"
           echo "Maximum allowed: ${MAX_SIZE}KB"
-          
+
           if [ "$TOTAL_SIZE" -gt "$MAX_SIZE" ]; then
-            echo "❌ Bundle size exceeds limit!"
+            echo "Bundle size exceeds limit!"
             exit 1
           else
-            echo "✅ Bundle size OK"
+            echo "Bundle size OK"
           fi

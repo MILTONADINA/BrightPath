@@ -38,8 +38,10 @@ jobs:
         if: success()
         uses: actions/cache@v3
         with:
-          path: node_modules
-          key: ${{ runner.os }}-node-modules-${{ hashFiles('**/package-lock.json') }}
+          path: |
+            node_modules
+            apps/portal/node_modules
+          key: ${{ runner.os }}-node-modules-${{ hashFiles('**/pnpm-lock.yaml') }}
 
   # Job 2: TypeScript type checking
   typecheck:
@@ -56,7 +58,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install
       - name: Run TypeScript type check
-        run: pnpm run typecheck
+        run: pnpm --filter @brightpath/portal typecheck
 
   # Job 3: ESLint
   lint:
@@ -73,7 +75,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install
       - name: Run ESLint (allowing intentional warnings)
-        run: npx eslint . --max-warnings=500
+        run: pnpm --filter @brightpath/portal lint -- --max-warnings=500
 
   # Job 4: Unit & Integration Tests
   test:
@@ -90,7 +92,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install
       - name: Run tests
-        run: pnpm run test
+        run: pnpm --filter @brightpath/portal test
         env:
           CI: true
           NODE_ENV: test
@@ -105,7 +107,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: test-results
-          path: test-results/
+          path: apps/portal/test-results/
           retention-days: 30
 
   # Job 5: Test Coverage (advisory — not included in all-checks-passed gate)
@@ -123,7 +125,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install
       - name: Run tests with coverage
-        run: pnpm run test:coverage
+        run: pnpm --filter @brightpath/portal test:coverage
         env:
           CI: true
           NODE_ENV: test
@@ -156,7 +158,7 @@ jobs:
       - name: Build production
         run: |
           echo "Starting build with full environment..."
-          pnpm run build
+          pnpm --filter @brightpath/portal build
         env:
           CI: false
           NODE_ENV: production
@@ -168,19 +170,19 @@ jobs:
           VITE_ENV: production
       - name: Check bundle size
         run: |
-          BUNDLE_SIZE=$(du -sb dist | cut -f1)
+          BUNDLE_SIZE=$(du -sb apps/portal/dist | cut -f1)
           MAX_SIZE=20000000
           if [ $BUNDLE_SIZE -gt $MAX_SIZE ]; then
-            echo "❌ Bundle size exceeded: $BUNDLE_SIZE bytes (max: $MAX_SIZE)"
+            echo "Bundle size exceeded: $BUNDLE_SIZE bytes (max: $MAX_SIZE)"
             exit 1
           else
-            echo "✅ Bundle size OK: $BUNDLE_SIZE bytes"
+            echo "Bundle size OK: $BUNDLE_SIZE bytes"
           fi
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
         with:
           name: dist
-          path: dist/
+          path: apps/portal/dist/
           retention-days: 7
 
   # Job 7: Security audit
@@ -198,7 +200,7 @@ jobs:
       - name: Run pnpm audit
         run: |
           echo "Running security audit..."
-          pnpm audit --audit-level=critical || echo "::warning::Audit found vulnerabilities — review report above"
+          pnpm audit --audit-level=critical || echo "::warning::Audit found vulnerabilities - review report above"
 
   # Job 8: Accessibility tests
   accessibility:
@@ -215,13 +217,13 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install
       - name: Run accessibility tests
-        run: pnpm run test:a11y
+        run: pnpm --filter @brightpath/portal test:a11y
       - name: Upload a11y report
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: accessibility-report
-          path: test-results/a11y/
+          path: apps/portal/test-results/a11y/
           retention-days: 30
 
   # Job 9: E2E Tests (requires Supabase secrets, skipped if not configured)
@@ -243,7 +245,7 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
       - name: Run E2E tests
-        run: pnpm run test:e2e
+        run: pnpm --filter @brightpath/portal test:e2e
         env:
           CI: true
           NODE_ENV: test
@@ -257,7 +259,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
-          path: playwright-report/
+          path: apps/portal/playwright-report/
           retention-days: 30
 
   # Job 10: Status check (aggregate)
@@ -278,37 +280,36 @@ jobs:
 
           FAILED=0
 
-          # Critical jobs — any failure blocks the build
+          # Critical jobs - any failure blocks the build
           if [[ "${{ needs.setup.result }}" != "success" ]]; then
-            echo "❌ Setup failed"
+            echo "Setup failed"
             FAILED=1
           fi
           if [[ "${{ needs.typecheck.result }}" != "success" ]]; then
-            echo "❌ TypeCheck failed"
+            echo "TypeCheck failed"
             FAILED=1
           fi
           if [[ "${{ needs.lint.result }}" != "success" ]]; then
-            echo "❌ Lint failed"
+            echo "Lint failed"
             FAILED=1
           fi
           if [[ "${{ needs.test.result }}" != "success" ]]; then
-            echo "❌ Tests failed"
+            echo "Tests failed"
             FAILED=1
           fi
           if [[ "${{ needs.build.result }}" != "success" ]]; then
-            echo "❌ Build failed"
+            echo "Build failed"
             FAILED=1
           fi
 
-          # Advisory jobs — report only, do not block
-          [[ "${{ needs.accessibility.result }}" == "success" ]] && echo "- Accessibility: ✅" || echo "- Accessibility: ⚠️ (advisory)"
+          # Advisory jobs - report only, do not block
+          [[ "${{ needs.accessibility.result }}" == "success" ]] && echo "- Accessibility: passed" || echo "- Accessibility: advisory"
 
           if [[ "$FAILED" -eq 1 ]]; then
             echo ""
-            echo "❌ One or more critical checks failed — build blocked."
+            echo "One or more critical checks failed - build blocked."
             exit 1
           fi
 
           echo ""
-          echo "✅ All critical checks passed!"
-
+          echo "All critical checks passed!"

@@ -3,6 +3,8 @@
  * Only runs in development mode
  */
 
+import { prodConsole } from '@/lib/production-logger';
+
 export async function initializeAxe() {
   if (import.meta.env.PROD) return;
 
@@ -10,9 +12,8 @@ export async function initializeAxe() {
   // Automatic checks cause false positives during page initialization
   // To re-enable: set VITE_ENABLE_AXE_AUTO=true in .env
   if (import.meta.env.VITE_ENABLE_AXE_AUTO !== 'true') {
-    // Axe is dev-only, console.warn is acceptable here
     if (import.meta.env.DEV) {
-      console.warn('[A11Y] Automatic axe checks disabled. Run accessibility tests with: npm run test:a11y');
+      prodConsole.warn('[A11Y] Automatic axe checks disabled. Run accessibility tests with: npm run test:a11y');
     }
     return;
   }
@@ -26,14 +27,12 @@ export async function initializeAxe() {
     // @ts-expect-error - axe-core types
     axe.default(React, ReactDOM, 2000);
 
-    // Axe is dev-only, console.warn is acceptable here
     if (import.meta.env.DEV) {
-      console.warn('[A11Y] Axe accessibility checks enabled (automatic mode)');
+      prodConsole.warn('[A11Y] Axe accessibility checks enabled (automatic mode)');
     }
   } catch (error) {
-    // Axe is dev-only, console.warn is acceptable here
     if (import.meta.env.DEV) {
-      console.warn('[A11Y] Failed to initialize axe-core:', error);
+      prodConsole.warn('[A11Y] Failed to initialize axe-core:', error);
     }
   }
 }

@@ -76,14 +76,14 @@ export const safeLogger = {
     const redacted = args.map(arg =>
       typeof arg === 'object' ? redactPII(arg) : redactPIIFromText(String(arg))
     );
-    console.error('[SAFE]', ...redacted);
+    prodConsole.error('[SAFE]', ...redacted);
   },
 
   warn: (...args: unknown[]) => {
     const redacted = args.map(arg =>
       typeof arg === 'object' ? redactPII(arg) : redactPIIFromText(String(arg))
     );
-    console.warn('[SAFE]', ...redacted);
+    prodConsole.warn('[SAFE]', ...redacted);
   },
 
   /**

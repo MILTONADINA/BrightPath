@@ -32,13 +32,13 @@ jobs:
 
       - name: Run full test suite
         run: |
-          pnpm run lint
-          pnpm run typecheck
-          pnpm run test
-          pnpm run test:e2e
+          pnpm --filter @brightpath/portal lint
+          pnpm --filter @brightpath/portal typecheck
+          pnpm --filter @brightpath/portal test
+          pnpm --filter @brightpath/portal test:e2e
 
       - name: Build application
-        run: pnpm run build
+        run: pnpm --filter @brightpath/portal build
         env:
           VITE_SUPABASE_URL: ${{ secrets.PROD_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.PROD_SUPABASE_KEY }}
@@ -55,6 +55,7 @@ jobs:
           vercel-args: "--prod"
           scope: ${{ secrets.VERCEL_ORG_ID }}
           alias-domains: brightpath.school
+          working-directory: apps/portal
 
       - name: Create Sentry release
         uses: getsentry/action-release@v1
@@ -67,7 +68,7 @@ jobs:
           version: ${{ github.event.inputs.version }}
 
       - name: Run production smoke tests
-        run: pnpm run test:e2e -- --grep @smoke
+        run: pnpm --filter @brightpath/portal test:e2e -- --grep @smoke
         env:
           BASE_URL: https://brightpath.school
 

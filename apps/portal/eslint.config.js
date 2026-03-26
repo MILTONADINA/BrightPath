@@ -10,16 +10,9 @@ export default tseslint.config(
     ignores: [
       "dist",
       "dev-dist",
-      ".next/**",
-      "**/.next/**",
-      ".claude/**",
-      ".loki/**",
-      "apps/**",
-      "backend/**",
       "e2e/**",
       "scripts/**/*.mjs",
       "*.ts",
-      "supabase/**",
       "src/integrations/supabase/**",
     ]
   },

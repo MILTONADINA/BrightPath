@@ -9,7 +9,8 @@ import path from "path";
 describe("Installation Tests", () => {
   describe("Environment Setup", () => {
     it("should have required environment variables documented", () => {
-      const envExamplePath = path.resolve(__dirname, "../../../.env.example");
+      // .env.example lives at workspace root (two levels above apps/portal/)
+      const envExamplePath = path.resolve(__dirname, "../../../../../.env.example");
       expect(existsSync(envExamplePath)).toBe(true);
 
       const envContent = readFileSync(envExamplePath, "utf8");
@@ -67,9 +68,10 @@ describe("Installation Tests", () => {
     });
 
     it("should have Supabase configuration", () => {
+      // supabase/ lives at workspace root (two levels above apps/portal/)
       const supabasePath = path.resolve(
         __dirname,
-        "../../../supabase/config.toml"
+        "../../../../../supabase/config.toml"
       );
       expect(existsSync(supabasePath)).toBe(true);
     });

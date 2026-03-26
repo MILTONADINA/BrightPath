@@ -27,14 +27,14 @@ jobs:
         run: pnpm install
 
       - name: TypeScript Check
-        run: pnpm run typecheck
+        run: pnpm --filter @brightpath/portal typecheck
         env:
           VITE_SUPABASE_URL: https://test.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: test-key
           VITE_SUPABASE_PROJECT_ID: test-project
 
       - name: ESLint Check (allowing intentional warnings)
-        run: npx eslint . --max-warnings=500
+        run: pnpm --filter @brightpath/portal lint -- --max-warnings=500
 
       - name: Success
-        run: echo "✅ Basic quality checks passed!"
+        run: echo "Basic quality checks passed!"

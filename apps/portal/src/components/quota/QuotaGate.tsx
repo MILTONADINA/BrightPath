@@ -90,10 +90,10 @@ export function QuotaGate({
 
   return (
     <>
-      <Card className="border-dashed">
+      <Card sx={{ border: '1px dashed', borderColor: 'divider' }}>
         <CardHeader>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <Box className="bg-destructive/10" sx={{ p: 1, borderRadius: '50%' }}>
+            <Box sx={{ p: 1, borderRadius: '50%', bgcolor: 'error.light' }}>
               <WarningIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
             </Box>
             <Box sx={{ flex: 1 }}>

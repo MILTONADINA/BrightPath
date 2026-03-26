@@ -151,9 +151,10 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
           {plans?.map((plan) => (
             <div
               key={plan.id}
-              className={`p-3 border rounded-lg ${
-                currentPlan?.id === plan.id ? 'bg-muted' : ''
-              }`}
+              style={{
+                padding: '12px', border: '1px solid', borderRadius: '8px',
+                ...(currentPlan?.id === plan.id ? { backgroundColor: 'rgba(0,0,0,0.04)' } : {}),
+              }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>

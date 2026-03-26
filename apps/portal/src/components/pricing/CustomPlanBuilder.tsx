@@ -374,7 +374,7 @@ export function CustomPlanBuilder() {
       )}
 
       {/* Price Summary */}
-      <Card className="bg-muted/50" sx={{ p: 3 }}>
+      <Card sx={{ p: 3, bgcolor: 'action.hover' }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 2, borderBottom: 1, borderColor: 'divider' }}>
             <Box component="h4" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Estimated Monthly Cost</Box>

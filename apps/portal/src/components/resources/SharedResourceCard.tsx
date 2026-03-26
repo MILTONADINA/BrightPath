@@ -71,7 +71,7 @@ export function SharedResourceCard({ resource, onView, onDownload, onShare }: Sh
               <span>{resource.download_count}</span>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-              <StarIcon className="fill-primary" sx={{ height: 16, width: 16, color: 'primary.main' }} />
+              <StarIcon sx={{ height: 16, width: 16, color: 'primary.main', fill: 'currentColor' }} />
               <span>{resource.rating_avg.toFixed(1)}</span>
             </Box>
           </Box>

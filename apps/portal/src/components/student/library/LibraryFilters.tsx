@@ -38,7 +38,7 @@ export function LibraryFilters({
       <CardContent sx={{ pt: 3 }}>
         <Box sx={{ display: 'flex', flexDirection: { md: 'row' }, gap: 2 }}>
           <Box sx={{ position: 'relative', flex: 1 }}>
-            <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+            <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
             <Input
               placeholder={searchPlaceholder}
               value={searchQuery}

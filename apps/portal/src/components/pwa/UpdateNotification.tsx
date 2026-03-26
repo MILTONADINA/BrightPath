@@ -203,10 +203,10 @@ export function UpdateNotification() {
   }
 
   return (
-    <Box sx={{ position: 'fixed', bottom: 16, right: 16, zIndex: 50, maxWidth: 'md' }} className="animate-in slide-in-from-bottom-5">
+    <Box sx={{ position: 'fixed', bottom: 16, right: 16, zIndex: 50, maxWidth: 'md', '@keyframes slideInFromBottom': { from: { transform: 'translateY(100%)' }, to: { transform: 'translateY(0)' } }, animation: 'slideInFromBottom 0.3s ease-out' }}>
       <Alert
         variant={forceUpdate ? "destructive" : "default"}
-        className="border-2" sx={{ boxShadow: 3 }}
+        sx={{ boxShadow: 3, border: '2px solid', borderColor: 'divider' }}
       >
         <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
           <Box sx={{ flexShrink: 0 }}>

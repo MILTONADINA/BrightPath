@@ -131,7 +131,7 @@ export function VendorTransferRequests() {
                         </Box>
                       </TableCell>
                       <TableCell sx={{ maxWidth: 'xs' }}>
-                        <Box component="p" className="line-clamp-2" sx={{ fontSize: '0.875rem' }}>{request.reason || "—"}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{request.reason || "—"}</Box>
                       </TableCell>
                       <TableCell>
                         <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>

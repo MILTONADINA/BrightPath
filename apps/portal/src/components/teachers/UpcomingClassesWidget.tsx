@@ -45,11 +45,14 @@ export function UpcomingClassesWidget() {
           upcomingClasses.map((cls) => {
             const active = isClassNow(cls.start_time, cls.end_time);
             return (
-              <div
+              <Box
                 key={cls.id}
-                className={`p-3 border rounded-lg ${
-                  active ? "bg-primary/5 border-primary" : ""
-                }`}
+                sx={{
+                  p: 1.5, border: 1, borderRadius: 2,
+                  borderColor: active ? 'primary.main' : 'divider',
+                  bgcolor: active ? 'primary.light' : 'transparent',
+                  opacity: active ? 0.95 : 1,
+                }}
               >
                 <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 1 }}>
                   <div>
@@ -72,7 +75,7 @@ export function UpcomingClassesWidget() {
                     {cls.room || "No Room"}
                   </Box>
                 </Box>
-              </div>
+              </Box>
             );
           })
         )}

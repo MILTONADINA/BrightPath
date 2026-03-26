@@ -108,7 +108,7 @@ export const ActivityFeed = React.memo(function ActivityFeed() {
                         <Box component="span" sx={{ fontSize: { sm: '1.125rem' } }}>
                           {getActivityIcon(activity.type)}
                         </Box>
-                        <Box component="span" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, fontWeight: 500 }} className={getActivityColor(activity.type)}>
+                        <Box component="span" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, fontWeight: 500, color: getActivityColor(activity.type) }}>
                           {activity.type.replace(/_/g, " ").replace(/\b\w/g, l => l.toUpperCase())}
                         </Box>
                         <Badge variant="outline" sx={{ fontSize: { sm: '0.75rem' }, px: { sm: 1 }, py: { sm: 0.25 } }}>

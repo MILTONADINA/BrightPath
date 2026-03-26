@@ -74,7 +74,7 @@ export function EnvironmentSetupBanner() {
   }
 
   return (
-    <Alert variant="destructive" className="border-x-0 border-t-0" sx={{ borderRadius: 0 }}>
+    <Alert variant="destructive" sx={{ borderRadius: 0, borderLeft: 0, borderRight: 0, borderTop: 0 }}>
       <WarningIcon sx={{ height: 16, width: 16 }} />
       <AlertTitle>Development Mode - Backend Not Connected</AlertTitle>
       <AlertDescription sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

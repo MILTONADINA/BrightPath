@@ -35,10 +35,10 @@ export function BookDetailDialog({ open, onOpenChange, book }: BookDetailDialogP
             {book.author || book.authors?.join(", ") || "Unknown Author"}
           </DialogDescription>
         </DialogHeader>
-        <Box className="md:grid-cols-[200px_1fr]" sx={{ display: 'grid', gap: 3, py: 2 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { md: '200px 1fr' }, gap: 3, py: 2 }}>
           <div>
             {book.cover_url ? (
-              <Box className="aspect-[3/4]" sx={{ width: '100%', bgcolor: 'grey.100', borderRadius: 2, overflow: 'hidden' }}>
+              <Box sx={{ width: '100%', aspectRatio: '3/4', bgcolor: 'grey.100', borderRadius: 2, overflow: 'hidden' }}>
                 <img
                   src={book.cover_url}
                   alt={book.title}
@@ -46,8 +46,8 @@ export function BookDetailDialog({ open, onOpenChange, book }: BookDetailDialogP
                 />
               </Box>
             ) : (
-              <Box className="aspect-[3/4] bg-gradient-to-br from-primary/20 to-primary/5" sx={{ width: '100%', borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <MenuBookIcon className="text-primary/40" sx={{ height: 64, width: 64 }} />
+              <Box sx={{ width: '100%', aspectRatio: '3/4', background: 'linear-gradient(to bottom right, rgba(25,118,210,0.2), rgba(25,118,210,0.05))', borderRadius: 2, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <MenuBookIcon sx={{ height: 64, width: 64, color: 'primary.light', opacity: 0.4 }} />
               </Box>
             )}
           </div>

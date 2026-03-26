@@ -37,7 +37,7 @@ export function LanguageSwitcher() {
           <Box component="span" className="sr-only" sx={{ display: { lg: 'none' } }}>{currentLanguage.flag}</Box>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="bg-popover" sx={{ zIndex: 50, minWidth: { lg: '160px' } }}>
+      <DropdownMenuContent align="end" sx={{ zIndex: 50, minWidth: { lg: '160px' }, bgcolor: 'background.paper' }}>
         {languages.map((lang) => (
           <DropdownMenuItem
             key={lang.code}

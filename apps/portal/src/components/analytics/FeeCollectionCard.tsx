@@ -63,7 +63,7 @@ export function FeeCollectionCard() {
         </Box>
         <ResponsiveContainer width="100%" height={240}>
           <BarChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#9CA3AF" />
             <XAxis dataKey="name" sx={{ fontSize: { sm: '0.75rem' } }} />
             <YAxis sx={{ fontSize: { sm: '0.75rem' } }} />
             <Tooltip

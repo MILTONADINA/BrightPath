@@ -49,7 +49,7 @@ jobs:
         run: pnpm install
 
       - name: Build for CodeQL
-        run: pnpm run build
+        run: pnpm --filter @brightpath/portal build
         env:
           CI: false
           NODE_ENV: production
@@ -102,12 +102,12 @@ jobs:
           echo "Critical vulnerabilities: $CRITICAL_VULNS"
 
           if [ "$CRITICAL_VULNS" -gt 0 ]; then
-            echo "❌ CRITICAL vulnerabilities found!"
+            echo "CRITICAL vulnerabilities found!"
             exit 1
           fi
 
           if [ "$HIGH_VULNS" -gt 0 ]; then
-            echo "⚠️ HIGH vulnerabilities found - review recommended"
+            echo "HIGH vulnerabilities found - review recommended"
           fi
 
       - name: Upload audit report
@@ -165,4 +165,3 @@ jobs:
           # Fail on copyleft licenses in production dependencies
           FORBIDDEN="GPL,AGPL,LGPL"
           npx license-checker --production --failOn "$FORBIDDEN"
-

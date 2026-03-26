@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter @brightpath/portal dev",
-    "build": "pnpm -r build",
+    "build": "pnpm --filter @brightpath/portal build",
     "lint": "pnpm -r lint",
     "test": "pnpm --filter @brightpath/portal test",
     "test:quick": "pnpm --filter @brightpath/portal test:quick",

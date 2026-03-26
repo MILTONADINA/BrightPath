@@ -27,7 +27,7 @@ jobs:
         run: pnpm install
 
       - name: Run ESLint
-        run: pnpm --filter @brightpath/portal lint -- --max-warnings=500 || echo "Lint warnings found but continuing"
+        run: pnpm --filter @brightpath/portal lint:ci || echo "Lint warnings found but continuing"
 
       - name: TypeScript Check
         run: pnpm --filter @brightpath/portal typecheck

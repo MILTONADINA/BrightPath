@@ -33,7 +33,7 @@ export const TrendChart = React.memo(function TrendChart({
       <CardContent>
         <ResponsiveContainer width="100%" height={300}>
           <LineChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#9CA3AF" />
             <XAxis 
               dataKey={xKey}
               sx={{ fontSize: '0.75rem' }}

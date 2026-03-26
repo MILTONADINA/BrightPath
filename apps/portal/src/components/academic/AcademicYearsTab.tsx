@@ -229,7 +229,8 @@ export function AcademicYearsTab() {
                   }
                   min="2020-01-01"
                   max="2050-12-31"
-                  className="[&::-webkit-calendar-picker-indicator]:dark:invert"
+                  /* className kept: WebKit date picker indicator needs CSS pseudo-element selector for dark mode */
+                  sx={{ '&::-webkit-calendar-picker-indicator': { filter: (theme) => theme.palette.mode === 'dark' ? 'invert(1)' : 'none' } }}
                   required
                 />
                 <Box component="p" sx={{  color: 'text.secondary' ,  fontSize: '0.75rem'  }}>Type or pick a date (2020-2050)</Box>
@@ -245,7 +246,8 @@ export function AcademicYearsTab() {
                   }
                   min={formData.start_date || "2020-01-01"}
                   max="2050-12-31"
-                  className="[&::-webkit-calendar-picker-indicator]:dark:invert"
+                  /* className kept: WebKit date picker indicator needs CSS pseudo-element selector for dark mode */
+                  sx={{ '&::-webkit-calendar-picker-indicator': { filter: (theme) => theme.palette.mode === 'dark' ? 'invert(1)' : 'none' } }}
                   required
                 />
                 <Box component="p" sx={{  color: 'text.secondary' ,  fontSize: '0.75rem'  }}>{formData.start_date ? "Must be after start date" : "Type or pick a date (2020-2050)"}</Box>

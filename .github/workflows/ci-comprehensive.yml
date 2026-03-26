@@ -75,7 +75,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install
       - name: Run ESLint (allowing intentional warnings)
-        run: pnpm --filter @brightpath/portal lint -- --max-warnings=500
+        run: pnpm --filter @brightpath/portal lint:ci
 
   # Job 4: Unit & Integration Tests
   test:

@@ -147,7 +147,7 @@ export function EnrollStudentDialog({
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {/* Search */}
                     <Box sx={{ position: 'relative' }}>
-                        <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
+                        <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
                         <Input
                             placeholder="Search by name or admission number..."
                             value={searchQuery}
@@ -193,7 +193,7 @@ export function EnrollStudentDialog({
                                     {filteredStudents.map((student) => (
                                         <Box
                                             key={student.id}
-                                            className="hover:bg-muted" sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1, borderRadius: 1, cursor: 'pointer' }}
+                                            sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1, borderRadius: 1, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                                             onClick={() => handleToggleStudent(student.id)}
                                         >
                                             <Checkbox

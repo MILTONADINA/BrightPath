@@ -26,10 +26,10 @@ jobs:
         run: pnpm install
 
       - name: Run tests
-        run: pnpm run test
+        run: pnpm --filter @brightpath/portal test
 
       - name: Build application
-        run: pnpm run build
+        run: pnpm --filter @brightpath/portal build
         env:
           VITE_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.STAGING_SUPABASE_KEY }}
@@ -44,9 +44,10 @@ jobs:
           vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
           vercel-args: "--prod"
           scope: ${{ secrets.VERCEL_ORG_ID }}
+          working-directory: apps/portal
 
       - name: Run smoke tests
-        run: pnpm run test:e2e -- --grep @smoke
+        run: pnpm --filter @brightpath/portal test:e2e -- --grep @smoke
         env:
           BASE_URL: https://staging.brightpath.school
 

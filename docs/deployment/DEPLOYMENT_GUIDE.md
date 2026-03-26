@@ -1,6 +1,6 @@
 # BrightPath — Production Deployment Guide
 
-> Last updated: 2026-03-24
+> Last updated: 2026-03-25
 > Covers: NestJS backend (Render), React/Vite portal (Vercel), Next.js marketing site (Vercel)
 > Skipped: iOS (requires macOS build machine)
 
@@ -14,11 +14,12 @@
 4. [Deploy the Backend (Render)](#4-deploy-the-backend-render)
 5. [Deploy the Web Portal (Vercel)](#5-deploy-the-web-portal-vercel)
 6. [Deploy the Marketing Site (Vercel)](#6-deploy-the-marketing-site-vercel)
-7. [Android APK Distribution](#7-android-apk-distribution)
+7. [Flutter App Distribution (Android + iOS)](#7-flutter-app-distribution-android--ios)
 8. [Post-Deployment Verification](#8-post-deployment-verification)
 9. [Monitoring Setup](#9-monitoring-setup)
 10. [Rollback Procedure](#10-rollback-procedure)
 11. [Secrets Rotation](#11-secrets-rotation)
+12. [Appendix A: Environment Variable Checklist](#appendix-a-environment-variable-checklist-all-surfaces)
 
 ---
 
@@ -102,7 +103,7 @@ Render will provision a Let's Encrypt certificate automatically within a few min
    - **Name:** `brightpath-api`
    - **Root Directory:** *(leave blank — build command handles the `cd backend`)*
    - **Runtime:** Node
-   - **Build Command:** `cd backend && npm ci && npm run build`
+   - **Build Command:** `npm install -g pnpm && cd backend && pnpm install --frozen-lockfile && npm run build`
    - **Start Command:** `cd backend && node dist/main.js`
    - **Plan:** Starter (upgrade to Standard when load warrants it)
    - **Region:** Oregon (US West) — or Frankfurt/Singapore for lower African RTT
@@ -173,7 +174,7 @@ the project root configures the build, SPA rewrites, and security headers.
 3. Configure:
    - **Framework Preset:** Vite *(auto-detected)*
    - **Root Directory:** `.` *(repository root)*
-   - **Build Command:** `npm run build`
+   - **Build Command:** `pnpm run build`
    - **Output Directory:** `dist`
 4. Set **Production Branch** to `main`
 
@@ -285,11 +286,11 @@ Open `https://brightpath.school`. Confirm:
 
 ---
 
-## 7. Android APK Distribution
+## 7. Flutter App Distribution (Android + iOS)
 
-### 7.1 Google Play (recommended)
+### 7.1 Google Play (Android — recommended)
 
-1. Build a signed release APK or AAB from `apps/flutter/`:
+1. Build a signed release AAB from `apps/flutter/`:
    ```bash
    cd apps/flutter
    flutter build appbundle --release
@@ -311,6 +312,40 @@ flutter build apk --release
 
 Host the APK on Supabase Storage or a CDN. Update `APP_STORE_URL_ANDROID` in
 Render to point to the direct download URL.
+
+### 7.3 Apple App Store (iOS)
+
+> Requires a macOS machine with Xcode installed.
+
+1. Open the iOS project in Xcode:
+   ```bash
+   cd apps/flutter
+   flutter build ios --release
+   open ios/Runner.xcworkspace
+   ```
+2. In Xcode:
+   - Set the **Bundle Identifier** to `school.brightpath.app`
+   - Set the **Team** to your Apple Developer account
+   - Archive: **Product → Archive**
+3. Upload the archive to App Store Connect via **Distribute App → App Store Connect**
+4. In **App Store Connect**, create a new version, fill in metadata, and submit for review
+5. Update env vars on Render after approval:
+   ```
+   APP_VERSION_IOS_CURRENT=1.x.x
+   APP_VERSION_IOS_MINIMUM=1.0.0
+   APP_STORE_URL_IOS=https://apps.apple.com/app/brightpath/id0000000000
+   ```
+
+### 7.4 Windows (Microsoft Store or direct)
+
+```bash
+cd apps/flutter
+flutter build windows --release
+# Output: build/windows/x64/runner/Release/
+```
+
+Package with MSIX for Microsoft Store distribution, or distribute the release
+folder directly via CDN.
 
 ---
 
@@ -464,3 +499,80 @@ After rotating any secret:
 1. Update the value in Render or Vercel
 2. Trigger a manual redeploy (or wait for auto-deploy if a push is pending)
 3. Run the post-deployment verification checklist (Section 8)
+
+---
+
+## Appendix A. Environment Variable Checklist (All Surfaces)
+
+Use this checklist when setting up a new environment (staging, production).
+
+### A.1 Backend (Render)
+
+| Variable | Required | Where to get it |
+|----------|----------|----------------|
+| `NODE_ENV` | Yes | Set to `production` |
+| `PORT` | Yes | `3000` |
+| `DATABASE_URL` | Yes | Supabase → Settings → Database → Connection string |
+| `SUPABASE_URL` | Yes | Supabase → Settings → API → URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase → Settings → API → service_role key |
+| `SUPABASE_JWT_SECRET` | Yes | Supabase → Settings → API → JWT Secret |
+| `FRONTEND_URL` | Yes | `https://app.brightpath.school` |
+| `REDIS_ENABLED` | Yes | `true` |
+| `REDIS_HOST` | Yes | Upstash → Database → Endpoint |
+| `REDIS_PORT` | Yes | `6379` |
+| `REDIS_PASSWORD` | Yes | Upstash → Database → Password |
+| `REDIS_TLS` | Yes | `true` |
+| `ENCRYPTION_KEY` | Yes | `openssl rand -hex 16` |
+| `MEILISEARCH_HOST` | No | Meilisearch Cloud → Instance URL |
+| `MEILISEARCH_API_KEY` | No | Meilisearch Cloud → API Key |
+| `SMTP_HOST` | No | SMTP provider |
+| `SMTP_PORT` | No | `587` |
+| `SMTP_USER` | No | SMTP provider |
+| `SMTP_PASS` | No | SMTP provider |
+| `EMAIL_FROM` | No | `noreply@brightpath.school` |
+| `AFRICASTALKING_API_KEY` | No | Africa's Talking console |
+| `AFRICASTALKING_USERNAME` | No | Africa's Talking console |
+| `SWAGGER_EXPORT` | No | `false` (set `true` only to regenerate openapi.json) |
+| `APP_VERSION_ANDROID_CURRENT` | No | Current Play Store version |
+| `APP_VERSION_ANDROID_MINIMUM` | No | Minimum supported version |
+| `APP_VERSION_IOS_CURRENT` | No | Current App Store version |
+| `APP_VERSION_IOS_MINIMUM` | No | Minimum supported version |
+
+### A.2 Web Portal (Vercel)
+
+| Variable | Required | Where to get it |
+|----------|----------|----------------|
+| `VITE_SUPABASE_URL` | Yes | Supabase → Settings → API → URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Yes | Supabase → Settings → API → anon key |
+| `VITE_SUPABASE_PROJECT_ID` | Yes | Supabase project ref slug |
+| `VITE_API_URL` | Yes | `https://api.brightpath.school/api/v1` |
+| `VITE_BACKEND_URL` | Yes | `https://api.brightpath.school` |
+| `VITE_ENV` | Yes | `production` |
+| `VITE_ENABLE_PWA` | Yes | `true` |
+| `VITE_STORAGE_ENCRYPTION_KEY` | Yes | `openssl rand -base64 32` |
+| `VITE_SENTRY_DSN` | No | Sentry → Project → DSN |
+| `VITE_APP_VERSION` | No | Current release tag |
+| `VITE_RECAPTCHA_SITE_KEY` | No | Google reCAPTCHA console |
+| `VITE_MPESA_*` | No | Safaricom Daraja portal (6 vars) |
+| `VITE_MTN_*` | No | MTN MoMo portal (5 vars) |
+| `VITE_AIRTEL_*` | No | Airtel Money portal (4 vars) |
+
+### A.3 Marketing Site (Vercel)
+
+| Variable | Required | Where to get it |
+|----------|----------|----------------|
+| `NEXT_PUBLIC_API_URL` | No | `https://api.brightpath.school/api/v1` |
+| `NEXT_PUBLIC_SENTRY_DSN` | No | Sentry → Project → DSN |
+
+### A.4 Flutter Native Apps (build-time configuration)
+
+Flutter env is configured via `apps/flutter/.env` or `--dart-define` flags at
+build time, not runtime env vars. Key values:
+
+| Define | Required | Example |
+|--------|----------|---------|
+| `API_BASE_URL` | Yes | `https://api.brightpath.school/api/v1` |
+| `SUPABASE_URL` | Yes | `https://<ref>.supabase.co` |
+| `SUPABASE_ANON_KEY` | Yes | Supabase anon key |
+| `SENTRY_DSN` | No | Sentry Flutter project DSN |
+| `ENVIRONMENT` | Yes | `production` |

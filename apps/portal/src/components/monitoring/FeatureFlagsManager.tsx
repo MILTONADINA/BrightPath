@@ -25,7 +25,7 @@ export const FeatureFlagsManager = ({ tenantId }: { tenantId?: string }) => {
           {flags?.map((flag) => (
             <Box
               key={flag.id}
-              className="last:border-0" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: 1, borderColor: 'divider', pb: 2 }}
+              sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: 1, borderColor: 'divider', pb: 2, '&:last-child': { borderBottom: 0 } }}
             >
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                 <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{flag.feature_key}</Box>

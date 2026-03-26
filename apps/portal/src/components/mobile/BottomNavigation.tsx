@@ -79,7 +79,7 @@ export function BottomNavigation() {
   };
 
   return (
-    <Box component="nav" className="bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60" sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50, borderTop: 1, borderColor: 'divider', display: { md: 'none' } }}>
+    <Box component="nav" sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50, borderTop: 1, borderColor: 'divider', display: { md: 'none' }, bgcolor: 'background.paper', backdropFilter: 'blur(8px)' }}>
       <Box sx={{ display: 'grid', height: 64, gridTemplateColumns: 'repeat(5, 1fr)' }}>
         {visibleItems.slice(0, 5).map((item) => {
           const Icon = item.icon;

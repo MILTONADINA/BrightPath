@@ -286,7 +286,7 @@ export function CSVImportWizard() {
             <AlertDescription>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <CheckCircleIcon className="h-3.5 w-3.5" sx={{ color: 'success.main' }} />
+                  <CheckCircleIcon sx={{ width: 14, height: 14, color: 'success.main' }} />
                   <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                     {result.success} imported
                   </Box>
@@ -294,7 +294,7 @@ export function CSVImportWizard() {
                 {result.failed > 0 && (
                   <>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <CancelIcon className="h-3.5 w-3.5" sx={{ color: 'error.main' }} />
+                      <CancelIcon sx={{ width: 14, height: 14, color: 'error.main' }} />
                       <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                         {result.failed} failed
                       </Box>
@@ -304,7 +304,7 @@ export function CSVImportWizard() {
                         {result.errors.map((error, i) => (
                           <Box component="p"
                             key={`${i}-${error.substring(0, 10)}`}
-                            className="leading-tight" sx={{ fontSize: '0.75rem', color: 'text.secondary', fontFamily: 'monospace' }}
+                            sx={{ fontSize: '0.75rem', color: 'text.secondary', fontFamily: 'monospace', lineHeight: 1.25 }}
                           >
                             {error}
                           </Box>
@@ -324,7 +324,7 @@ export function CSVImportWizard() {
                           {result.credentials.map((c) => (
                             <Box component="p"
                               key={c.email}
-                              className="leading-tight" sx={{ fontSize: '0.75rem', color: 'text.secondary', fontFamily: 'monospace' }}
+                              sx={{ fontSize: '0.75rem', color: 'text.secondary', fontFamily: 'monospace', lineHeight: 1.25 }}
                             >
                               {c.name} — {c.email}: {c.temporaryPassword}
                             </Box>

@@ -27,7 +27,7 @@ export function LockedFeatureCard({
 
   return (
     <>
-      <Card className="border-dashed border-2 bg-muted/30" sx={{ position: 'relative', overflow: 'hidden' }}>
+      <Card sx={{ position: 'relative', overflow: 'hidden', border: '2px dashed', borderColor: 'divider', bgcolor: 'action.hover' }}>
         <CardHeader sx={{ position: 'relative' }}>
           <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -50,7 +50,7 @@ export function LockedFeatureCard({
         </CardHeader>
         <CardContent sx={{ position: 'relative' }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Box className="bg-background/80" sx={{ borderRadius: 2, p: 2, border: 1, borderColor: 'divider' }}>
+            <Box sx={{ borderRadius: 2, p: 2, border: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
               <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>This requires:</Box>
               {requiredPlan && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>

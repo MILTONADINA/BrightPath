@@ -95,7 +95,7 @@ export function HelpReportFAB() {
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {ticketId && (
-              <Box className="bg-success/10 border-success" sx={{ borderRadius: 2, border: 1, borderColor: 'divider', p: 2 }}>
+              <Box sx={{ borderRadius: 2, border: 1, borderColor: 'success.main', bgcolor: 'success.light', opacity: 0.9, p: 2 }}>
                 <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Ticket Created</Box>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                   Your ticket ID: <strong>{ticketId}</strong>

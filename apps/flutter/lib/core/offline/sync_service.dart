@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
@@ -103,6 +104,14 @@ class SyncService {
           await _executeOperation(op);
           await _queue.markCompleted(op.id);
           processed++;
+        } on DioException catch (e) {
+          if (e.response?.statusCode == 409) {
+            // Conflict detected — server value wins, mark as resolved
+            debugPrint('[SyncService] Conflict on ${op.table}/${op.data['id']} — server version kept');
+            await _queue.markConflicted(op.id, 'Server value newer — conflict auto-resolved');
+          } else {
+            await _queue.markFailed(op.id, e.toString());
+          }
         } catch (e) {
           await _queue.markFailed(op.id, e.toString());
         }
@@ -154,9 +163,10 @@ final syncServiceProvider = Provider<SyncService>((ref) {
 class SyncState {
   final int pendingCount;
   final int failedCount;
+  final int conflictedCount;
   final bool isSyncing;
 
-  const SyncState({this.pendingCount = 0, this.failedCount = 0, this.isSyncing = false});
+  const SyncState({this.pendingCount = 0, this.failedCount = 0, this.conflictedCount = 0, this.isSyncing = false});
 }
 
 final syncStateProvider = Provider<SyncState>((ref) {
@@ -164,5 +174,6 @@ final syncStateProvider = Provider<SyncState>((ref) {
   return SyncState(
     pendingCount: queue.pendingCount,
     failedCount: queue.failedCount,
+    conflictedCount: queue.conflictedCount,
   );
 });

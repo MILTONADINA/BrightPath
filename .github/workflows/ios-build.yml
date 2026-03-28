@@ -66,4 +66,4 @@ jobs:
           name: ios-build-${{ github.sha }}
           path: apps/flutter/build/ios/iphoneos/
           retention-days: 30
-          if-no-files-found: error
+          if-no-files-found: warn

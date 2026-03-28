@@ -74,11 +74,11 @@ backendApi.interceptors.response.use(
         // Handle auth errors (401/403)
         if (error.response?.status === 401) {
             prodConsole.warn('[BackendAPI] Unauthorized request - session may have expired');
-            
+
             // Attempt to refresh the session
             try {
                 const { data: { session }, error: refreshError } = await supabase.auth.refreshSession();
-                
+
                 if (session && !refreshError) {
                     // Retry the original request with new token
                     const originalRequest = error.config;
@@ -89,7 +89,21 @@ backendApi.interceptors.response.use(
                 prodConsole.error('[BackendAPI] Failed to refresh session:', refreshError);
             }
         }
-        
+
+        // Handle cold start / network errors — retry once after 5s
+        // Render free tier spins down after inactivity (30-50s cold start)
+        const isTimeout = error.code === 'ECONNABORTED' || error.message?.includes('timeout');
+        const isNetworkError = error.code === 'ERR_NETWORK' || !error.response;
+        const isRetryable = isTimeout || isNetworkError;
+        const alreadyRetried = error.config?.__coldStartRetry;
+
+        if (isRetryable && !alreadyRetried && error.config) {
+            prodConsole.warn('[BackendAPI] Server unreachable — retrying in 5s (cold start?)');
+            await new Promise(resolve => setTimeout(resolve, 5000));
+            error.config.__coldStartRetry = true;
+            return backendApi(error.config);
+        }
+
         return Promise.reject(error);
     }
 );

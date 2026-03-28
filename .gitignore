@@ -22,7 +22,8 @@ build/
 # Environment — NEVER commit secrets
 .env.local
 .env.*.local
-.env.production
+# .env.production at root is excluded; portal's is committed (non-secret config only)
+!apps/portal/.env.production
 .env.*.production
 *.env.bak
 backend/.env

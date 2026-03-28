@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../monitoring/sentry_service.dart';
 import '../offline/sync_service.dart';
 import '../../features/messaging/providers/messages_providers.dart';
+import '../../features/dashboard/screens/home_screen.dart';
 
 /// Auth state
 enum AuthStatus { unknown, authenticated, unauthenticated }
@@ -89,6 +90,7 @@ class AuthNotifier extends Notifier<AuthState> {
       ref.invalidate(syncQueueProvider);
       ref.invalidate(syncServiceProvider);
       ref.invalidate(syncStateProvider);
+      ref.invalidate(dashboardStatsProvider);
     } catch (e) {
       debugPrint('[Auth] Provider invalidation failed (non-fatal): $e');
     }

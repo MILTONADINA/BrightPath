@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationService } from '../notifications/notification.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { CreateMessageDto } from './dto/create-message.dto';
@@ -16,7 +17,10 @@ import {
 export class MessagesService {
   private readonly logger = new Logger(MessagesService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notificationService: NotificationService,
+  ) {}
 
   /**
    * Send a message to a conversation.
@@ -94,6 +98,10 @@ export class MessagesService {
     this.logger.log(
       `Message sent: ${message.id} in conversation ${dto.conversationId} by ${senderId}`,
     );
+
+    // Fire-and-forget: push notification to other conversation participants
+    this.notifyConversationParticipants(dto.conversationId, senderId, tenantId, dto.content)
+      .catch((e) => this.logger.warn(`Message notification failed (non-fatal): ${e}`));
 
     return this.toMessageResponse(message);
   }
@@ -435,5 +443,43 @@ export class MessagesService {
       ).toISOString(),
       updatedAt: (message['updated_at'] as Date)?.toISOString(),
     };
+  }
+
+  /** Push notification to all other participants in a conversation */
+  private async notifyConversationParticipants(
+    conversationId: string,
+    senderId: string,
+    tenantId: string,
+    content: string,
+  ) {
+    const participants = await this.prisma.conversation_participants.findMany({
+      where: { conversation_id: conversationId, tenant_id: tenantId },
+      select: { user_id: true },
+    });
+
+    const recipientIds = participants
+      .map((p) => p.user_id)
+      .filter((id) => id !== senderId);
+
+    const sender = await this.prisma.profiles.findUnique({
+      where: { id: senderId },
+      select: { full_name: true },
+    });
+
+    const preview = content.length > 50 ? content.slice(0, 50) + '...' : content;
+
+    await Promise.allSettled(
+      recipientIds.map((userId) =>
+        this.notificationService.sendNotification({
+          tenantId,
+          userId,
+          title: `New message from ${sender?.full_name || 'someone'}`,
+          message: preview,
+          type: 'message',
+          channels: ['push', 'in_app'],
+          data: { type: 'message', conversationId },
+        }),
+      ),
+    );
   }
 }

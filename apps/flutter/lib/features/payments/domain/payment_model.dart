@@ -1,0 +1,96 @@
+/// Payment domain models matching NestJS backend DTOs
+
+class Invoice {
+  final String id;
+  final String invoiceNumber;
+  final String studentId;
+  final double totalAmount;
+  final double amountPaid;
+  final double balance;
+  final String status; // draft, pending, partial, paid, overdue
+  final String currency;
+  final DateTime dueDate;
+  final DateTime? issueDate;
+  final String? notes;
+  final List<InvoiceItem> items;
+
+  const Invoice({
+    required this.id,
+    required this.invoiceNumber,
+    required this.studentId,
+    required this.totalAmount,
+    required this.amountPaid,
+    required this.balance,
+    required this.status,
+    this.currency = 'KES',
+    required this.dueDate,
+    this.issueDate,
+    this.notes,
+    this.items = const [],
+  });
+
+  factory Invoice.fromJson(Map<String, dynamic> json) => Invoice(
+        id: json['id'] as String,
+        invoiceNumber: json['invoice_number'] as String? ?? '',
+        studentId: json['student_id'] as String,
+        totalAmount: (json['total_amount'] as num?)?.toDouble() ?? 0,
+        amountPaid: (json['amount_paid'] as num?)?.toDouble() ?? 0,
+        balance: (json['balance'] as num?)?.toDouble() ?? 0,
+        status: json['status'] as String? ?? 'pending',
+        currency: json['currency'] as String? ?? 'KES',
+        dueDate: DateTime.parse(json['due_date'] as String),
+        issueDate: json['issue_date'] != null ? DateTime.parse(json['issue_date'] as String) : null,
+        notes: json['notes'] as String?,
+        items: (json['invoice_items'] as List?)
+                ?.map((e) => InvoiceItem.fromJson(e as Map<String, dynamic>))
+                .toList() ??
+            [],
+      );
+}
+
+class InvoiceItem {
+  final String id;
+  final String description;
+  final double amount;
+
+  const InvoiceItem({required this.id, required this.description, required this.amount});
+
+  factory InvoiceItem.fromJson(Map<String, dynamic> json) => InvoiceItem(
+        id: json['id'] as String,
+        description: json['description'] as String? ?? '',
+        amount: (json['amount'] as num?)?.toDouble() ?? 0,
+      );
+}
+
+class PaymentStatus {
+  final String id;
+  final String status; // pending, completed, failed, needs_review
+  final String? receiptNumber;
+  final String? failureReason;
+
+  const PaymentStatus({
+    required this.id,
+    required this.status,
+    this.receiptNumber,
+    this.failureReason,
+  });
+
+  factory PaymentStatus.fromJson(Map<String, dynamic> json) => PaymentStatus(
+        id: json['id'] as String,
+        status: json['status'] as String? ?? 'pending',
+        receiptNumber: json['receipt_number'] as String?,
+        failureReason: json['metadata'] is Map ? (json['metadata'] as Map)['failed_reason'] as String? : null,
+      );
+}
+
+class MpesaInitiateResponse {
+  final String checkoutRequestId;
+  final String paymentId;
+
+  const MpesaInitiateResponse({required this.checkoutRequestId, required this.paymentId});
+
+  factory MpesaInitiateResponse.fromJson(Map<String, dynamic> json) => MpesaInitiateResponse(
+        checkoutRequestId: json['CheckoutRequestID'] as String? ?? json['checkoutRequestId'] as String? ?? '',
+        paymentId: json['payment_id'] as String? ?? json['id'] as String? ?? '',
+      );
+}

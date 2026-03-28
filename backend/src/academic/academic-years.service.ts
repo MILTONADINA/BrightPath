@@ -10,7 +10,7 @@ import { Prisma } from '@prisma/client';
 export class AcademicYearsService {
   constructor(private prisma: PrismaService) {}
 
-  create(data: Prisma.academic_yearsCreateInput) {
+  create(data: Prisma.academic_yearsUncheckedCreateInput) {
     return this.prisma.academic_years.create({ data });
   }
 

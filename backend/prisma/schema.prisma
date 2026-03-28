@@ -6611,7 +6611,7 @@ model payments {
   @@index([invoice_id], map: "idx_payments_invoice_id")
   @@index([organization_id], map: "idx_payments_organization")
   @@index([processed_by], map: "idx_payments_processed_by_fk")
-  @@index([payment_reference], map: "idx_payments_reference")
+  @@unique([tenant_id, payment_reference], map: "uq_payments_tenant_reference")
   @@index([tenant_id, status], map: "idx_payments_status")
   @@index([student_id, payment_date(sort: Desc)], map: "idx_payments_student")
   @@index([tenant_id], map: "idx_payments_tenant")

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AttendanceService } from './attendance.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { NotificationService } from '../notifications/notification.service';
 
 describe('AttendanceService', () => {
   let service: AttendanceService;
@@ -36,6 +37,10 @@ describe('AttendanceService', () => {
         {
           provide: PrismaService,
           useValue: mockPrismaService,
+        },
+        {
+          provide: NotificationService,
+          useValue: { notifyAbsence: jest.fn(), sendNotification: jest.fn() },
         },
       ],
     }).compile();

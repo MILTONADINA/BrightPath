@@ -1,0 +1,57 @@
+# Dependencies (rebuilt inside Docker)
+node_modules
+**/node_modules
+
+# Environment files (secrets — never include in images)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Build output (rebuilt inside Docker)
+**/dist
+.next
+out
+build
+
+# Version control
+.git
+.gitignore
+.gitattributes
+
+# Tests & coverage
+**/*.spec.ts
+**/*.test.ts
+**/*.e2e-spec.ts
+**/test/
+**/tests/
+**/coverage/
+**/.nyc_output/
+
+# Documentation
+docs/
+*.md
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Frontend & other apps (not needed for backend Docker build)
+apps/
+packages/
+supabase/
+
+# CI/CD
+.github/
+
+# Misc
+*.log
+.cache
+tmp/
+temp/

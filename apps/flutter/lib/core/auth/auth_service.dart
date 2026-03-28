@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../monitoring/sentry_service.dart';
 
 /// Auth state
 enum AuthStatus { unknown, authenticated, unauthenticated }
@@ -54,9 +55,15 @@ class AuthNotifier extends Notifier<AuthState> {
       if (session != null) {
         await _storeTokens(session);
         state = state.copyWith(status: AuthStatus.authenticated, user: session.user);
+        SentryService.setUser(
+          id: session.user.id,
+          email: session.user.email,
+          tenantId: state.tenantId,
+        );
       } else {
         await _clearTokens();
         state = state.copyWith(status: AuthStatus.unauthenticated, user: null, tenantId: null, roles: []);
+        SentryService.setUser(); // Clear user context on logout
       }
     });
   }

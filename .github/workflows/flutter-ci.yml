@@ -5,6 +5,7 @@ on:
     paths: ['apps/flutter/**']
   pull_request:
     paths: ['apps/flutter/**']
+  workflow_dispatch:
 
 jobs:
   analyze-and-test:

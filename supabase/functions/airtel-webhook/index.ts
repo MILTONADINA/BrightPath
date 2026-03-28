@@ -23,6 +23,24 @@ serve(async (req) => {
   }
 
   try {
+    // --- Webhook secret validation ---
+    // Airtel sends a pre-shared token in the Authorization header or X-Callback-Token.
+    // Reject requests without a valid token to prevent spoofed callbacks.
+    const webhookSecret = Deno.env.get("AIRTEL_WEBHOOK_SECRET");
+    if (webhookSecret) {
+      const authHeader = req.headers.get("authorization") || req.headers.get("x-callback-token") || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "");
+      if (token !== webhookSecret) {
+        console.warn("[Airtel Webhook] REJECTED — invalid webhook secret");
+        return new Response(JSON.stringify({ error: "Forbidden" }), {
+          status: 401,
+          headers: JSON_HEADERS,
+        });
+      }
+    } else {
+      console.warn("[Airtel Webhook] AIRTEL_WEBHOOK_SECRET not configured — accepting all requests (INSECURE)");
+    }
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);

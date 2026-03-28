@@ -255,14 +255,14 @@ export class FinancialController {
   }
 
   @Get('mpesa/status/:checkoutRequestId')
-  @ApiOperation({ summary: 'Check M-Pesa payment status' })
+  @ApiOperation({ summary: 'Check M-Pesa payment status by CheckoutRequestID' })
   @Roles('admin', 'bursar', 'parent')
   checkMpesaStatus(
     @Request() req: AuthenticatedRequest,
     @Param('checkoutRequestId') checkoutRequestId: string,
   ) {
     return this.financialService.checkMpesaStatus(
-      req.user.sub,
+      req.user.tenant_id ?? req.user.sub,
       checkoutRequestId,
     );
   }

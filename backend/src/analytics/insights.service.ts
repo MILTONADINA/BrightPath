@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 
-interface Insight {
+export interface Insight {
   category: 'attendance' | 'academic' | 'finance';
   severity: 'info' | 'warning' | 'critical';
   title: string;
@@ -90,7 +90,7 @@ export class InsightsService {
       }),
       this.prisma.grades.findMany({
         where: { tenant_id: tenantId, created_at: { gte: thirtyDaysAgo } },
-        select: { score: true, total_marks: true },
+        select: { marks_obtained: true, max_marks: true },
         take: 2000,
       }),
       this.prisma.payments.findMany({
@@ -112,7 +112,7 @@ export class InsightsService {
       : 0;
 
     const avgScore = grades.length > 0
-      ? Math.round(grades.reduce((sum, g) => sum + ((Number(g.score) / Number(g.total_marks || 100)) * 100), 0) / grades.length)
+      ? Math.round(grades.reduce((sum, g) => sum + ((Number(g.marks_obtained) / Number(g.max_marks || 100)) * 100), 0) / grades.length)
       : 0;
 
     const totalInvoiced = invoices.reduce((sum, i) => sum + Number(i.total_amount || 0), 0);
@@ -132,7 +132,7 @@ export class InsightsService {
       totalCollected: Math.round(totalCollected),
       outstanding: Math.round(totalInvoiced - totalCollected),
       overdueCount,
-      failingStudents: grades.filter(g => (Number(g.score) / Number(g.total_marks || 100)) * 100 < 50).length,
+      failingStudents: grades.filter(g => (Number(g.marks_obtained) / Number(g.max_marks || 100)) * 100 < 50).length,
     };
   }
 

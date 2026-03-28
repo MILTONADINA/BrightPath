@@ -137,7 +137,7 @@ export class ExamsService {
     });
     if (!entry) throw new BadRequestException('Entry not found');
 
-    const seatingPlan = [];
+    const seatingPlan: Array<{ exam_timetable_entry_id: string; student_id: string; tenant_id: string; room: string; seat_number: string; row_number: number; column_number: number }> = [];
     let studentIndex = 0;
 
     for (const room of input.rooms) {

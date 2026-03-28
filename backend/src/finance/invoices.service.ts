@@ -36,12 +36,12 @@ export class InvoicesService {
         academic_year_id,
         student_id,
         created_by: userId,
-        tenant_id: user.tenant_id,
+        tenant_id: user.tenant_id!,
         invoice_items:
           items && Array.isArray(items)
             ? {
                 create: items.map((item) => ({
-                  tenant_id: user.tenant_id,
+                  tenant_id: user.tenant_id!,
                   description: item.description,
                   amount: item.amount,
                   fee_structure_id: item.fee_profile_id,

@@ -1,3 +1,19 @@
+/**
+ * Authentication Flow (audited 2026-03-28)
+ *
+ * 1. User submits email/username + password on /auth page
+ * 2. If username, resolves to email via backendApi.get('/auth/resolve-username/:username')
+ * 3. Calls supabase.auth.signInWithPassword({ email, password })
+ * 4. Supabase returns a Session (JWT stored in Supabase's own managed storage —
+ *    NOT raw localStorage. Supabase JS SDK handles token persistence internally.)
+ * 5. onAuthStateChange fires → fetchUserData(userId) called
+ * 6. fetchUserData calls backendApi.get('/auth/profile/:id') and backendApi.get('/auth/roles/:id')
+ *    — both requests attach the JWT via the request interceptor in backend-api-client.ts
+ * 7. On 401 response, backend-api-client.ts refreshes the session via
+ *    supabase.auth.refreshSession() and retries the request once
+ * 8. Profile + roles are set in React state, isLoading becomes false
+ * 9. ProtectedRoute renders the dashboard
+ */
 import {
   createContext,
   useContext,

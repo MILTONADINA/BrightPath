@@ -353,7 +353,7 @@ class _Thumbnail extends StatelessWidget {
         width: size,
         height: size,
         fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Container(
+        errorBuilder: (c, e, s) => Container(
           width: size,
           height: size,
           color: Theme.of(context).colorScheme.surfaceContainerHighest,

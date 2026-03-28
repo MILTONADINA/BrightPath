@@ -120,7 +120,7 @@ class _SectionCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                ?trailing,
+                if (trailing != null) trailing,
               ],
             ),
             const SizedBox(height: 12),

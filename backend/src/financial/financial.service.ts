@@ -302,8 +302,37 @@ export class FinancialService {
     };
   }
 
-  checkMpesaStatus(tenantId: string, checkoutRequestId: string) {
-    // Stub
-    return { status: 'PENDING', checkoutRequestId };
+  async checkMpesaStatus(tenantId: string, checkoutRequestId: string) {
+    // Look up payment by the CheckoutRequestID stored as payment_reference
+    const payment = await this.prisma.payments.findFirst({
+      where: {
+        payment_reference: checkoutRequestId,
+        tenant_id: tenantId,
+      },
+      select: {
+        id: true,
+        status: true,
+        payment_reference: true,
+        amount: true,
+        currency: true,
+        receipt_number: true,
+        updated_at: true,
+        metadata: true,
+      },
+    });
+
+    if (!payment) {
+      return { status: 'NOT_FOUND', checkoutRequestId };
+    }
+
+    return {
+      id: payment.id,
+      status: payment.status,
+      checkoutRequestId: payment.payment_reference,
+      amount: payment.amount,
+      currency: payment.currency,
+      receipt_number: payment.receipt_number,
+      updated_at: payment.updated_at,
+    };
   }
 }

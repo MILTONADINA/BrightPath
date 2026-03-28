@@ -51,6 +51,16 @@ export class AnalyticsController {
     return { insights: await this.insightsService.getInsights(tenantId) };
   }
 
+  @Post('insights/refresh')
+  @ApiOperation({ summary: 'Clear insights cache and regenerate' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
+  async refreshInsights(@CurrentUser() user: { userId: string; tenant_id?: string }) {
+    const tenantId = user.tenant_id;
+    if (!tenantId) return { cleared: false };
+    this.insightsService.clearCache(tenantId);
+    return { cleared: true };
+  }
+
   @Get('attendance/trends')
   @ApiOperation({ summary: 'Get attendance trends' })
   @Roles(

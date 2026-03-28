@@ -5,6 +5,7 @@
  * All requests automatically include the current user's session token.
  */
 import axios from 'axios';
+import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
@@ -90,6 +91,13 @@ backendApi.interceptors.response.use(
             }
         }
 
+        // Handle server errors (500-599)
+        if (error.response?.status >= 500) {
+            const { method, url } = error.config || {};
+            prodConsole.error(`[BackendAPI] Server error: ${method?.toUpperCase()} ${url} → ${error.response.status}`, error.response.data);
+            toast.error('Something went wrong. Our team has been notified.');
+        }
+
         // Handle cold start / network errors — retry once after 5s
         // Render free tier spins down after inactivity (30-50s cold start)
         const isTimeout = error.code === 'ECONNABORTED' || error.message?.includes('timeout');
@@ -102,6 +110,11 @@ backendApi.interceptors.response.use(
             await new Promise(resolve => setTimeout(resolve, 5000));
             error.config.__coldStartRetry = true;
             return backendApi(error.config);
+        }
+
+        // Network error after retry exhausted
+        if (isNetworkError) {
+            toast.error('Connection lost. Check your internet and retry.');
         }
 
         return Promise.reject(error);

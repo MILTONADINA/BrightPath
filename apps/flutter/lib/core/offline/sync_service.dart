@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import 'sync_queue.dart';
@@ -16,9 +18,8 @@ import 'sync_queue.dart';
 ///    table, data (JSON map), timestamp (ms since epoch), retries, status,
 ///    conflictStrategy, tenantId, lastError. Max queue size: 500 items.
 ///
-/// 3. **Sync trigger:** Timer.periodic every 30 seconds ([startPeriodicSync]).
-///    No connectivity listener trigger — relies solely on periodic timer.
-///    [NEEDS FIX MEDIUM] Should also trigger on connectivity restore.
+/// 3. **Sync trigger:** Timer.periodic every 30 seconds + connectivity listener.
+///    On offline→online transition, triggers immediate sync before next timer tick.
 ///
 /// 4. **Retry strategy:** Immediate retry on next 30s cycle. No backoff.
 ///    Max 5 attempts, then status set to [SyncStatus.failed].
@@ -43,23 +44,39 @@ class SyncService {
   final ApiClient _api;
   final SyncQueueManager _queue;
   Timer? _periodicSync;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   bool _isSyncing = false;
+  bool _wasOffline = false;
 
   SyncService({required ApiClient api, required SyncQueueManager queue})
       : _api = api,
         _queue = queue;
 
-  /// Start periodic sync (every 30 seconds when online)
+  /// Start periodic sync (every 30 seconds) + connectivity listener.
+  /// When device transitions from offline → online, triggers immediate sync.
   void startPeriodicSync() {
     _periodicSync?.cancel();
     _periodicSync = Timer.periodic(const Duration(seconds: 30), (_) async {
       await processQueue();
+    });
+
+    // Listen for connectivity changes — trigger immediate sync on reconnect
+    _connectivitySub?.cancel();
+    _connectivitySub = Connectivity().onConnectivityChanged.listen((results) async {
+      final isOnline = !results.contains(ConnectivityResult.none);
+      if (isOnline && _wasOffline) {
+        debugPrint('[SyncService] Connectivity restored — triggering immediate sync');
+        await processQueue();
+      }
+      _wasOffline = !isOnline;
     });
   }
 
   void stopPeriodicSync() {
     _periodicSync?.cancel();
     _periodicSync = null;
+    _connectivitySub?.cancel();
+    _connectivitySub = null;
   }
 
   /// Process all pending operations in the queue.
@@ -118,7 +135,7 @@ class SyncService {
   }
 
   void dispose() {
-    stopPeriodicSync();
+    stopPeriodicSync(); // Cancels both timer and connectivity listener
   }
 }
 

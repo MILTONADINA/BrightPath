@@ -69,6 +69,35 @@ serve(async (req: Request) => {
       );
     }
 
+    // --- Double-tap prevention ---
+    // Block duplicate STK Push for the same invoice within 2 minutes.
+    // Prevents parents from accidentally initiating two payments.
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const { data: recentPending } = await supabase
+      .from("payments")
+      .select("id")
+      .eq("invoice_id", invoice_id)
+      .eq("status", "pending")
+      .gte("created_at", twoMinutesAgo)
+      .limit(1);
+
+    if (recentPending && recentPending.length > 0) {
+      return new Response(
+        JSON.stringify({
+          error: "A payment for this invoice is already being processed. Please wait 2 minutes before retrying.",
+          code: "PAYMENT_COOLDOWN",
+        }),
+        {
+          status: 429,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
     // Format phone number (ensure 254XXXXXXXXX format)
     const formattedPhone = formatPhoneNumber(phone_number);
 

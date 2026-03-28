@@ -78,7 +78,7 @@ export class AcademicController {
   @ApiOperation({ summary: 'List all academic years for the current tenant' })
   @ApiResponse({ status: 200, description: 'List of academic years' })
   findAllYears(@Request() req: Express.Request) {
-    return this.yearsService.findAll(req.user.sub);
+    return this.yearsService.findAll(req.user!.sub);
   }
 
   @Get('years/:id')
@@ -101,7 +101,7 @@ export class AcademicController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.yearsService.findOne(id, req.user.tenant_id || '');
+    return this.yearsService.findOne(id, req.user!.tenant_id || '');
   }
 
   @Patch('years/:id')
@@ -115,7 +115,7 @@ export class AcademicController {
     @Body() data: UpdateAcademicYearDto,
     @Request() req: Express.Request,
   ) {
-    return this.yearsService.update(id, req.user.tenant_id || '', data as any);
+    return this.yearsService.update(id, req.user!.tenant_id || '', data as any);
   }
 
   @Delete('years/:id')
@@ -124,7 +124,7 @@ export class AcademicController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Academic year deleted' })
   removeYear(@Param('id', ParseUUIDPipe) id: string, @Request() req: Express.Request) {
-    return this.yearsService.remove(id, req.user.tenant_id || '');
+    return this.yearsService.remove(id, req.user!.tenant_id || '');
   }
 
   // Terms
@@ -156,7 +156,7 @@ export class AcademicController {
     @Request() req: Express.Request,
     @Query('academic_year_id') academicYearId?: string,
   ) {
-    return this.termsService.findAll(req.user.sub, academicYearId);
+    return this.termsService.findAll(req.user!.sub, academicYearId);
   }
 
   @Get('terms/:id')
@@ -179,7 +179,7 @@ export class AcademicController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.termsService.findOne(id, req.user.tenant_id || '');
+    return this.termsService.findOne(id, req.user!.tenant_id || '');
   }
 
   @Patch('terms/:id')
@@ -193,7 +193,7 @@ export class AcademicController {
     @Body() data: UpdateTermDto,
     @Request() req: Express.Request,
   ) {
-    return this.termsService.update(id, req.user.tenant_id || '', data as any);
+    return this.termsService.update(id, req.user!.tenant_id || '', data as any);
   }
 
   @Delete('terms/:id')
@@ -202,7 +202,7 @@ export class AcademicController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Term deleted' })
   removeTerm(@Param('id', ParseUUIDPipe) id: string, @Request() req: Express.Request) {
-    return this.termsService.remove(id, req.user.tenant_id || '');
+    return this.termsService.remove(id, req.user!.tenant_id || '');
   }
 
   // Grade Levels
@@ -215,7 +215,7 @@ export class AcademicController {
     @Request() req: Express.Request,
     @Body() data: CreateGradeLevelDto,
   ) {
-    return this.gradeLevelsService.create(req.user.sub, data as any);
+    return this.gradeLevelsService.create(req.user!.sub, data as any);
   }
 
   @Get('grade-levels')
@@ -233,7 +233,7 @@ export class AcademicController {
   @ApiOperation({ summary: 'List all grade levels for the current tenant' })
   @ApiResponse({ status: 200, description: 'List of grade levels' })
   findAllGradeLevels(@Request() req: Express.Request) {
-    return this.gradeLevelsService.findAll(req.user.sub);
+    return this.gradeLevelsService.findAll(req.user!.sub);
   }
 
   @Get('grade-levels/:id')
@@ -256,7 +256,7 @@ export class AcademicController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.gradeLevelsService.findOne(id, req.user.tenant_id || '');
+    return this.gradeLevelsService.findOne(id, req.user!.tenant_id || '');
   }
 
   @Patch('grade-levels/:id')
@@ -270,7 +270,7 @@ export class AcademicController {
     @Body() data: UpdateGradeLevelDto,
     @Request() req: Express.Request,
   ) {
-    return this.gradeLevelsService.update(id, req.user.tenant_id || '', data as any);
+    return this.gradeLevelsService.update(id, req.user!.tenant_id || '', data as any);
   }
 
   @Delete('grade-levels/:id')
@@ -279,7 +279,7 @@ export class AcademicController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Grade level deleted' })
   removeGradeLevel(@Param('id', ParseUUIDPipe) id: string, @Request() req: Express.Request) {
-    return this.gradeLevelsService.remove(id, req.user.tenant_id || '');
+    return this.gradeLevelsService.remove(id, req.user!.tenant_id || '');
   }
 
   // Programs
@@ -292,7 +292,7 @@ export class AcademicController {
     @Request() req: Express.Request,
     @Body() data: CreateProgramDto,
   ) {
-    return this.programsService.create(req.user.sub, data as any);
+    return this.programsService.create(req.user!.sub, data as any);
   }
 
   @Get('programs')
@@ -307,7 +307,7 @@ export class AcademicController {
   @ApiOperation({ summary: 'List all programs for the current tenant' })
   @ApiResponse({ status: 200, description: 'List of programs' })
   findAllPrograms(@Request() req: Express.Request) {
-    return this.programsService.findAll(req.user.sub);
+    return this.programsService.findAll(req.user!.sub);
   }
 
   @Get('programs/:id')
@@ -327,7 +327,7 @@ export class AcademicController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.programsService.findOne(id, req.user.tenant_id || '');
+    return this.programsService.findOne(id, req.user!.tenant_id || '');
   }
 
   @Patch('programs/:id')
@@ -341,7 +341,7 @@ export class AcademicController {
     @Body() data: UpdateProgramDto,
     @Request() req: Express.Request,
   ) {
-    return this.programsService.update(id, req.user.tenant_id || '', data as any);
+    return this.programsService.update(id, req.user!.tenant_id || '', data as any);
   }
 
   @Delete('programs/:id')
@@ -350,7 +350,7 @@ export class AcademicController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Program deleted' })
   removeProgram(@Param('id', ParseUUIDPipe) id: string, @Request() req: Express.Request) {
-    return this.programsService.remove(id, req.user.tenant_id || '');
+    return this.programsService.remove(id, req.user!.tenant_id || '');
   }
 
   // Courses
@@ -363,7 +363,7 @@ export class AcademicController {
     @Request() req: Express.Request,
     @Body() data: CreateCourseDto,
   ) {
-    return this.coursesService.create(req.user.sub, data as any);
+    return this.coursesService.create(req.user!.sub, data as any);
   }
 
   @Get('courses')
@@ -378,7 +378,7 @@ export class AcademicController {
   @ApiOperation({ summary: 'List all courses for the current tenant' })
   @ApiResponse({ status: 200, description: 'List of courses' })
   findAllCourses(@Request() req: Express.Request) {
-    return this.coursesService.findAll(req.user.sub);
+    return this.coursesService.findAll(req.user!.sub);
   }
 
   @Get('courses/:id')
@@ -398,7 +398,7 @@ export class AcademicController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.coursesService.findOne(id, req.user.tenant_id || '');
+    return this.coursesService.findOne(id, req.user!.tenant_id || '');
   }
 
   @Patch('courses/:id')
@@ -412,7 +412,7 @@ export class AcademicController {
     @Body() data: UpdateCourseDto,
     @Request() req: Express.Request,
   ) {
-    return this.coursesService.update(id, req.user.tenant_id || '', data as any);
+    return this.coursesService.update(id, req.user!.tenant_id || '', data as any);
   }
 
   @Delete('courses/:id')
@@ -421,6 +421,6 @@ export class AcademicController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Course deleted' })
   removeCourse(@Param('id', ParseUUIDPipe) id: string, @Request() req: Express.Request) {
-    return this.coursesService.remove(id, req.user.tenant_id || '');
+    return this.coursesService.remove(id, req.user!.tenant_id || '');
   }
 }

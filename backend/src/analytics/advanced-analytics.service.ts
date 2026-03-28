@@ -153,7 +153,7 @@ export class AdvancedAnalyticsService {
       if (!gradesByStudent.has(g.student_id)) {
         gradesByStudent.set(g.student_id, []);
       }
-      gradesByStudent.get(g.student_id).push(g);
+      gradesByStudent.get(g.student_id)!.push(g);
     }
 
     const attendanceByStudent = new Map<string, typeof allAttendance>();
@@ -161,7 +161,7 @@ export class AdvancedAnalyticsService {
       if (!attendanceByStudent.has(a.student_id)) {
         attendanceByStudent.set(a.student_id, []);
       }
-      attendanceByStudent.get(a.student_id).push(a);
+      attendanceByStudent.get(a.student_id)!.push(a);
     }
 
     for (const student of students) {
@@ -443,7 +443,7 @@ export class AdvancedAnalyticsService {
       if (!gradesBySection.has(sectionId)) {
         gradesBySection.set(sectionId, []);
       }
-      gradesBySection.get(sectionId).push(grade);
+      gradesBySection.get(sectionId)!.push(grade);
     }
 
     for (const classSection of classSections) {

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import * as Joi from 'joi';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
@@ -95,6 +96,7 @@ import { BackupModule } from './backup/backup.module';
         allowUnknown: true,
       },
     }),
+    ScheduleModule.forRoot(),
     // Rate limiting — 3 tiers (Batch 1.2)
     ThrottlerModule.forRoot([
       { name: 'short', ttl: 1000, limit: 5 },     // 5 req/sec burst protection

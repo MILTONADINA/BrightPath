@@ -9,6 +9,11 @@ import '../../features/grades/screens/grades_screen.dart';
 import '../../features/messaging/screens/messages_screen.dart';
 import '../../features/messaging/screens/conversation_detail_screen.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
+import '../../features/payments/presentation/screens/fee_balance_screen.dart';
+import '../../features/payments/presentation/screens/payment_initiate_screen.dart';
+import '../../features/payments/presentation/screens/payment_pending_screen.dart';
+import '../../features/payments/presentation/screens/payment_result_screen.dart';
+import '../../features/payments/domain/payment_model.dart';
 
 export '../responsive/desktop_shell.dart' show AppShell;
 
@@ -56,6 +61,38 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/timetable',
             builder: (context, _) => const TimetableScreen(),
+          ),
+          // Payment flow routes
+          GoRoute(
+            path: '/payments/fees/:studentId',
+            builder: (context, state) => FeeBalanceScreen(
+              studentId: state.pathParameters['studentId']!,
+              studentName: state.uri.queryParameters['name'] ?? 'Student',
+            ),
+          ),
+          GoRoute(
+            path: '/payments/initiate',
+            builder: (context, state) => PaymentInitiateScreen(
+              invoice: state.extra as Invoice,
+            ),
+          ),
+          GoRoute(
+            path: '/payments/pending',
+            builder: (context, state) => PaymentPendingScreen(
+              invoice: state.extra as Invoice,
+            ),
+          ),
+          GoRoute(
+            path: '/payments/result',
+            builder: (context, state) {
+              final data = state.extra as Map<String, dynamic>;
+              return PaymentResultScreen(
+                invoice: data['invoice'] as Invoice,
+                success: data['success'] as bool,
+                receiptNumber: data['receiptNumber'] as String?,
+                error: data['error'] as String?,
+              );
+            },
           ),
         ],
       ),

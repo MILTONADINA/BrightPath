@@ -65,12 +65,12 @@ jobs:
         run: flutter test --no-pub
 
       - name: Build Android APKs (debug — no keystore in CI for PRs)
-        run: flutter build apk --split-per-abi --debug --no-pub
+        run: flutter build apk --debug --no-pub
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
           name: android-apks-${{ github.sha }}
-          path: apps/flutter/build/app/outputs/flutter-apk/*.apk
+          path: apps/flutter/build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 30
           if-no-files-found: error

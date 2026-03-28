@@ -9,11 +9,9 @@ on:
       - "render.yaml"
       - ".github/workflows/backend-deploy.yml"
 
-  # Allow manual trigger from Actions tab
   workflow_dispatch:
 
 jobs:
-  # ─── Stage 1: Build & Test ──────────────────────────────────
   build-and-test:
     name: Build & Test Backend
     runs-on: ubuntu-latest
@@ -39,6 +37,8 @@ jobs:
 
       - name: Build
         run: npm run build
+        env:
+          NODE_OPTIONS: "--max-old-space-size=4096"
 
       - name: Verify dist/main.js exists
         run: test -f dist/main.js
@@ -47,6 +47,7 @@ jobs:
         run: npm test -- --passWithNoTests
         env:
           NODE_ENV: test
+          NODE_OPTIONS: "--max-old-space-size=4096"
           DATABASE_URL: "postgresql://test:test@localhost:5432/test"
           SUPABASE_URL: "https://test.supabase.co"
           SUPABASE_SERVICE_ROLE_KEY: "test-key"
@@ -54,12 +55,10 @@ jobs:
           ENCRYPTION_KEY: "test-encryption-key-32-chars-min"
           FRONTEND_URL: "http://localhost:8080"
 
-  # ─── Stage 2: Deploy to Render ─────────────────────────────
   deploy:
     name: Deploy to Render
     needs: build-and-test
     runs-on: ubuntu-latest
-    # Only deploy from main branch, not from PRs
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
 
     steps:
@@ -74,21 +73,18 @@ jobs:
             exit 1
           fi
 
-  # ─── Stage 3: Post-Deploy Verification ─────────────────────
   verify:
     name: Post-Deploy Verification
     needs: deploy
     runs-on: ubuntu-latest
-    # Wait for Render to build and deploy the Docker image
-    # Render typically takes 3-5 minutes for Docker builds
 
     steps:
       - uses: actions/checkout@v4
 
       - name: Wait for Render deploy to complete
-        run: sleep 180  # 3 minutes — adjust based on observed build times
+        run: sleep 180
 
       - name: Run verification script
         run: |
           chmod +x scripts/verify-deployment.sh
-          ./scripts/verify-deployment.sh https://api.brightpath.school
+          ./scripts/verify-deployment.sh https://brightpath-1-8lx7.onrender.com

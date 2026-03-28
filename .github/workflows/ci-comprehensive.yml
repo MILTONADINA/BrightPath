@@ -21,8 +21,7 @@ jobs:
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 9
+        # version read from packageManager in package.json
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -50,8 +49,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+        # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -67,8 +65,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+        # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -84,8 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+        # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -117,8 +113,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+        # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -148,8 +143,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+        # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -191,8 +185,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+        # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -209,8 +202,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+        # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -235,8 +227,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+        # version read from packageManager in package.json
       - uses: actions/setup-node@v4
         with:
           node-version: '20'

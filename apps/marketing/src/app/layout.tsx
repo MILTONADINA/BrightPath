@@ -11,6 +11,7 @@ export const metadata: Metadata = {
     title: 'BrightPath — School Management for Africa',
     description: 'Comprehensive school management platform for African educational institutions.',
     type: 'website',
+    images: [{ url: 'https://bright-path-ten.vercel.app/og-image.png', width: 1200, height: 630 }],
   },
 };
 

@@ -117,7 +117,7 @@ export default function PricingPage() {
                     variant={plan.highlight ? 'contained' : 'outlined'}
                     fullWidth
                     size="large"
-                    href="https://app.brightpath.school/signup"
+                    href="https://bright-path-ten.vercel.app/auth"
                     sx={{ mb: 3 }}
                   >
                     {plan.price === 'Free' ? 'Get Started Free' : 'Start Free Trial'}

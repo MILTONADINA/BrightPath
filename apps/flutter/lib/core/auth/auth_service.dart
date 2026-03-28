@@ -6,6 +6,9 @@ import '../monitoring/sentry_service.dart';
 import '../offline/sync_service.dart';
 import '../../features/messaging/providers/messages_providers.dart';
 import '../../features/dashboard/screens/home_screen.dart';
+import '../../features/grades/screens/grades_screen.dart';
+import '../../features/timetable/screens/timetable_screen.dart';
+import '../../features/attendance/screens/attendance_list_screen.dart';
 
 /// Auth state
 enum AuthStatus { unknown, authenticated, unauthenticated }
@@ -91,6 +94,9 @@ class AuthNotifier extends Notifier<AuthState> {
       ref.invalidate(syncServiceProvider);
       ref.invalidate(syncStateProvider);
       ref.invalidate(dashboardStatsProvider);
+      ref.invalidate(gradesProvider);
+      ref.invalidate(timetableProvider);
+      ref.invalidate(attendanceClassesProvider);
     } catch (e) {
       debugPrint('[Auth] Provider invalidation failed (non-fatal): $e');
     }

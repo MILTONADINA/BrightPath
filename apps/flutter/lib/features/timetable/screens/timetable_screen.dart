@@ -1,7 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/api/api_client.dart';
 
-/// Timetable viewer — daily/weekly schedule
+/// Timetable data from GET /timetables/entries
+final timetableProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final api = ref.read(apiClientProvider);
+  final response = await api.get<dynamic>('/timetables/entries');
+  final data = response.data;
+  if (data is List) return data.cast<Map<String, dynamic>>();
+  if (data is Map && data['data'] is List) return (data['data'] as List).cast<Map<String, dynamic>>();
+  return [];
+});
+
 class TimetableScreen extends ConsumerStatefulWidget {
   const TimetableScreen({super.key});
 
@@ -12,27 +22,12 @@ class TimetableScreen extends ConsumerStatefulWidget {
 class _TimetableScreenState extends ConsumerState<TimetableScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
-
-  final _schedule = <String, List<_TimeSlot>>{
-    'Mon': [
-      const _TimeSlot(time: '8:00', subject: 'Mathematics', teacher: 'Mr. Ochieng', room: 'Room 3A'),
-      const _TimeSlot(time: '9:00', subject: 'English', teacher: 'Ms. Wanjiku', room: 'Room 3A'),
-      const _TimeSlot(time: '10:00', subject: 'Break', teacher: '', room: '', isBreak: true),
-      const _TimeSlot(time: '10:30', subject: 'Science', teacher: 'Dr. Kamau', room: 'Lab 1'),
-      const _TimeSlot(time: '11:30', subject: 'Kiswahili', teacher: 'Mrs. Akinyi', room: 'Room 3A'),
-      const _TimeSlot(time: '12:30', subject: 'Lunch', teacher: '', room: '', isBreak: true),
-      const _TimeSlot(time: '2:00', subject: 'Social Studies', teacher: 'Mr. Mwangi', room: 'Room 3A'),
-    ],
-    'Tue': [const _TimeSlot(time: '8:00', subject: 'CRE', teacher: 'Mrs. Njeri', room: 'Room 3A')],
-    'Wed': [const _TimeSlot(time: '8:00', subject: 'Mathematics', teacher: 'Mr. Ochieng', room: 'Room 3A')],
-    'Thu': [const _TimeSlot(time: '8:00', subject: 'English', teacher: 'Ms. Wanjiku', room: 'Room 3A')],
-    'Fri': [const _TimeSlot(time: '8:00', subject: 'Science', teacher: 'Dr. Kamau', room: 'Lab 1')],
-  };
+  final _dayNumbers = [1, 2, 3, 4, 5]; // DateTime.weekday values
 
   @override
   void initState() {
     super.initState();
-    final today = DateTime.now().weekday; // 1=Mon, 7=Sun
+    final today = DateTime.now().weekday;
     final initialIndex = (today >= 1 && today <= 5) ? today - 1 : 0;
     _tabController = TabController(length: 5, vsync: this, initialIndex: initialIndex);
   }
@@ -45,6 +40,8 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> with SingleTi
 
   @override
   Widget build(BuildContext context) {
+    final timetableAsync = ref.watch(timetableProvider);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Timetable'),
@@ -53,81 +50,96 @@ class _TimetableScreenState extends ConsumerState<TimetableScreen> with SingleTi
           tabs: _days.map((d) => Tab(text: d)).toList(),
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: _days.map((day) {
-          final slots = _schedule[day] ?? [];
-          if (slots.isEmpty) {
-            return const Center(child: Text('No classes scheduled'));
+      body: timetableAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const SizedBox(height: 16),
+              const Text('Failed to load timetable'),
+              const SizedBox(height: 8),
+              FilledButton(onPressed: () => ref.invalidate(timetableProvider), child: const Text('Retry')),
+            ],
+          ),
+        ),
+        data: (entries) {
+          // Group entries by day_of_week
+          final byDay = <int, List<Map<String, dynamic>>>{};
+          for (final entry in entries) {
+            final day = entry['day_of_week'] as int? ?? 1;
+            (byDay[day] ??= []).add(entry);
           }
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: slots.length,
-            itemBuilder: (context, index) => _SlotCard(slot: slots[index]),
+          // Sort each day by start_time
+          for (final list in byDay.values) {
+            list.sort((a, b) => (a['start_time'] as String? ?? '').compareTo(b['start_time'] as String? ?? ''));
+          }
+
+          return TabBarView(
+            controller: _tabController,
+            children: _dayNumbers.map((dayNum) {
+              final slots = byDay[dayNum] ?? [];
+              if (slots.isEmpty) {
+                return const Center(child: Text('No classes scheduled'));
+              }
+              return ListView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: slots.length,
+                itemBuilder: (context, index) {
+                  final slot = slots[index];
+                  return _TimeSlotCard(slot: slot);
+                },
+              );
+            }).toList(),
           );
-        }).toList(),
+        },
       ),
     );
   }
 }
 
-class _TimeSlot {
-  final String time, subject, teacher, room;
-  final bool isBreak;
-  const _TimeSlot({required this.time, required this.subject, required this.teacher, required this.room, this.isBreak = false});
-}
+class _TimeSlotCard extends StatelessWidget {
+  final Map<String, dynamic> slot;
 
-class _SlotCard extends StatelessWidget {
-  final _TimeSlot slot;
-  const _SlotCard({required this.slot});
+  const _TimeSlotCard({required this.slot});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final startTime = slot['start_time'] as String? ?? '';
+    final subject = slot['subject_name'] as String? ?? slot['subject'] as String? ?? 'Class';
+    final teacher = slot['teacher_name'] as String? ?? '';
+    final room = slot['room'] as String? ?? '';
 
-    if (slot.isBreak) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            Text(slot.time, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            const SizedBox(width: 12),
-            Expanded(child: Divider(color: theme.colorScheme.outlineVariant)),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text(slot.subject, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-            ),
-            Expanded(child: Divider(color: theme.colorScheme.outlineVariant)),
-          ],
-        ),
-      );
-    }
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            // Time
-            SizedBox(
-              width: 50,
-              child: Text(slot.time, style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-            ),
-            const SizedBox(width: 12),
-            // Subject details
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(slot.subject, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 2),
-                  Text('${slot.teacher} · ${slot.room}', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 50,
+            child: Text(startTime.length >= 5 ? startTime.substring(0, 5) : startTime,
+                style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold)),
+          ),
+          Expanded(
+            child: Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(subject, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                    if (teacher.isNotEmpty || room.isNotEmpty)
+                      Text('$teacher${room.isNotEmpty ? ' · $room' : ''}',
+                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

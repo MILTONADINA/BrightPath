@@ -13,7 +13,7 @@ export default function HomePage() {
             One platform for pre-primary through university. Attendance, grades, fees, messaging — designed for African schools.
           </Typography>
           <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Button variant="contained" size="large" sx={{ bgcolor: 'white', color: 'primary.main', '&:hover': { bgcolor: 'grey.100' } }} href="https://app.brightpath.school/signup">
+            <Button variant="contained" size="large" sx={{ bgcolor: 'white', color: 'primary.main', '&:hover': { bgcolor: 'grey.100' } }} href="https://bright-path-ten.vercel.app/auth">
               Start Free Trial
             </Button>
             <Button variant="outlined" size="large" sx={{ borderColor: 'white', color: 'white' }} href="#pricing">
@@ -54,7 +54,7 @@ export default function HomePage() {
           <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
             Join thousands of African schools using BrightPath.
           </Typography>
-          <Button variant="contained" size="large" href="https://app.brightpath.school/signup">
+          <Button variant="contained" size="large" href="https://bright-path-ten.vercel.app/auth">
             Start Your Free Trial
           </Button>
         </Container>

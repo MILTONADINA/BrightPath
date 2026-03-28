@@ -6,6 +6,7 @@ import { FinanceController } from '../finance.controller';
 import { BillingController } from './billing.controller';
 
 import { ReconciliationService } from './reconciliation.service';
+import { PaymentCleanupService } from './payment-cleanup.service';
 
 @Module({
   controllers: [FinanceController, BillingController],
@@ -14,6 +15,7 @@ import { ReconciliationService } from './reconciliation.service';
     InvoicesService,
     PaymentsService,
     ReconciliationService,
+    PaymentCleanupService,
   ],
   exports: [
     FeeStructuresService,

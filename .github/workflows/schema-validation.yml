@@ -12,6 +12,7 @@ on:
       - 'supabase/migrations/**'
       - 'apps/portal/src/lib/api/**'
 
+  workflow_dispatch:
 jobs:
   validate-schema:
     name: Validate DB Schema Consistency

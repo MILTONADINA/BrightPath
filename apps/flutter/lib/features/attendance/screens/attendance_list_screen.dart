@@ -1,7 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/api/api_client.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../../../core/responsive/responsive_builder.dart';
+
+/// Today's classes from GET /classes (scoped to teacher's tenant)
+final attendanceClassesProvider = FutureProvider.autoDispose<List<_ClassItem>>((ref) async {
+  final api = ref.read(apiClientProvider);
+  final response = await api.get<dynamic>('/classes');
+  final data = response.data;
+  final list = data is List ? data : (data is Map && data['data'] is List ? data['data'] as List : []);
+  return list.map((c) {
+    final m = c as Map<String, dynamic>;
+    return _ClassItem(
+      id: m['id'] as String? ?? '',
+      name: m['name'] as String? ?? 'Class',
+      subject: m['code'] as String? ?? '',
+      students: (m['capacity'] as num?)?.toInt() ?? 0,
+      time: '',
+      marked: false,
+    );
+  }).toList();
+});
 
 /// Attendance list — shows teacher's classes for today.
 /// Per UX_SPEC.md Section 3.1: "All present by default, tap absentees"
@@ -18,18 +38,31 @@ class AttendanceListScreen extends ConsumerStatefulWidget {
 }
 
 class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
-  final _classes = [
-    const _ClassItem(id: '1', name: 'Class 3A', subject: 'Mathematics', students: 48, time: '8:00 AM', marked: false),
-    const _ClassItem(id: '2', name: 'Class 4B', subject: 'Mathematics', students: 42, time: '10:00 AM', marked: true),
-    const _ClassItem(id: '3', name: 'Class 2C', subject: 'Mathematics', students: 38, time: '2:00 PM', marked: false),
-  ];
-
   /// Selected class for master-detail on tablet/desktop; null on mobile.
   _ClassItem? _selectedClass;
 
   @override
   Widget build(BuildContext context) {
-    return ResponsiveBuilder(
+    final classesAsync = ref.watch(attendanceClassesProvider);
+
+    return classesAsync.when(
+      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (e, _) => Scaffold(
+        appBar: AppBar(title: const Text('Attendance')),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const SizedBox(height: 16),
+              const Text('Failed to load classes'),
+              const SizedBox(height: 8),
+              FilledButton(onPressed: () => ref.invalidate(attendanceClassesProvider), child: const Text('Retry')),
+            ],
+          ),
+        ),
+      ),
+      data: (_classes) => ResponsiveBuilder(
       mobile: (_) => _MobileAttendanceView(
         classes: _classes,
         onClassTap: (cls) => Navigator.push(
@@ -55,6 +88,7 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
         onClassSelected: (cls) => setState(() => _selectedClass = cls),
         extended: true,
       ),
+    ),
     );
   }
 }

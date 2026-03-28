@@ -1,0 +1,108 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import Box from '@mui/material/Box';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Typography from '@mui/material/Typography';
+import IconButton from '@mui/material/IconButton';
+import Chip from '@mui/material/Chip';
+import Skeleton from '@mui/material/Skeleton';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
+import RefreshIcon from '@mui/icons-material/Refresh';
+import EventBusyIcon from '@mui/icons-material/EventBusy';
+import SchoolIcon from '@mui/icons-material/School';
+import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
+import { backendApi } from '@/lib/api/backend-api-client';
+
+interface Insight {
+  category: 'attendance' | 'academic' | 'finance';
+  severity: 'info' | 'warning' | 'critical';
+  title: string;
+  description: string;
+  affectedCount: number;
+}
+
+const categoryIcon = {
+  attendance: <EventBusyIcon fontSize="small" />,
+  academic: <SchoolIcon fontSize="small" />,
+  finance: <AccountBalanceIcon fontSize="small" />,
+};
+
+const severityColor = {
+  critical: 'error.main',
+  warning: 'warning.main',
+  info: 'info.main',
+};
+
+export function InsightsPanel() {
+  const queryClient = useQueryClient();
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['ai-insights'],
+    queryFn: async () => {
+      const res = await backendApi.get<{ insights: Insight[] }>('/analytics/insights');
+      return res.data;
+    },
+    staleTime: 3600000,
+  });
+
+  const handleRefresh = async () => {
+    await backendApi.post('/analytics/insights/refresh');
+    queryClient.invalidateQueries({ queryKey: ['ai-insights'] });
+  };
+
+  const insights = (data as { insights?: Insight[] })?.insights ?? [];
+
+  return (
+    <Card sx={{ mb: 3 }}>
+      <CardContent>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <AutoAwesomeIcon color="primary" />
+            <Typography variant="h6" fontWeight={600}>AI Insights</Typography>
+            {insights.length > 0 && <Chip label={insights.length} size="small" color="primary" />}
+          </Box>
+          <IconButton onClick={handleRefresh} size="small" title="Refresh insights">
+            <RefreshIcon />
+          </IconButton>
+        </Box>
+
+        {isLoading && (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            {[1, 2, 3].map((i) => <Skeleton key={i} variant="rounded" height={80} />)}
+          </Box>
+        )}
+
+        {error && (
+          <Alert severity="error" action={<Button size="small" onClick={handleRefresh}>Retry</Button>}>
+            Failed to load insights
+          </Alert>
+        )}
+
+        {!isLoading && !error && insights.length === 0 && (
+          <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
+            Add more student data to unlock AI insights
+          </Typography>
+        )}
+
+        {insights.map((insight, i) => (
+          <Card key={i} variant="outlined" sx={{ mb: 1.5, borderLeft: 4, borderColor: severityColor[insight.severity] }}>
+            <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                {categoryIcon[insight.category]}
+                <Typography variant="subtitle1" fontWeight={600}>{insight.title}</Typography>
+              </Box>
+              <Typography variant="body2" color="text.secondary">{insight.description}</Typography>
+              {insight.affectedCount > 0 && (
+                <Typography variant="caption" color="text.disabled" sx={{ mt: 0.5, display: 'block' }}>
+                  Affects {insight.affectedCount} students
+                </Typography>
+              )}
+            </CardContent>
+          </Card>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}

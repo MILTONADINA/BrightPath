@@ -27,6 +27,10 @@ export class InsightsService {
     private readonly config: ConfigService,
   ) {}
 
+  clearCache(tenantId: string) {
+    this.cache.delete(tenantId);
+  }
+
   async getInsights(tenantId: string): Promise<Insight[]> {
     // Check cache first
     const cached = this.cache.get(tenantId);

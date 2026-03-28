@@ -1,7 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/api/api_client.dart';
 
-/// Grades viewer — shows student/parent grades by subject and term
+/// Grades data from GET /grades/assessments
+final gradesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final api = ref.read(apiClientProvider);
+  final response = await api.get<dynamic>('/grades/assessments');
+  final data = response.data;
+  if (data is List) return data.cast<Map<String, dynamic>>();
+  if (data is Map && data['data'] is List) return (data['data'] as List).cast<Map<String, dynamic>>();
+  return [];
+});
+
 class GradesScreen extends ConsumerStatefulWidget {
   const GradesScreen({super.key});
 
@@ -13,122 +23,102 @@ class _GradesScreenState extends ConsumerState<GradesScreen> {
   String _selectedTerm = 'Term 1';
   final _terms = ['Term 1', 'Term 2', 'Term 3'];
 
-  final _grades = [
-    const _GradeItem(subject: 'Mathematics', grade: 'A', percentage: 85, teacher: 'Mr. Ochieng', comment: 'Excellent performance'),
-    const _GradeItem(subject: 'English', grade: 'B+', percentage: 78, teacher: 'Ms. Wanjiku', comment: 'Good progress'),
-    const _GradeItem(subject: 'Science', grade: 'A-', percentage: 82, teacher: 'Dr. Kamau', comment: 'Strong understanding'),
-    const _GradeItem(subject: 'Kiswahili', grade: 'B', percentage: 72, teacher: 'Mrs. Akinyi', comment: 'Keep improving'),
-    const _GradeItem(subject: 'Social Studies', grade: 'A', percentage: 90, teacher: 'Mr. Mwangi', comment: 'Outstanding'),
-    const _GradeItem(subject: 'CRE', grade: 'B+', percentage: 76, teacher: 'Mrs. Njeri', comment: 'Very good'),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final gradesAsync = ref.watch(gradesProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Grades')),
       body: Column(
         children: [
-          // Term selector
           Padding(
             padding: const EdgeInsets.all(16),
             child: DropdownButtonFormField<String>(
-              initialValue: _selectedTerm,
+              value: _selectedTerm,
               decoration: const InputDecoration(labelText: 'Select Term', isDense: true),
               items: _terms.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
               onChanged: (v) => setState(() => _selectedTerm = v!),
             ),
           ),
-
-          // Overall average
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Overall Average', style: theme.textTheme.titleMedium),
-                Text('80.5%', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.primary)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-
-          // Subject grades list
           Expanded(
-            child: RefreshIndicator(
-              onRefresh: () async {},
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: _grades.length,
-                itemBuilder: (context, index) => _GradeCard(grade: _grades[index]),
+            child: gradesAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                    const SizedBox(height: 16),
+                    const Text('Failed to load grades'),
+                    const SizedBox(height: 8),
+                    FilledButton(onPressed: () => ref.invalidate(gradesProvider), child: const Text('Retry')),
+                  ],
+                ),
               ),
+              data: (grades) {
+                if (grades.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.grade_outlined, size: 64, color: theme.colorScheme.primary),
+                        const SizedBox(height: 16),
+                        const Text('No grades available yet'),
+                      ],
+                    ),
+                  );
+                }
+                return RefreshIndicator(
+                  onRefresh: () async => ref.invalidate(gradesProvider),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: grades.length,
+                    itemBuilder: (context, index) {
+                      final g = grades[index];
+                      final score = (g['score'] as num?)?.toDouble() ?? 0;
+                      final total = (g['total_marks'] as num?)?.toDouble() ?? 100;
+                      final pct = total > 0 ? (score / total * 100).round() : 0;
+                      final grade = _letterGrade(pct);
+
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          leading: CircleAvatar(
+                            backgroundColor: _gradeColor(grade).withValues(alpha: 0.15),
+                            child: Text(grade, style: TextStyle(fontWeight: FontWeight.bold, color: _gradeColor(grade))),
+                          ),
+                          title: Text(g['subject_name'] as String? ?? g['name'] as String? ?? 'Subject'),
+                          subtitle: Text('$pct% · ${g['teacher_name'] ?? ''}'),
+                          trailing: Text('$score/${total.toInt()}', style: theme.textTheme.bodySmall),
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
             ),
           ),
         ],
       ),
     );
   }
-}
 
-class _GradeItem {
-  final String subject, grade, teacher, comment;
-  final int percentage;
-  const _GradeItem({required this.subject, required this.grade, required this.percentage, required this.teacher, required this.comment});
-}
-
-class _GradeCard extends StatelessWidget {
-  final _GradeItem grade;
-  const _GradeCard({required this.grade});
-
-  Color _gradeColor(String g) {
-    if (g.startsWith('A')) return Colors.green;
-    if (g.startsWith('B')) return Colors.blue;
-    if (g.startsWith('C')) return Colors.orange;
-    return Colors.red;
+  String _letterGrade(int pct) {
+    if (pct >= 90) return 'A';
+    if (pct >= 80) return 'B';
+    if (pct >= 70) return 'C';
+    if (pct >= 60) return 'D';
+    if (pct >= 50) return 'E';
+    return 'F';
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = _gradeColor(grade.grade);
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            // Grade badge
-            Container(
-              width: 48, height: 48,
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-              child: Center(child: Text(grade.grade, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 18))),
-            ),
-            const SizedBox(width: 16),
-            // Subject info
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(grade.subject, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-                  const SizedBox(height: 2),
-                  Text('${grade.percentage}% · ${grade.teacher}', style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                  if (grade.comment.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Text(grade.comment, style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  Color _gradeColor(String grade) {
+    switch (grade) {
+      case 'A': return Colors.green;
+      case 'B': return Colors.blue;
+      case 'C': return Colors.orange;
+      default: return Colors.red;
+    }
   }
 }

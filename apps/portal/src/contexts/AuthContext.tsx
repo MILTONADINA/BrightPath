@@ -7,8 +7,8 @@
  * 4. Supabase returns a Session (JWT stored in Supabase's own managed storage —
  *    NOT raw localStorage. Supabase JS SDK handles token persistence internally.)
  * 5. onAuthStateChange fires → fetchUserData(userId) called
- * 6. fetchUserData calls backendApi.get('/auth/profile/:id') and backendApi.get('/auth/roles/:id')
- *    — both requests attach the JWT via the request interceptor in backend-api-client.ts
+ * 6. fetchUserData calls backendApi.get('/users/me/profile') and backendApi.get('/auth/roles')
+ *    — both use the JWT (no userId in URL); interceptor attaches token automatically
  * 7. On 401 response, backend-api-client.ts refreshes the session via
  *    supabase.auth.refreshSession() and retries the request once
  * 8. Profile + roles are set in React state, isLoading becomes false
@@ -154,7 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         for (let attempt = 0; attempt < 3; attempt++) {
           try {
-            const result = await backendApi.get<Profile>(`/auth/profile/${userId}`);
+            const result = await backendApi.get<Profile>('/users/me/profile');
             profileData = result.data;
             profileError = null;
             break; // Success!
@@ -287,12 +287,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           try {
             // OPTIMIZATION: 5s timeout for faster failure
             const result = await Promise.race([
-              backendApi.get<{ role: string }[]>(`/auth/roles/${userId}`),
+              backendApi.get<{ roles: string[] }>('/auth/roles'),
               new Promise<never>((_, reject) =>
                 setTimeout(() => reject(new Error('[Timeout] Role query exceeded 5 seconds')), 5000)
               )
             ]);
-            rolesData = result.data;
+            // Backend returns { roles: string[] } — normalize to { role: string }[]
+            const raw = result.data;
+            rolesData = Array.isArray(raw)
+              ? raw
+              : (raw as { roles: string[] })?.roles?.map(r => ({ role: r })) ?? [];
             rolesError = null;
 
             const queryDuration = Date.now() - queryStartTime;

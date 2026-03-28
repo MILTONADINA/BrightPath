@@ -85,7 +85,7 @@ jobs:
         run: pnpm install
 
       - name: Install Playwright
-        run: npx playwright install --with-deps
+        run: pnpm --filter @brightpath/portal exec playwright install --with-deps chromium
 
       - name: Run E2E tests
         run: pnpm --filter @brightpath/portal test:e2e

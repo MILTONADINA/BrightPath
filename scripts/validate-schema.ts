@@ -21,7 +21,7 @@ const __dirname = path.dirname(__filename);
 
 // Configuration
 const MIGRATIONS_DIR = path.join(__dirname, '../supabase/migrations');
-const API_DIR = path.join(__dirname, '../src/lib/api');
+const API_DIR = path.join(__dirname, '../apps/portal/src/lib/api');
 const TYPES_FILE = path.join(__dirname, '../src/integrations/supabase/types.ts');
 
 // Tables that are known to be handled specially or exist without matching the regex

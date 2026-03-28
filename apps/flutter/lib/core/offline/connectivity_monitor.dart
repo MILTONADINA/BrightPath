@@ -19,6 +19,6 @@ final isOnlineProvider = Provider<bool>((ref) {
   return ref.watch(connectivityProvider).when(
     data: (isOnline) => isOnline,
     loading: () => true, // Assume online until proven otherwise
-    error: (_, _) => true,
+    error: (e, s) => true,
   );
 });

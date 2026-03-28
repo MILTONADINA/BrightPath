@@ -5,14 +5,13 @@ services:
   # ─────────────────────────────────────────────────────────────
   - type: web
     name: brightpath-api
-    runtime: node
+    env: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     region: oregon           # change to frankfurt or singapore for lower African latency
     plan: starter            # upgrade to standard once traffic grows
     branch: main
-    autoDeploy: true
-
-    buildCommand: cd backend && npm ci && npm run build
-    startCommand: cd backend && node dist/main.js
+    autoDeploy: false        # deploys gated by GitHub Actions (backend-deploy.yml)
 
     healthCheckPath: /api/v1/health
 
@@ -22,11 +21,14 @@ services:
         value: production
 
       - key: PORT
-        value: 3000
+        value: "3000"
 
       # ── Database (Supabase PostgreSQL) ───────────────────────
       - key: DATABASE_URL
-        sync: false          # set in Render dashboard — never commit
+        sync: false          # Transaction pooler URL (port 6543) — set in Render dashboard
+
+      - key: DIRECT_URL
+        sync: false          # Direct connection URL (port 5432) — used by prisma migrate only
 
       # ── Supabase ─────────────────────────────────────────────
       - key: SUPABASE_URL
@@ -41,7 +43,11 @@ services:
       # ── CORS ─────────────────────────────────────────────────
       # Comma-separated list of allowed origins (no trailing slash)
       - key: FRONTEND_URL
-        value: https://app.brightpath.school
+        sync: false          # set in Render dashboard per environment
+
+      # ── Encryption (must be exactly 32 chars or a passphrase) ─
+      - key: ENCRYPTION_KEY
+        sync: false
 
       # ── Redis (Upstash recommended) ───────────────────────────
       - key: REDIS_ENABLED
@@ -64,10 +70,6 @@ services:
         sync: false
 
       - key: MEILISEARCH_API_KEY
-        sync: false
-
-      # ── Encryption (must be exactly 32 chars or a passphrase) ─
-      - key: ENCRYPTION_KEY
         sync: false
 
       # ── Email (Nodemailer / SMTP) ─────────────────────────────
@@ -96,6 +98,10 @@ services:
       - key: AFRICASTALKING_SENDER_ID
         value: BrightPath
 
+      # ── Swagger (set to "true" to enable docs in production) ──
+      - key: SWAGGER_ENABLED
+        value: "false"
+
       # ── App version gating (Flutter native apps) ─────────────
       - key: APP_VERSION_ANDROID_CURRENT
         value: "1.0.0"
@@ -114,7 +120,3 @@ services:
 
       - key: APP_STORE_URL_WINDOWS
         value: https://apps.microsoft.com/store/detail/brightpath/0000
-
-      # ── Misc ──────────────────────────────────────────────────
-      - key: SWAGGER_EXPORT
-        value: "false"       # set to "true" only to regenerate openapi.json

@@ -5,24 +5,38 @@ WORKDIR /app
 # Copy backend package files
 COPY backend/package.json backend/package-lock.json ./
 
-# Install ALL deps (need @nestjs/cli for build)
+# Install ALL deps (including prisma CLI in devDependencies)
 RUN npm ci
 
-# Copy backend source
+# Copy backend source (includes prisma/schema.prisma)
 COPY backend/ .
 
-# Build NestJS
-RUN npm run build
+# Generate Prisma client + build NestJS
+RUN npx prisma generate && npm run build
 
 # --- Production stage ---
 FROM node:20-alpine
 
+# Run as non-root for security
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+
 WORKDIR /app
 
 COPY --from=builder /app/package.json /app/package-lock.json ./
+
+# Install production-only deps (prisma CLI excluded — it's in devDependencies)
 RUN npm ci --omit=dev
 
+# Copy pre-generated Prisma client from builder (no CLI needed at runtime)
+COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+
+# Copy Prisma schema only (needed for ad-hoc migrations from Render shell)
+COPY --from=builder /app/prisma/schema.prisma ./prisma/schema.prisma
+
 COPY --from=builder /app/dist ./dist
+
+# Switch to non-root user
+USER appuser
 
 EXPOSE 3000
 

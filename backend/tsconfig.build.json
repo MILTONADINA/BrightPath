@@ -5,6 +5,9 @@
     "test",
     "dist",
     "**/*spec.ts",
-    "scripts"
+    "scripts",
+    "*.ts",
+    "prisma",
+    "generated"
   ]
 }

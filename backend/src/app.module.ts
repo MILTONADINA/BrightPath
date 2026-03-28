@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import * as Joi from 'joi';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { IdempotencyInterceptor } from './common/interceptors/idempotency.interceptor';
@@ -77,7 +78,23 @@ import { BackupModule } from './backup/backup.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validationSchema: Joi.object({
+        DATABASE_URL: Joi.string().required(),
+        SUPABASE_URL: Joi.string().required(),
+        SUPABASE_SERVICE_ROLE_KEY: Joi.string().required(),
+        SUPABASE_JWT_SECRET: Joi.string().required(),
+        ENCRYPTION_KEY: Joi.string().required(),
+        FRONTEND_URL: Joi.string().required(),
+        NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),
+        PORT: Joi.number().default(3000),
+      }),
+      validationOptions: {
+        abortEarly: false,
+        allowUnknown: true,
+      },
+    }),
     // Rate limiting — 3 tiers (Batch 1.2)
     ThrottlerModule.forRoot([
       { name: 'short', ttl: 1000, limit: 5 },     // 5 req/sec burst protection

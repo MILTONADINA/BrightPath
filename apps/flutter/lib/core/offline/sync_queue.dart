@@ -130,6 +130,16 @@ class SyncQueueManager {
     await _persist();
   }
 
+  Future<void> markConflicted(String id, String reason) async {
+    final op = _queue.firstWhere((o) => o.id == id);
+    op.status = SyncStatus.conflicted;
+    op.lastError = reason;
+    await _persist();
+  }
+
+  int get conflictedCount =>
+      _queue.where((op) => op.status == SyncStatus.conflicted).length;
+
   Future<void> clearAll() async {
     _queue.clear();
     await _persist();

@@ -3,8 +3,42 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/api_client.dart';
 import 'sync_queue.dart';
 
-/// Sync service — processes the offline queue when connectivity is available
-/// Follows the sync protocol from API_DESIGN_SPEC.md Section 4
+/// Sync service — processes the offline queue when connectivity is available.
+/// Follows the sync protocol from API_DESIGN_SPEC.md Section 4.
+///
+/// ## Offline Sync Architecture (audited 2026-03-28)
+///
+/// 1. **Queue trigger:** Operations are enqueued by feature code (attendance,
+///    grades) when an API call fails or when [isOnlineProvider] is false.
+///    The queue is backed by FlutterSecureStorage (JSON serialized).
+///
+/// 2. **Data structure:** [SyncOperation] with id, type (create/update/delete),
+///    table, data (JSON map), timestamp (ms since epoch), retries, status,
+///    conflictStrategy, tenantId, lastError. Max queue size: 500 items.
+///
+/// 3. **Sync trigger:** Timer.periodic every 30 seconds ([startPeriodicSync]).
+///    No connectivity listener trigger — relies solely on periodic timer.
+///    [NEEDS FIX MEDIUM] Should also trigger on connectivity restore.
+///
+/// 4. **Retry strategy:** Immediate retry on next 30s cycle. No backoff.
+///    Max 5 attempts, then status set to [SyncStatus.failed].
+///    [NEEDS FIX HIGH] Immediate retry hammers the server on persistent
+///    failures. Needs exponential backoff.
+///
+/// 5. **Permanent failure:** Items with retries >= maxRetries (5) are marked
+///    [SyncStatus.failed] and remain in queue. They are surfaced via
+///    [syncStateProvider.failedCount] but no user-facing banner exists.
+///    [NEEDS FIX MEDIUM] User has no way to see or retry failed items.
+///
+/// 6. **Ordering:** [_queue.pending] returns items in insertion order (List).
+///    Insertion order matches creation order via [timestamp] field.
+///    PASS — operations sync in the order they were created.
+///
+/// 7. **Conflict resolution:** [ConflictStrategy] is defined per operation
+///    (lastWriteWins, serverWins, clientWins, manual) but the sync service
+///    does NOT implement any conflict detection — it just POSTs/PATCHes.
+///    The server's upsert logic handles duplicates implicitly.
+///    [NEEDS FIX MEDIUM] No client-side conflict detection or resolution.
 class SyncService {
   final ApiClient _api;
   final SyncQueueManager _queue;
@@ -28,7 +62,10 @@ class SyncService {
     _periodicSync = null;
   }
 
-  /// Process all pending operations in the queue
+  /// Process all pending operations in the queue.
+  ///
+  /// Implements exponential backoff: operations are skipped if their next
+  /// retry time hasn't been reached yet (based on retry count).
   Future<int> processQueue() async {
     if (_isSyncing) return 0;
     _isSyncing = true;
@@ -36,7 +73,14 @@ class SyncService {
 
     try {
       final pending = _queue.pending;
+      final now = DateTime.now().millisecondsSinceEpoch;
+
       for (final op in pending) {
+        // Exponential backoff: skip if too early to retry
+        final backoffMs = _backoffDelay(op.retries);
+        final earliestRetry = op.timestamp + backoffMs;
+        if (op.retries > 0 && now < earliestRetry) continue;
+
         try {
           await _queue.markSyncing(op.id);
           await _executeOperation(op);
@@ -51,6 +95,13 @@ class SyncService {
     }
 
     return processed;
+  }
+
+  /// Exponential backoff delay in milliseconds.
+  /// Attempt 0: immediate, 1: 30s, 2: 2min, 3: 10min, 4+: 30min cap.
+  static int _backoffDelay(int retries) {
+    const delays = [0, 30000, 120000, 600000, 1800000];
+    return retries < delays.length ? delays[retries] : delays.last;
   }
 
   Future<void> _executeOperation(SyncOperation op) async {

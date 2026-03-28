@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,8 @@ import 'core/performance/performance_monitor.dart';
 import 'core/api/api_client.dart';
 import 'core/offline/sync_queue.dart';
 import 'core/offline/sync_service.dart';
+import 'core/desktop/tray_service.dart';
+import 'core/debug/sync_debug_overlay.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -111,6 +114,19 @@ Future<void> _deferredInit() async {
     debugPrint('[Startup] Push notification init failed (non-fatal): $e');
   }
 
+  // Desktop: system tray icon + minimize-to-tray on close
+  if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
+    try {
+      await TrayService.instance.initialize(
+        onSyncRequested: () => SyncService(api: ApiClient(), queue: SyncQueueManager()).processQueue(),
+      );
+      windowManager.addListener(TrayWindowListener());
+      await windowManager.setPreventClose(true);
+    } catch (e) {
+      debugPrint('[Startup] Tray init failed (non-fatal): $e');
+    }
+  }
+
   // Performance frame tracking — debug/profile only, no-op in release.
   if (!kReleaseMode) {
     PerformanceMonitor.instance.attachFrameTracking();
@@ -138,7 +154,9 @@ class BrightPathApp extends ConsumerWidget {
       //   PerformanceHud → debug-only overlay; transparent passthrough in release.
       builder: (context, child) {
         final gated = UpdateGate(child: child ?? const SizedBox.shrink());
-        return PerformanceHud(child: gated);
+        final withPerf = PerformanceHud(child: gated);
+        // Debug sync overlay — only visible in debug builds
+        return kDebugMode ? SyncDebugOverlay(child: withPerf) : withPerf;
       },
     );
   }

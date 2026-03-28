@@ -279,8 +279,8 @@ export class TransportService {
       data: {
         student_id: data.studentId,
         route_id: data.routeId,
-        stop_id: data.stopId,
-        academic_year_id: data.academicYearId,
+        stop_id: data.stopId ?? undefined as unknown as string,
+        academic_year_id: data.academicYearId ?? undefined as unknown as string,
         start_date: new Date(),
         is_active: true,
         tenant_id: data.tenantId,

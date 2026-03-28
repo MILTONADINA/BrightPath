@@ -138,7 +138,7 @@ export class NotificationController {
     @Body() dto: NotifyGradeReleaseDto,
   ) {
     const count = await this.notificationService.fanOutGradeRelease(
-      user.tenant_id,
+      user.tenant_id ?? '',
       dto.assessmentId,
       dto.assessmentName,
       dto.courseName,

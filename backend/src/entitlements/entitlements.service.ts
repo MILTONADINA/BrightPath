@@ -79,7 +79,7 @@ export class EntitlementsService {
       throw error;
     }
 
-    return data;
+    return data!;
   }
 
   /**

@@ -30,7 +30,7 @@ export class MessagesService {
       // 1. Create Message
       const message = await tx.messages.create({
         data: {
-          tenant_id: sender.tenant_id,
+          tenant_id: sender.tenant_id!,
           sender_id: senderId,
           subject,
           body,

@@ -103,10 +103,10 @@ export class StatsService {
       { present: number; absent: number; late: number; total: number }
     >();
     records.forEach((record) => {
-      const dateStr = record.date.toISOString().split('T')[0];
+      const dateStr = record.date.toISOString().split('T')[0]!;
       if (!trends.has(dateStr))
         trends.set(dateStr, { present: 0, absent: 0, late: 0, total: 0 });
-      const entry = trends.get(dateStr);
+      const entry = trends.get(dateStr)!;
       record.attendance_entries.forEach((e) => {
         if (e.status === 'present') entry.present++;
         else if (e.status === 'absent') entry.absent++;
@@ -140,10 +140,10 @@ export class StatsService {
       { invoiced: number; collected: number; outstanding: number }
     >();
     invoices.forEach((inv) => {
-      const monthStr = inv.created_at.toISOString().slice(0, 7);
+      const monthStr = inv.created_at!.toISOString().slice(0, 7);
       if (!trends.has(monthStr))
         trends.set(monthStr, { invoiced: 0, collected: 0, outstanding: 0 });
-      const entry = trends.get(monthStr);
+      const entry = trends.get(monthStr)!;
       entry.invoiced += Number(inv.total_amount);
       entry.collected += Number(inv.amount_paid);
       entry.outstanding += Number(inv.total_amount) - Number(inv.amount_paid);
@@ -171,11 +171,11 @@ export class StatsService {
       const score = Number(g.percentage || 0);
       if (!subjectStats.has(g.subject_id))
         subjectStats.set(g.subject_id, {
-          name: g.subjects.name,
+          name: g.subjects?.name ?? 'Unknown',
           scores: [],
           passed: 0,
         });
-      const entry = subjectStats.get(g.subject_id);
+      const entry = subjectStats.get(g.subject_id)!;
       entry.scores.push(score);
       if (score >= 50) entry.passed++;
     });
@@ -520,7 +520,7 @@ export class StatsService {
       if (!gradesBySection.has(g.class_section_id)) {
         gradesBySection.set(g.class_section_id, []);
       }
-      gradesBySection.get(g.class_section_id).push(score);
+      gradesBySection.get(g.class_section_id)!.push(score);
     }
 
     const enrollmentCountBySection = new Map<string, number>();

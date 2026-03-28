@@ -40,7 +40,7 @@ export class AssessmentsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   create(@Body() createDto: CreateAssessmentDto, @Req() req: Request) {
-    const userId = req.user.sub;
+    const userId = req.user!.sub;
     return this.assessmentsService.create(createDto, userId);
   }
 
@@ -120,7 +120,7 @@ export class AssessmentsController {
     @Query('tenantId') tenantId: string,
     @Req() req: Request,
   ) {
-    const userId = req.user.sub;
+    const userId = req.user!.sub;
     return this.assessmentsService.updateStatus(id, tenantId, status, userId);
   }
 

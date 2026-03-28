@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../monitoring/sentry_service.dart';
 import '../security/certificate_pinner.dart';
 
 /// BrightPath API client — all business data flows through NestJS backend.
@@ -180,6 +181,19 @@ class _AuthInterceptor extends Interceptor {
         // the user to the login screen.
         await Supabase.instance.client.auth.signOut();
       }
+    }
+
+    // Capture server errors (5xx) to Sentry for observability
+    if (err.response != null && err.response!.statusCode != null && err.response!.statusCode! >= 500) {
+      SentryService.captureException(
+        err,
+        stackTrace: err.stackTrace,
+        extras: {
+          'url': err.requestOptions.uri.toString(),
+          'method': err.requestOptions.method,
+          'status': err.response?.statusCode,
+        },
+      );
     }
 
     handler.next(err);

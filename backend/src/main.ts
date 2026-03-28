@@ -45,9 +45,10 @@ async function bootstrap() {
 
   // Enable CORS — production restricts to FRONTEND_URL only
   const isProduction = process.env.NODE_ENV === 'production';
+  const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, ''); // strip trailing slash
   app.enableCors({
     origin: isProduction
-      ? [process.env.FRONTEND_URL].filter(Boolean)
+      ? [frontendUrl].filter(Boolean)
       : [
           'http://localhost:5173',
           'http://localhost:8080',
@@ -57,7 +58,7 @@ async function bootstrap() {
           'http://127.0.0.1:8081',
           'http://localhost:3001',
           'http://127.0.0.1:3001',
-          process.env.FRONTEND_URL,
+          frontendUrl,
         ].filter(Boolean),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

@@ -443,13 +443,13 @@ export class AttendanceService {
     // 2. Upsert entries
     const entries: Prisma.attendance_entriesUncheckedCreateInput[] =
       studentIds.map((studentId) => ({
-        tenant_id: user.tenant_id,
+        tenant_id: user.tenant_id!,
         attendance_record_id: record.id,
         student_id: studentId,
         status: status,
       }));
 
-    const results = await this.bulkUpsertEntries(entries, user.tenant_id);
+    const results = await this.bulkUpsertEntries(entries, user.tenant_id!);
 
     // 3. Fire-and-forget: notify parents of absent students
     // Notification failure must NEVER affect attendance save
@@ -463,7 +463,8 @@ export class AttendanceService {
             });
             if (student) {
               await this.notificationService.notifyAbsence(
-                user.tenant_id,
+                studentId,
+                user.tenant_id!,
                 { date: date.toISOString().split('T')[0], studentName: `${student.first_name} ${student.last_name}` },
               );
             }

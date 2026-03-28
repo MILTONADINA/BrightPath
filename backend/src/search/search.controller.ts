@@ -77,7 +77,7 @@ export class SearchController {
   ) {
     // tenantId is always taken from the verified JWT — never from query params
     const tenantId = req.user?.tenant_id;
-    return this.searchService.searchStudents(tenantId, query, {
+    return this.searchService.searchStudents(tenantId ?? '', query, {
       status,
       limit: limit ? parseInt(limit.toString()) : undefined,
       offset: offset ? parseInt(offset.toString()) : undefined,

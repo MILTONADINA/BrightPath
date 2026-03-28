@@ -46,7 +46,7 @@ export class ClassesController {
   ) {
     return this.classesService.create({
       ...data,
-      tenant_id: req.user?.tenant_id,
+      tenant_id: req.user!.tenant_id ?? '',
     });
   }
 
@@ -61,7 +61,7 @@ export class ClassesController {
     @Query('academic_year_id') academicYearId?: string,
     @Query('class_teacher_id') teacherId?: string,
   ) {
-    return this.classesService.findAll(req.user.sub, {
+    return this.classesService.findAll(req.user!.sub, {
       academicYearId,
       teacherId,
     });
@@ -142,7 +142,7 @@ export class ClassesController {
   @ApiResponse({ status: 200, description: 'Grade levels returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAllGradeLevels(@Req() req: Request) {
-    return this.classesService.findAllGradeLevels(req.user.sub);
+    return this.classesService.findAllGradeLevels(req.user!.sub);
   }
 
   @Post('grade-levels')
@@ -156,7 +156,7 @@ export class ClassesController {
     @Req() req: Request,
     @Body() data: CreateGradeLevelDto,
   ) {
-    return this.classesService.createGradeLevel(req.user.sub, data as any);
+    return this.classesService.createGradeLevel(req.user!.sub, data as any);
   }
 
   @Patch('grade-levels/:id')

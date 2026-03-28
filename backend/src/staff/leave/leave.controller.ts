@@ -51,7 +51,7 @@ export class LeaveController {
   @ApiOperation({ summary: 'Approve a leave request' })
   approve(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    const approverId = req.user.sub;
+    const approverId = req.user!.sub;
     return this.leaveService.approve(id, tenantId, approverId);
   }
 
@@ -63,7 +63,7 @@ export class LeaveController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    const approverId = req.user.sub;
+    const approverId = req.user!.sub;
     return this.leaveService.reject(id, tenantId, approverId, reason);
   }
 
@@ -71,7 +71,7 @@ export class LeaveController {
   @ApiOperation({ summary: 'Cancel a leave request' })
   cancel(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    const staffId = req.user.sub; // Use sub as staff identifier
+    const staffId = req.user!.sub; // Use sub as staff identifier
     return this.leaveService.cancel(id, tenantId, staffId);
   }
 

@@ -30,6 +30,8 @@ export interface JwtPayload {
 export interface AuthUser extends JwtPayload {
   /** Alias for sub (user ID) */
   userId?: string;
+  /** Tenant ID from public_users table */
+  tenant_id?: string;
 }
 
 /**

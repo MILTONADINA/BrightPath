@@ -53,7 +53,7 @@ export class AttendanceController {
     @Req() req: Request,
     @Body() dto: CreateAttendanceRecordDto,
   ) {
-    return this.attendanceService.createRecord(req.user.sub, dto as any);
+    return this.attendanceService.createRecord(req.user!.sub, dto as any);
   }
 
   @Post('entries')
@@ -89,7 +89,7 @@ export class AttendanceController {
     @Body() dto: BulkMarkAttendanceDto,
   ) {
     return this.attendanceService.markBulkAttendance(
-      req.user.sub,
+      req.user!.sub,
       dto.classId,
       new Date(dto.date),
       dto.studentIds,
@@ -108,7 +108,7 @@ export class AttendanceController {
     @Query() query: AttendanceRecordsQueryDto,
   ) {
     return this.attendanceService.findAllRecords(
-      req.user.sub,
+      req.user!.sub,
       query.class_id,
       query.date ? new Date(query.date) : undefined,
       query.startDate ? new Date(query.startDate) : undefined,
@@ -166,7 +166,7 @@ export class AttendanceController {
     @Query() query: AttendanceStatsQueryDto,
   ) {
     return this.attendanceService.getStudentStats(
-      req.user.sub,
+      req.user!.sub,
       studentId,
       query.startDate ? new Date(query.startDate) : undefined,
       query.endDate ? new Date(query.endDate) : undefined,
@@ -184,7 +184,7 @@ export class AttendanceController {
     @Query() query: ClassStatsQueryDto,
   ) {
     return this.attendanceService.getClassStats(
-      req.user.sub,
+      req.user!.sub,
       classId,
       query.date ? new Date(query.date) : undefined,
     );
@@ -196,7 +196,7 @@ export class AttendanceController {
   @ApiResponse({ status: 200, description: 'School attendance summary' })
   getSchoolStats(@Req() req: Request, @Query() query: ClassStatsQueryDto) {
     return this.attendanceService.getSchoolStats(
-      req.user.sub,
+      req.user!.sub,
       query.date ? new Date(query.date) : undefined,
     );
   }
@@ -210,7 +210,7 @@ export class AttendanceController {
     @Req() req: Request,
     @Param('teacherId', ParseUUIDPipe) teacherId: string,
   ) {
-    return this.attendanceService.getTeacherStats(req.user.sub, teacherId);
+    return this.attendanceService.getTeacherStats(req.user!.sub, teacherId);
   }
 
   @Get('trends')
@@ -219,7 +219,7 @@ export class AttendanceController {
   @ApiResponse({ status: 200, description: 'Daily attendance rates over the specified period' })
   getTrends(@Req() req: Request, @Query() query: AttendanceTrendsQueryDto) {
     return this.attendanceService.getTrends(
-      req.user.sub,
+      req.user!.sub,
       query.days ? parseInt(query.days) : 7,
     );
   }

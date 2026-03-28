@@ -339,7 +339,7 @@ export class TeacherService {
         });
       }
       if (e.class_section_id && e.class_sections) {
-        map.get(e.subject_id).classes.push({
+        map.get(e.subject_id)!.classes.push({
           id: e.class_section_id,
           name: e.class_sections.name,
         });
@@ -536,7 +536,7 @@ export class TeacherService {
 
   async getAnalyticsPerformance(userId: string, tenantId: string) {
     const classes = await this.getMyClasses(userId, tenantId);
-    const results = [];
+    const results: Array<{ class_id: string; average_score: number; pass_rate: number }> = [];
     for (const c of classes) {
       const grades = await this.prisma.grades.findMany({
         where: { class_section_id: c.class_id, subject_id: c.subject_id, tenant_id: tenantId },

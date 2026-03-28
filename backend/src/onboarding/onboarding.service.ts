@@ -102,7 +102,7 @@ export class OnboardingService {
         expires_in_hours,
       );
       notificationSent = emailResult.success;
-      notificationError = emailResult.error;
+      notificationError = emailResult.error ?? null;
     } else {
       // SMS/WhatsApp logic unimplemented in EmailService wrapper
       notificationError = 'Channel not supported yet';

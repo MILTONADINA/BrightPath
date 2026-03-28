@@ -712,10 +712,10 @@ export class GradesService {
           {
             tenant_id: tenantId,
             student_id: g.student_id,
-            subject_id: assessment.subject_id,
+            subject_id: assessment.subject_id ?? '',
             assessment_id: assessment.id,
-            class_id: assessment.class_section_id,
-            term_id: assessment.term_id,
+            class_id: assessment.class_section_id ?? '',
+            term_id: assessment.term_id ?? '',
             marks_obtained: g.score,
             max_marks: Number(assessment.max_marks),
             letter_grade: this.calculateLetterGrade(
@@ -729,7 +729,7 @@ export class GradesService {
       } catch (e: unknown) {
         errors++;
         const message = e instanceof Error ? e.message : 'Unknown error';
-        errorList.push({ row: imported + errors, message });
+        (errorList as Array<{ row: number; message: string }>).push({ row: imported + errors, message });
       }
     }
     return {
@@ -797,15 +797,15 @@ export class GradesService {
 
       if (!subjectResults.has(subjectId)) {
         subjectResults.set(subjectId, {
-          subject: grade.subjects.name,
-          code: grade.subjects.code,
+          subject: grade.subjects?.name ?? null,
+          code: grade.subjects?.code ?? null,
           assessments: [],
           totalPoints: 0,
           totalMaxMarks: 0,
         });
       }
 
-      const entry = subjectResults.get(subjectId);
+      const entry = subjectResults.get(subjectId)!;
       entry.assessments.push({
         assessment: grade.assessments?.name || 'Unknown',
         type: grade.assessments?.type,
@@ -883,7 +883,7 @@ export class GradesService {
       take: 1000, // Transcript generation - larger but still bounded
     });
 
-    const termIds = [...new Set(grades.map((g) => g.term_id).filter(Boolean))];
+    const termIds = [...new Set(grades.map((g) => g.term_id).filter((id): id is string => Boolean(id)))];
     const terms = await this.prisma.terms.findMany({
       where: { id: { in: termIds }, tenant_id: tenantId },
     });
@@ -913,7 +913,7 @@ export class GradesService {
         });
       }
 
-      const termEntry = transcript.get(grade.term_id);
+      const termEntry = transcript.get(grade.term_id)!;
 
       if (!termEntry.subjects.has(grade.subject_id)) {
         termEntry.subjects.set(grade.subject_id, {
@@ -924,7 +924,7 @@ export class GradesService {
         });
       }
 
-      const subjEntry = termEntry.subjects.get(grade.subject_id);
+      const subjEntry = termEntry.subjects.get(grade.subject_id)!;
       subjEntry.totalPoints += Number(grade.marks_obtained);
       subjEntry.totalMax += Number(grade.max_marks);
     }

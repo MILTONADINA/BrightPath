@@ -1,10 +1,16 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma, attendance_entries } from '@prisma/client';
+import { NotificationService } from '../notifications/notification.service';
 
 @Injectable()
 export class AttendanceService {
-  constructor(private prisma: PrismaService) {}
+  private readonly logger = new Logger(AttendanceService.name);
+
+  constructor(
+    private prisma: PrismaService,
+    private notificationService: NotificationService,
+  ) {}
 
   async createRecord(
     userId: string,
@@ -443,7 +449,32 @@ export class AttendanceService {
         status: status,
       }));
 
-    return this.bulkUpsertEntries(entries, user.tenant_id);
+    const results = await this.bulkUpsertEntries(entries, user.tenant_id);
+
+    // 3. Fire-and-forget: notify parents of absent students
+    // Notification failure must NEVER affect attendance save
+    if (status === 'absent') {
+      Promise.allSettled(
+        studentIds.map(async (studentId) => {
+          try {
+            const student = await this.prisma.students.findUnique({
+              where: { id: studentId },
+              select: { first_name: true, last_name: true, guardian_email: true },
+            });
+            if (student) {
+              await this.notificationService.notifyAbsence(
+                user.tenant_id,
+                { date: date.toISOString().split('T')[0], studentName: `${student.first_name} ${student.last_name}` },
+              );
+            }
+          } catch (e) {
+            this.logger.warn(`Failed to notify for student ${studentId}: ${e}`);
+          }
+        }),
+      ).catch(() => {}); // Swallow — fire-and-forget
+    }
+
+    return results;
   }
   async getTrends(userId: string, days: number = 7) {
     const user = await this.prisma.profiles.findUnique({

@@ -124,7 +124,7 @@ class FileUploadService {
         data: {
           'fileName': fileName,
           'mimeType': mimeType,
-          'context': ?context,
+          if (context != null) 'context': context,
         },
       );
 
@@ -218,7 +218,7 @@ class FileUploadService {
       tenantId: '', // populated by sync service on retry
       data: {
         'filePath': file.path,
-        'context': ?context,
+        if (context != null) 'context': context,
       },
     );
     await _syncQueue.enqueue(operation);

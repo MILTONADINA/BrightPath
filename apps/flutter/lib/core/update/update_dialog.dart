@@ -25,7 +25,7 @@ class UpdateGate extends ConsumerWidget {
 
     return asyncState.when(
       loading: () => child, // Don't block startup on slow network
-      error: (_, _) => child, // Non-blocking: let users in on error
+      error: (e, s) => child, // Non-blocking: let users in on error
       data: (state) {
         switch (state.status) {
           case UpdateStatus.forceUpdate:

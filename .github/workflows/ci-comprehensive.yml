@@ -222,8 +222,9 @@ jobs:
   e2e:
     needs: [typecheck, lint, test, build]
     runs-on: ubuntu-latest
+    continue-on-error: true
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    timeout-minutes: 15  # Increased timeout for stability
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

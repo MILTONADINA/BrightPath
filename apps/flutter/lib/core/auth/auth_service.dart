@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../monitoring/sentry_service.dart';
+import '../offline/sync_service.dart';
+import '../../features/messaging/providers/messages_providers.dart';
 
 /// Auth state
 enum AuthStatus { unknown, authenticated, unauthenticated }
@@ -79,6 +82,17 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   Future<void> signOut() async {
+    // SECURITY: Invalidate all user-scoped providers on logout.
+    // Prevents stale tenant data rendering for next user on shared devices.
+    try {
+      ref.invalidate(conversationsProvider);
+      ref.invalidate(syncQueueProvider);
+      ref.invalidate(syncServiceProvider);
+      ref.invalidate(syncStateProvider);
+    } catch (e) {
+      debugPrint('[Auth] Provider invalidation failed (non-fatal): $e');
+    }
+
     await Supabase.instance.client.auth.signOut();
     await _clearTokens();
   }

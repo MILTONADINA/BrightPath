@@ -2,6 +2,7 @@ import { Controller, Get, Post, Body, UseGuards, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsNotEmpty, IsOptional, IsObject } from 'class-validator';
 import { StatsService } from './stats.service';
+import { InsightsService } from './insights.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -24,7 +25,10 @@ class TrackOnboardingEventDto {
 @Controller('analytics')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AnalyticsController {
-  constructor(private readonly statsService: StatsService) {}
+  constructor(
+    private readonly statsService: StatsService,
+    private readonly insightsService: InsightsService,
+  ) {}
 
   @Get('dashboard/stats')
   @ApiOperation({ summary: 'Get dashboard statistics' })
@@ -36,6 +40,15 @@ export class AnalyticsController {
   )
   async getDashboardStats(@CurrentUser() user: { userId: string }) {
     return this.statsService.getDashboardStats(user.userId);
+  }
+
+  @Get('insights')
+  @ApiOperation({ summary: 'Get AI-powered school insights (cached 1hr, rate-limited 10/hr per tenant)' })
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
+  async getInsights(@CurrentUser() user: { userId: string; tenant_id?: string }) {
+    const tenantId = user.tenant_id;
+    if (!tenantId) return { insights: [] };
+    return { insights: await this.insightsService.getInsights(tenantId) };
   }
 
   @Get('attendance/trends')

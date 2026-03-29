@@ -872,6 +872,7 @@ model alumni_employment {
   @@index([alumni_id], map: "idx_alumni_employment_alumni")
   @@index([created_at(sort: Desc)], map: "idx_alumni_employment_created_at")
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -889,6 +890,7 @@ model alumni_event_registrations {
   @@index([alumni_id], map: "idx_alumni_event_registrations_alumni")
   @@index([event_id], map: "idx_alumni_event_registrations_event")
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
@@ -950,6 +952,7 @@ model analytics_monthly_metrics {
   created_at          DateTime? @default(now()) @db.Timestamptz(6)
 
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -1159,6 +1162,7 @@ model asset_maintenance {
   @@index([asset_id], map: "idx_asset_maintenance_asset")
   @@index([maintenance_date(sort: Desc)], map: "idx_asset_maintenance_date")
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -1190,6 +1194,7 @@ model asset_transfers {
   @@index([from_user], map: "idx_asset_transfers_from_user")
   @@index([to_user], map: "idx_asset_transfers_to_user")
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -3495,6 +3500,7 @@ model email_logs {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// tenant isolation via User → tenantId (ephemeral auth data)
 model email_verification_codes {
   id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id     String     @db.Uuid
@@ -3545,6 +3551,7 @@ model equipment_usage_log {
   @@index([student_id], map: "idx_equipment_usage_log_student_id_fk")
   @@index([user_id], map: "idx_equipment_usage_log_user_id_fk")
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -4199,6 +4206,7 @@ model forum_replies {
   @@index([parent_reply_id], map: "idx_forum_replies_parent")
   @@index([topic_id], map: "idx_forum_replies_topic")
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -4231,6 +4239,7 @@ model forum_topics {
   @@index([last_activity_by], map: "idx_forum_topics_last_activity_by_fk")
   @@index([tags], map: "idx_forum_topics_tags", type: Gin)
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
@@ -5834,6 +5843,7 @@ model message_recipients {
   @@index([message_id], map: "idx_message_recipients_message")
   @@index([recipient_id, read_at], map: "idx_message_recipients_recipient")
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
@@ -5985,6 +5995,7 @@ model notification_preferences {
   @@index([created_at(sort: Desc)], map: "idx_notification_preferences_created_at")
   @@index([user_id], map: "idx_notification_preferences_user")
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -6171,6 +6182,7 @@ model organization_billing_contacts {
   organizations   organizations @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
@@ -6280,6 +6292,7 @@ model organizations {
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// tenant isolation via User → tenantId (ephemeral auth data)
 model otp_codes {
   id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id    String?   @db.Uuid
@@ -6390,6 +6403,7 @@ model partner_contacts {
 
   @@index([partner_id], map: "idx_partner_contacts_partner_id_fk")
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
@@ -7228,6 +7242,7 @@ model quiz_attempts {
   @@index([student_id], map: "idx_quiz_attempts_student")
   @@index([student_id, quiz_id], map: "idx_quiz_attempts_student_quiz")
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -7251,6 +7266,7 @@ model quiz_questions {
   @@index([quiz_id, display_order], map: "idx_quiz_questions_order")
   @@index([quiz_id], map: "idx_quiz_questions_quiz")
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -7406,6 +7422,7 @@ model research_members {
 
   @@unique([project_id, member_id])
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -8896,6 +8913,7 @@ model student_scholarships {
   @@index([student_id], map: "idx_student_scholarships_student")
   @@index([academic_year_id], map: "idx_student_scholarships_year")
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -9479,6 +9497,7 @@ model system_notifications {
   users           auth_users? @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
@@ -10141,6 +10160,7 @@ model thesis_examiners {
   @@index([examiner_id], map: "idx_thesis_examiners_examiner_id_fk")
   @@index([thesis_id], map: "idx_thesis_examiners_thesis_id_fk")
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -10689,6 +10709,7 @@ model usage_snapshots_daily {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// tenant isolation via User → tenantId (no direct tenant_id needed)
 model user_2fa {
   id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id      String    @unique @db.Uuid
@@ -10706,6 +10727,7 @@ model user_2fa {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// tenant isolation via User → tenantId (no direct tenant_id needed)
 model user_accessibility_preferences {
   id                      String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id                 String     @unique @db.Uuid
@@ -10799,6 +10821,7 @@ model user_invitations_v2 {
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+/// tenant isolation via User → tenantId (no direct tenant_id needed)
 model user_locale_preferences {
   id          String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id     String     @unique @db.Uuid
@@ -11206,6 +11229,7 @@ model verification_codes {
   @@schema("public")
 }
 
+/// tenant isolation via User → tenantId (no direct tenant_id needed)
 model backup_codes {
   id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id    String     @db.Uuid
@@ -11219,6 +11243,7 @@ model backup_codes {
   @@schema("public")
 }
 
+/// tenant isolation via User → tenantId (no direct tenant_id needed)
 model trusted_devices {
   id                 String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id            String     @db.Uuid
@@ -11251,6 +11276,7 @@ model login_attempts {
   @@index([email], map: "idx_login_attempts_email")
   @@index([ip_address], map: "idx_login_attempts_ip")
   @@schema("public")
+  tenant_id  String?  @db.Uuid
 }
 
 model ip_whitelist {

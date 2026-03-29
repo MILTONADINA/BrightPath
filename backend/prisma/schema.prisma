@@ -2874,6 +2874,7 @@ model credit_notes {
   @@index([student_id], map: "idx_credit_notes_student")
   @@index([tenant_id], map: "idx_credit_notes_tenant")
   @@schema("public")
+  deleted_at  DateTime?  @db.Timestamptz(6)
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
@@ -4046,6 +4047,7 @@ model fee_structures {
   @@index([organization_id], map: "idx_fee_structures_organization_id_fk")
   @@index([tenant_id], map: "idx_fee_structures_tenant")
   @@schema("public")
+  deleted_at  DateTime?  @db.Timestamptz(6)
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -4420,6 +4422,7 @@ model grades {
   @@index([term_id], map: "idx_grades_term")
   @@index([verified_by], map: "idx_grades_verified_by_fk")
   @@schema("public")
+  deleted_at  DateTime?  @db.Timestamptz(6)
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
@@ -5056,6 +5059,7 @@ model invoices {
   @@index([tenant_id], map: "idx_invoices_tenant")
   @@index([term_id], map: "idx_invoices_term")
   @@schema("public")
+  deleted_at  DateTime?  @db.Timestamptz(6)
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -6630,6 +6634,7 @@ model payments {
   @@index([student_id, payment_date(sort: Desc)], map: "idx_payments_student")
   @@index([tenant_id], map: "idx_payments_tenant")
   @@schema("public")
+  deleted_at  DateTime?  @db.Timestamptz(6)
 }
 
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
@@ -8576,6 +8581,7 @@ model student_enrollments {
   @@index([student_id], map: "idx_student_enrollments_student")
   @@index([term_id], map: "idx_student_enrollments_term_id")
   @@schema("public")
+  deleted_at  DateTime?  @db.Timestamptz(6)
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.

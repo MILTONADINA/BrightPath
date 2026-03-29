@@ -60,7 +60,7 @@ export class EmailProcessor extends WorkerHost {
         case 'send-bulk-email':
           return await this.sendBulkEmail(job.data as SendBulkEmailData);
         default:
-          throw new Error(`Unknown job type: ${job.name}`);
+          throw new new InternalServerErrorException(`Unknown job type: ${job.name}`);
       }
     } catch (error) {
       this.logger.error(`Email job ${job.id} failed:`, error);

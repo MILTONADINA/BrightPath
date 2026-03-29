@@ -21,7 +21,7 @@ export class IntegrationsService {
     // Ensure key is 32 bytes.
     const key = this.configService.get<string>('ENCRYPTION_KEY');
     if (!key) {
-      throw new Error(
+      throw new new InternalServerErrorException(
         'ENCRYPTION_KEY environment variable is required for integration credential encryption.',
       );
     }

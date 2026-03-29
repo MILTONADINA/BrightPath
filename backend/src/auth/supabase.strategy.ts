@@ -20,7 +20,7 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
     const jwtSecret = process.env.SUPABASE_JWT_SECRET;
 
     if (!jwtSecret) {
-      throw new Error(
+      throw new UnauthorizedException(
         'SUPABASE_JWT_SECRET environment variable is required. ' +
           'Find it in Supabase Dashboard: Settings > API > JWT Secret',
       );

@@ -1,0 +1,118 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsString,
+  IsOptional,
+  IsUUID,
+  IsNumber,
+  IsBoolean,
+  MaxLength,
+  Min,
+  Max,
+  Matches,
+} from 'class-validator';
+
+export class CheckPermissionDto {
+  @ApiPropertyOptional({ description: 'User ID to check (defaults to current user)' })
+  @IsOptional()
+  @IsUUID('4')
+  userId?: string;
+
+  @ApiProperty({ description: 'Action to check permission for' })
+  @IsString()
+  @MaxLength(255)
+  action: string;
+
+  @ApiPropertyOptional({ description: 'Entity type for the permission check' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  entityType?: string;
+
+  @ApiPropertyOptional({ description: 'Entity ID for the permission check' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  entityId?: string;
+}
+
+export class DevAssignRoleDto {
+  @ApiPropertyOptional({ description: 'Role to assign (defaults to admin)', default: 'admin' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  role?: string;
+}
+
+export class SetUsernameDto {
+  @ApiPropertyOptional({ description: 'User ID to set username for (defaults to current user)' })
+  @IsOptional()
+  @IsUUID('4')
+  userId?: string;
+
+  @ApiProperty({ description: 'Username to set' })
+  @IsString()
+  @MaxLength(255)
+  username: string;
+}
+
+export class ValidateUsernameDto {
+  @ApiProperty({ description: 'Username to validate' })
+  @IsString()
+  @Matches(/^[a-zA-Z0-9_]{3,20}$/, {
+    message: 'Username must be 3-20 characters, alphanumeric or underscore',
+  })
+  @MaxLength(20)
+  username: string;
+}
+
+export class LookupEmailByUsernameDto {
+  @ApiProperty({ description: 'Username to look up' })
+  @IsString()
+  @MaxLength(255)
+  username: string;
+}
+
+export class UpdateSessionSettingsDto {
+  @ApiPropertyOptional({ description: 'Session timeout in minutes' })
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(10080)
+  session_timeout_minutes?: number;
+
+  @ApiPropertyOptional({ description: 'Maximum concurrent sessions allowed' })
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(100)
+  max_concurrent_sessions?: number;
+
+  @ApiPropertyOptional({ description: 'Whether to require 2FA' })
+  @IsOptional()
+  @IsBoolean()
+  require_2fa?: boolean;
+}
+
+export class StartImpersonationDto {
+  @ApiProperty({ description: 'ID of the user to impersonate' })
+  @IsUUID('4')
+  targetUserId: string;
+
+  @ApiProperty({ description: 'Reason for impersonation' })
+  @IsString()
+  @MaxLength(2000)
+  reason: string;
+}
+
+export class LogImpersonationActionDto {
+  @ApiProperty({ description: 'Action performed during impersonation' })
+  @IsString()
+  @MaxLength(255)
+  action: string;
+
+  @ApiPropertyOptional({ description: 'Additional details about the action' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  details?: string;
+}

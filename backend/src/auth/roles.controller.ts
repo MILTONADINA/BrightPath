@@ -17,6 +17,7 @@ import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRoleContextDto, UpdateRoleContextDto } from './dto/role-context.dto';
+import { CheckRolePermissionDto } from './dto/check-role-permission.dto';
 
 
 interface AuthenticatedRequest extends Request {
@@ -160,13 +161,7 @@ export class RolesController {
   @ApiOperation({ summary: 'Check if a user has a specific permission' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async checkPermission(
-    @Body()
-    data: {
-      userId: string;
-      action: string;
-      entityType: string;
-      entityId?: string;
-    },
+    @Body() data: CheckRolePermissionDto,
   ) {
     // Get user's roles
     const roles = await this.prisma.user_roles.findMany({

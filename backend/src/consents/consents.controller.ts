@@ -11,6 +11,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
+import { GrantConsentDto, RevokeConsentDto, BatchCheckConsentsDto } from './dto/consents.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -62,7 +63,7 @@ export class ConsentsController {
   @ApiOperation({ summary: 'Grant consent' })
   async grantConsent(
     @Request() req: AuthenticatedRequest,
-    @Body() data: { type: string; version?: string },
+    @Body() data: GrantConsentDto,
   ) {
     const userId = req.user.sub;
     const tenantId = req.user.tenant_id || '';
@@ -86,7 +87,7 @@ export class ConsentsController {
   @ApiOperation({ summary: 'Revoke consent' })
   async revokeConsent(
     @Request() req: AuthenticatedRequest,
-    @Body() data: { type: string },
+    @Body() data: RevokeConsentDto,
   ) {
     const userId = req.user.sub;
 
@@ -112,7 +113,7 @@ export class ConsentsController {
   @ApiOperation({ summary: 'Batch check consents for multiple users' })
   async batchCheckConsents(
     @Request() _req: AuthenticatedRequest,
-    @Body() data: { userIds: string[]; type: string },
+    @Body() data: BatchCheckConsentsDto,
   ) {
     try {
       const consents = await this.prisma.$queryRaw<Array<{ user_id: string }>>`

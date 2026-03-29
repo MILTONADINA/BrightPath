@@ -28,6 +28,8 @@ import { CreatePaymentDto } from './finance/dto/create-payment.dto';
 import { VerifyReceiptDto } from './finance/dto/verify-receipt.dto';
 import { UpdateFeeStructureDto } from './finance/dto/update-fee-structure.dto';
 import { UpdateInvoiceDto } from './finance/dto/update-invoice.dto';
+import { ReconcilePaymentDto } from './finance/dto/reconcile-payment.dto';
+import { CreatePaymentPlanDto } from './finance/dto/create-payment-plan.dto';
 import * as ExcelJS from 'exceljs';
 import { Response } from 'express';
 
@@ -367,12 +369,12 @@ export class FinanceController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   reconcilePaymentManual(
     @Request() req: AuthenticatedRequest,
-    @Body() data: { paymentId: string; invoiceId: string; amount: number },
+    @Body() dto: ReconcilePaymentDto,
   ) {
     return this.reconciliationService.applyPaymentToInvoice(
-      data.paymentId,
-      data.invoiceId,
-      data.amount,
+      dto.paymentId,
+      dto.invoiceId,
+      dto.amount,
       req.user.tenant_id,
     );
   }
@@ -436,18 +438,10 @@ export class FinanceController {
   @ApiOperation({ summary: 'Create a payment plan' })
   @Roles(UserRole.ADMIN, UserRole.BURSAR, UserRole.PARENT)
   async createPaymentPlan(
-    @Body()
-    body: {
-      studentId: string;
-      totalAmount: number;
-      installmentsCount: number;
-      frequency: string;
-      startDate: string;
-      currency: string;
-    },
+    @Body() dto: CreatePaymentPlanDto,
     @Request() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id ?? '';
-    return this.paymentService.createPaymentPlan(tenantId, body);
+    return this.paymentService.createPaymentPlan(tenantId, dto);
   }
 }

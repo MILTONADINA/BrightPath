@@ -18,6 +18,16 @@ import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
 import { Public } from './public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  CheckPermissionDto,
+  DevAssignRoleDto,
+  SetUsernameDto,
+  ValidateUsernameDto,
+  LookupEmailByUsernameDto,
+  UpdateSessionSettingsDto,
+  StartImpersonationDto,
+  LogImpersonationActionDto,
+} from './dto/auth.dto';
 
 class EndImpersonationDto {
   @ApiPropertyOptional()
@@ -49,13 +59,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Check user permission' })
   async checkPermission(
     @Request() req: AuthenticatedRequest,
-    @Body()
-    data: {
-      userId?: string;
-      action: string;
-      entityType?: string;
-      entityId?: string;
-    },
+    @Body() data: CheckPermissionDto,
   ) {
     const userId = data.userId || req.user.sub;
 
@@ -125,7 +129,7 @@ export class AuthController {
   @ApiOperation({ summary: '[DEV] Self-assign a role' })
   async devAssignRole(
     @Request() req: AuthenticatedRequest,
-    @Body() data: { role?: string },
+    @Body() data: DevAssignRoleDto,
   ) {
     // Block in production
     if (process.env.NODE_ENV === 'production') {
@@ -206,7 +210,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Set username for a user' })
   async setUsername(
     @Request() req: AuthenticatedRequest,
-    @Body() data: { userId?: string; username: string },
+    @Body() data: SetUsernameDto,
   ) {
     const userId = data.userId || req.user.sub;
     const tenantId = req.user.tenant_id || '';
@@ -250,7 +254,7 @@ export class AuthController {
   @Throttle({ long: { ttl: 60000, limit: 10 } }) // 10/min — user enumeration risk
   @Post('username/validate')
   @ApiOperation({ summary: 'Validate a username format and availability' })
-  async validateUsername(@Body() data: { username: string }) {
+  async validateUsername(@Body() data: ValidateUsernameDto) {
     const username = data.username;
     const isValidFormat = /^[a-zA-Z0-9_]{3,20}$/.test(username);
 
@@ -281,7 +285,7 @@ export class AuthController {
   @Throttle({ long: { ttl: 60000, limit: 5 } }) // 5/min — public endpoint, strict
   @Post('username/lookup-email')
   @ApiOperation({ summary: 'Look up email by username (public)' })
-  async lookupEmailByUsername(@Body() data: { username: string }) {
+  async lookupEmailByUsername(@Body() data: LookupEmailByUsernameDto) {
     try {
       const result = await this.prisma.$queryRaw<Array<{ email: string }>>`
         SELECT u.email FROM user_identity ui
@@ -305,12 +309,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Update session settings for tenant' })
   async updateSessionSettings(
     @Request() req: AuthenticatedRequest,
-    @Body()
-    data: {
-      session_timeout_minutes?: number;
-      max_concurrent_sessions?: number;
-      require_2fa?: boolean;
-    },
+    @Body() data: UpdateSessionSettingsDto,
   ) {
     const tenantId = req.user.tenant_id || '';
     try {
@@ -337,7 +336,7 @@ export class AuthController {
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async startImpersonation(
     @Request() req: AuthenticatedRequest,
-    @Body() data: { targetUserId: string; reason: string },
+    @Body() data: StartImpersonationDto,
   ) {
     const adminId = req.user.sub;
     const tenantId = req.user.tenant_id || '';
@@ -390,7 +389,7 @@ export class AuthController {
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   async logImpersonationAction(
     @Param('sessionId') sessionId: string,
-    @Body() data: { action: string; details?: string },
+    @Body() data: LogImpersonationActionDto,
   ) {
     try {
       await this.prisma.$executeRaw`

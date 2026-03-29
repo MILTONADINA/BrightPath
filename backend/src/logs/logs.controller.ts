@@ -11,6 +11,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import { LogErrorDto, LogDebugDto } from './dto/logs.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -37,13 +38,7 @@ export class LogsController {
   @ApiOperation({ summary: 'Log an error from the frontend' })
   async logError(
     @Request() req: AuthenticatedRequest,
-    @Body()
-    data: {
-      message: string;
-      stack?: string;
-      severity?: string;
-      context?: Record<string, unknown>;
-    },
+    @Body() data: LogErrorDto,
   ) {
     const userId = req.user.sub;
     const tenantId = req.user.tenant_id || '';
@@ -71,12 +66,7 @@ export class LogsController {
   @ApiOperation({ summary: 'Log debug info from the frontend' })
   logDebug(
     @Request() req: AuthenticatedRequest,
-    @Body()
-    data: {
-      message: string;
-      level?: string;
-      context?: Record<string, unknown>;
-    },
+    @Body() data: LogDebugDto,
   ) {
     const userId = req.user.sub;
     const level = data.level || 'debug';

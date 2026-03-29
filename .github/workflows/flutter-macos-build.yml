@@ -19,6 +19,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'master'
+          # TODO: Switch to stable when Flutter stable ships Dart 3.11+          # Features used: wildcard patterns, null-aware elements          # Track: https://github.com/flutter/flutter/releases
           cache: true
 
       - name: Enable macOS desktop

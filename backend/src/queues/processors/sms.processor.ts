@@ -40,7 +40,7 @@ export class SmsProcessor extends WorkerHost {
         case 'send-bulk-sms':
           return await this.sendBulkSMS(job.data as SendBulkSmsData);
         default:
-          throw new Error(`Unknown job type: ${job.name}`);
+          throw new new InternalServerErrorException(`Unknown job type: ${job.name}`);
       }
     } catch (error) {
       this.logger.error(`SMS job ${String(job.id)} failed:`, error);

@@ -1,0 +1,117 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  IsArray,
+  IsUUID,
+  IsString,
+  IsOptional,
+  IsDateString,
+  IsIn,
+  MaxLength,
+  ValidateNested,
+  ArrayMinSize,
+} from 'class-validator';
+
+class BulkEnrollmentItemDto {
+  @ApiProperty({ description: 'Student ID' })
+  @IsUUID('4')
+  student_id: string;
+
+  @ApiProperty({ description: 'Class section ID' })
+  @IsUUID('4')
+  class_section_id: string;
+
+  @ApiProperty({ description: 'Grade level ID' })
+  @IsUUID('4')
+  grade_level_id: string;
+
+  @ApiProperty({ description: 'Academic year ID' })
+  @IsUUID('4')
+  academic_year_id: string;
+}
+
+export class BulkEnrollDto {
+  @ApiProperty({ description: 'List of enrollments to create', type: [BulkEnrollmentItemDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => BulkEnrollmentItemDto)
+  enrollments: BulkEnrollmentItemDto[];
+}
+
+export class BulkEnrollStudentsDto {
+  @ApiProperty({ description: 'List of student IDs to enroll', type: [String] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsUUID('4', { each: true })
+  studentIds: string[];
+
+  @ApiProperty({ description: 'Class section ID' })
+  @IsUUID('4')
+  classSectionId: string;
+
+  @ApiProperty({ description: 'Grade level ID' })
+  @IsUUID('4')
+  gradeLevelId: string;
+
+  @ApiProperty({ description: 'Academic year ID' })
+  @IsUUID('4')
+  academicYearId: string;
+}
+
+export class PromoteEnrollmentsDto {
+  @ApiProperty({ description: 'Source class section ID' })
+  @IsUUID('4')
+  fromClassSectionId: string;
+
+  @ApiProperty({ description: 'Target class section ID' })
+  @IsUUID('4')
+  toClassSectionId: string;
+
+  @ApiProperty({ description: 'Target grade level ID' })
+  @IsUUID('4')
+  toGradeLevelId: string;
+
+  @ApiProperty({ description: 'Academic year ID' })
+  @IsUUID('4')
+  academicYearId: string;
+}
+
+export class BatchPromoteDto {
+  @ApiProperty({ description: 'List of enrollment IDs to promote', type: [String] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsUUID('4', { each: true })
+  enrollmentIds: string[];
+
+  @ApiProperty({ description: 'Target class section ID' })
+  @IsUUID('4')
+  toClassSectionId: string;
+
+  @ApiProperty({ description: 'Target grade level ID' })
+  @IsUUID('4')
+  toGradeLevelId: string;
+
+  @ApiProperty({ description: 'Academic year ID' })
+  @IsUUID('4')
+  academicYearId: string;
+}
+
+export class UpdateEnrollmentDto {
+  @ApiPropertyOptional({ description: 'New enrollment status', enum: ['enrolled', 'withdrawn', 'completed', 'transferred'] })
+  @IsOptional()
+  @IsString()
+  @IsIn(['enrolled', 'withdrawn', 'completed', 'transferred'])
+  status?: string;
+
+  @ApiPropertyOptional({ description: 'Date of withdrawal' })
+  @IsOptional()
+  @IsDateString()
+  withdrawal_date?: string;
+
+  @ApiPropertyOptional({ description: 'Reason for withdrawal' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  withdrawal_reason?: string;
+}

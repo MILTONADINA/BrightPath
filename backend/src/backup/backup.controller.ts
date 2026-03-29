@@ -12,6 +12,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { Request } from 'express';
+import { RestoreBackupDto } from './dto/restore-backup.dto';
 
 @ApiTags('Backup')
 @ApiBearerAuth('supabase-jwt')
@@ -41,8 +42,8 @@ export class BackupController {
   @ApiOperation({ summary: 'Restore tenant data from a JSON backup' })
   @ApiResponse({ status: 201, description: 'Data restored successfully' })
   @ApiResponse({ status: 400, description: 'Invalid backup format' })
-  restoreData(@Body() backup: any, @Req() req: Request) {
+  restoreData(@Body() dto: RestoreBackupDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.backupService.restoreData(tenantId, backup);
+    return this.backupService.restoreData(tenantId, dto);
   }
 }

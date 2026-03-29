@@ -16,6 +16,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSubjectDto, UpdateSubjectDto } from './dto/subject.dto';
+import { EnrollStudentCourseDto } from './dto/enroll-student-course.dto';
 
 
 interface AuthenticatedRequest extends Request {
@@ -133,7 +134,7 @@ export class SubjectsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   async enrollStudent(
     @Request() req: AuthenticatedRequest,
-    @Body() data: { studentId: string; courseId: string },
+    @Body() data: EnrollStudentCourseDto,
   ) {
     return this.prisma.student_course_enrollments.create({
       data: {

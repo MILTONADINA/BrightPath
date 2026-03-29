@@ -5,6 +5,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentUser } from '../auth/current-user.decorator';
+import { CreatePlanTemplateDto } from './dto/create-plan-template.dto';
 
 
 /**
@@ -49,15 +50,7 @@ export class PlanTemplatesController {
   @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
   async create(
     @CurrentUser() user: { userId: string },
-    @Body()
-    data: {
-      name: string;
-      version?: number;
-      status?: string;
-      features?: Record<string, unknown>;
-      parameters?: Record<string, unknown>;
-      pricing?: Record<string, unknown>;
-    },
+    @Body() data: CreatePlanTemplateDto,
   ) {
     try {
       const template = await this.prisma.plan_templates.create({

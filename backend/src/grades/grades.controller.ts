@@ -26,6 +26,7 @@ import { CreateGradeDto } from './dto/create-grade.dto';
 import { UpdateGradeDto } from './dto/update-grade.dto';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
 import { ApproveGradeDto, VoidAssessmentDto, BulkGradeEntryDto } from './dto/grades-misc.dto';
+import { PublishBulkGradesDto } from './dto/publish-bulk-grades.dto';
 import { GradesQueryDto, GradeStatisticsQueryDto } from './dto/grades-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -155,8 +156,8 @@ export class GradesController {
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   @ApiOperation({ summary: 'Bulk publish multiple grades' })
   @ApiResponse({ status: 200, description: 'Grades published' })
-  publishBulk(@Body() ids: string[], @Query('tenantId') tenantId: string, @Req() req: Request) {
-    return this.gradesService.publishBulk(ids, tenantId, req.user!.sub);
+  publishBulk(@Body() dto: PublishBulkGradesDto, @Query('tenantId') tenantId: string, @Req() req: Request) {
+    return this.gradesService.publishBulk(dto.ids, tenantId, req.user!.sub);
   }
 
   // ============ GRADING SYSTEMS ============

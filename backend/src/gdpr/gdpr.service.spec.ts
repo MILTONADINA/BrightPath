@@ -1,0 +1,161 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
+import { GdprService } from './gdpr.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('GdprService', () => {
+  let service: GdprService;
+  let prisma: any;
+
+  const mockTenantId = 'tenant-uuid-456';
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        GdprService,
+        {
+          provide: PrismaService,
+          useValue: {
+            tenant_settings: {
+              findMany: jest.fn(),
+              findFirst: jest.fn(),
+              findUnique: jest.fn(),
+              create: jest.fn(),
+              update: jest.fn(),
+            },
+            profiles: {
+              findUnique: jest.fn(),
+              update: jest.fn(),
+            },
+            student_enrollments: {
+              findMany: jest.fn(),
+              updateMany: jest.fn(),
+            },
+            grades: { findMany: jest.fn() },
+            attendance_entries: { findMany: jest.fn() },
+            medical_records: {
+              findFirst: jest.fn(),
+              updateMany: jest.fn(),
+            },
+            notifications: {
+              findMany: jest.fn(),
+              deleteMany: jest.fn(),
+            },
+            security_audit_events: { create: jest.fn() },
+          },
+        },
+      ],
+    }).compile();
+
+    service = module.get<GdprService>(GdprService);
+    prisma = module.get(PrismaService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('findConsentsByUser', () => {
+    it('should return consents scoped by tenant and user', async () => {
+      prisma.tenant_settings.findMany.mockResolvedValue([
+        {
+          id: 'c1',
+          settings: { consent_type: 'data_processing', granted: true, granted_at: '2026-01-01', version: 1 },
+        },
+      ]);
+
+      const result = await service.findConsentsByUser('u1', mockTenantId);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].consent_type).toBe('data_processing');
+      expect(prisma.tenant_settings.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: mockTenantId }),
+        }),
+      );
+    });
+  });
+
+  describe('upsertConsent', () => {
+    it('should create new consent when none exists', async () => {
+      prisma.tenant_settings.findFirst.mockResolvedValue(null);
+      prisma.tenant_settings.create.mockResolvedValue({ id: 'new' });
+
+      await service.upsertConsent('u1', 'marketing', true, mockTenantId);
+
+      expect(prisma.tenant_settings.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ tenant_id: mockTenantId }),
+        }),
+      );
+    });
+
+    it('should update existing consent', async () => {
+      prisma.tenant_settings.findFirst.mockResolvedValue({
+        id: 'c1',
+        settings: { version: 1 },
+      });
+      prisma.tenant_settings.update.mockResolvedValue({ id: 'c1' });
+
+      await service.upsertConsent('u1', 'marketing', false, mockTenantId);
+
+      expect(prisma.tenant_settings.update).toHaveBeenCalled();
+    });
+  });
+
+  describe('updateConsent', () => {
+    it('should throw NotFoundException for invalid consent', async () => {
+      prisma.tenant_settings.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateConsent('bad-id', true, mockTenantId),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('requestDataExport', () => {
+    it('should compile all user data and log audit event', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ id: 'u1', full_name: 'Test' });
+      prisma.student_enrollments.findMany.mockResolvedValue([]);
+      prisma.grades.findMany.mockResolvedValue([]);
+      prisma.attendance_entries.findMany.mockResolvedValue([]);
+      prisma.medical_records.findFirst.mockResolvedValue(null);
+      prisma.notifications.findMany.mockResolvedValue([]);
+      prisma.tenant_settings.findMany.mockResolvedValue([]);
+      prisma.security_audit_events.create.mockResolvedValue({});
+
+      const result = await service.requestDataExport('u1', 'json', mockTenantId);
+
+      expect(result.success).toBe(true);
+      expect(result.data.profile).toBeTruthy();
+      expect(prisma.security_audit_events.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            event_type: 'data_export_completed',
+            tenant_id: mockTenantId,
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('requestDataErasure', () => {
+    it('should anonymize profile and log audit trail', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ id: 'u1', full_name: 'Test' });
+      prisma.profiles.update.mockResolvedValue({});
+      prisma.student_enrollments.updateMany.mockResolvedValue({ count: 2 });
+      prisma.notifications.deleteMany.mockResolvedValue({ count: 5 });
+      prisma.medical_records.updateMany.mockResolvedValue({ count: 1 });
+      prisma.tenant_settings.findMany.mockResolvedValue([]);
+      prisma.security_audit_events.create.mockResolvedValue({});
+
+      const result = await service.requestDataErasure('u1', 'GDPR request', mockTenantId);
+
+      expect(result.success).toBe(true);
+      expect(result.counts.profileAnonymized).toBe(true);
+      expect(prisma.profiles.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'erased' }),
+        }),
+      );
+    });
+  });
+});

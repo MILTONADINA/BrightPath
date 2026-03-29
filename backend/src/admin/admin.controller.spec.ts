@@ -1,0 +1,90 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { AdminController } from './admin.controller';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('AdminController', () => {
+  let controller: AdminController;
+  let prisma: any;
+
+  const mockUser = { userId: 'user-1', tenantId: 'tenant-1' };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AdminController],
+      providers: [
+        {
+          provide: PrismaService,
+          useValue: {
+            audit_logs: { findMany: jest.fn() },
+            grades: { deleteMany: jest.fn() },
+            attendance_entries: { deleteMany: jest.fn() },
+            invoices: { deleteMany: jest.fn() },
+            $transaction: jest.fn(),
+          },
+        },
+      ],
+    }).compile();
+
+    controller = module.get<AdminController>(AdminController);
+    prisma = module.get(PrismaService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  describe('getImportHistory', () => {
+    it('should return import logs scoped by tenantId', async () => {
+      const mockLogs = [{ id: 'log1', action: 'student_import' }];
+      prisma.audit_logs.findMany.mockResolvedValue(mockLogs);
+
+      const result = await controller.getImportHistory(mockUser);
+
+      expect(result).toEqual(mockLogs);
+      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        }),
+      );
+    });
+
+    it('should return empty array on error', async () => {
+      prisma.audit_logs.findMany.mockRejectedValue(new Error('DB error'));
+
+      const result = await controller.getImportHistory(mockUser);
+
+      expect(result).toEqual([]);
+    });
+
+    it('should respect limit parameter', async () => {
+      prisma.audit_logs.findMany.mockResolvedValue([]);
+
+      await controller.getImportHistory(mockUser, '5');
+
+      expect(prisma.audit_logs.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 5 }),
+      );
+    });
+  });
+
+  describe('cleanupTestData', () => {
+    it('should refuse cleanup in production', async () => {
+      const originalEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+
+      const result = await controller.cleanupTestData(mockUser);
+
+      expect(result.success).toBe(false);
+      process.env.NODE_ENV = originalEnv;
+    });
+
+    it('should clean up test data in non-production', async () => {
+      const originalEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'test';
+      prisma.$transaction.mockResolvedValue([]);
+
+      const result = await controller.cleanupTestData(mockUser);
+
+      expect(result.success).toBe(true);
+      process.env.NODE_ENV = originalEnv;
+    });
+  });
+});

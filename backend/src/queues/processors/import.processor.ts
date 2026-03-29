@@ -38,7 +38,7 @@ export class ImportProcessor extends WorkerHost {
         case 'process-import':
           return await this.processImport(job.data, job);
         default:
-          throw new Error(`Unknown job type: ${job.name}`);
+          throw new new InternalServerErrorException(`Unknown job type: ${job.name}`);
       }
     } catch (error) {
       this.logger.error(`Import job ${String(job.id)} failed:`, error);
@@ -64,14 +64,14 @@ export class ImportProcessor extends WorkerHost {
     if (data.fileUrl.startsWith('http')) {
       const response = await fetch(data.fileUrl);
       if (!response.ok)
-        throw new Error(`Failed to download file: ${response.statusText}`);
+        throw new new InternalServerErrorException(`Failed to download file: ${response.statusText}`);
       csvContent = await response.text();
     } else {
       // Assume raw content or local path
       if (data.fileUrl.includes(',')) {
         csvContent = data.fileUrl; // Raw CSV string passed as URL
       } else {
-        throw new Error('Invalid file URL');
+        throw new new InternalServerErrorException('Invalid file URL');
       }
     }
 

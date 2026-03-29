@@ -27,6 +27,7 @@ import {
   CreateBulkNotificationsDto,
   NotifyGradeReleaseDto,
 } from './dto/notifications.dto';
+import { RegisterDeviceTokenDto, UnregisterDeviceTokenDto } from './dto/device-token.dto';
 
 interface AuthenticatedUser {
   sub: string;
@@ -154,12 +155,12 @@ export class NotificationController {
   @ApiResponse({ status: 201, description: 'Device token registered' })
   async registerDeviceToken(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: { token: string; platform: 'android' | 'ios' | 'web' },
+    @Body() dto: RegisterDeviceTokenDto,
   ) {
     await this.notificationService.registerDeviceToken(
       user.sub,
-      body.token,
-      body.platform,
+      dto.token,
+      dto.platform,
     );
     return { success: true };
   }
@@ -169,9 +170,9 @@ export class NotificationController {
   @ApiResponse({ status: 200, description: 'Device token removed' })
   async unregisterDeviceToken(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() body: { token: string },
+    @Body() dto: UnregisterDeviceTokenDto,
   ) {
-    await this.notificationService.unregisterDeviceToken(user.sub, body.token);
+    await this.notificationService.unregisterDeviceToken(user.sub, dto.token);
     return { success: true };
   }
 }

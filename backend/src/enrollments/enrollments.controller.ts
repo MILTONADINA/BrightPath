@@ -26,6 +26,13 @@ import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { BatchWithdrawEnrollmentDto } from './dto/batch-withdraw-enrollment.dto';
 import { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
 import { TransferEnrollmentDto } from './dto/transfer-enrollment.dto';
+import {
+  BulkEnrollDto,
+  BulkEnrollStudentsDto,
+  PromoteEnrollmentsDto,
+  BatchPromoteDto,
+  UpdateEnrollmentDto,
+} from './dto/bulk-enroll.dto';
 
 @ApiTags('Enrollments')
 @ApiBearerAuth('supabase-jwt')
@@ -212,20 +219,12 @@ export class EnrollmentsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   async bulkEnroll(
-    @Body()
-    body: {
-      enrollments: {
-        student_id: string;
-        class_section_id: string;
-        grade_level_id: string;
-        academic_year_id: string;
-      }[];
-    },
+    @Body() dto: BulkEnrollDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.bulkEnroll(
-      body.enrollments.map((e) => ({ ...e, tenant_id: tenantId })),
+      dto.enrollments.map((e) => ({ ...e, tenant_id: tenantId })),
     );
   }
 
@@ -237,21 +236,15 @@ export class EnrollmentsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   async bulkEnrollStudents(
-    @Body()
-    body: {
-      studentIds: string[];
-      classSectionId: string;
-      gradeLevelId: string;
-      academicYearId: string;
-    },
+    @Body() dto: BulkEnrollStudentsDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.bulkEnrollStudents(
-      body.studentIds,
-      body.classSectionId,
-      body.gradeLevelId,
-      body.academicYearId,
+      dto.studentIds,
+      dto.classSectionId,
+      dto.gradeLevelId,
+      dto.academicYearId,
       tenantId,
     );
   }
@@ -265,21 +258,15 @@ export class EnrollmentsController {
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   async promote(
     @Req() req: Request,
-    @Body()
-    body: {
-      fromClassSectionId: string;
-      toClassSectionId: string;
-      toGradeLevelId: string;
-      academicYearId: string;
-    },
+    @Body() dto: PromoteEnrollmentsDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.promote(
       tenantId,
-      body.fromClassSectionId,
-      body.toClassSectionId,
-      body.toGradeLevelId,
-      body.academicYearId,
+      dto.fromClassSectionId,
+      dto.toClassSectionId,
+      dto.toGradeLevelId,
+      dto.academicYearId,
     );
   }
 
@@ -292,21 +279,15 @@ export class EnrollmentsController {
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   async batchPromote(
     @Req() req: Request,
-    @Body()
-    body: {
-      enrollmentIds: string[];
-      toClassSectionId: string;
-      toGradeLevelId: string;
-      academicYearId: string;
-    },
+    @Body() dto: BatchPromoteDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.batchPromote(
       tenantId,
-      body.enrollmentIds,
-      body.toClassSectionId,
-      body.toGradeLevelId,
-      body.academicYearId,
+      dto.enrollmentIds,
+      dto.toClassSectionId,
+      dto.toGradeLevelId,
+      dto.academicYearId,
     );
   }
 
@@ -339,15 +320,10 @@ export class EnrollmentsController {
   async update(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body()
-    body: {
-      status?: string;
-      withdrawal_date?: string;
-      withdrawal_reason?: string;
-    },
+    @Body() dto: UpdateEnrollmentDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.enrollmentsService.update(tenantId, id, body);
+    return this.enrollmentsService.update(tenantId, id, dto);
   }
 
   @Post(':id/withdraw')

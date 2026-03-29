@@ -21,6 +21,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { IncrementUsageDto } from './dto/increment-usage.dto';
 import { SubscribeToPlanDto } from './dto/subscribe-to-plan.dto';
+import { LogEntitlementDenialDto } from './dto/log-denial.dto';
 
 @ApiTags('Entitlements')
 @ApiBearerAuth('supabase-jwt')
@@ -123,13 +124,7 @@ export class EntitlementsController {
   @ApiOperation({ summary: 'Log an entitlement denial' })
   async logDenial(
     @Req() req: Request,
-    @Body()
-    body: {
-      featureKey: string;
-      denialReason: string;
-      requestedAction?: string;
-      metadata?: Record<string, unknown>;
-    },
+    @Body() dto: LogEntitlementDenialDto,
   ): Promise<{ success: boolean }> {
     const tenantId = req.user?.tenant_id;
     const userId = req.user?.sub || null;
@@ -139,10 +134,10 @@ export class EntitlementsController {
     await this.entitlementsService.logEntitlementDenial(
       tenantId,
       userId,
-      body.featureKey,
-      body.denialReason,
-      body.requestedAction,
-      body.metadata,
+      dto.featureKey,
+      dto.denialReason,
+      dto.requestedAction,
+      dto.metadata,
     );
     return { success: true };
   }

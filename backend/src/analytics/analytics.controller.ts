@@ -3,6 +3,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth, ApiProperty, ApiPropertyOptional 
 import { IsString, IsNotEmpty, IsOptional, IsObject } from 'class-validator';
 import { StatsService } from './stats.service';
 import { InsightsService } from './insights.service';
+import { CreateOnboardingStateDto } from './dto/create-onboarding-state.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -253,16 +254,7 @@ export class AnalyticsController {
   )
   createOnboardingState(
     @CurrentUser() user: { userId: string },
-    @Body()
-    data: {
-      persona: string;
-      current_step: number;
-      total_steps: number;
-      completed_steps: number[];
-      skipped_steps: number[];
-      correlation_id: string;
-      metadata: Record<string, unknown>;
-    },
+    @Body() data: CreateOnboardingStateDto,
   ) {
     // Return a generated state with the provided data
     // Actual persistence happens via Supabase or local storage on frontend

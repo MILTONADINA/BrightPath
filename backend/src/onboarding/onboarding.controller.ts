@@ -19,6 +19,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SendOtpDto } from './dto/send-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
 import { AcceptInvitationDto } from './dto/accept-invitation.dto';
+import { CreateInvitationDto } from './dto/create-invitation.dto';
 
 interface AuthenticatedUser {
   sub: string;
@@ -71,23 +72,12 @@ export class OnboardingController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
   async createInvitation(
     @Request() req: AuthenticatedRequest,
-    @Body()
-    body: {
-      email: string;
-      role: string;
-      username?: string;
-      display_name?: string;
-      temp_password?: string;
-      phone?: string;
-      channel?: string;
-      metadata?: Record<string, unknown>;
-      expires_in_hours?: number;
-    },
+    @Body() dto: CreateInvitationDto,
   ) {
     const tenantId = req.user?.tenant_id || '';
     const userId = req.user?.userId || req.user?.sub;
 
-    return this.onboardingService.createInvitation(tenantId, userId, body);
+    return this.onboardingService.createInvitation(tenantId, userId, dto);
   }
 
   @Post('otp/send')

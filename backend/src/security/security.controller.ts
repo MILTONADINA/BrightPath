@@ -14,6 +14,12 @@ import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  TerminateOtherSessionsDto,
+  LogSecurityEventDto,
+  EnableMfaDto,
+  VerifyMfaDto,
+} from './dto/security.dto';
 
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
@@ -42,11 +48,11 @@ export class SecurityController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async terminateOthers(
     @Param('userId', ParseUUIDPipe) userId: string,
-    @Body('currentSessionId') currentSessionId: string,
+    @Body() dto: TerminateOtherSessionsDto,
   ) {
     return this.securityService.executeTerminateAllOtherSessions(
       userId,
-      currentSessionId,
+      dto.currentSessionId,
     );
   }
 
@@ -67,24 +73,14 @@ export class SecurityController {
   @Post('events')
   @ApiOperation({ summary: 'Log a security event' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async logEvent(
-    @Body()
-    body: {
-      tenant_id: string;
-      user_id?: string;
-      event_type: string;
-      severity?: string;
-      description: string;
-      ip_address?: string;
-    },
-  ) {
+  async logEvent(@Body() dto: LogSecurityEventDto) {
     return this.securityService.logSecurityEvent({
-      tenant_id: body.tenant_id,
-      user_id: body.user_id,
-      event_type: body.event_type,
-      severity: body.severity ?? 'medium',
-      description: body.description,
-      ip_address: body.ip_address,
+      tenant_id: dto.tenant_id,
+      user_id: dto.user_id,
+      event_type: dto.event_type,
+      severity: dto.severity ?? 'medium',
+      description: dto.description,
+      ip_address: dto.ip_address,
     });
   }
 
@@ -101,8 +97,9 @@ export class SecurityController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async enableMfa(
     @Param('userId', ParseUUIDPipe) userId: string,
-    @Body('method') method: string,
+    @Body() dto: EnableMfaDto,
   ) {
+    const method = dto.method;
     // Real TOTP implementation using otplib v13 API
     const otplib = await import('otplib');
     const QRCode = await import('qrcode');
@@ -134,8 +131,9 @@ export class SecurityController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT)
   async verifyMfa(
     @Param('userId', ParseUUIDPipe) userId: string,
-    @Body('code') code: string,
+    @Body() dto: VerifyMfaDto,
   ) {
+    const code = dto.code;
     const otplib = await import('otplib');
     const mfaStatus = await this.securityService.getMFAStatus(userId);
 

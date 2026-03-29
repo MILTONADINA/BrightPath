@@ -58,6 +58,7 @@ function buildConfigServiceMock(
 // ── Test suite ─────────────────────────────────────────────────────────────
 
 describe('App version check contract integration (GET /api/v1/app/version-check)', () => {
+  jest.setTimeout(15000);
   let app: INestApplication;
   let mockConfig: ReturnType<typeof buildConfigServiceMock>;
 

@@ -10,7 +10,7 @@ import {
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -39,6 +39,8 @@ export class SubjectsController {
    */
   @Get()
   @ApiOperation({ summary: 'List all subjects' })
+  @ApiResponse({ status: 200, description: 'List of subjects' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async findAll(@Request() req: AuthenticatedRequest) {
     const tenantId = req.user.tenant_id;
     return this.prisma.subjects.findMany({
@@ -52,6 +54,10 @@ export class SubjectsController {
    */
   @Get(':id')
   @ApiOperation({ summary: 'Get a single subject by ID' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Subject details' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Subject not found' })
   async findOne(
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: AuthenticatedRequest,
@@ -67,6 +73,10 @@ export class SubjectsController {
    */
   @Post()
   @ApiOperation({ summary: 'Create a subject' })
+  @ApiResponse({ status: 201, description: 'Subject created' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — admin only' })
   @Roles(UserRole.ADMIN)
   async create(
     @Request() req: AuthenticatedRequest,
@@ -85,6 +95,12 @@ export class SubjectsController {
    */
   @Patch(':id')
   @ApiOperation({ summary: 'Update a subject' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Subject updated' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — admin only' })
+  @ApiResponse({ status: 404, description: 'Subject not found' })
   @Roles(UserRole.ADMIN)
   async update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -103,6 +119,11 @@ export class SubjectsController {
    */
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a subject' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Subject deleted' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — admin only' })
+  @ApiResponse({ status: 404, description: 'Subject not found' })
   @Roles(UserRole.ADMIN)
   async remove(
     @Param('id', ParseUUIDPipe) id: string,
@@ -119,6 +140,10 @@ export class SubjectsController {
    */
   @Get('enrollments/student/:studentId')
   @ApiOperation({ summary: 'Get student course enrollments' })
+  @ApiParam({ name: 'studentId', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'List of course enrollments for the student' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Student not found' })
   async getStudentEnrollments(@Param('studentId', ParseUUIDPipe) studentId: string) {
     return this.prisma.student_course_enrollments.findMany({
       where: { student_id: studentId },
@@ -131,6 +156,10 @@ export class SubjectsController {
    */
   @Post('enrollments')
   @ApiOperation({ summary: 'Enroll a student in a course' })
+  @ApiResponse({ status: 201, description: 'Student enrolled in course' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — admin or teacher only' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   async enrollStudent(
     @Request() req: AuthenticatedRequest,
@@ -150,6 +179,11 @@ export class SubjectsController {
    */
   @Delete('enrollments/:enrollmentId')
   @ApiOperation({ summary: 'Remove a student from a course' })
+  @ApiParam({ name: 'enrollmentId', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Student removed from course' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — admin or teacher only' })
+  @ApiResponse({ status: 404, description: 'Enrollment not found' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   async withdrawStudent(@Param('enrollmentId', ParseUUIDPipe) enrollmentId: string) {
     return this.prisma.student_course_enrollments.delete({

@@ -66,7 +66,7 @@ jobs:
         run: |
           RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" \
             "${{ secrets.RENDER_DEPLOY_HOOK_URL }}")
-          if [ "$RESPONSE" = "200" ] || [ "$RESPONSE" = "201" ]; then
+          if [ "$RESPONSE" = "200" ] || [ "$RESPONSE" = "201" ] || [ "$RESPONSE" = "202" ]; then
             echo "Render deploy triggered successfully (HTTP ${RESPONSE})"
           else
             echo "Failed to trigger Render deploy (HTTP ${RESPONSE})"

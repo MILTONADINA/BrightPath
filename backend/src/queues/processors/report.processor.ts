@@ -61,7 +61,7 @@ export class ReportProcessor extends WorkerHost {
             job.data as GenerateBulkReportsData,
           );
         default:
-          throw new Error(`Unknown job type: ${job.name}`);
+          throw new new InternalServerErrorException(`Unknown job type: ${job.name}`);
       }
     } catch (error) {
       this.logger.error(`Report job ${String(job.id)} failed:`, error);
@@ -95,7 +95,7 @@ export class ReportProcessor extends WorkerHost {
 
       if (error) {
         this.logger.error('Failed to upload report card to storage:', error);
-        throw new Error(`Storage upload failed: ${error.message}`);
+        throw new new InternalServerErrorException(`Storage upload failed: ${error.message}`);
       }
 
       // Get public URL

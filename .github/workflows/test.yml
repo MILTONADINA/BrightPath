@@ -58,7 +58,7 @@ jobs:
           VITE_SUPABASE_PROJECT_ID: test-project
 
       - name: Upload coverage
-        uses: codecov/codecov-action@v5
+        uses: codecov/codecov-action@v6
         continue-on-error: true
         with:
           files: ./apps/portal/coverage/coverage-final.json

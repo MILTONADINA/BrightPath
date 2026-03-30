@@ -12,7 +12,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -38,6 +38,9 @@ import {
 export class PlatformController {
   constructor(private readonly platformService: PlatformService) {}
 
+  @ApiOperation({ summary: 'Get platform-wide statistics' })
+  @ApiResponse({ status: 200, description: 'Get platform-wide statistics' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('stats')
   @ApiOperation({ summary: 'Get platform-wide statistics' })
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)

@@ -9,7 +9,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import {
   EntitlementsService,
@@ -34,6 +34,9 @@ export class EntitlementsController {
   /**
    * Get all entitlements for the current tenant
    */
+  @ApiOperation({ summary: 'Get entitlements for current tenant' })
+  @ApiResponse({ status: 200, description: 'Get entitlements for current tenant' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get()
   @ApiOperation({ summary: 'Get all entitlements for the current tenant' })
   async getTenantEntitlements(@Req() req: Request): Promise<Entitlement[]> {

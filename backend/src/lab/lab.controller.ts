@@ -41,6 +41,10 @@ export class LabController {
 
   // ========== EQUIPMENT ==========
 
+  @ApiOperation({ summary: 'Create lab equipment record' })
+  @ApiResponse({ status: 201, description: 'Create lab equipment record' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('equipment')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create lab equipment' })

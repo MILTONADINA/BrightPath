@@ -9,7 +9,7 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { HodService } from './hod.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -29,6 +29,9 @@ export class HodController {
 
   // ========== DEPARTMENT ==========
 
+  @ApiOperation({ summary: 'Get department details for HOD' })
+  @ApiResponse({ status: 200, description: 'Get department details for HOD' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('department')
   @ApiOperation({ summary: 'Find current HOD department' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)

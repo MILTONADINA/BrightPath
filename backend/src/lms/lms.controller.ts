@@ -1,5 +1,5 @@
 import { Controller, Get, UseGuards, Req, Logger } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
@@ -42,6 +42,9 @@ export class LmsController {
    * Returns course materials with detailed information including course and unit
    * For now returns empty array - to be implemented with actual data
    */
+  @ApiOperation({ summary: 'List learning materials with details' })
+  @ApiResponse({ status: 200, description: 'List learning materials with details' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('materials/detailed')
   @ApiOperation({ summary: 'Get course materials with details' })
   async getMaterialsDetailed(

@@ -1,5 +1,5 @@
 import { Controller, Get, Query, Res, Param, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Response } from 'express';
 import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
@@ -33,6 +33,9 @@ export class ExportController {
   /**
    * Get students data as JSON (for frontend data fetching)
    */
+  @ApiOperation({ summary: 'Export students as JSON' })
+  @ApiResponse({ status: 200, description: 'Export students as JSON' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('students/json')
   @ApiOperation({ summary: 'Get students data as JSON' })
   async getStudentsJson(@Query('tenantId') tenantId: string) {
@@ -86,6 +89,9 @@ export class ExportController {
     });
   }
 
+  @ApiOperation({ summary: 'Export staff as JSON' })
+  @ApiResponse({ status: 200, description: 'Export staff as JSON' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   /**
    * Get staff data as JSON (for frontend data fetching)
    */
@@ -191,6 +197,9 @@ export class ExportController {
     res.setHeader('Content-Type', mimeType);
     res.setHeader(
       'Content-Disposition',
+      @ApiOperation({ summary: 'Export grades in specified format' })
+      @ApiResponse({ status: 200, description: 'Export grades in specified format' })
+      @ApiResponse({ status: 401, description: 'Unauthorized' })
       `attachment; filename=students-${Date.now()}.${extension}`,
     );
 

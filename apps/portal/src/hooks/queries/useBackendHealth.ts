@@ -1,4 +1,5 @@
 /**
+// DIRECT FETCH: This file uses native fetch() intentionally — see docs/TECH_DEBT.md ARCH-1
  * React Query Hooks for Backend Health Monitoring
  * Direct API call for health check
  */

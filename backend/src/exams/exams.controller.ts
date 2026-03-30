@@ -78,7 +78,7 @@ export class ExamsController {
   @ApiOperation({ summary: 'Update an exam session' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateSession(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateExamSessionDto, @Req() req: Request) {
-    return this.examsService.updateSession(id, req.user?.tenant_id ?? '', dto as any);
+    return this.examsService.updateSession(id, req.user?.tenant_id ?? '', dto as any); // DTO→Prisma type bridge
   }
 
   @Get('sessions/:id/statistics')

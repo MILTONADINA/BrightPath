@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Body, Logger } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import { IsString, IsEmail, IsNotEmpty, MaxLength, IsOptional } from 'class-validator';
 import { AppService } from './app.service';
@@ -25,6 +25,7 @@ export class AppController {
   @Get()
   @SkipThrottle()
   @ApiOperation({ summary: 'Root endpoint' })
+  @ApiResponse({ status: 200, description: 'API welcome message' })
   getHello(): { message: string } {
     return { message: this.appService.getHello() };
   }
@@ -32,6 +33,9 @@ export class AppController {
   @Post('contact')
   @Throttle({ default: { ttl: 3600000, limit: 3 } }) // 3 per hour per IP
   @ApiOperation({ summary: 'Submit contact form (public, no auth)' })
+  @ApiResponse({ status: 201, description: 'Contact form submitted' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 429, description: 'Rate limit exceeded' })
   async submitContactForm(@Body() dto: ContactDto) {
     this.logger.log(`Contact form: ${dto.name} <${dto.email}> — ${dto.schoolName || 'N/A'} (${dto.country || 'N/A'})`);
 

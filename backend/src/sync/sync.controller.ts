@@ -7,12 +7,13 @@ import {
   Request,
   BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncPushDto } from './dto/sync-push.dto';
+import { OfflinePackRequestDto } from './dto/offline-pack-request.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -45,6 +46,8 @@ export class SyncController {
    */
   @Post(':table')
   @ApiOperation({ summary: 'Sync table data for offline PWA' })
+  @ApiResponse({ status: 201, description: 'Created successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async syncTable(
     @Request() req: AuthenticatedRequest,
     @Param('table') table: string,
@@ -86,9 +89,11 @@ export class SyncController {
    */
   @Post('offline-pack')
   @ApiOperation({ summary: 'Get offline data pack for PWA' })
+  @ApiResponse({ status: 201, description: 'Created successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getOfflinePack(
     @Request() req: AuthenticatedRequest,
-    @Body() data: { tables: string[]; since?: string },
+    @Body() data: OfflinePackRequestDto,
   ) {
     const tenantId = req.user.tenant_id;
 

@@ -209,15 +209,39 @@ DDoS protection + rate limiting at edge. Only possible once domain purchased.
 
 Verify domain, submit sitemap, monitor search impressions.
 
-### SG-16 — AUD-2 Remaining God Components (9)
+### SG-16 — AUD-2 Remaining God Components
 **Priority:** LOW | **Status:** OPEN | **Trigger:** When feature work touches each component | **Effort:** 2-4h per component
 
-StudentLibrary (897), StudentImport (895), BulkUserImportDialog (892), CreateAssignment (889), SchoolAdminSignup (878), Index (851), CommunicationDialog (821), StudentAssignmentDetail (819), TransportManagement (809). Split only when making changes.
+Next tier (exposed after top 3 split):
+- StudentLibrary.tsx: 897 lines
+- StudentImport.tsx: 895 lines
+- BulkUserImportDialog.tsx: 892 lines
+- CreateAssignment.tsx: 889 lines
+- SchoolAdminSignup.tsx: 878 lines
+- Index.tsx: 851 lines
+- CommunicationDialog.tsx: 821 lines
+- StudentAssignmentDetail.tsx: 819 lines
+- TransportManagement.tsx: 809 lines
 
-### SG-17 — AUD-3 Remaining Inline Styles (101)
-**Priority:** LOW | **Status:** OPEN | **Trigger:** UI refactor sprints | **Effort:** 4h
+Accepted exception:
+- TeacherMessageComposer.tsx: 338 lines — cohesive compose form, all fields share same state. Revisit only if form grows beyond 400 lines or if react-hook-form context makes splitting tractable.
 
-Convert per-file during feature work, not bulk pass.
+### SG-17 — AUD-3 Remaining Inline Styles (100)
+**Priority:** LOW | **Status:** OPEN | **Trigger:** Per-file during feature work | **Effort:** 4h
+
+100 inline styles across ~40 files. ~37 are on MUI components (safe to convert to sx). ~63 are on native HTML or shadcn/radix components where sx is not available. Bulk conversion script breaks tests because it converts non-MUI elements. Convert manually per-file during feature work — verify element supports sx before converting.
+
+### SG-21 — AUD-4 DOM Access Cleanup (5 replaceable)
+**Priority:** LOW | **Status:** OPEN | **Trigger:** When touching these files | **Effort:** 1h
+
+5 `document.getElementById/querySelector` calls replaceable with useRef:
+- BulkUserImportDialog.tsx:652 — file input click
+- UploadMaterialDialog.tsx:249 — file input click
+- Integrations.tsx:231 — scrollIntoView
+- Index.tsx:791 — scrollIntoView
+- OwnerPolicies.tsx:304 — querySelectorAll
+
+22 remaining are legitimate (accessibility, security scanning, React root mounting, production validation). No React equivalent.
 
 ### SG-18 — Portal Realtime Integration
 **Priority:** LOW | **Status:** OPEN | **Trigger:** RLS on conversation_messages verified | **Effort:** 2h

@@ -17,6 +17,7 @@ import {
   ApiBearerAuth,
   ApiParam,
 } from '@nestjs/swagger';
+import { Prisma } from '@prisma/client';
 import { UsersService } from './users.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -121,7 +122,7 @@ export class UsersController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() data: UpdateConsentsDto,
   ) {
-    return this.usersService.updateProfileConsents(user.sub, data.consents as any); // DTO→Prisma type bridge
+    return this.usersService.updateProfileConsents(user.sub, data.consents as Prisma.InputJsonValue);
   }
 
   /**
@@ -291,7 +292,7 @@ export class UsersController {
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   create(@CurrentUser() user: AuthenticatedUser, @Body() data: CreateUserDto) {
     const tenantId = user.tenant_id ?? '';
-    return this.usersService.create(tenantId, data as any); // DTO→Prisma type bridge
+    return this.usersService.create(tenantId, data as unknown as Prisma.profilesUncheckedCreateInput);
   }
 
   @Get()
@@ -362,7 +363,7 @@ export class UsersController {
     @Body() data: UpdateUserDto,
   ) {
     const tenantId = user.tenant_id ?? '';
-    return this.usersService.update(tenantId, id, data as any); // DTO→Prisma type bridge
+    return this.usersService.update(tenantId, id, data as unknown as Prisma.profilesUpdateInput);
   }
 
   @Delete(':id')

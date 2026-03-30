@@ -21,6 +21,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { Prisma } from '@prisma/client';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -56,7 +57,7 @@ export class LibraryController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.libraryService.createBook({ ...data, tenant_id: tenantId } as any); // DTO→Prisma type bridge
+    return this.libraryService.createBook({ ...data, tenant_id: tenantId } as unknown as Prisma.library_booksUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Get('books')
@@ -104,7 +105,7 @@ export class LibraryController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.libraryService.updateBook(id, tenantId, data as any); // DTO→Prisma type bridge
+    return this.libraryService.updateBook(id, tenantId, data as unknown as Prisma.library_booksUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Delete('books/:id')

@@ -134,7 +134,7 @@ export class LeaveService {
       throw new NotFoundException('Leave request not found');
     }
 
-    if ((request.status as any) !== LeaveStatus.PENDING) {
+    if (String(request.status) !== String(LeaveStatus.PENDING)) {
       throw new BadRequestException('Only pending requests can be approved');
     }
 
@@ -171,7 +171,7 @@ export class LeaveService {
       throw new NotFoundException('Leave request not found');
     }
 
-    if ((request.status as any) !== LeaveStatus.PENDING) {
+    if (String(request.status) !== String(LeaveStatus.PENDING)) {
       throw new BadRequestException('Only pending requests can be rejected');
     }
 
@@ -195,7 +195,7 @@ export class LeaveService {
       throw new NotFoundException('Leave request not found');
     }
 
-    if ((request.status as any) === LeaveStatus.APPROVED) {
+    if (String(request.status) === String(LeaveStatus.APPROVED)) {
       // Refund days if already approved
       await this.refundBalance(
         request.staff_id,

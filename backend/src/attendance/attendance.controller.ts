@@ -19,6 +19,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { Prisma } from '@prisma/client';
 import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -57,7 +58,7 @@ export class AttendanceController {
     @Req() req: Request,
     @Body() dto: CreateAttendanceRecordDto,
   ) {
-    return this.attendanceService.createRecord(req.user!.sub, dto as any); // DTO→Prisma type bridge
+    return this.attendanceService.createRecord(req.user!.sub, dto as unknown as Prisma.attendance_recordsUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Post('entries')
@@ -67,7 +68,7 @@ export class AttendanceController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   upsertEntry(@Body() dto: UpsertAttendanceEntryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.attendanceService.upsertEntry(dto as any, tenantId);
+    return this.attendanceService.upsertEntry(dto as unknown as Prisma.attendance_entriesUncheckedCreateInput, tenantId);
   }
 
   @Post('entries/bulk')
@@ -77,7 +78,7 @@ export class AttendanceController {
   @ApiResponse({ status: 400, description: 'Validation failed' })
   bulkUpsertEntries(@Body() dtos: UpsertAttendanceEntryDto[], @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.attendanceService.bulkUpsertEntries(dtos as any, tenantId);
+    return this.attendanceService.bulkUpsertEntries(dtos as unknown as Prisma.attendance_entriesUncheckedCreateInput[], tenantId);
   }
 
   @Post('records/bulk')
@@ -143,7 +144,7 @@ export class AttendanceController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.attendanceService.updateRecord(id, dto as any, tenantId);
+    return this.attendanceService.updateRecord(id, dto as unknown as Prisma.attendance_recordsUncheckedUpdateInput, tenantId);
   }
 
   @Delete('records/:id')

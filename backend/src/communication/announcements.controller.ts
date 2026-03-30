@@ -11,6 +11,7 @@ import {
   Request,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { Prisma } from '@prisma/client';
 import { AnnouncementsService } from './announcements.service';
 import { CreateAnnouncementDto, UpdateAnnouncementDto } from './dto/announcement.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -35,7 +36,7 @@ export class AnnouncementsController {
     @Body() data: CreateAnnouncementDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.announcementsService.create(data as any, req.user.sub);
+    return this.announcementsService.create(data as unknown as Prisma.announcementsUncheckedCreateInput, req.user.sub);
   }
 
   @Get()
@@ -64,7 +65,7 @@ export class AnnouncementsController {
     @Body() data: UpdateAnnouncementDto,
     @Request() req: { user: { tenant_id?: string } },
   ) {
-    return this.announcementsService.update(id, data as any, req.user.tenant_id ?? '');
+    return this.announcementsService.update(id, data as unknown as Prisma.announcementsUpdateInput, req.user.tenant_id ?? '');
   }
 
   @Delete(':id')

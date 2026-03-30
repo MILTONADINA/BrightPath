@@ -19,6 +19,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { Prisma } from '@prisma/client';
 import { TimetableService } from './timetable.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -55,7 +56,7 @@ export class TimetableController {
   @ApiResponse({ status: 201, description: 'Timetable created' })
   create(@Body() dto: CreateTimetableDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.create(dto as any, tenantId);
+    return this.timetableService.create(dto as unknown as Prisma.timetablesUncheckedCreateInput, tenantId);
   }
 
   @Get()
@@ -106,7 +107,7 @@ export class TimetableController {
   @ApiResponse({ status: 200, description: 'Timetable updated' })
   update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTimetableDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.update(id, tenantId, dto as any); // DTO→Prisma type bridge
+    return this.timetableService.update(id, tenantId, dto as unknown as Prisma.timetablesUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Delete(':id')
@@ -147,7 +148,7 @@ export class TimetableController {
   @ApiResponse({ status: 201, description: 'Entry created' })
   createEntry(@Body() dto: CreateTimetableEntryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.createEntry(dto as any, tenantId);
+    return this.timetableService.createEntry(dto as unknown as Prisma.timetable_entriesUncheckedCreateInput, tenantId);
   }
 
   @Post('entries/bulk')
@@ -156,7 +157,7 @@ export class TimetableController {
   @ApiResponse({ status: 201, description: 'Entries created' })
   bulkCreateEntries(@Body() dtos: CreateTimetableEntryDto[], @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.bulkCreateEntries(dtos as any, tenantId);
+    return this.timetableService.bulkCreateEntries(dtos as unknown as Prisma.timetable_entriesUncheckedCreateInput[], tenantId);
   }
 
   @Get('entries')
@@ -183,7 +184,7 @@ export class TimetableController {
   @ApiParam({ name: 'id', format: 'uuid' })
   updateEntry(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTimetableEntryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.updateEntry(id, tenantId, dto as any); // DTO→Prisma type bridge
+    return this.timetableService.updateEntry(id, tenantId, dto as unknown as Prisma.timetable_entriesUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Delete('entries/:id')

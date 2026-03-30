@@ -1,4 +1,5 @@
 /**
+// DIRECT FETCH: Dead code — legacy API client never imported. See docs/TECH_DEBT.md
  * API client with timeout and retry logic
  */
 

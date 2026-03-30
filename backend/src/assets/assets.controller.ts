@@ -18,6 +18,7 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { Prisma } from '@prisma/client';
 import { AssetsService } from './assets.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -59,7 +60,7 @@ export class AssetsController {
     @Body() data: CreateAssetCategoryDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.assetsService.createCategory(data as any, req.user.sub);
+    return this.assetsService.createCategory(data as unknown as Prisma.asset_categoriesCreateInput, req.user.sub);
   }
 
   @Patch('categories/:id')
@@ -72,7 +73,7 @@ export class AssetsController {
     @Body() data: UpdateAssetCategoryDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.assetsService.updateCategory(id, data as any, req.user.sub);
+    return this.assetsService.updateCategory(id, data as unknown as Prisma.asset_categoriesUpdateInput, req.user.sub);
   }
 
   @Delete('categories/:id')
@@ -132,7 +133,7 @@ export class AssetsController {
     @Body() data: CreateAssetDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.assetsService.create(data as any, req.user.sub);
+    return this.assetsService.create(data as unknown as Prisma.assetsCreateInput, req.user.sub);
   }
 
   @Patch(':id')
@@ -145,7 +146,7 @@ export class AssetsController {
     @Body() data: UpdateAssetDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.assetsService.update(id, data as any, req.user.sub);
+    return this.assetsService.update(id, data as unknown as Prisma.assetsUpdateInput, req.user.sub);
   }
 
   @Delete(':id')

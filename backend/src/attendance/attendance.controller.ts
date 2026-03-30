@@ -57,7 +57,7 @@ export class AttendanceController {
     @Req() req: Request,
     @Body() dto: CreateAttendanceRecordDto,
   ) {
-    return this.attendanceService.createRecord(req.user!.sub, dto as any);
+    return this.attendanceService.createRecord(req.user!.sub, dto as any); // DTO→Prisma type bridge
   }
 
   @Post('entries')

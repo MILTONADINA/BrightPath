@@ -1,4 +1,5 @@
 /**
+// DIRECT FETCH: This file uses native fetch() intentionally — see docs/TECH_DEBT.md ARCH-1
  * M-Pesa/Integrations API Service - Backend-First Architecture
  *
  * All endpoints are authenticated via JWT - tenant context is derived from token.

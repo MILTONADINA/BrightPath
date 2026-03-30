@@ -1,4 +1,5 @@
 import {
+// DIRECT FETCH: This file uses native fetch() intentionally — see docs/TECH_DEBT.md ARCH-1
     MpesaAuthResponse,
     MpesaSTKPushRequest,
     MpesaSTKPushResponse,

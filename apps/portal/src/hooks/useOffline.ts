@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+// DIRECT FETCH: This file uses native fetch() intentionally — see docs/TECH_DEBT.md ARCH-1
 import { offlineQueue } from '@/lib/offline/queue-manager';
 import { prodConsole } from "@/lib/production-logger";
 

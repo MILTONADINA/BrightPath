@@ -1,4 +1,5 @@
 /**
+// DIRECT FETCH: Blob conversion from data URL — native fetch required, not an API call.
  * Image Optimization Utilities
  * Provides helpers for lazy loading, responsive images, and modern formats
  */

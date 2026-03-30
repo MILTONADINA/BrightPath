@@ -17,6 +17,7 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { Prisma } from '@prisma/client';
 import { StudentsService } from './students.service';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { UpdateStudentStatusDto } from './dto/update-student-status.dto';
@@ -114,7 +115,7 @@ export class StudentsController {
     @Body() data: UpdateStudentDto,
     @Request() req: { user: { sub: string } },
   ) {
-    return this.studentsService.update(id, data as any, req.user.sub);
+    return this.studentsService.update(id, data as unknown as Prisma.studentsUpdateInput, req.user.sub);
   }
 
   @Patch(':id/status')

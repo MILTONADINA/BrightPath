@@ -14,6 +14,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { Prisma } from '@prisma/client';
 import { FeeStructuresService } from './finance/fee-structures.service';
 import { InvoicesService } from './finance/invoices.service';
 import { PaymentsService } from './finance/payments.service';
@@ -171,7 +172,7 @@ export class FinanceController {
   ) {
     return this.feeService.create(
       req.user.sub,
-      data as any,
+      data as unknown as Prisma.fee_structuresUncheckedCreateInput,
     );
   }
 
@@ -202,7 +203,7 @@ export class FinanceController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateFeeStructureDto,
   ) {
-    return this.feeService.update(req.user.sub, id, data as any); // DTO→Prisma type bridge
+    return this.feeService.update(req.user.sub, id, data as unknown as Prisma.fee_structuresUncheckedUpdateInput);
   }
 
   @Delete('fee-structures/:id')
@@ -273,7 +274,7 @@ export class FinanceController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateInvoiceDto,
   ) {
-    return this.invoiceService.update(req.user.sub, id, data as any); // DTO→Prisma type bridge
+    return this.invoiceService.update(req.user.sub, id, data as unknown as Prisma.invoicesUncheckedUpdateInput);
   }
 
   @Get('stats')
@@ -301,7 +302,7 @@ export class FinanceController {
   ) {
     return this.paymentService.create(
       req.user.sub,
-      data as any,
+      data as unknown as Prisma.paymentsUncheckedCreateInput,
     );
   }
 

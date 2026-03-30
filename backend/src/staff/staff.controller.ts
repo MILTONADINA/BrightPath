@@ -17,6 +17,7 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { Prisma } from '@prisma/client';
 import { Request } from 'express';
 import { AssignSubjectDto } from './dto/assign-subject.dto';
 import { StaffService } from './staff.service';
@@ -123,7 +124,7 @@ export class StaffController {
     @Body() data: UpdateStaffDto,
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
   ) {
-    return this.staffService.update(id, req.user?.tenant_id ?? '', data as any);
+    return this.staffService.update(id, req.user?.tenant_id ?? '', data as unknown as Prisma.staffUpdateInput);
   }
 
   @Delete(':id')

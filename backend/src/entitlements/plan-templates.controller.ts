@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { Controller, Get, Post, Body, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -61,9 +62,9 @@ export class PlanTemplatesController {
           name: data.name,
           version: data.version || 1,
           status: data.status || 'draft',
-          features: (data.features || {}) as any,
-          parameters: (data.parameters || {}) as any,
-          pricing: (data.pricing || {}) as any,
+          features: (data.features || {}) as Prisma.InputJsonValue,
+          parameters: (data.parameters || {}) as Prisma.InputJsonValue,
+          pricing: (data.pricing || {}) as Prisma.InputJsonValue,
         },
       });
       return template;

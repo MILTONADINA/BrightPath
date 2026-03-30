@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
+import { Prisma } from '@prisma/client';
 import { TvetService } from './tvet.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -36,7 +37,7 @@ export class TvetController {
   createCompetencyUnit(@Body() dto: CreateCompetencyUnitDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.tvetService.createCompetencyUnit({ ...dto, tenant_id: tenantId } as any); // DTO→Prisma type bridge
+    return this.tvetService.createCompetencyUnit({ ...dto, tenant_id: tenantId } as unknown as Prisma.competency_unitsUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Get('competency-units')
@@ -59,7 +60,7 @@ export class TvetController {
   @ApiOperation({ summary: 'Update a competency unit' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateCompetencyUnit(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCompetencyUnitDto, @Req() req: Request) {
-    return this.tvetService.updateCompetencyUnit(id, req.user?.tenant_id ?? '', dto as any); // DTO→Prisma type bridge
+    return this.tvetService.updateCompetencyUnit(id, req.user?.tenant_id ?? '', dto as unknown as Prisma.competency_unitsUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Delete('competency-units/:id')
@@ -78,7 +79,7 @@ export class TvetController {
     const tenantId = req.user?.tenant_id ?? '';
     const assessorId = req.user?.sub ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.tvetService.createCompetencyAssessment({ ...dto, tenant_id: tenantId, assessor_id: assessorId } as any); // DTO→Prisma type bridge
+    return this.tvetService.createCompetencyAssessment({ ...dto, tenant_id: tenantId, assessor_id: assessorId } as unknown as Prisma.competency_assessmentsUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Get('assessments')
@@ -97,7 +98,7 @@ export class TvetController {
   @ApiOperation({ summary: 'Update a competency assessment' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateAssessment(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCompetencyAssessmentDto) {
-    return this.tvetService.updateCompetencyAssessment(id, dto as any); // DTO→Prisma type bridge
+    return this.tvetService.updateCompetencyAssessment(id, dto as unknown as Prisma.competency_assessmentsUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Delete('assessments/:id')
@@ -115,7 +116,7 @@ export class TvetController {
   createAttachment(@Body() dto: CreateAttachmentDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.tvetService.createAttachment({ ...dto, tenant_id: tenantId } as any); // DTO→Prisma type bridge
+    return this.tvetService.createAttachment({ ...dto, tenant_id: tenantId } as unknown as Prisma.industry_attachmentsUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Get('attachments')
@@ -140,7 +141,7 @@ export class TvetController {
   @ApiOperation({ summary: 'Update an attachment' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateAttachment(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateAttachmentDto, @Req() req: Request) {
-    return this.tvetService.updateAttachment(id, req.user?.tenant_id ?? '', dto as any); // DTO→Prisma type bridge
+    return this.tvetService.updateAttachment(id, req.user?.tenant_id ?? '', dto as unknown as Prisma.industry_attachmentsUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Post('attachments/:id/approve')
@@ -183,7 +184,7 @@ export class TvetController {
   addLogbookEntry(@Param('attachmentId', ParseUUIDPipe) attachmentId: string, @Body() dto: CreateLogbookEntryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.tvetService.addLogbookEntry({ ...dto, attachment_id: attachmentId, tenant_id: tenantId } as any); // DTO→Prisma type bridge
+    return this.tvetService.addLogbookEntry({ ...dto, attachment_id: attachmentId, tenant_id: tenantId } as unknown as Prisma.attachment_logbooksUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Get('attachments/:attachmentId/logbook')
@@ -199,7 +200,7 @@ export class TvetController {
   @ApiOperation({ summary: 'Update a logbook entry' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateLogbookEntry(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateLogbookEntryDto) {
-    return this.tvetService.updateLogbookEntry(id, dto as any); // DTO→Prisma type bridge
+    return this.tvetService.updateLogbookEntry(id, dto as unknown as Prisma.attachment_logbooksUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Post('logbook/:id/approve')

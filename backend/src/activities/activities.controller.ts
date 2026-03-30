@@ -20,6 +20,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { Prisma } from '@prisma/client';
 import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -68,7 +69,7 @@ export class ActivitiesController {
   createActivity(@Body() dto: CreateActivityDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.activitiesService.createActivity({ ...dto, tenant_id: tenantId } as any); // DTO→Prisma type bridge
+    return this.activitiesService.createActivity({ ...dto, tenant_id: tenantId } as unknown as Prisma.extra_curricular_activitiesUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Get()
@@ -103,7 +104,7 @@ export class ActivitiesController {
   @ApiResponse({ status: 404, description: 'Activity not found' })
   updateActivity(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateActivityDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateActivity(id, tenantId, dto as any); // DTO→Prisma type bridge
+    return this.activitiesService.updateActivity(id, tenantId, dto as unknown as Prisma.extra_curricular_activitiesUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Delete(':id')
@@ -159,7 +160,7 @@ export class ActivitiesController {
   @ApiResponse({ status: 404, description: 'Participation record not found' })
   updateParticipation(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateParticipationDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateParticipation(id, tenantId, dto as any); // DTO→Prisma type bridge
+    return this.activitiesService.updateParticipation(id, tenantId, dto as unknown as Prisma.activity_participationUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Get('participation/list')
@@ -192,7 +193,7 @@ export class ActivitiesController {
       ...dto,
       activity_id: activityId,
       tenant_id: tenantId,
-    } as any); // DTO→Prisma type bridge
+    } as unknown as Prisma.activity_sessionsUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Get('sessions/list')
@@ -220,7 +221,7 @@ export class ActivitiesController {
   @ApiResponse({ status: 404, description: 'Session not found' })
   updateSession(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateSessionDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateSession(id, tenantId, dto as any); // DTO→Prisma type bridge
+    return this.activitiesService.updateSession(id, tenantId, dto as unknown as Prisma.activity_sessionsUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Post('sessions/:id/cancel')
@@ -270,7 +271,7 @@ export class ActivitiesController {
   createHouse(@Body() dto: CreateHouseDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.activitiesService.createHouse({ ...dto, tenant_id: tenantId } as any); // DTO→Prisma type bridge
+    return this.activitiesService.createHouse({ ...dto, tenant_id: tenantId } as unknown as Prisma.housesUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Patch('houses/:id')
@@ -283,7 +284,7 @@ export class ActivitiesController {
   @ApiResponse({ status: 404, description: 'House not found' })
   updateHouse(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateHouseDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateHouse(id, tenantId, dto as any); // DTO→Prisma type bridge
+    return this.activitiesService.updateHouse(id, tenantId, dto as unknown as Prisma.housesUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Post('houses/assign')

@@ -19,6 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { ExamsService } from './exams.service';
 import { Request } from 'express';
+import { Prisma } from '@prisma/client';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -53,7 +54,7 @@ export class ExamsController {
   @ApiOperation({ summary: 'Create an exam session' })
   @ApiResponse({ status: 201, description: 'Exam session created' })
   createSession(@Body() dto: CreateExamSessionDto, @Req() req: Request) {
-    return this.examsService.createSession(dto as any, req.user?.sub ?? '');
+    return this.examsService.createSession(dto as unknown as Prisma.exam_sessionsUncheckedCreateInput, req.user?.sub ?? '');
   }
 
   @Get('sessions')
@@ -78,7 +79,7 @@ export class ExamsController {
   @ApiOperation({ summary: 'Update an exam session' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateSession(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateExamSessionDto, @Req() req: Request) {
-    return this.examsService.updateSession(id, req.user?.tenant_id ?? '', dto as any); // DTO→Prisma type bridge
+    return this.examsService.updateSession(id, req.user?.tenant_id ?? '', dto as unknown as Prisma.exam_sessionsUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Get('sessions/:id/statistics')
@@ -97,7 +98,7 @@ export class ExamsController {
   @ApiResponse({ status: 201, description: 'Timetable entry created' })
   createTimetableEntry(@Body() dto: CreateExamTimetableEntryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.examsService.createTimetableEntry(dto as any, tenantId);
+    return this.examsService.createTimetableEntry(dto as unknown as Prisma.exam_timetable_entriesUncheckedCreateInput, tenantId);
   }
 
   @Get('sessions/:id/timetable')

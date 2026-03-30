@@ -20,7 +20,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Response } from 'express';
-import { CalendarService } from './calendar.service';
+import { CalendarService, CalendarEvent } from './calendar.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -108,7 +108,7 @@ export class CalendarController {
     }
 
     return this.calendarService.getEvents(tenantId, start, end, {
-      type: query.type as any,
+      type: query.type as CalendarEvent['type'],
       userId: user.id,
     });
   }
@@ -137,7 +137,7 @@ export class CalendarController {
     @CurrentUser() user: { id: string },
   ) {
     const tenantId = await this.getTenantId(user.id);
-    return this.calendarService.updateEvent(id, tenantId, dto as any);
+    return this.calendarService.updateEvent(id, tenantId, dto as Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>);
   }
 
   @Delete('events/:id')

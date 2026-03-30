@@ -19,6 +19,7 @@ import {
   ApiBearerAuth,
   ApiQuery,
 } from '@nestjs/swagger';
+import { Prisma } from '@prisma/client';
 import { AcademicYearsService } from './academic/academic-years.service';
 import { TermsService } from './academic/terms.service';
 import { GradeLevelsService } from './academic/grade-levels.service';
@@ -64,7 +65,7 @@ export class AcademicController {
   @ApiResponse({ status: 201, description: 'Academic year created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   createYear(@Body() data: CreateAcademicYearDto) {
-    return this.yearsService.create(data as any); // DTO→Prisma type bridge
+    return this.yearsService.create(data as unknown as Prisma.academic_yearsUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Get('years')
@@ -119,7 +120,7 @@ export class AcademicController {
     @Body() data: UpdateAcademicYearDto,
     @Request() req: Express.Request,
   ) {
-    return this.yearsService.update(id, req.user!.tenant_id || '', data as any); // DTO→Prisma type bridge
+    return this.yearsService.update(id, req.user!.tenant_id || '', data as unknown as Prisma.academic_yearsUpdateInput); // DTO→Prisma type bridge
   }
 
   @Delete('years/:id')
@@ -138,7 +139,7 @@ export class AcademicController {
   @ApiResponse({ status: 201, description: 'Term created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   createTerm(@Body() data: CreateTermDto) {
-    return this.termsService.create(data as any); // DTO→Prisma type bridge
+    return this.termsService.create(data as unknown as Prisma.termsCreateInput); // DTO→Prisma type bridge
   }
 
   @Get('terms')
@@ -197,7 +198,7 @@ export class AcademicController {
     @Body() data: UpdateTermDto,
     @Request() req: Express.Request,
   ) {
-    return this.termsService.update(id, req.user!.tenant_id || '', data as any); // DTO→Prisma type bridge
+    return this.termsService.update(id, req.user!.tenant_id || '', data as unknown as Prisma.termsUpdateInput); // DTO→Prisma type bridge
   }
 
   @Delete('terms/:id')
@@ -219,7 +220,7 @@ export class AcademicController {
     @Request() req: Express.Request,
     @Body() data: CreateGradeLevelDto,
   ) {
-    return this.gradeLevelsService.create(req.user!.sub, data as any); // DTO→Prisma type bridge
+    return this.gradeLevelsService.create(req.user!.sub, data as unknown as Prisma.grade_levelsUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Get('grade-levels')
@@ -274,7 +275,7 @@ export class AcademicController {
     @Body() data: UpdateGradeLevelDto,
     @Request() req: Express.Request,
   ) {
-    return this.gradeLevelsService.update(id, req.user!.tenant_id || '', data as any); // DTO→Prisma type bridge
+    return this.gradeLevelsService.update(id, req.user!.tenant_id || '', data as unknown as Prisma.grade_levelsUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Delete('grade-levels/:id')
@@ -296,7 +297,7 @@ export class AcademicController {
     @Request() req: Express.Request,
     @Body() data: CreateProgramDto,
   ) {
-    return this.programsService.create(req.user!.sub, data as any); // DTO→Prisma type bridge
+    return this.programsService.create(req.user!.sub, data as unknown as Prisma.programsUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Get('programs')
@@ -345,7 +346,7 @@ export class AcademicController {
     @Body() data: UpdateProgramDto,
     @Request() req: Express.Request,
   ) {
-    return this.programsService.update(id, req.user!.tenant_id || '', data as any); // DTO→Prisma type bridge
+    return this.programsService.update(id, req.user!.tenant_id || '', data as unknown as Prisma.programsUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Delete('programs/:id')
@@ -367,7 +368,7 @@ export class AcademicController {
     @Request() req: Express.Request,
     @Body() data: CreateCourseDto,
   ) {
-    return this.coursesService.create(req.user!.sub, data as any); // DTO→Prisma type bridge
+    return this.coursesService.create(req.user!.sub, data as unknown as Prisma.coursesUncheckedCreateInput & { program_id?: string }); // DTO→Prisma type bridge
   }
 
   @Get('courses')
@@ -416,7 +417,7 @@ export class AcademicController {
     @Body() data: UpdateCourseDto,
     @Request() req: Express.Request,
   ) {
-    return this.coursesService.update(id, req.user!.tenant_id || '', data as any); // DTO→Prisma type bridge
+    return this.coursesService.update(id, req.user!.tenant_id || '', data as unknown as Prisma.coursesUncheckedUpdateInput & { program_id?: string }); // DTO→Prisma type bridge
   }
 
   @Delete('courses/:id')

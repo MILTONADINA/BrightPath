@@ -225,6 +225,7 @@ export class BackupService {
       if (backup.tables.departments && Array.isArray(backup.tables.departments)) {
         await tx.departments.deleteMany({ where: { tenant_id: tenantId } });
         for (const record of backup.tables.departments) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Dynamic backup restore: JSON structure varies by model, validated by Prisma on insert
           await tx.departments.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as any });
         }
         restoredTables.push('departments');
@@ -234,6 +235,7 @@ export class BackupService {
       if (backup.tables.academic_years && Array.isArray(backup.tables.academic_years)) {
         await tx.academic_years.deleteMany({ where: { tenant_id: tenantId } });
         for (const record of backup.tables.academic_years) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Dynamic backup restore: JSON structure varies by model, validated by Prisma on insert
           await tx.academic_years.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as any });
         }
         restoredTables.push('academic_years');
@@ -243,6 +245,7 @@ export class BackupService {
       if (backup.tables.terms && Array.isArray(backup.tables.terms)) {
         await tx.terms.deleteMany({ where: { tenant_id: tenantId } });
         for (const record of backup.tables.terms) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Dynamic backup restore: JSON structure varies by model, validated by Prisma on insert
           await tx.terms.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as any });
         }
         restoredTables.push('terms');
@@ -252,6 +255,7 @@ export class BackupService {
       if (backup.tables.subjects && Array.isArray(backup.tables.subjects)) {
         await tx.subjects.deleteMany({ where: { tenant_id: tenantId } });
         for (const record of backup.tables.subjects) {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Dynamic backup restore: JSON structure varies by model, validated by Prisma on insert
           await tx.subjects.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as any });
         }
         restoredTables.push('subjects');

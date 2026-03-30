@@ -24,6 +24,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { Request } from 'express';
 import { CreateFacultyDto, UpdateFacultyDto } from './dto/faculty.dto';
+import { CreateDepartmentDto, UpdateDepartmentDto } from './dto/department.dto';
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
@@ -188,14 +189,7 @@ export class UniversityController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   async createDepartment(
     @Req() req: Request,
-    @Body()
-    data: {
-      name: string;
-      code: string;
-      faculty_id: string;
-      description?: string;
-      chair_id?: string;
-    },
+    @Body() data: CreateDepartmentDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.universityService.createDepartment(tenantId, data);
@@ -212,15 +206,7 @@ export class UniversityController {
   async updateDepartment(
     @Req() req: Request,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body()
-    data: {
-      name?: string;
-      code?: string;
-      faculty_id?: string;
-      description?: string;
-      chair_id?: string | null;
-      is_active?: boolean;
-    },
+    @Body() data: UpdateDepartmentDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.universityService.updateDepartment(tenantId, id, data);

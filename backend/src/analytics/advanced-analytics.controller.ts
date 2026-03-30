@@ -18,6 +18,9 @@ interface AuthenticatedUser {
 export class AdvancedAnalyticsController {
   constructor(private readonly analyticsService: AdvancedAnalyticsService) {}
 
+  @ApiOperation({ summary: 'Get academic performance trends' })
+  @ApiResponse({ status: 200, description: 'Get academic performance trends' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('performance-trends')
   @ApiOperation({ summary: 'Get student performance trends' })
   @ApiResponse({ status: 200, description: 'Performance trend data returned' })

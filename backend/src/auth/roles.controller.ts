@@ -11,7 +11,7 @@ import {
   Request,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
@@ -38,6 +38,9 @@ export class RolesController {
   /**
    * Get roles for current user
    */
+  @ApiOperation({ summary: 'Get roles for current user' })
+  @ApiResponse({ status: 200, description: 'Get roles for current user' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get()
   @ApiOperation({ summary: 'Get roles for the current user' })
   @Roles(
@@ -218,6 +221,9 @@ export class RolesController {
     return { allowed: false, reason: 'Permission denied' };
   }
 
+  @ApiOperation({ summary: 'Look up user identity by username' })
+  @ApiResponse({ status: 200, description: 'Look up user identity by username' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   /**
    * Get identity by username
    */

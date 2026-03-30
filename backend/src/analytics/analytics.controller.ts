@@ -31,6 +31,9 @@ export class AnalyticsController {
     private readonly insightsService: InsightsService,
   ) {}
 
+  @ApiOperation({ summary: 'Get dashboard statistics' })
+  @ApiResponse({ status: 200, description: 'Get dashboard statistics' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('dashboard/stats')
   @ApiOperation({ summary: 'Get dashboard statistics' })
   @ApiResponse({ status: 200, description: 'Success' })

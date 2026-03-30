@@ -43,6 +43,9 @@ export class NotificationController {
 
   // ============ PREFERENCES ============
 
+  @ApiOperation({ summary: 'Get notification preferences' })
+  @ApiResponse({ status: 200, description: 'Get notification preferences' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('preferences')
   @ApiOperation({ summary: 'Get current user\'s notification preferences' })
   @ApiResponse({ status: 200, description: 'Notification channel and type preferences' })

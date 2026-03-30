@@ -37,6 +37,9 @@ export class SubjectsController {
   /**
    * Get all subjects
    */
+  @ApiOperation({ summary: 'List subjects for this school' })
+  @ApiResponse({ status: 200, description: 'List subjects for this school' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get()
   @ApiOperation({ summary: 'List all subjects' })
   @ApiResponse({ status: 200, description: 'List of subjects' })

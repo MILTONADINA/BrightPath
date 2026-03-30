@@ -44,7 +44,7 @@ None. All critical items resolved.
 | AUD-2 | 12 god components (>500 lines) | apps/portal/src/ | 8h | When touching those components |
 | AUD-3 | 104 inline styles (style={{}}) | apps/portal/src/ | 3h | During UI cleanup sprint |
 | AUD-4 | 67 direct DOM manipulations | apps/portal/src/ | 2h | During React-idiomatic refactor |
-| AUD-5 | 3 Navigator.push in Flutter | apps/flutter/lib/ | 0.5h | Next Flutter sprint |
+| AUD-5 | 3 Navigator.push in Flutter | CLOSED | 2026-03-29 | Replaced with go_router context.push(). Route /attendance/mark added. |
 
 ## MEDIUM (Fix within 90 days)
 
@@ -56,7 +56,7 @@ None. All critical items resolved.
 | M4 | iOS/macOS builds continue-on-error | .github/workflows/ | 2h | Blocked: sentry_flutter + workmanager CocoaPods compat |
 | M5 | Lighthouse performance budget | Portal CI | 2h | Add .lighthouserc.json |
 | M6 | Response shape inconsistency | backend services | 4h | Some raw Prisma, some wrapped {data, meta} |
-| M7 | Rate limiting on messaging | backend/src/messages/ | 1h | Add @Throttle to POST/GET |
+| M7 | Rate limiting on messaging | CLOSED | 2026-03-29 | @Throttle: 100 msg/day POST, 500 reads/hr GET |
 | AUD-6 | 18 remaining untested modules | backend/src/ | 12h | Tier 1: owner, institution, assessments, ai, sync |
 
 ## LOW (Scheduled)

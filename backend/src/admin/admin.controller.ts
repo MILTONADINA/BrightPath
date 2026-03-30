@@ -1,5 +1,5 @@
 import { Controller, Get, Delete, Query, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -23,6 +23,9 @@ export class AdminController {
    */
   @Get('import-history')
   @ApiOperation({ summary: 'Get import history for the current tenant' })
+  @ApiResponse({ status: 200, description: 'Import history logs returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PLATFORM_ADMIN)
   async getImportHistory(
     @CurrentUser() user: { userId: string; tenantId?: string },
@@ -53,6 +56,9 @@ export class AdminController {
    */
   @Delete('test-data/cleanup')
   @ApiOperation({ summary: 'Clean up test data (non-production only)' })
+  @ApiResponse({ status: 200, description: 'Test data cleaned up' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
   async cleanupTestData(
     @CurrentUser() user: { userId: string; tenantId?: string },

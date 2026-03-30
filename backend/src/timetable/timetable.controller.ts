@@ -106,7 +106,7 @@ export class TimetableController {
   @ApiResponse({ status: 200, description: 'Timetable updated' })
   update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTimetableDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.update(id, tenantId, dto as any);
+    return this.timetableService.update(id, tenantId, dto as any); // DTO→Prisma type bridge
   }
 
   @Delete(':id')
@@ -183,7 +183,7 @@ export class TimetableController {
   @ApiParam({ name: 'id', format: 'uuid' })
   updateEntry(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTimetableEntryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.updateEntry(id, tenantId, dto as any);
+    return this.timetableService.updateEntry(id, tenantId, dto as any); // DTO→Prisma type bridge
   }
 
   @Delete('entries/:id')

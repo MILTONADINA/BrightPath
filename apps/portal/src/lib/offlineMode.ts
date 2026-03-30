@@ -1,4 +1,5 @@
 /**
+// DIRECT FETCH: This file uses native fetch() intentionally — see docs/TECH_DEBT.md ARCH-1
  * Offline Mode Handler
  * Provides graceful degradation when backend is unavailable.
  *

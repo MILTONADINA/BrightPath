@@ -121,7 +121,7 @@ export class UsersController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() data: UpdateConsentsDto,
   ) {
-    return this.usersService.updateProfileConsents(user.sub, data.consents as any);
+    return this.usersService.updateProfileConsents(user.sub, data.consents as any); // DTO→Prisma type bridge
   }
 
   /**
@@ -291,7 +291,7 @@ export class UsersController {
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   create(@CurrentUser() user: AuthenticatedUser, @Body() data: CreateUserDto) {
     const tenantId = user.tenant_id ?? '';
-    return this.usersService.create(tenantId, data as any);
+    return this.usersService.create(tenantId, data as any); // DTO→Prisma type bridge
   }
 
   @Get()
@@ -362,7 +362,7 @@ export class UsersController {
     @Body() data: UpdateUserDto,
   ) {
     const tenantId = user.tenant_id ?? '';
-    return this.usersService.update(tenantId, id, data as any);
+    return this.usersService.update(tenantId, id, data as any); // DTO→Prisma type bridge
   }
 
   @Delete(':id')

@@ -160,7 +160,7 @@ export class AlumniController {
     return this.alumniService.addEmployment(tenantId, {
       ...data,
       alumni_id: alumniId,
-    } as any);
+    } as any); // DTO→Prisma type bridge
   }
 
   @Patch('employment/:id')

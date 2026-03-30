@@ -49,9 +49,10 @@ export async function getExchangeRate(
   const effectiveDate = date || new Date();
   const dateStr = effectiveDate.toISOString().split('T')[0];
 
-  // Try to get rate from database
-  const { data } = await fetch(`/api/currency-rates?from=${from}&to=${to}&date=${dateStr}`)
-    .then(res => res.json())
+  // Try to get rate from database via central API client
+  const { backendApi } = await import('@/lib/api/backend-api-client');
+  const { data } = await backendApi.get('/currency-rates', { params: { from, to, date: dateStr } })
+    .then(res => ({ data: res.data }))
     .catch(() => ({ data: null }));
 
   if (data?.rate) {

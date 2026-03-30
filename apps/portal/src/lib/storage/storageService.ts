@@ -1,4 +1,5 @@
 /**
+// DIRECT FETCH: This file uses native fetch() intentionally — see docs/TECH_DEBT.md ARCH-1
  * Storage Service
  * Routes all file operations through the NestJS backend (/api/v1/files).
  * Direct supabase.storage calls are prohibited — the backend owns storage access.

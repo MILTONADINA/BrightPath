@@ -64,7 +64,7 @@ export class BoardingController {
     return this.boardingService.createDormitory({
       ...data,
       tenant_id: tenantId,
-    } as any);
+    } as any); // DTO→Prisma type bridge
   }
 
   @Get('dormitories')
@@ -109,7 +109,7 @@ export class BoardingController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.updateDormitory(id, tenantId, data as any);
+    return this.boardingService.updateDormitory(id, tenantId, data as any); // DTO→Prisma type bridge
   }
 
   @Delete('dormitories/:id')
@@ -135,7 +135,7 @@ export class BoardingController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     // Verify parent dormitory belongs to tenant before creating room
-    return this.boardingService.createRoom(tenantId, data as any);
+    return this.boardingService.createRoom(tenantId, data as any); // DTO→Prisma type bridge
   }
 
   @Get('rooms')
@@ -162,7 +162,7 @@ export class BoardingController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.updateRoom(id, tenantId, data as any);
+    return this.boardingService.updateRoom(id, tenantId, data as any); // DTO→Prisma type bridge
   }
 
   @Delete('rooms/:id')
@@ -248,7 +248,7 @@ export class BoardingController {
     return this.boardingService.createExeatRequest({
       ...data,
       tenant_id: tenantId,
-    } as any);
+    } as any); // DTO→Prisma type bridge
   }
 
   @Get('exeats')
@@ -330,7 +330,7 @@ export class BoardingController {
     return this.boardingService.createMessBill({
       ...data,
       tenant_id: tenantId,
-    } as any);
+    } as any); // DTO→Prisma type bridge
   }
 
   @Get('mess-bills')
@@ -360,7 +360,7 @@ export class BoardingController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateMessBillDto,
   ) {
-    return this.boardingService.updateMessBill(id, data as any);
+    return this.boardingService.updateMessBill(id, data as any); // DTO→Prisma type bridge
   }
 
   // ========== STATS ==========

@@ -202,7 +202,7 @@ export class FinanceController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateFeeStructureDto,
   ) {
-    return this.feeService.update(req.user.sub, id, data as any);
+    return this.feeService.update(req.user.sub, id, data as any); // DTO→Prisma type bridge
   }
 
   @Delete('fee-structures/:id')
@@ -273,7 +273,7 @@ export class FinanceController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateInvoiceDto,
   ) {
-    return this.invoiceService.update(req.user.sub, id, data as any);
+    return this.invoiceService.update(req.user.sub, id, data as any); // DTO→Prisma type bridge
   }
 
   @Get('stats')

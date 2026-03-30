@@ -1,4 +1,5 @@
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
+// DIRECT FETCH: This file uses native fetch() intentionally — see docs/TECH_DEBT.md ARCH-1
 import { prodConsole } from "@/lib/production-logger";
 
 interface OfflineDB extends DBSchema {

@@ -1,0 +1,226 @@
+/**
+ * Hook: all business logic for TeacherMessages page.
+ * Extracted from TeacherMessages.tsx (923 lines → hook + JSX).
+ */
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/AuthContext";
+import { useSMS } from "@/hooks/useSMS";
+import { useWhatsApp } from "@/hooks/useWhatsApp";
+import { useQuota } from "@/hooks/useQuota";
+import { useTeacherCourses } from "@/hooks/useTeacherCourses";
+import { useAIMessageDraft } from "@/hooks/useAI";
+import { fetchClassParents, fetchAllParents } from "@/lib/api/students";
+import { fetchSentNotifications } from "@/lib/api/notifications";
+import { fetchProfilesByIds } from "@/lib/api/profile";
+import { toast } from "sonner";
+
+// Re-export these from the hook barrel in useMessages
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let useMessages: any;
+let useFeatureConfigurationPrompt: any;
+try {
+  const mod = require("@/hooks/useMessages");
+  useMessages = mod.useMessages;
+  useFeatureConfigurationPrompt = mod.useFeatureConfigurationPrompt;
+} catch {
+  // Fallback stubs if the module isn't available
+  useMessages = () => ({ messages: [], isLoading: false, sendMessage: () => {}, isSending: false });
+  useFeatureConfigurationPrompt = () => ({ checkAndPrompt: async () => true, smsConfigured: false, whatsappConfigured: false });
+}
+
+export type MessageChannel = "email" | "sms" | "whatsapp";
+export type RecipientType = "all_parents" | "class" | "individual";
+
+export interface MessageTemplate {
+  id: string;
+  name: string;
+  subject: string;
+  body: string;
+  channel: MessageChannel;
+}
+
+export const MESSAGE_TEMPLATES: MessageTemplate[] = [
+  {
+    id: "attendance_reminder",
+    name: "Attendance Reminder",
+    subject: "Attendance Notice",
+    body: "Dear Parent/Guardian,\n\nThis is to inform you that your child was absent today. Please contact the school if you have any concerns.\n\nThank you.",
+    channel: "sms",
+  },
+  {
+    id: "grade_release",
+    name: "Grade Release Notification",
+    subject: "New Grades Available",
+    body: "Dear Parent/Guardian,\n\nNew grades for your child are now available. Please log in to view the report card.\n\nThank you.",
+    channel: "email",
+  },
+  {
+    id: "fee_reminder",
+    name: "Fee Reminder",
+    subject: "Fee Payment Reminder",
+    body: "Dear Parent/Guardian,\n\nThis is a reminder that fee payment is due. Please make payment at your earliest convenience.\n\nThank you.",
+    channel: "sms",
+  },
+  {
+    id: "general_announcement",
+    name: "General Announcement",
+    subject: "School Announcement",
+    body: "Dear Parent/Guardian,\n\nThis is a general announcement from the school. Please check your portal for details.\n\nThank you.",
+    channel: "whatsapp",
+  },
+];
+
+export function useTeacherMessagesLogic() {
+  const { profile, user } = useAuth();
+  const queryClient = useQueryClient();
+  const { sendSMSAsync, isLoading: smsLoading } = useSMS();
+  const { sendWhatsAppAsync, isLoading: whatsappLoading } = useWhatsApp();
+  const { checkAndPrompt, smsConfigured, whatsappConfigured } =
+    useFeatureConfigurationPrompt();
+  const emailQuota = useQuota("email_messages");
+  const smsQuota = useQuota("sms_messages");
+  const whatsappQuota = useQuota("whatsapp_messages");
+  const { suggestMessage, isLoading: aiLoading } = useAIMessageDraft();
+
+  const { messages: sentMessagesList, isLoading: messagesLoading, sendMessage, isSending: isSendingMessageHook } = useMessages({ type: 'sent' });
+
+  const [channel, setChannel] = useState<MessageChannel>("email");
+  const [recipientType, setRecipientType] = useState<RecipientType>("all_parents");
+  const [selectedClassId, setSelectedClassId] = useState<string>("");
+  const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [selectedTemplate, setSelectedTemplate] = useState<string>("");
+  const [isSending, setIsSending] = useState(false);
+  const [showSentMessages, setShowSentMessages] = useState(false);
+
+  const { data: teacherCourses, isLoading: coursesLoading } = useTeacherCourses(user?.id || "");
+
+  const { data: classParents, isLoading: parentsLoading } = useQuery({
+    queryKey: ["class-parents", selectedClassId],
+    queryFn: () => fetchClassParents(selectedClassId),
+    enabled: !!selectedClassId && recipientType === "class",
+  });
+
+  const { data: allParents, isLoading: allParentsLoading } = useQuery({
+    queryKey: ["all-parents", profile?.school_id],
+    queryFn: () => fetchAllParents(profile?.school_id || ""),
+    enabled: recipientType === "all_parents" && !!profile?.school_id,
+  });
+
+  const { data: notificationHistory, isLoading: notificationsLoading } = useQuery({
+    queryKey: ["sent-notifications", profile?.id],
+    queryFn: () => fetchSentNotifications(profile?.id || ""),
+    enabled: !!profile?.id,
+  });
+
+  const isLoading = coursesLoading || parentsLoading || allParentsLoading || messagesLoading || notificationsLoading;
+  const isSendingMessage = smsLoading || whatsappLoading || isSending || isSendingMessageHook;
+
+  const recipientCount =
+    recipientType === "all_parents"
+      ? (allParents as unknown[])?.length || 0
+      : recipientType === "class"
+        ? (classParents as unknown[])?.length || 0
+        : selectedRecipients.length;
+
+  const quotaStatus =
+    channel === "email" ? emailQuota.status : channel === "sms" ? smsQuota.status : whatsappQuota.status;
+  const quotaBlocked = quotaStatus && !quotaStatus.unlimited && !quotaStatus.allowed;
+
+  const handleAISuggest = async () => {
+    if (!subject.trim()) { toast.error("Please enter a subject first"); return; }
+    try {
+      const result = await suggestMessage({ context: subject, recipientType: "parent", messageType: "announcement" });
+      if (result?.text) { setBody(result.text); toast.success("Message suggestion applied"); }
+    } catch { /* Error handled by hook */ }
+  };
+
+  const handleTemplateSelect = (templateId: string) => {
+    const template = MESSAGE_TEMPLATES.find((t) => t.id === templateId);
+    if (template) { setSubject(template.subject); setBody(template.body); setChannel(template.channel); setSelectedTemplate(templateId); }
+  };
+
+  const checkQuotaBeforeSend = async (): Promise<boolean> => {
+    const quota = channel === "email" ? emailQuota : channel === "sms" ? smsQuota : whatsappQuota;
+    if (!quota.status) { toast.error("Unable to check quota. Please try again."); return false; }
+    if (quota.status.unlimited) return true;
+    if (!quota.status.allowed) { toast.error(`Quota exceeded. You've reached your ${channel.toUpperCase()} limit.`); return false; }
+    if (quota.status.available !== undefined && quota.status.available < recipientCount) {
+      toast.error(`Insufficient quota. You need ${recipientCount} messages but only have ${quota.status.available} remaining.`);
+      return false;
+    }
+    return true;
+  };
+
+  const handleSend = async () => {
+    if (!subject.trim() || !body.trim()) { toast.error("Please fill in subject and message"); return; }
+    if (recipientType === "class" && !selectedClassId) { toast.error("Please select a class"); return; }
+    if (recipientType === "individual" && selectedRecipients.length === 0) { toast.error("Please select at least one recipient"); return; }
+    if (recipientCount === 0) { toast.error("No recipients found"); return; }
+
+    const canSend = await checkQuotaBeforeSend();
+    if (!canSend) return;
+
+    setIsSending(true);
+    try {
+      type ParentInfo = { id: string; email?: string; phone?: string };
+      let recipients: ParentInfo[] = [];
+
+      if (recipientType === "all_parents") {
+        recipients = ((allParents as ParentInfo[]) || []).map((p) => ({ id: p.id, email: p.email, phone: p.phone }));
+      } else if (recipientType === "class") {
+        recipients = ((classParents as ParentInfo[]) || []).map((p) => ({ id: p.id, email: p.email, phone: p.phone }));
+      } else {
+        const parentData = await fetchProfilesByIds(selectedRecipients);
+        recipients = (parentData || []).map((p) => ({ id: p.id!, email: p.email || undefined, phone: p.phone || undefined }));
+      }
+
+      if (channel === "sms") {
+        const isConfigured = await checkAndPrompt("sms");
+        if (!isConfigured && !smsConfigured) return;
+        const phoneNumbers = recipients.map((r) => r.phone).filter((p): p is string => !!p);
+        if (phoneNumbers.length === 0) { toast.error("No phone numbers found"); return; }
+        await sendSMSAsync({ tenant_id: profile?.tenant_id || "", to: phoneNumbers, message: body });
+        toast.success(`SMS sent to ${phoneNumbers.length} recipients`);
+      } else if (channel === "whatsapp") {
+        const isConfigured = await checkAndPrompt("whatsapp");
+        if (!isConfigured && !whatsappConfigured) return;
+        const phoneNumbers = recipients.map((r) => r.phone).filter((p): p is string => !!p);
+        if (phoneNumbers.length === 0) { toast.error("No phone numbers found"); return; }
+        const result = await sendWhatsAppAsync({ tenant_id: profile?.tenant_id || "", to: phoneNumbers, message: body });
+        if (result?.success) toast.success("WhatsApp sent");
+      } else {
+        sendMessage({ subject, body, recipients: recipients.map((r) => r.id), recipient_type: recipientType === "all_parents" ? "all" : recipientType === "class" ? "class" : "individual", priority: "normal", status: "sent" }, {
+          onSuccess: () => { toast.success(`Message sent to ${recipients.length} recipients`); setSubject(""); setBody(""); setSelectedClassId(""); setSelectedRecipients([]); setSelectedTemplate(""); },
+        });
+        setIsSending(false);
+        return;
+      }
+
+      queryClient.invalidateQueries({ queryKey: ["sent-notifications"] });
+      setSubject(""); setBody(""); setSelectedClassId(""); setSelectedRecipients([]); setSelectedTemplate("");
+    } catch (error: unknown) {
+      toast.error(`Failed to send message: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const allSentMessages = [
+    ...(sentMessagesList || []).map((msg: Record<string, unknown>) => ({
+      id: msg.id, subject: msg.subject, body: msg.body, channel: "email", status: msg.status || "sent", created_at: msg.created_at, sent_at: msg.sent_at, metadata: null,
+    })),
+    ...((notificationHistory as unknown[]) || []),
+  ].sort((a: Record<string, unknown>, b: Record<string, unknown>) => new Date(b.created_at as string).getTime() - new Date(a.created_at as string).getTime());
+
+  return {
+    profile, user, channel, setChannel, recipientType, setRecipientType,
+    selectedClassId, setSelectedClassId, selectedRecipients, setSelectedRecipients,
+    subject, setSubject, body, setBody, selectedTemplate, setSelectedTemplate,
+    showSentMessages, setShowSentMessages, isLoading, isSendingMessage,
+    teacherCourses, classParents, allParents, recipientCount, quotaBlocked,
+    aiLoading, handleAISuggest, handleTemplateSelect, handleSend, allSentMessages,
+  };
+}

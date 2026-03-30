@@ -39,6 +39,9 @@ export class OrganizationController {
 
   constructor(private readonly organizationService: OrganizationService) {}
 
+  @ApiOperation({ summary: 'Get organization metrics' })
+  @ApiResponse({ status: 200, description: 'Get organization metrics' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('metrics')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'Get organization metrics' })
@@ -185,6 +188,9 @@ export class OrganizationController {
 
   /**
    * Get supported locales for the organization
+   @ApiOperation({ summary: 'Get supported locales' })
+   @ApiResponse({ status: 200, description: 'Get supported locales' })
+   @ApiResponse({ status: 401, description: 'Unauthorized' })
    */
   @SkipRoles()
   @Public()
@@ -316,6 +322,9 @@ export class OrganizationController {
         grading_system: 'CAPS',
       },
     ];
+  @ApiOperation({ summary: 'Get current organization details' })
+  @ApiResponse({ status: 200, description: 'Get current organization details' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   }
 
   /**

@@ -7,7 +7,7 @@ import {
   UseGuards,
   Request,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { OnboardingService } from './onboarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -41,6 +41,9 @@ export class OnboardingController {
    * Used by SetupRequired page to determine if user should be redirected
    * to resume onboarding.
    */
+  @ApiOperation({ summary: 'Get incomplete onboarding state' })
+  @ApiResponse({ status: 200, description: 'Get incomplete onboarding state' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('incomplete-state')
   @ApiOperation({ summary: 'Get incomplete onboarding state for the current user' })
   async getIncompleteState(@CurrentUser() user: AuthenticatedUser) {

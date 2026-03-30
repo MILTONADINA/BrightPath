@@ -21,6 +21,9 @@ export class AdminController {
    * Get import history for the current tenant.
    * Used by admin dashboard to show import logs.
    */
+  @ApiOperation({ summary: 'Get import history for this school' })
+  @ApiResponse({ status: 200, description: 'Get import history for this school' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('import-history')
   @ApiOperation({ summary: 'Get import history for the current tenant' })
   @ApiResponse({ status: 200, description: 'Import history logs returned' })

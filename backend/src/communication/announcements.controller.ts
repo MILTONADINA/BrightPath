@@ -10,7 +10,7 @@ import {
   Query,
   Request,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { AnnouncementsService } from './announcements.service';
 import { CreateAnnouncementDto, UpdateAnnouncementDto } from './dto/announcement.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -24,6 +24,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 export class AnnouncementsController {
   constructor(private readonly announcementsService: AnnouncementsService) {}
 
+  @ApiOperation({ summary: 'Create announcement' })
+  @ApiResponse({ status: 201, description: 'Create announcement' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @ApiOperation({ summary: 'Create an announcement' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)

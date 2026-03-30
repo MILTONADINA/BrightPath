@@ -68,6 +68,9 @@ export class InstitutionController {
   // Pre-Primary
   // ----------------------------------------------------------------------
 
+  @ApiOperation({ summary: 'List pre-primary activity assessments' })
+  @ApiResponse({ status: 200, description: 'List pre-primary activity assessments' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('pre-primary/activity-assessments')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List pre-primary activity assessments' })

@@ -1,5 +1,5 @@
 import { Controller, Post, Body, UseGuards, Req, Param } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { IntegrationsService } from './integrations.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -16,6 +16,10 @@ import { TestConnectionDto } from './dto/test-connection.dto';
 export class IntegrationsController {
   constructor(private readonly integrationsService: IntegrationsService) {}
 
+  @ApiOperation({ summary: 'Save integration credentials' })
+  @ApiResponse({ status: 201, description: 'Save integration credentials' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('credentials')
   @ApiOperation({ summary: 'Save integration credentials' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)

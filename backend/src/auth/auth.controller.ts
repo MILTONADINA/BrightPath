@@ -10,7 +10,7 @@ import {
   Request,
   Logger,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString } from 'class-validator';
 import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { SupabaseGuard } from './supabase.guard';
@@ -55,6 +55,10 @@ export class AuthController {
 
   // ============ PERMISSIONS ============
 
+  @ApiOperation({ summary: 'Check user permissions' })
+  @ApiResponse({ status: 201, description: 'Check user permissions' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('permissions/check')
   @ApiOperation({ summary: 'Check user permission' })
   async checkPermission(

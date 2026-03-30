@@ -48,6 +48,10 @@ export class DisciplinaryController {
   constructor(private readonly disciplinaryService: DisciplinaryService) {}
 
   // ========== INCIDENTS ==========
+  @ApiOperation({ summary: 'Create disciplinary incident' })
+  @ApiResponse({ status: 201, description: 'Create disciplinary incident' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('incidents')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create a behavior incident' })

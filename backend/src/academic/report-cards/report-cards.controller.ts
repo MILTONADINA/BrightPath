@@ -25,6 +25,10 @@ export class ReportCardsController {
     private readonly queueService: QueueService,
   ) {}
 
+  @ApiOperation({ summary: 'Get student report card PDF' })
+  @ApiResponse({ status: 200, description: 'Get student report card PDF' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Not found' })
   @Get('student/:studentId')
   @ApiOperation({ summary: 'Generate report card for a student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })

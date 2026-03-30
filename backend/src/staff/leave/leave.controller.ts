@@ -9,7 +9,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LeaveService } from './leave.service';
 import {
@@ -25,6 +25,10 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 export class LeaveController {
   constructor(private readonly leaveService: LeaveService) {}
 
+  @ApiOperation({ summary: 'Submit leave request' })
+  @ApiResponse({ status: 201, description: 'Submit leave request' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('requests')
   @ApiOperation({ summary: 'Create a leave request' })
   createRequest(@Body() createDto: CreateLeaveRequestDto, @Req() req: Request) {

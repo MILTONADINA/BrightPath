@@ -1,5 +1,5 @@
 import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SmsService } from './sms.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -21,6 +21,10 @@ import { SendSmsDto, SendBulkSmsDto } from './dto/send-sms.dto';
 export class SmsController {
   constructor(private readonly smsService: SmsService) {}
 
+  @ApiOperation({ summary: 'Send SMS message' })
+  @ApiResponse({ status: 201, description: 'Send SMS message' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('send')
   @ApiOperation({ summary: 'Send an SMS message' })
   async sendSms(@Body() dto: SendSmsDto, @Req() req: Request) {

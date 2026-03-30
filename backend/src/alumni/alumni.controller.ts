@@ -20,6 +20,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { Prisma } from '@prisma/client';
 import { AlumniService } from './alumni.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -160,7 +161,7 @@ export class AlumniController {
     return this.alumniService.addEmployment(tenantId, {
       ...data,
       alumni_id: alumniId,
-    } as any); // DTO→Prisma type bridge
+    } as unknown as Prisma.alumni_employmentUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Patch('employment/:id')

@@ -18,6 +18,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { Prisma } from '@prisma/client';
 import { ClassesService } from './classes.service';
 
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -97,7 +98,7 @@ export class ClassesController {
     @Body() data: UpdateClassDto,
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
   ) {
-    return this.classesService.update(id, req.user?.tenant_id ?? '', data as any); // DTO→Prisma type bridge
+    return this.classesService.update(id, req.user?.tenant_id ?? '', data as unknown as Prisma.classesUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Get(':id/student-count')
@@ -160,7 +161,7 @@ export class ClassesController {
     @Req() req: Request,
     @Body() data: CreateGradeLevelDto,
   ) {
-    return this.classesService.createGradeLevel(req.user!.sub, data as any); // DTO→Prisma type bridge
+    return this.classesService.createGradeLevel(req.user!.sub, data as unknown as Prisma.grade_levelsUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Patch('grade-levels/:id')
@@ -176,7 +177,7 @@ export class ClassesController {
     @Body() data: UpdateGradeLevelDto,
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
   ) {
-    return this.classesService.updateGradeLevel(id, req.user?.tenant_id ?? '', data as any); // DTO→Prisma type bridge
+    return this.classesService.updateGradeLevel(id, req.user?.tenant_id ?? '', data as unknown as Prisma.grade_levelsUncheckedUpdateInput); // DTO→Prisma type bridge
   }
 
   @Delete('grade-levels/:id')

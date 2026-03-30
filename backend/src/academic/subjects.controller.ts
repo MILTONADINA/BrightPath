@@ -15,6 +15,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { CreateSubjectDto, UpdateSubjectDto } from './dto/subject.dto';
 import { EnrollStudentCourseDto } from './dto/enroll-student-course.dto';
 
@@ -89,7 +90,7 @@ export class SubjectsController {
       data: {
         ...data,
         tenant_id: req.user.tenant_id,
-      } as any,
+      } as unknown as Prisma.subjectsUncheckedCreateInput,
     });
   }
 
@@ -113,7 +114,7 @@ export class SubjectsController {
     const tenantId = req.user.tenant_id;
     return this.prisma.subjects.updateMany({
       where: { id, ...(tenantId ? { tenant_id: tenantId } : {}) },
-      data: data as any,
+      data: data as unknown as Prisma.subjectsUncheckedUpdateInput,
     });
   }
 

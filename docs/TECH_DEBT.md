@@ -1,8 +1,13 @@
 # BrightPath Technical Debt Register
 
 Generated: 2026-03-29
-Last updated: 2026-03-29 (Sprint 2)
+Last updated: 2026-03-30 (Sprint 3)
 Next review: 2026-04-28
+
+## Related Documents
+- [docs/STACK_GAPS.md](STACK_GAPS.md) — Infrastructure and tooling gaps register
+- [docs/CTO_AUDIT.md](CTO_AUDIT.md) — Code quality audit findings
+- [docs/LAUNCH_STATUS.md](LAUNCH_STATUS.md) — Launch readiness checklist
 
 ---
 

@@ -44,6 +44,10 @@ export class SyncController {
   /**
    * Sync table data (generic handler)
    */
+  @ApiOperation({ summary: 'Push offline sync data for a table' })
+  @ApiResponse({ status: 201, description: 'Push offline sync data for a table' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post(':table')
   @ApiOperation({ summary: 'Sync table data for offline PWA' })
   @ApiResponse({ status: 201, description: 'Created successfully' })

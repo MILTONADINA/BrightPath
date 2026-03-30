@@ -28,6 +28,9 @@ import { GetParentsByIdsDto } from './dto/get-parents-by-ids.dto';
 export class TeacherController {
   constructor(private readonly teacherService: TeacherService) {}
 
+  @ApiOperation({ summary: 'Get teacher profile and schedule' })
+  @ApiResponse({ status: 200, description: 'Get teacher profile and schedule' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('profile')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get teacher staff profile' })

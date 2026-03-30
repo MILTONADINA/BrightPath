@@ -11,7 +11,7 @@ import {
   Query,
   NotFoundException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { FinancialService } from './financial.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -86,6 +86,10 @@ export class FinancialController {
   // FEE STRUCTURES
   // ============================================================================
 
+  @ApiOperation({ summary: 'Create fee structure' })
+  @ApiResponse({ status: 201, description: 'Create fee structure' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('fee-structures')
   @ApiOperation({ summary: 'Create a fee structure' })
   @Roles('admin', 'bursar')

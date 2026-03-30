@@ -55,6 +55,10 @@ export class ActivitiesController {
 
   // ========== ACTIVITIES ==========
 
+  @ApiOperation({ summary: 'Create extracurricular activity' })
+  @ApiResponse({ status: 201, description: 'Create extracurricular activity' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create an extracurricular activity' })

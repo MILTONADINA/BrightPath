@@ -44,6 +44,10 @@ interface AuthenticatedRequest {
 export class RealTimeMessagesController {
   constructor(private readonly messagesService: MessagesService) {}
 
+  @ApiOperation({ summary: 'Send message in conversation' })
+  @ApiResponse({ status: 201, description: 'Send message in conversation' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({

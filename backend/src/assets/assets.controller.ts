@@ -40,6 +40,9 @@ export class AssetsController {
   constructor(private readonly assetsService: AssetsService) {}
 
   // ========== ASSET CATEGORIES ==========
+  @ApiOperation({ summary: 'List asset categories' })
+  @ApiResponse({ status: 200, description: 'List asset categories' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('categories')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'List asset categories' })

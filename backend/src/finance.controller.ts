@@ -13,7 +13,7 @@ import {
   ParseUUIDPipe,
   BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { FeeStructuresService } from './finance/fee-structures.service';
 import { InvoicesService } from './finance/invoices.service';
 import { PaymentsService } from './finance/payments.service';
@@ -53,6 +53,9 @@ export class FinanceController {
     private readonly prisma: PrismaService,
   ) {}
 
+  @ApiOperation({ summary: 'Export financial report' })
+  @ApiResponse({ status: 200, description: 'Export financial report' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('reports/export')
   @ApiOperation({ summary: 'Export financial report as Excel' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
@@ -153,6 +156,9 @@ export class FinanceController {
 
     await workbook.xlsx.write(res);
     res.end();
+  @ApiOperation({ summary: 'Create fee structure' })
+  @ApiResponse({ status: 200, description: 'Create fee structure' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   }
 
   // Fee Structures

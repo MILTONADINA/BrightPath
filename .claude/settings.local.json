@@ -173,7 +173,13 @@
       "Bash(gh api:*)",
       "Bash(npx pnpm:*)",
       "Bash(npx eslint:*)",
-      "Bash(sed 's/\\\\\\\\//g')"
+      "Bash(sed 's/\\\\\\\\//g')",
+      "Bash(rm -rf ~/.claude/projects/*/conversations)",
+      "Bash(rm -rf ~/.claude/sessions/*)",
+      "Bash(find ~/.claude/projects/ -name \"*.jsonl\" -delete)",
+      "Bash(find ~/.claude/projects/ -name \"subagents\" -type d -exec rm -rf {} +)",
+      "Bash(rm -f ~/.claude/history.jsonl)",
+      "Bash(find ~/.claude/projects/ -name *.jsonl)"
     ]
   }
 }

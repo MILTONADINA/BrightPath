@@ -97,7 +97,7 @@ export class ClassesController {
     @Body() data: UpdateClassDto,
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
   ) {
-    return this.classesService.update(id, req.user?.tenant_id ?? '', data as any);
+    return this.classesService.update(id, req.user?.tenant_id ?? '', data as any); // DTO→Prisma type bridge
   }
 
   @Get(':id/student-count')
@@ -160,7 +160,7 @@ export class ClassesController {
     @Req() req: Request,
     @Body() data: CreateGradeLevelDto,
   ) {
-    return this.classesService.createGradeLevel(req.user!.sub, data as any);
+    return this.classesService.createGradeLevel(req.user!.sub, data as any); // DTO→Prisma type bridge
   }
 
   @Patch('grade-levels/:id')
@@ -176,7 +176,7 @@ export class ClassesController {
     @Body() data: UpdateGradeLevelDto,
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
   ) {
-    return this.classesService.updateGradeLevel(id, req.user?.tenant_id ?? '', data as any);
+    return this.classesService.updateGradeLevel(id, req.user?.tenant_id ?? '', data as any); // DTO→Prisma type bridge
   }
 
   @Delete('grade-levels/:id')

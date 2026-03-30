@@ -56,7 +56,7 @@ export class LibraryController {
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.libraryService.createBook({ ...data, tenant_id: tenantId } as any);
+    return this.libraryService.createBook({ ...data, tenant_id: tenantId } as any); // DTO→Prisma type bridge
   }
 
   @Get('books')
@@ -104,7 +104,7 @@ export class LibraryController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.libraryService.updateBook(id, tenantId, data as any);
+    return this.libraryService.updateBook(id, tenantId, data as any); // DTO→Prisma type bridge
   }
 
   @Delete('books/:id')

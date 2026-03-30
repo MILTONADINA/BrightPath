@@ -1,4 +1,5 @@
 /**
+// DIRECT FETCH: This file uses native fetch() intentionally — see docs/TECH_DEBT.md ARCH-1
  * OTP Provider Interface and Implementations
  * Primary: Africa's Talking
  * Fallback: Infobip

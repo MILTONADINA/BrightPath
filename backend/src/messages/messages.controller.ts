@@ -12,6 +12,7 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import {
   ApiTags,
   ApiOperation,
@@ -49,6 +50,7 @@ export class RealTimeMessagesController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
+  @Throttle({ default: { limit: 100, ttl: 86400000 } }) // 100 messages/day/user
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: 'Send a message',
@@ -68,6 +70,7 @@ export class RealTimeMessagesController {
   }
 
   @Get()
+  @Throttle({ default: { limit: 500, ttl: 3600000 } }) // 500 reads/hour/user
   @ApiOperation({
     summary: 'List messages for a conversation',
     description:

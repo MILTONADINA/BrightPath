@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
-import '../../attendance/screens/attendance_list_screen.dart';
 
 /// Teacher Home Dashboard per UX_SPEC.md Section 3.2
 class TeacherHomeScreen extends ConsumerWidget {
@@ -33,9 +33,7 @@ class TeacherHomeScreen extends ConsumerWidget {
               color: theme.colorScheme.primaryContainer,
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
-                onTap: () => Navigator.push(context, MaterialPageRoute<void>(
-                  builder: (_) => const MarkAttendanceScreen(classId: '1', className: 'Class 3A', studentCount: 48),
-                )),
+                onTap: () => context.push('/attendance'),
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Row(

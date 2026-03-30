@@ -11,7 +11,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { OwnerService } from './owner.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -32,6 +32,9 @@ export class OwnerController {
 
   // ========== ORGANIZATION ==========
 
+  @ApiOperation({ summary: 'List organizations for owner' })
+  @ApiResponse({ status: 200, description: 'List organizations for owner' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('organizations')
   @ApiOperation({ summary: 'List organizations' })
   @Roles(UserRole.ADMIN, UserRole.OWNER)

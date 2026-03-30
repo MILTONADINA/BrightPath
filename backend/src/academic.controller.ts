@@ -54,6 +54,10 @@ export class AcademicController {
   ) {}
 
   // Academic Years
+  @ApiOperation({ summary: 'Create academic year' })
+  @ApiResponse({ status: 201, description: 'Create academic year' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('years')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create a new academic year' })

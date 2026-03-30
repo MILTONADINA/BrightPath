@@ -9,7 +9,7 @@ import {
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -29,6 +29,10 @@ export class SecurityController {
   constructor(private readonly securityService: SecurityService) {}
 
   // Sessions
+  @ApiOperation({ summary: 'Get active sessions for a user' })
+  @ApiResponse({ status: 200, description: 'Get active sessions for a user' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Not found' })
   @Get('sessions/:userId')
   @ApiOperation({ summary: 'Get active sessions for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)

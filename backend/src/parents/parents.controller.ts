@@ -8,7 +8,7 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ParentsService } from './parents.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -24,6 +24,9 @@ import { GrantConsentDto } from './dto/grant-consent.dto';
 export class ParentsController {
   constructor(private readonly parentsService: ParentsService) {}
 
+  @ApiOperation({ summary: 'Get children for a parent' })
+  @ApiResponse({ status: 200, description: 'Get children for a parent' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get(':parentId/children')
   @ApiOperation({ summary: 'Get children for a parent' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)

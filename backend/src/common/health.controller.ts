@@ -1,5 +1,5 @@
 import { Controller, Get, UseGuards, Request } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -23,6 +23,9 @@ export class HealthController {
   /**
    * Basic health check
    */
+  @ApiOperation({ summary: 'Basic health check' })
+  @ApiResponse({ status: 200, description: 'Basic health check' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get()
   @ApiOperation({ summary: 'Basic health check' })
   getHealth() {
@@ -116,6 +119,9 @@ export class HealthController {
     }
   }
 
+  @ApiOperation({ summary: 'Check RLS policy status' })
+  @ApiResponse({ status: 200, description: 'Check RLS policy status' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   /**
    * RLS policy check
    */

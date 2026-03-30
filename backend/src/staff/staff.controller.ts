@@ -34,6 +34,10 @@ import { UpdateStaffDto } from './dto/update-staff.dto';
 export class StaffController {
   constructor(private readonly staffService: StaffService) {}
 
+  @ApiOperation({ summary: 'Create staff member' })
+  @ApiResponse({ status: 201, description: 'Create staff member' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create a new staff member' })

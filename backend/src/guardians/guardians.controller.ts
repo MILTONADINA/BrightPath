@@ -33,6 +33,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 export class GuardiansController {
   constructor(private readonly guardiansService: GuardiansService) {}
 
+  @ApiOperation({ summary: 'Create guardian record' })
+  @ApiResponse({ status: 201, description: 'Create guardian record' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a new guardian' })

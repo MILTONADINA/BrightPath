@@ -8,7 +8,7 @@ import {
   Request,
   Logger,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { GrantConsentDto, RevokeConsentDto, BatchCheckConsentsDto } from './dto/consents.dto';
@@ -33,6 +33,9 @@ export class ConsentsController {
   /**
    * Check if user has opted in to a consent type
    */
+  @ApiOperation({ summary: 'Check consent status for a user' })
+  @ApiResponse({ status: 200, description: 'Check consent status for a user' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('check')
   @ApiOperation({ summary: 'Check if user has opted in to a consent type' })
   async checkConsent(

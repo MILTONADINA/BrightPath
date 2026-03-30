@@ -7,7 +7,7 @@ import {
   UseGuards,
   Request,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { AiService } from './ai.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -35,6 +35,8 @@ export class AiController {
 
   @Get('settings')
   @ApiOperation({ summary: 'Get AI settings for current tenant' })
+  @ApiResponse({ status: 200, description: 'AI settings returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getSettings(@Request() req: AuthenticatedRequest) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.aiService.getSettings(tenantId);
@@ -42,6 +44,8 @@ export class AiController {
 
   @Get('settings/ensure')
   @ApiOperation({ summary: 'Ensure AI settings exist for current tenant' })
+  @ApiResponse({ status: 200, description: 'AI settings ensured and returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async ensureSettings(@Request() req: AuthenticatedRequest) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.aiService.ensureSettings(tenantId);
@@ -49,6 +53,9 @@ export class AiController {
 
   @Patch('settings')
   @ApiOperation({ summary: 'Update AI settings' })
+  @ApiResponse({ status: 200, description: 'AI settings updated' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   async updateSettings(
     @Body() updates: UpdateAiSettingsDto,
     @Request() req: AuthenticatedRequest,
@@ -64,6 +71,9 @@ export class AiController {
 
   @Post('suggest-message')
   @ApiOperation({ summary: 'Generate an AI-suggested message' })
+  @ApiResponse({ status: 201, description: 'Message suggestion generated' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   suggestMessage(@Body() body: SuggestMessageDto) {
     return this.aiService.suggestMessage(
       body.context,
@@ -74,12 +84,18 @@ export class AiController {
 
   @Post('generate-homework')
   @ApiOperation({ summary: 'Generate AI-powered homework' })
+  @ApiResponse({ status: 201, description: 'Homework generated' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   generateHomework(@Body() body: GenerateHomeworkDto) {
     return this.aiService.generateHomework(body);
   }
 
   @Post('translate')
   @ApiOperation({ summary: 'Translate text between languages' })
+  @ApiResponse({ status: 201, description: 'Text translated' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   translate(@Body() body: TranslateTextDto) {
     return this.aiService.translate(body.text, body.from, body.to);
   }

@@ -18,6 +18,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import { AssignSubjectDto } from './dto/assign-subject.dto';
 import { StaffService } from './staff.service';
 
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -141,14 +142,7 @@ export class StaffController {
   @ApiResponse({ status: 400, description: 'Invalid input data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   assignSubject(
-    @Body()
-    data: {
-      staffId: string;
-      subjectId: string;
-      classId: string;
-      academicYearId: string;
-      isClassTeacher?: boolean;
-    },
+    @Body() data: AssignSubjectDto,
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
   ) {
     return this.staffService.assignSubject({

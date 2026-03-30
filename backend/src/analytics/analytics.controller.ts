@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Body, UseGuards, Query } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiProperty, ApiPropertyOptional, ApiResponse } from '@nestjs/swagger';
 import { IsString, IsNotEmpty, IsOptional, IsObject } from 'class-validator';
 import { StatsService } from './stats.service';
 import { InsightsService } from './insights.service';
@@ -33,6 +33,8 @@ export class AnalyticsController {
 
   @Get('dashboard/stats')
   @ApiOperation({ summary: 'Get dashboard statistics' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(
     UserRole.ADMIN,
     UserRole.TEACHER,
@@ -45,6 +47,8 @@ export class AnalyticsController {
 
   @Get('insights')
   @ApiOperation({ summary: 'Get AI-powered school insights (cached 1hr, rate-limited 10/hr per tenant)' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
   async getInsights(@CurrentUser() user: { userId: string; tenant_id?: string }) {
     const tenantId = user.tenant_id;
@@ -54,6 +58,8 @@ export class AnalyticsController {
 
   @Post('insights/refresh')
   @ApiOperation({ summary: 'Clear insights cache and regenerate' })
+  @ApiResponse({ status: 201, description: 'Created successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
   async refreshInsights(@CurrentUser() user: { userId: string; tenant_id?: string }) {
     const tenantId = user.tenant_id;
@@ -64,6 +70,8 @@ export class AnalyticsController {
 
   @Get('attendance/trends')
   @ApiOperation({ summary: 'Get attendance trends' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(
     UserRole.ADMIN,
     UserRole.TEACHER,
@@ -82,6 +90,8 @@ export class AnalyticsController {
 
   @Get('finance/trends')
   @ApiOperation({ summary: 'Get financial trends' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(
     UserRole.ADMIN,
     UserRole.FINANCE,
@@ -100,6 +110,8 @@ export class AnalyticsController {
 
   @Get('academic/performance')
   @ApiOperation({ summary: 'Get academic performance data' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(
     UserRole.ADMIN,
     UserRole.TEACHER,
@@ -115,6 +127,8 @@ export class AnalyticsController {
 
   @Get('onboarding/stats')
   @ApiOperation({ summary: 'Get onboarding statistics' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async getOnboardingStats(@CurrentUser() user: { userId: string }) {
     return this.statsService.getOnboardingStats(user.userId);
@@ -122,6 +136,8 @@ export class AnalyticsController {
 
   @Get('school/stats')
   @ApiOperation({ summary: 'Get school statistics' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
   async getSchoolStats(@CurrentUser() user: { userId: string }) {
     return this.statsService.getDashboardStats(user.userId);
@@ -129,6 +145,8 @@ export class AnalyticsController {
 
   @Get('signups/recent')
   @ApiOperation({ summary: 'Get recent signups' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async getRecentSignups(
     @CurrentUser() user: { userId: string },
@@ -142,6 +160,8 @@ export class AnalyticsController {
 
   @Get('validation-rules')
   @ApiOperation({ summary: 'Fetch validation rules' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async fetchValidationRules(@CurrentUser() user: { userId: string }) {
     return this.statsService.fetchValidationRules(user.userId);
@@ -149,6 +169,8 @@ export class AnalyticsController {
 
   @Get('usage/realtime')
   @ApiOperation({ summary: 'Calculate real-time usage metrics' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.SCHOOL_ADMIN)
   async calculateRealTimeUsage(@CurrentUser() user: { userId: string }) {
     return this.statsService.calculateRealTimeUsage(user.userId);
@@ -156,6 +178,8 @@ export class AnalyticsController {
 
   @Get('system/health')
   @ApiOperation({ summary: 'Fetch system health metrics' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN)
   async fetchSystemHealthMetrics() {
     return this.statsService.fetchSystemHealthMetrics();
@@ -163,6 +187,8 @@ export class AnalyticsController {
 
   @Get('performance/metrics')
   @ApiOperation({ summary: 'Fetch performance metrics' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN)
   async fetchPerformanceMetrics() {
     return this.statsService.fetchPerformanceMetrics();
@@ -170,6 +196,8 @@ export class AnalyticsController {
 
   @Get('network/analytics')
   @ApiOperation({ summary: 'Get network analytics' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.PLATFORM_ADMIN)
   async getNetworkAnalytics() {
     return this.statsService.getNetworkAnalytics();
@@ -177,6 +205,8 @@ export class AnalyticsController {
 
   @Get('student/enrollment-stats')
   @ApiOperation({ summary: 'Get student enrollment statistics' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN)
   async getStudentEnrollmentStats() {
     return this.statsService.getStudentEnrollmentStats();
@@ -184,6 +214,8 @@ export class AnalyticsController {
 
   @Get('onboarding/funnel')
   @ApiOperation({ summary: 'Get onboarding funnel data' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN)
   async getOnboardingFunnelData() {
     return this.statsService.getOnboardingFunnelData();
@@ -191,6 +223,8 @@ export class AnalyticsController {
 
   @Get('onboarding/incomplete')
   @ApiOperation({ summary: 'Get incomplete onboarding status' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN,
@@ -207,6 +241,8 @@ export class AnalyticsController {
 
   @Get('attendance/by-class')
   @ApiOperation({ summary: 'Get attendance by class' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   async getAttendanceByClass() {
     return this.statsService.getAttendanceByClass();
@@ -214,6 +250,8 @@ export class AnalyticsController {
 
   @Get('finance/revenue-by-method')
   @ApiOperation({ summary: 'Get revenue by payment method' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   async getRevenueByPaymentMethod() {
     return this.statsService.getRevenueByPaymentMethod();
@@ -221,6 +259,8 @@ export class AnalyticsController {
 
   @Get('academic/top-performers')
   @ApiOperation({ summary: 'Get top-performing students' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   async getTopPerformers() {
     return this.statsService.getTopPerformers();
@@ -228,6 +268,8 @@ export class AnalyticsController {
 
   @Get('engagement/metrics')
   @ApiOperation({ summary: 'Fetch engagement metrics' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN)
   async fetchEngagementMetrics() {
     return this.statsService.fetchEngagementMetrics();
@@ -235,6 +277,8 @@ export class AnalyticsController {
 
   @Post('onboarding/events')
   @ApiOperation({ summary: 'Track onboarding event' })
+  @ApiResponse({ status: 201, description: 'Created successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN)
   trackOnboardingEvent(
     @Body() _data: TrackOnboardingEventDto,
@@ -244,6 +288,8 @@ export class AnalyticsController {
 
   @Post('onboarding/state')
   @ApiOperation({ summary: 'Create onboarding state' })
+  @ApiResponse({ status: 201, description: 'Created successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN,
@@ -276,6 +322,8 @@ export class AnalyticsController {
    */
   @Get('class-comparisons')
   @ApiOperation({ summary: 'Get class-level performance comparisons' })
+  @ApiResponse({ status: 200, description: 'Success' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
   async getClassComparisons(@CurrentUser() user: { userId: string }) {
     return this.statsService.getClassComparisons(user.userId);

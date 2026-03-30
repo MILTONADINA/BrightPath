@@ -21,6 +21,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateOnboardingStateDto } from './dto/update-onboarding-state.dto';
 import { InitializeOrgDto } from './dto/initialize-org.dto';
+import { TrackOnboardingEventDto } from './dto/track-onboarding-event.dto';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { Public } from '../auth/public.decorator';
 
@@ -112,18 +113,13 @@ export class OrganizationController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async trackOnboardingEvent(
     @CurrentUser() user: AuthenticatedUser,
-    @Body()
-    dto: {
-      eventType: string;
-      stepName: string;
-      metadata: Record<string, unknown>;
-    },
+    @Body() dto: TrackOnboardingEventDto,
   ) {
     return await this.organizationService.trackOnboardingEvent(
       user.sub,
       dto.eventType,
       dto.stepName,
-      dto.metadata,
+      dto.metadata ?? {},
     );
   }
 

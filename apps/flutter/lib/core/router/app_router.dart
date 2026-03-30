@@ -43,6 +43,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, _) => const AttendanceListScreen(),
           ),
           GoRoute(
+            path: '/attendance/mark',
+            builder: (context, state) {
+              final extra = state.extra as Map<String, dynamic>? ?? {};
+              return MarkAttendanceScreen(
+                classId: extra['classId'] as String? ?? '',
+                className: extra['className'] as String? ?? 'Class',
+                studentCount: extra['studentCount'] as int? ?? 0,
+              );
+            },
+          ),
+          GoRoute(
             path: '/grades',
             builder: (context, _) => const GradesScreen(),
           ),

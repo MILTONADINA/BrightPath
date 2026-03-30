@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/api/api_client.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../../../core/responsive/responsive_builder.dart';
@@ -65,15 +66,9 @@ class _AttendanceListScreenState extends ConsumerState<AttendanceListScreen> {
       data: (_classes) => ResponsiveBuilder(
       mobile: (_) => _MobileAttendanceView(
         classes: _classes,
-        onClassTap: (cls) => Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (_) => MarkAttendanceScreen(
-              classId: cls.id,
-              className: cls.name,
-              studentCount: cls.students,
-            ),
-          ),
+        onClassTap: (cls) => context.push(
+          '/attendance/mark',
+          extra: {'classId': cls.id, 'className': cls.name, 'studentCount': cls.students},
         ),
       ),
       tablet: (_) => _MasterDetailAttendanceView(

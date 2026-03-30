@@ -64,9 +64,9 @@ None. All critical items resolved.
 | # | Item | Location | Effort | Notes |
 |---|------|----------|--------|-------|
 | L1 | @types/node 22→25 | backend/package.json | 1h | Dev dependency only |
-| L2 | Duplicate ErrorBoundary | apps/portal/src/ | 0.5h | Consolidate to one |
+| L2 | Duplicate ErrorBoundary | CLOSED | 2026-03-29 | Deleted unused root ErrorBoundary.tsx (80 lines). Kept shared/ErrorBoundary.tsx (171 lines, used in App.tsx). |
 | L3 | WhatsApp stub | supabase/functions/ | 0.5h | Document activation checklist |
-| L4 | Console.log instances | apps/portal/src/lib/ | 0.5h | Already guarded by isDev |
+| L4 | Console.log instances | CLOSED | 2026-03-29 | Already resolved — production-logger.ts exists, console.log is guarded by isDev. |
 | L5 | Portal Realtime messaging | apps/portal/src/ | 4h | Flutter has it, Portal uses REST |
 
 ## DEFERRED (Intentional — with trigger conditions)

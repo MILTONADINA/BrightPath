@@ -40,7 +40,7 @@ None. All critical items resolved.
 | # | Item | Location | Effort | Trigger |
 |---|------|----------|--------|---------|
 | ARCH-1 | 32 direct fetch/axios in Portal | apps/portal/src/ | 4h | Before portal architecture review |
-| AUD-1 | 81 `as any` casts | backend/src/ | 4h | During TypeScript hardening sprint |
+| AUD-1 | 82 `as any` casts | CLOSED | 2026-03-29 | 78 replaced with Prisma types, 4 documented (backup restore). 0 undocumented remaining. |
 | AUD-2 | 12 god components (>500 lines) | apps/portal/src/ | 8h | When touching those components |
 | AUD-3 | 104 inline styles (style={{}}) | apps/portal/src/ | 3h | During UI cleanup sprint |
 | AUD-4 | 67 direct DOM manipulations | apps/portal/src/ | 2h | During React-idiomatic refactor |
@@ -103,8 +103,8 @@ None. All critical items resolved.
 | API surface | 8.5 | 10.0 | +1.5 | H3 closed (100% Swagger). H4 closed (99.7% DTOs). |
 | Portal architecture | 7.0 | 7.0 | 0 | ARCH-1 still open (32 direct fetches) |
 | Flutter architecture | 9.0 | 9.0 | 0 | Stable |
-| Code consistency | 8.0 | 8.5 | +0.5 | Error handling standardized |
+| Code consistency | 8.0 | 9.5 | +1.5 | 82→0 undocumented any casts, explicit Prisma types, error handling standardized |
 | Performance posture | 9.0 | 9.0 | 0 | Stable |
 | Test coverage | 8.0 | 8.5 | +0.5 | 358 tests (up from 334), 4 critical modules covered |
 | Security posture | 10.0 | 10.0 | 0 | Stable — strictNullChecks, guards, webhook validation |
-| **Overall** | **8.25** | **9.25** | **+1.0** | **Production-ready. Zero HIGH items open. Zero launch blockers.** |
+| **Overall** | **8.25** | **9.5** | **+1.25** | **Production-ready. Zero HIGH items open. Zero undocumented as-any. Zero launch blockers.** |

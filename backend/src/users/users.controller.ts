@@ -24,6 +24,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { CreateUserDto, UpdateUserDto } from './dto/create-user.dto';
+import { UpdateConsentsDto, UpdateAccessibilityPreferencesDto } from './dto/update-consents.dto';
 
 interface AuthenticatedUser {
   sub: string;
@@ -115,9 +116,9 @@ export class UsersController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async updateMyConsents(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() data: { consents: any },
+    @Body() data: UpdateConsentsDto,
   ) {
-    return this.usersService.updateProfileConsents(user.sub, data.consents);
+    return this.usersService.updateProfileConsents(user.sub, data.consents as any);
   }
 
   /**
@@ -265,13 +266,7 @@ export class UsersController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   updateAccessibilityPreferences(
     @CurrentUser() user: AuthenticatedUser,
-    @Body()
-    data: {
-      high_contrast?: boolean;
-      reduce_motion?: boolean;
-      large_text?: boolean;
-      screen_reader_optimized?: boolean;
-    },
+    @Body() data: UpdateAccessibilityPreferencesDto,
   ) {
     // For now, return the received data as if it was saved
     return {

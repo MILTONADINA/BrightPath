@@ -7,9 +7,16 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SettingsService } from './settings.service';
+import {
+  UpsertAISettingsDto,
+  UpsertAdmissionNumberSettingsDto,
+  UpsertSmsSettingsDto,
+  UpsertMpesaSettingsDto,
+  UpsertWhatsappSettingsDto,
+} from './dto/settings.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -26,6 +33,8 @@ export class SettingsController {
 
   @Get('ai')
   @ApiOperation({ summary: 'Get AI settings' })
+  @ApiResponse({ status: 200, description: 'AI settings returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findAISettings(@Req() req: Request, @Query('feature') feature?: string) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -34,17 +43,12 @@ export class SettingsController {
 
   @Post('ai')
   @ApiOperation({ summary: 'Create or update AI settings' })
+  @ApiResponse({ status: 201, description: 'AI settings saved' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertAISettings(
-    @Body()
-    data: {
-      feature_key: string;
-      is_enabled?: boolean;
-      provider?: string;
-      model?: string;
-      settings?: object;
-      usage_limits?: object;
-    },
+    @Body() data: UpsertAISettingsDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -61,6 +65,8 @@ export class SettingsController {
 
   @Get('admission-numbers')
   @ApiOperation({ summary: 'Get admission number settings' })
+  @ApiResponse({ status: 200, description: 'Admission number settings returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findAdmissionNumberSettings(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -69,17 +75,12 @@ export class SettingsController {
 
   @Post('admission-numbers')
   @ApiOperation({ summary: 'Create or update admission number settings' })
+  @ApiResponse({ status: 201, description: 'Admission number settings saved' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertAdmissionNumberSettings(
-    @Body()
-    data: {
-      prefix?: string;
-      suffix?: string;
-      start_number?: number;
-      current_number?: number;
-      padding?: number;
-      format?: string;
-    },
+    @Body() data: UpsertAdmissionNumberSettingsDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -88,6 +89,8 @@ export class SettingsController {
 
   @Get('admission-numbers/next')
   @ApiOperation({ summary: 'Get the next admission number' })
+  @ApiResponse({ status: 200, description: 'Next admission number returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   getNextAdmissionNumber(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -98,6 +101,9 @@ export class SettingsController {
 
   @Get('tenants')
   @ApiOperation({ summary: 'List all tenants' })
+  @ApiResponse({ status: 200, description: 'List of tenants' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @Roles(UserRole.ADMIN)
   findAllTenants() {
     return this.settingsService.findAllTenants();
@@ -107,6 +113,8 @@ export class SettingsController {
 
   @Get('security-logs')
   @ApiOperation({ summary: 'Get security audit logs' })
+  @ApiResponse({ status: 200, description: 'List of security audit logs' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findSecurityLogs(@Req() req: Request, @Query('limit') limit?: string) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -118,6 +126,8 @@ export class SettingsController {
 
   @Get('audit-logs')
   @ApiOperation({ summary: 'Get audit logs' })
+  @ApiResponse({ status: 200, description: 'List of audit logs' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findAuditLogs(@Req() req: Request, @Query('limit') limit?: string) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -131,6 +141,8 @@ export class SettingsController {
 
   @Get('academic-years')
   @ApiOperation({ summary: 'List academic years' })
+  @ApiResponse({ status: 200, description: 'List of academic years' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   findAcademicYears(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -141,6 +153,8 @@ export class SettingsController {
 
   @Get('integrations/sms')
   @ApiOperation({ summary: 'Get SMS integration settings' })
+  @ApiResponse({ status: 200, description: 'SMS settings returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findSmsSettings(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -149,16 +163,12 @@ export class SettingsController {
 
   @Post('integrations/sms')
   @ApiOperation({ summary: 'Create or update SMS integration settings' })
+  @ApiResponse({ status: 201, description: 'SMS settings saved' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertSmsSettings(
-    @Body()
-    data: {
-      provider: string;
-      api_key?: string;
-      sender_id?: string;
-      is_active?: boolean;
-      daily_limit?: number;
-    },
+    @Body() data: UpsertSmsSettingsDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -169,6 +179,8 @@ export class SettingsController {
 
   @Get('integrations/mpesa')
   @ApiOperation({ summary: 'Get M-Pesa integration settings' })
+  @ApiResponse({ status: 200, description: 'M-Pesa settings returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findMpesaSettings(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -177,16 +189,12 @@ export class SettingsController {
 
   @Post('integrations/mpesa')
   @ApiOperation({ summary: 'Create or update M-Pesa integration settings' })
+  @ApiResponse({ status: 201, description: 'M-Pesa settings saved' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertMpesaSettings(
-    @Body()
-    data: {
-      consumer_key: string;
-      consumer_secret: string;
-      passkey?: string;
-      environment?: string;
-      shortcode?: string;
-    },
+    @Body() data: UpsertMpesaSettingsDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -197,6 +205,8 @@ export class SettingsController {
 
   @Get('integrations/whatsapp')
   @ApiOperation({ summary: 'Get WhatsApp integration settings' })
+  @ApiResponse({ status: 200, description: 'WhatsApp settings returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   findWhatsappSettings(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -205,16 +215,12 @@ export class SettingsController {
 
   @Post('integrations/whatsapp')
   @ApiOperation({ summary: 'Create or update WhatsApp integration settings' })
+  @ApiResponse({ status: 201, description: 'WhatsApp settings saved' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   upsertWhatsappSettings(
-    @Body()
-    data: {
-      provider?: string;
-      api_key?: string;
-      phone_number_id?: string;
-      business_account_id?: string;
-      is_active?: boolean;
-    },
+    @Body() data: UpsertWhatsappSettingsDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -227,6 +233,7 @@ export class SettingsController {
   @Public()
   @Get('countries')
   @ApiOperation({ summary: 'List all country presets (public)' })
+  @ApiResponse({ status: 200, description: 'List of country presets' })
   findAllCountries() {
     return this.settingsService.findAllCountries();
   }

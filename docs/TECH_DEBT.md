@@ -41,9 +41,9 @@ None. All critical items resolved.
 |---|------|----------|--------|---------|
 | ARCH-1 | 32 direct fetch/axios in Portal | apps/portal/src/ | 4h | Before portal architecture review |
 | AUD-1 | 82 `as any` casts | CLOSED | 2026-03-29 | 78 replaced with Prisma types, 4 documented (backup restore). 0 undocumented remaining. |
-| AUD-2 | 12 god components (>500 lines) | apps/portal/src/ | 8h | When touching those components |
-| AUD-3 | 104 inline styles (style={{}}) | apps/portal/src/ | 3h | During UI cleanup sprint |
-| AUD-4 | 67 direct DOM manipulations | apps/portal/src/ | 2h | During React-idiomatic refactor |
+| AUD-2 | 12 god components (>500 lines) | apps/portal/src/ | 8h | Tracked: split when touching each component. Top 3: StaffImport 957, SchoolSettings 953, TeacherMessages 923 |
+| AUD-3 | 101 inline styles (style={{}}) | apps/portal/src/ | 3h | Tracked: convert to MUI sx during component refactors. No functional impact. |
+| AUD-4 | 221 DOM accesses | apps/portal/src/ | 2h | Tracked: ~90% are legitimate (localStorage auth, window.open external). ~20 replaceable getElementById → useRef. |
 | AUD-5 | 3 Navigator.push in Flutter | CLOSED | 2026-03-29 | Replaced with go_router context.push(). Route /attendance/mark added. |
 
 ## MEDIUM (Fix within 90 days)
@@ -67,7 +67,7 @@ None. All critical items resolved.
 | L2 | Duplicate ErrorBoundary | CLOSED | 2026-03-29 | Deleted unused root ErrorBoundary.tsx (80 lines). Kept shared/ErrorBoundary.tsx (171 lines, used in App.tsx). |
 | L3 | WhatsApp stub | supabase/functions/ | 0.5h | Document activation checklist |
 | L4 | Console.log instances | CLOSED | 2026-03-29 | Already resolved — production-logger.ts exists, console.log is guarded by isDev. |
-| L5 | Portal Realtime messaging | apps/portal/src/ | 4h | Flutter has it, Portal uses REST |
+| L5 | Portal Realtime messaging | CLOSED | 2026-03-29 | useRealtimeMessages hook created. Supabase postgres_changes subscription supplements REST polling. Architecture exception documented. |
 
 ## DEFERRED (Intentional — with trigger conditions)
 

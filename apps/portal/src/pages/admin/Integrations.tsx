@@ -3,7 +3,7 @@
  * Configure M-Pesa, WhatsApp, SMS, Email, SSO
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Box from "@mui/material/Box";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -40,6 +40,7 @@ import { prodConsole } from "@/lib/production-logger";
 export default function Integrations() {
   const { t } = useTranslation();
   const { profile } = useAuth();
+  const mpesaConfigRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const [isRegenerating, setIsRegenerating] = useState<string | null>(null);
   const [smsDialogOpen, setSmsDialogOpen] = useState(false);
@@ -228,7 +229,7 @@ export default function Integrations() {
                   onClick={() => {
                     if (integration.id === 'mpesa') {
                       // Scroll to M-Pesa configuration section
-                      document.getElementById('mpesa-config')?.scrollIntoView({ behavior: 'smooth' });
+                      mpesaConfigRef.current?.scrollIntoView({ behavior: 'smooth' });
                     } else if (integration.id === 'sms') {
                       setSmsDialogOpen(true);
                     } else if (integration.id === 'whatsapp') {
@@ -251,7 +252,7 @@ export default function Integrations() {
       </Box>
 
       {/* M-Pesa Configuration */}
-      <Card id="mpesa-config">
+      <Card ref={mpesaConfigRef}>
         <CardHeader>
           <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <AttachMoneyIcon sx={{ height: 20, width: 20 }} />

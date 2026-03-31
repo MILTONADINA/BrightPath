@@ -301,6 +301,7 @@ export default function OwnerPolicies() {
             </Button>
             <Button
               onClick={() => {
+                // DOM query for checked state — needs React state refactor (SG-21 tracked)
                 const checkedBoxes = document.querySelectorAll(
                   'input[type="checkbox"]:checked'
                 ) as NodeListOf<HTMLInputElement>;

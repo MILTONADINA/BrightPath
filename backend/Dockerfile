@@ -1,21 +1,40 @@
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Copy package files
+COPY package.json package-lock.json ./
+
+# Install ALL dependencies (including dev — needed for build)
+RUN npm ci
+
+# Copy source
+COPY . .
+
+# Generate Prisma client
+RUN npx prisma generate
+
+# Build NestJS (requires @nestjs/cli, typescript, @swc/core from devDeps)
+RUN npm run build
+
+# --- Production stage ---
 FROM node:20-alpine
 
 WORKDIR /app
 
-# Copy backend package files
+# Copy package files
 COPY package.json package-lock.json ./
 
-# Install production dependencies
+# Install production dependencies only
 RUN npm ci --omit=dev
 
-# Copy backend source
-COPY . .
+# Copy Prisma schema (needed for runtime) and generated client
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=builder /app/node_modules/@prisma/client ./node_modules/@prisma/client
 
-# Generate Prisma client (required before build)
-RUN npx prisma generate
-
-# Build NestJS
-RUN npm run build
+# Copy built application
+COPY --from=builder /app/dist ./dist
 
 # Expose port
 EXPOSE 3000

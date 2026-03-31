@@ -1,9 +1,19 @@
 /**
  * Send WhatsApp Message Edge Function
  *
- * Handles WhatsApp message sending with delivery tracking.
- * Uses WhatsApp Business API via configured provider.
- * Supports both individual and bulk messaging.
+ * STATUS: STUB — Not connected to WhatsApp Business API in production.
+ *
+ * TO ACTIVATE (estimated 2-4 weeks — WhatsApp Business approval):
+ * 1. Register at business.whatsapp.com
+ * 2. Create WhatsApp Business app in Meta Developer Portal
+ * 3. Get permanent access token + phone number ID
+ * 4. Add to Supabase Edge Function secrets:
+ *    WHATSAPP_TOKEN=<permanent-token>
+ *    WHATSAPP_PHONE_NUMBER_ID=<phone-id>
+ * 5. Test with WhatsApp test number first
+ *
+ * API Reference: https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-messages
+ * Tracked in: docs/STACK_GAPS.md (L3)
  */
 
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";

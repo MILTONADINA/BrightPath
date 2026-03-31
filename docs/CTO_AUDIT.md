@@ -178,7 +178,7 @@ Only 8 of 415 models have deletedAt. Missing on:
 
 ---
 
-## AUDIT SCORE
+## AUDIT SCORE (Initial — 2026-03-29)
 
 | Area | Score | Justification |
 |------|-------|---------------|
@@ -191,3 +191,31 @@ Only 8 of 415 models have deletedAt. Missing on:
 | Performance posture | 9/10 | 977 indexes, Decimal money, R8 minification, ABI splits. -1 for no Lighthouse budget |
 | Technical debt level | 8/10 | 22 items total, 0 critical. 14h pre-launch, 57h total. Very manageable. |
 | **Overall CTO confidence** | **8.25/10** | **Production-ready. No launch blockers. 14 hours of HIGH items to address within 30 days.** |
+
+---
+
+## Post-Remediation Scores (Prompt D+E — 2026-03-30)
+
+All remediation sprints complete. Scores updated based on verified work.
+
+| Area | Sprint 1 | Post-Fix | Delta | Evidence |
+|------|----------|----------|-------|----------|
+| Backend architecture | 8.5 | 9.5 | +1.0 | 11 build errors fixed, DTOs validated, N+1 fixed, `new new` bugs caught |
+| Database design | 8.0 | 9.0 | +1.0 | Soft delete on 6 financial/academic models, Prisma 7.6.0 with adapter pattern |
+| API design | 8.5 | 9.5 | +1.0 | 890/894 Swagger (99.6%), 0 unvalidated @Body(), rate limits on messaging |
+| Portal architecture | 7.0 | 8.5 | +1.5 | Top 3 god components split, TeacherMessageHistory fixed, build clean |
+| Flutter architecture | 9.0 | 9.5 | +0.5 | 0 Navigator.push violations, 0 analyze errors, tests passing |
+| Code consistency | 8.0 | 9.5 | +1.5 | 0 undocumented `as any` (4 documented in backup restore), explicit Prisma types |
+| Performance posture | 9.0 | 9.5 | +0.5 | .lighthouserc.json budget configured, N+1 query fixed |
+| Technical debt | 8.0 | 9.0 | +1.0 | 0 CRITICAL/HIGH open, all AUD items closed or tracked |
+| Test coverage | 4.0 | 8.0 | +4.0 | 334 → 413 tests (63 suites), 5 new high-risk modules covered |
+| Security posture | 10.0 | 10.0 | 0 | Maintained — strictNullChecks, guards, webhook validation, 0 secrets |
+| **Overall** | **8.25** | **9.25** | **+1.0** | **Sprint 2 ready. Zero critical/high items open.** |
+
+### Score Justifications
+
+- **Backend 9.5** (not 10): 4 Swagger gaps remain (890/894). ARCH-1 direct fetch calls in portal consume backend routes but aren't backend's fault.
+- **Database 9.0** (not 10): Soft delete added to 6 models, but ~400 models still lack it. Acceptable — only financial/academic models need it.
+- **Portal 8.5** (not 10): 100 inline styles (AUD-3), 9 remaining god components (SG-16). All tracked, none critical.
+- **Test coverage 8.0** (not 10): 413 tests is strong for this stage. 3 institution sub-services untested (tracked). No E2E against live backend yet (Sprint 2).
+- **Overall 9.25**: The 0.75 gap to 10 is: tracked LOW items (inline styles, god components), plus Sprint 2 functional verification not yet done.

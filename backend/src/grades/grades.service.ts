@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { UpdateGradeDto } from './dto/update-grade.dto';
@@ -48,6 +48,17 @@ export class GradesService {
   constructor(private prisma: PrismaService) {}
 
   async create(createDto: CreateGradeDto, userId: string) {
+    // Validate marks don't exceed assessment max
+    const assessment = await this.prisma.assessments.findFirst({
+      where: { id: createDto.assessment_id, tenant_id: createDto.tenant_id },
+      select: { max_marks: true },
+    });
+    if (assessment && createDto.marks_obtained > assessment.max_marks) {
+      throw new BadRequestException(
+        `Marks obtained (${createDto.marks_obtained}) cannot exceed assessment max marks (${assessment.max_marks})`,
+      );
+    }
+
     return this.prisma.grades.create({
       data: {
         tenant_id: createDto.tenant_id,
@@ -68,6 +79,22 @@ export class GradesService {
   }
 
   async createBulk(grades: CreateGradeDto[], userId: string) {
+    // Validate all grades against their assessment max marks
+    const assessmentIds = [...new Set(grades.map(g => g.assessment_id))];
+    const assessments = await this.prisma.assessments.findMany({
+      where: { id: { in: assessmentIds } },
+      select: { id: true, max_marks: true },
+    });
+    const maxMap = new Map(assessments.map(a => [a.id, a.max_marks]));
+    for (const grade of grades) {
+      const maxMarks = maxMap.get(grade.assessment_id);
+      if (maxMarks !== undefined && grade.marks_obtained > maxMarks) {
+        throw new BadRequestException(
+          `Marks obtained (${grade.marks_obtained}) exceeds assessment max (${maxMarks}) for student ${grade.student_id}`,
+        );
+      }
+    }
+
     const gradesWithMeta = grades.map((grade) => ({
       tenant_id: grade.tenant_id,
       student_id: grade.student_id,

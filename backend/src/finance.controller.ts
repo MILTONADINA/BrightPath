@@ -157,9 +157,6 @@ export class FinanceController {
 
     await workbook.xlsx.write(res);
     res.end();
-  @ApiOperation({ summary: 'Create fee structure' })
-  @ApiResponse({ status: 200, description: 'Create fee structure' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   }
 
   // Fee Structures

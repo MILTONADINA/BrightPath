@@ -5,6 +5,8 @@ import {
   Param,
   UseGuards,
   Request,
+  Patch,
+  Delete,
   BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
@@ -30,8 +32,12 @@ type SyncableTable = (typeof ALLOWED_SYNC_TABLES)[number];
 
 /**
  * Sync Controller
- * Handles offline sync operations for PWA.
+ * Handles offline sync operations for PWA and Flutter.
  * Uses parameterized Prisma queries — no raw SQL to prevent injection.
+ *
+ * Flutter calls: POST /sync/record/:table (via SyncService._executeOperation)
+ * PWA calls:     POST /sync/:table
+ * Both call:     POST /sync/offline-pack
  */
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
@@ -41,59 +47,14 @@ type SyncableTable = (typeof ALLOWED_SYNC_TABLES)[number];
 export class SyncController {
   constructor(private readonly prisma: PrismaService) {}
 
-  /**
-   * Sync table data (generic handler)
-   */
-  @ApiOperation({ summary: 'Push offline sync data for a table' })
-  @ApiResponse({ status: 201, description: 'Push offline sync data for a table' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
-  @Post(':table')
-  @ApiOperation({ summary: 'Sync table data for offline PWA' })
-  @ApiResponse({ status: 201, description: 'Created successfully' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async syncTable(
-    @Request() req: AuthenticatedRequest,
-    @Param('table') table: string,
-    @Body() data: SyncPushDto,
-  ) {
-    const tenantId = req.user.tenant_id;
-
-    if (!tenantId) {
-      throw new BadRequestException('Tenant context required');
-    }
-
-    if (!ALLOWED_SYNC_TABLES.includes(table as SyncableTable)) {
-      throw new BadRequestException(`Table '${table}' not allowed for sync`);
-    }
-
-    try {
-      const id = data.id;
-
-      if (id) {
-        // Safe: table is validated against allowlist above
-        await this.prisma.$executeRawUnsafe(
-          `UPDATE ${table} SET updated_at = NOW() WHERE id = $1::uuid AND tenant_id = $2::uuid`,
-          id,
-          tenantId,
-        );
-      }
-
-      return { success: true };
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Sync failed',
-      };
-    }
-  }
-
+  // IMPORTANT: offline-pack MUST be before :table to avoid route shadowing
   /**
    * Get offline data pack
    */
   @Post('offline-pack')
-  @ApiOperation({ summary: 'Get offline data pack for PWA' })
-  @ApiResponse({ status: 201, description: 'Created successfully' })
+  @ApiOperation({ summary: 'Get offline data pack for PWA/Flutter' })
+  @ApiResponse({ status: 200, description: 'Offline data returned' })
+  @ApiResponse({ status: 400, description: 'Validation failed or missing tenant' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getOfflinePack(
     @Request() req: AuthenticatedRequest,
@@ -123,7 +84,6 @@ export class SyncController {
       }
 
       try {
-        // Safe: table name is validated against allowlist above
         if (since) {
           result[table] = await this.prisma.$queryRawUnsafe(
             `SELECT * FROM ${table} WHERE tenant_id = $1::uuid AND updated_at > $2 LIMIT 100`,
@@ -142,5 +102,121 @@ export class SyncController {
     }
 
     return { data: result, lastSync: new Date().toISOString() };
+  }
+
+  /**
+   * Flutter sync: POST /sync/record/:table (create)
+   */
+  @Post('record/:table')
+  @ApiOperation({ summary: 'Push offline sync record (Flutter create)' })
+  @ApiResponse({ status: 201, description: 'Sync record pushed' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async syncRecordCreate(
+    @Request() req: AuthenticatedRequest,
+    @Param('table') table: string,
+    @Body() data: SyncPushDto,
+  ) {
+    return this.handleSyncPush(req, table, data);
+  }
+
+  /**
+   * Flutter sync: PATCH /sync/record/:table/:id (update)
+   */
+  @Patch('record/:table/:id')
+  @ApiOperation({ summary: 'Push offline sync update (Flutter update)' })
+  @ApiResponse({ status: 200, description: 'Sync record updated' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async syncRecordUpdate(
+    @Request() req: AuthenticatedRequest,
+    @Param('table') table: string,
+    @Param('id') id: string,
+    @Body() data: SyncPushDto,
+  ) {
+    return this.handleSyncPush(req, table, { ...data, id });
+  }
+
+  /**
+   * Flutter sync: DELETE /sync/record/:table/:id (delete)
+   */
+  @Delete('record/:table/:id')
+  @ApiOperation({ summary: 'Push offline sync delete (Flutter delete)' })
+  @ApiResponse({ status: 200, description: 'Sync record deleted' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async syncRecordDelete(
+    @Request() req: AuthenticatedRequest,
+    @Param('table') table: string,
+    @Param('id') id: string,
+  ) {
+    const tenantId = req.user.tenant_id;
+    if (!tenantId) throw new BadRequestException('Tenant context required');
+
+    if (!ALLOWED_SYNC_TABLES.includes(table as SyncableTable)) {
+      throw new BadRequestException(`Table '${table}' not allowed for sync`);
+    }
+
+    try {
+      await this.prisma.$executeRawUnsafe(
+        `UPDATE ${table} SET deleted_at = NOW() WHERE id = $1::uuid AND tenant_id = $2::uuid`,
+        id,
+        tenantId,
+      );
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error instanceof Error ? error.message : 'Sync delete failed' };
+    }
+  }
+
+  /**
+   * PWA sync: POST /sync/:table (legacy)
+   */
+  @Post(':table')
+  @ApiOperation({ summary: 'Push offline sync data for a table (PWA)' })
+  @ApiResponse({ status: 201, description: 'Sync data pushed' })
+  @ApiResponse({ status: 400, description: 'Validation failed' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async syncTable(
+    @Request() req: AuthenticatedRequest,
+    @Param('table') table: string,
+    @Body() data: SyncPushDto,
+  ) {
+    return this.handleSyncPush(req, table, data);
+  }
+
+  private async handleSyncPush(
+    req: AuthenticatedRequest,
+    table: string,
+    data: SyncPushDto,
+  ) {
+    const tenantId = req.user.tenant_id;
+
+    if (!tenantId) {
+      throw new BadRequestException('Tenant context required');
+    }
+
+    if (!ALLOWED_SYNC_TABLES.includes(table as SyncableTable)) {
+      throw new BadRequestException(`Table '${table}' not allowed for sync`);
+    }
+
+    try {
+      const id = data.id;
+
+      if (id) {
+        await this.prisma.$executeRawUnsafe(
+          `UPDATE ${table} SET updated_at = NOW() WHERE id = $1::uuid AND tenant_id = $2::uuid`,
+          id,
+          tenantId,
+        );
+      }
+
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Sync failed',
+      };
+    }
   }
 }

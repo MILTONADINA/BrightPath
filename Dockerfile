@@ -45,4 +45,4 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
   CMD wget -qO- http://localhost:3000/api/v1/health || exit 1
 
-CMD ["node", "--max-old-space-size=384", "dist/main.js"]
+CMD ["node", "--max-old-space-size=256", "--optimize-for-size", "--gc-interval=100", "dist/main.js"]

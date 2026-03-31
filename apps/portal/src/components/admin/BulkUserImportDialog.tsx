@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -97,6 +97,7 @@ export function BulkUserImportDialog({
   onOpenChange,
 }: BulkUserImportDialogProps) {
   const { profile } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState(0);
@@ -644,12 +645,12 @@ export function BulkUserImportDialog({
                 onChange={handleFileUpload}
                 disabled={importMutation.isPending}
                 sx={{ display: 'none' }}
-                id="file-upload"
+                ref={fileInputRef}
                 aria-label="Upload user data file"
               />
               <Button
                 variant="outline"
-                onClick={() => document.getElementById("file-upload")?.click()}
+                onClick={() => fileInputRef.current?.click()}
                 disabled={importMutation.isPending}
               >
                 Select File

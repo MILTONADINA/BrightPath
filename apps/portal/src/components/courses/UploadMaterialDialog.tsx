@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import UploadIcon from "@mui/icons-material/Upload";
 
 import { useForm } from "react-hook-form";
@@ -61,6 +61,7 @@ export function UploadMaterialDialog({
   courseId,
 }: UploadMaterialDialogProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { user, profile } = useAuth();
   const queryClient = useQueryClient();
   const { checkQuota } = useQuotaCheck();
@@ -246,7 +247,7 @@ export function UploadMaterialDialog({
                   type="button"
                   variant="outline"
                   onClick={() =>
-                    document.getElementById("file-upload")?.click()
+                    fileInputRef.current?.click()
                   }
                 >
                   <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
@@ -258,7 +259,7 @@ export function UploadMaterialDialog({
                   </Box>
                 )}
                 <Box component="input"
-                  id="file-upload"
+                  ref={fileInputRef}
                   type="file"
                   sx={{ display: 'none' }}
                   onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}

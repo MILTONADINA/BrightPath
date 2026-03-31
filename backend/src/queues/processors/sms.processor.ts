@@ -1,5 +1,5 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Logger } from '@nestjs/common';
+import { InternalServerErrorException, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { QUEUE_NAMES } from '../queue.constants';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -40,7 +40,7 @@ export class SmsProcessor extends WorkerHost {
         case 'send-bulk-sms':
           return await this.sendBulkSMS(job.data as SendBulkSmsData);
         default:
-          throw new new InternalServerErrorException(`Unknown job type: ${job.name}`);
+          throw new InternalServerErrorException(`Unknown job type: ${job.name}`);
       }
     } catch (error) {
       this.logger.error(`SMS job ${String(job.id)} failed:`, error);

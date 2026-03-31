@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import { Injectable, BadRequestException, InternalServerErrorException, Logger } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 
 import { PrismaService } from '../prisma/prisma.service';
@@ -21,7 +21,7 @@ export class IntegrationsService {
     // Ensure key is 32 bytes.
     const key = this.configService.get<string>('ENCRYPTION_KEY');
     if (!key) {
-      throw new new InternalServerErrorException(
+      throw new InternalServerErrorException(
         'ENCRYPTION_KEY environment variable is required for integration credential encryption.',
       );
     }

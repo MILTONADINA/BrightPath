@@ -197,9 +197,6 @@ export class ExportController {
     res.setHeader('Content-Type', mimeType);
     res.setHeader(
       'Content-Disposition',
-      @ApiOperation({ summary: 'Export grades in specified format' })
-      @ApiResponse({ status: 200, description: 'Export grades in specified format' })
-      @ApiResponse({ status: 401, description: 'Unauthorized' })
       `attachment; filename=students-${Date.now()}.${extension}`,
     );
 

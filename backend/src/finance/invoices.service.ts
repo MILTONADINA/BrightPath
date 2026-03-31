@@ -37,7 +37,7 @@ export class InvoicesService {
         student_id,
         created_by: userId,
         tenant_id: user.tenant_id!,
-        invoice_items:
+        invoiceItems:
           items && Array.isArray(items)
             ? {
                 create: items.map((item) => ({
@@ -52,7 +52,7 @@ export class InvoicesService {
             : undefined,
       },
       include: {
-        invoice_items: true,
+        invoiceItems: true,
       },
     });
   }
@@ -85,7 +85,7 @@ export class InvoicesService {
             admission_number: true,
           },
         },
-        invoice_items: true,
+        invoiceItems: true,
       },
       orderBy: { issue_date: 'desc' },
     });
@@ -112,7 +112,7 @@ export class InvoicesService {
             admission_number: true,
           },
         },
-        invoice_items: true,
+        invoiceItems: true,
         payments: true,
       },
     });
@@ -135,7 +135,7 @@ export class InvoicesService {
     return this.prisma.invoices.update({
       where: { id, tenant_id: user.tenant_id },
       data,
-      include: { invoice_items: true },
+      include: { invoiceItems: true },
     });
   }
 

@@ -74,6 +74,7 @@ const Index = () => {
   const [expandedPlan, setExpandedPlan] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const featuresRef = useRef<HTMLDivElement>(null);
+  const pricingRef = useRef<HTMLDivElement>(null);
   const [featuresVisible, setFeaturesVisible] = useState(false);
   const [openAccordionValue, setOpenAccordionValue] = useState<string | undefined>("");
 
@@ -489,7 +490,7 @@ const Index = () => {
       </Box>
 
       {/* Pricing Section */}
-      <Box component="section" id="pricing" sx={{ borderBottom: 1, borderColor: 'divider', py: { lg: 16 } }}>
+      <Box component="section" ref={pricingRef} sx={{ borderBottom: 1, borderColor: 'divider', py: { lg: 16 } }}>
         <Box sx={{ maxWidth: 'lg', mx: 'auto', px: { xs: 2, sm: 3 } }}>
           <Box sx={{ mb: { xs: 6, md: 8 }, maxWidth: '48rem', mx: 'auto', textAlign: 'center' }}>
             <Box component="h2" sx={{ mb: { sm: 2 }, fontSize: { md: '2.25rem', lg: '3rem' }, fontWeight: 700, letterSpacing: '-0.025em' }}>
@@ -788,8 +789,7 @@ const Index = () => {
                 type="button"
                 sx={{ height: 56, px: 5, fontSize: '1rem', fontWeight: 600, minHeight: '56px', border: '2px solid' }}
                 onClick={() => {
-                  const element = document.getElementById('pricing');
-                  element?.scrollIntoView({ behavior: 'smooth' });
+                  pricingRef.current?.scrollIntoView({ behavior: 'smooth' });
                 }}
               >
                 View Pricing

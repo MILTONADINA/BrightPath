@@ -1,5 +1,5 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Logger } from '@nestjs/common';
+import { InternalServerErrorException, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { QUEUE_NAMES } from '../queue.constants';
 import { EmailService } from '../../communication/email/email.service';
@@ -60,7 +60,7 @@ export class EmailProcessor extends WorkerHost {
         case 'send-bulk-email':
           return await this.sendBulkEmail(job.data as SendBulkEmailData);
         default:
-          throw new new InternalServerErrorException(`Unknown job type: ${job.name}`);
+          throw new InternalServerErrorException(`Unknown job type: ${job.name}`);
       }
     } catch (error) {
       this.logger.error(`Email job ${job.id} failed:`, error);

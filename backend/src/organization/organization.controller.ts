@@ -322,9 +322,6 @@ export class OrganizationController {
         grading_system: 'CAPS',
       },
     ];
-  @ApiOperation({ summary: 'Get current organization details' })
-  @ApiResponse({ status: 200, description: 'Get current organization details' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   }
 
   /**

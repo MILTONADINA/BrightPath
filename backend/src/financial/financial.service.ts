@@ -98,7 +98,7 @@ export class FinancialService {
         created_by: userId,
         total_amount: totalAmount,
         balance: totalAmount,
-        invoice_items: {
+        invoiceItems: {
           create: items.map((item: Record<string, unknown>) => ({
             tenant_id: tenantId,
             description: item.description as string,
@@ -109,7 +109,7 @@ export class FinancialService {
           })),
         },
       },
-      include: { invoice_items: true },
+      include: { invoiceItems: true },
     });
     return invoice;
   }
@@ -129,7 +129,7 @@ export class FinancialService {
       orderBy: { created_at: 'desc' },
       include: {
         students: { include: { profiles: true } },
-        invoice_items: true,
+        invoiceItems: true,
       },
     });
   }
@@ -139,7 +139,7 @@ export class FinancialService {
       where: { id, tenant_id: tenantId },
       include: {
         students: { include: { profiles: true } },
-        invoice_items: true,
+        invoiceItems: true,
       },
     });
   }

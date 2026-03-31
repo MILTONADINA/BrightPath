@@ -29,6 +29,8 @@ export class AttendanceService {
       data: {
         ...data,
         tenant_id: user.tenant_id,
+        marked_by: userId,
+        marked_at: new Date(),
       },
     });
   }

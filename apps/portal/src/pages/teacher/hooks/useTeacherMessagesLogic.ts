@@ -15,18 +15,18 @@ import { fetchSentNotifications } from "@/lib/api/notifications";
 import { fetchProfilesByIds } from "@/lib/api/profile";
 import { toast } from "sonner";
 
-// Re-export these from the hook barrel in useMessages
+// Dynamic import with fallback stubs
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-let useMessages: any;
-let useFeatureConfigurationPrompt: any;
+let useMessages: any = () => ({ messages: [], isLoading: false, sendMessage: () => {}, isSending: false });
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+let useFeatureConfigurationPrompt: any = () => ({ checkAndPrompt: async () => true, smsConfigured: false, whatsappConfigured: false });
 try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const mod = require("@/hooks/useMessages");
   useMessages = mod.useMessages;
   useFeatureConfigurationPrompt = mod.useFeatureConfigurationPrompt;
 } catch {
-  // Fallback stubs if the module isn't available
-  useMessages = () => ({ messages: [], isLoading: false, sendMessage: () => {}, isSending: false });
-  useFeatureConfigurationPrompt = () => ({ checkAndPrompt: async () => true, smsConfigured: false, whatsappConfigured: false });
+  // Fallback stubs already assigned above
 }
 
 export type MessageChannel = "email" | "sms" | "whatsapp";

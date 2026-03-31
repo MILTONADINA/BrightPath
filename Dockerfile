@@ -27,11 +27,12 @@ COPY --from=builder /app/package.json /app/package-lock.json ./
 # Install production-only deps (prisma CLI excluded — it's in devDependencies)
 RUN npm ci --omit=dev
 
-# Copy pre-generated Prisma client from builder (no CLI needed at runtime)
+# Copy pre-generated Prisma client from builder
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=builder /app/node_modules/@prisma/client ./node_modules/@prisma/client
 
-# Copy Prisma schema only (needed for ad-hoc migrations from Render shell)
-COPY --from=builder /app/prisma/schema.prisma ./prisma/schema.prisma
+# Copy Prisma schema (needed for runtime + ad-hoc migrations)
+COPY --from=builder /app/prisma ./prisma
 
 COPY --from=builder /app/dist ./dist
 

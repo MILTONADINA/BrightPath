@@ -11,6 +11,9 @@ RUN npm ci --omit=dev
 # Copy backend source
 COPY . .
 
+# Generate Prisma client (required before build)
+RUN npx prisma generate
+
 # Build NestJS
 RUN npm run build
 

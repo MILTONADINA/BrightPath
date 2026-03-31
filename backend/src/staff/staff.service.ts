@@ -143,7 +143,7 @@ export class StaffService {
           where: { ...where, employment_status: 'on_leave' },
         }),
         this.prisma.staff.count({
-          where: { ...where, staff_subject_assignments: { some: {} } },
+          where: { ...where, staffSubjectAssignments: { some: {} } },
         }),
         this.prisma.staff.count({
           where: { ...where, employee_type: 'full_time' },

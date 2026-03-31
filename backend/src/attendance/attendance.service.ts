@@ -453,26 +453,32 @@ export class AttendanceService {
 
     // 3. Fire-and-forget: notify parents of absent students
     // Notification failure must NEVER affect attendance save
+    // Batch-fetch student names to avoid N+1 queries
     if (status === 'absent') {
-      Promise.allSettled(
-        studentIds.map(async (studentId) => {
-          try {
-            const student = await this.prisma.students.findUnique({
-              where: { id: studentId },
-              select: { first_name: true, last_name: true, guardian_email: true },
-            });
-            if (student) {
-              await this.notificationService.notifyAbsence(
-                studentId,
-                user.tenant_id!,
-                { date: date.toISOString().split('T')[0], studentName: `${student.first_name} ${student.last_name}` },
-              );
-            }
-          } catch (e) {
-            this.logger.warn(`Failed to notify for student ${studentId}: ${e}`);
-          }
-        }),
-      ).catch(() => {}); // Swallow — fire-and-forget
+      (async () => {
+        try {
+          const students = await this.prisma.students.findMany({
+            where: { id: { in: studentIds }, tenant_id: user.tenant_id! },
+            select: { id: true, first_name: true, last_name: true },
+          });
+          const nameMap = new Map(students.map(s => [s.id, `${s.first_name} ${s.last_name}`]));
+
+          await Promise.allSettled(
+            studentIds.map(async (studentId) => {
+              const name = nameMap.get(studentId);
+              if (name) {
+                await this.notificationService.notifyAbsence(
+                  studentId,
+                  user.tenant_id!,
+                  { date: date.toISOString().split('T')[0], studentName: name },
+                );
+              }
+            }),
+          );
+        } catch (e) {
+          this.logger.warn(`Failed to notify absent students: ${e}`);
+        }
+      })(); // Fire-and-forget
     }
 
     return results;

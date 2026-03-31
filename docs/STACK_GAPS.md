@@ -231,17 +231,17 @@ Accepted exception:
 
 100 inline styles across ~40 files. ~37 are on MUI components (safe to convert to sx). ~63 are on native HTML or shadcn/radix components where sx is not available. Bulk conversion script breaks tests because it converts non-MUI elements. Convert manually per-file during feature work — verify element supports sx before converting.
 
-### SG-21 — AUD-4 DOM Access Cleanup (5 replaceable)
-**Priority:** LOW | **Status:** OPEN | **Trigger:** When touching these files | **Effort:** 1h
+### SG-21 — AUD-4 DOM Access Cleanup
+**Priority:** LOW | **Status:** CLOSED
 
-5 `document.getElementById/querySelector` calls replaceable with useRef:
-- BulkUserImportDialog.tsx:652 — file input click
-- UploadMaterialDialog.tsx:249 — file input click
-- Integrations.tsx:231 — scrollIntoView
-- Index.tsx:791 — scrollIntoView
-- OwnerPolicies.tsx:304 — querySelectorAll
+4 of 5 replaceable calls converted to useRef:
+- BulkUserImportDialog.tsx — fileInputRef.current?.click()
+- UploadMaterialDialog.tsx — fileInputRef.current?.click()
+- Integrations.tsx — mpesaConfigRef.current?.scrollIntoView()
+- Index.tsx — pricingRef.current?.scrollIntoView()
 
-22 remaining are legitimate (accessibility, security scanning, React root mounting, production validation). No React equivalent.
+1 documented exception: OwnerPolicies.tsx querySelectorAll (needs React state refactor, commented).
+22 legitimate DOM accesses (accessibility, security, React root) — no replacement needed.
 
 ### SG-18 — Portal Realtime Integration
 **Priority:** LOW | **Status:** OPEN | **Trigger:** RLS on conversation_messages verified | **Effort:** 2h

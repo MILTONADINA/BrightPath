@@ -37,7 +37,7 @@ export class OwnerController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('organizations')
   @ApiOperation({ summary: 'List organizations' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   findOrganizations(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.ownerService.findOrganizations(tenantId);
@@ -45,21 +45,21 @@ export class OwnerController {
 
   @Get('organizations/:id')
   @ApiOperation({ summary: 'Get organization by ID' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   findOrganization(@Param('id', ParseUUIDPipe) id: string) {
     return this.ownerService.findOrganization(id);
   }
 
   @Get('organizations/:id/schools')
   @ApiOperation({ summary: 'List schools under an organization' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   findOrganizationSchools(@Param('id', ParseUUIDPipe) organizationId: string) {
     return this.ownerService.findOrganizationSchools(organizationId);
   }
 
   @Post('organizations/:id/schools')
   @ApiOperation({ summary: 'Create a school under an organization' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   createSchool(
     @Param('id', ParseUUIDPipe) organizationId: string,
     @Body() dto: CreateSchoolDto,
@@ -71,7 +71,7 @@ export class OwnerController {
 
   @Get('organizations/:id/available-principals')
   @ApiOperation({ summary: 'Get available principals for an organization' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   getAvailablePrincipals(@Param('id', ParseUUIDPipe) organizationId: string) {
     return this.ownerService.getAvailablePrincipals(organizationId);
   }
@@ -80,7 +80,7 @@ export class OwnerController {
 
   @Get('network/stats')
   @ApiOperation({ summary: 'Get network statistics' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   getNetworkStats(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.ownerService.getNetworkStats(tenantId);
@@ -88,7 +88,7 @@ export class OwnerController {
 
   @Get('network/subscription')
   @ApiOperation({ summary: 'Get network subscription details' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   getNetworkSubscription(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.ownerService.getNetworkSubscription(tenantId);
@@ -96,7 +96,7 @@ export class OwnerController {
 
   @Get('network/metrics')
   @ApiOperation({ summary: 'Get aggregated network metrics' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   getAggregatedMetrics(
     @Query('start') start?: string,
     @Query('end') end?: string,
@@ -111,7 +111,7 @@ export class OwnerController {
 
   @Get('schools')
   @ApiOperation({ summary: 'Search schools directory' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   findSchoolsDirectory(@Query('search') search?: string, @Req() req?: Request) {
     const tenantId = req?.user?.tenant_id ?? '';
     return this.ownerService.findSchoolsDirectory(tenantId, search);
@@ -119,7 +119,7 @@ export class OwnerController {
 
   @Get('schools/with-principals')
   @ApiOperation({ summary: 'Get schools with assigned principals' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   getSchoolsWithPrincipals(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.ownerService.getSchoolsWithPrincipals(tenantId);
@@ -127,7 +127,7 @@ export class OwnerController {
 
   @Get('schools/:id')
   @ApiOperation({ summary: 'Get school by ID' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   findSchool(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.ownerService.findSchoolById(id, tenantId);
@@ -135,7 +135,7 @@ export class OwnerController {
 
   @Patch('schools/:id')
   @ApiOperation({ summary: 'Update a school' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   updateSchool(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateSchoolDto,
@@ -145,21 +145,21 @@ export class OwnerController {
 
   @Delete('schools/:id')
   @ApiOperation({ summary: 'Delete a school' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   deleteSchool(@Param('id', ParseUUIDPipe) id: string) {
     return this.ownerService.deleteSchool(id);
   }
 
   @Post('schools/:id/assign-principal')
   @ApiOperation({ summary: 'Assign a principal to a school' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   assignPrincipal(@Param('id', ParseUUIDPipe) id: string, @Body() dto: AssignPrincipalDto) {
     return this.ownerService.assignPrincipal(id, dto.userId);
   }
 
   @Post('schools/:id/invite-principal')
   @ApiOperation({ summary: 'Invite a principal to a school' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   invitePrincipal(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: InvitePrincipalDto,
@@ -171,7 +171,7 @@ export class OwnerController {
 
   @Get('institutions')
   @ApiOperation({ summary: 'List institutions' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   getInstitutions(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.ownerService.getInstitutions(tenantId);
@@ -179,7 +179,7 @@ export class OwnerController {
 
   @Post('institutions')
   @ApiOperation({ summary: 'Create an institution' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   createInstitution(
     @Body() dto: CreateInstitutionDto,
     @Req() req: Request,
@@ -192,7 +192,7 @@ export class OwnerController {
 
   @Get('context')
   @ApiOperation({ summary: 'Get owner context for the current user' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   getOwnerContext(@Req() req: Request) {
     const user = req.user as { sub?: string; userId?: string } | undefined;
     const userId = user?.sub ?? user?.userId ?? '';
@@ -203,7 +203,7 @@ export class OwnerController {
 
   @Get('dashboard/schools')
   @ApiOperation({ summary: 'Get schools for the owner dashboard' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   getDashboardSchools(@Query('search') search?: string, @Req() req?: Request) {
     const tenantId = req?.user?.tenant_id ?? '';
     return this.ownerService.getDashboardSchools(tenantId, search);
@@ -211,7 +211,7 @@ export class OwnerController {
 
   @Get('dashboard/metrics')
   @ApiOperation({ summary: 'Get dashboard metrics' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   getDashboardMetrics(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.ownerService.getDashboardMetrics(tenantId);
@@ -221,7 +221,7 @@ export class OwnerController {
 
   @Get('analytics/aggregated-report')
   @ApiOperation({ summary: 'Get aggregated analytics report' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   getAggregatedReport(
     @Query('start') start?: string,
     @Query('end') end?: string,
@@ -234,7 +234,7 @@ export class OwnerController {
 
   @Get('analytics/school-comparison')
   @ApiOperation({ summary: 'Get school comparison analytics' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   getSchoolComparison(
     @Query('start') start?: string,
     @Query('end') end?: string,
@@ -247,7 +247,7 @@ export class OwnerController {
 
   @Get('shared-resources')
   @ApiOperation({ summary: 'Get shared resources across the network' })
-  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @Roles(UserRole.OWNER)
   getSharedResources(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.ownerService.getSharedResources(tenantId);

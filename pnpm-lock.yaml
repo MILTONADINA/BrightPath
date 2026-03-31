@@ -442,7 +442,7 @@ importers:
         version: 9.39.4
       '@nestjs/cli':
         specifier: ^11.0.17
-        version: 11.0.17(@swc/cli@0.8.0(@swc/core@1.15.21(@swc/helpers@0.5.17))(chokidar@4.0.3))(@swc/core@1.15.21(@swc/helpers@0.5.17))(@types/node@22.19.15)
+        version: 11.0.17(@swc/cli@0.7.10(@swc/core@1.15.21(@swc/helpers@0.5.17))(chokidar@4.0.3))(@swc/core@1.15.21(@swc/helpers@0.5.17))(@types/node@22.19.15)
       '@nestjs/schematics':
         specifier: ^11.0.0
         version: 11.0.9(chokidar@4.0.3)(typescript@5.9.3)
@@ -450,8 +450,8 @@ importers:
         specifier: ^11.0.1
         version: 11.1.17(@nestjs/common@11.1.17(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.1.17)(@nestjs/platform-express@11.1.17)
       '@swc/cli':
-        specifier: ^0.8.0
-        version: 0.8.0(@swc/core@1.15.21(@swc/helpers@0.5.17))(chokidar@4.0.3)
+        specifier: ^0.7.10
+        version: 0.7.10(@swc/core@1.15.21(@swc/helpers@0.5.17))(chokidar@4.0.3)
       '@swc/core':
         specifier: ^1.15.21
         version: 1.15.21(@swc/helpers@0.5.17)
@@ -3654,13 +3654,13 @@ packages:
   '@surma/rollup-plugin-off-main-thread@2.2.3':
     resolution: {integrity: sha512-lR8q/9W7hZpMWweNiAKU7NQerBnzQQLvi8qnTDU/fxItPhtZVMbPV3lbCwjhIlNBe9Bbr5V+KHshvWmVSG9cxQ==}
 
-  '@swc/cli@0.8.0':
-    resolution: {integrity: sha512-vzUkYzlqLe9dC+B0ZIH62CzfSZOCTjIsmquYyyyi45JCm1xmRfLDKeEeMrEPPyTWnEEN84e4iVd49Tgqa+2GaA==}
-    engines: {node: '>= 20.19.0'}
+  '@swc/cli@0.7.10':
+    resolution: {integrity: sha512-QQ36Q1VwGTT2YzvMeNe/j1x4DKS277DscNhWc57dIwQn//C+zAgvuSupMB/XkmYqPKQX+8hjn5/cHRJrMvWy0Q==}
+    engines: {node: '>= 16.14.0'}
     hasBin: true
     peerDependencies:
       '@swc/core': ^1.2.66
-      chokidar: ^5.0.0
+      chokidar: ^4.0.1
     peerDependenciesMeta:
       chokidar:
         optional: true
@@ -11839,7 +11839,7 @@ snapshots:
       bullmq: 5.71.1
       tslib: 2.8.1
 
-  '@nestjs/cli@11.0.17(@swc/cli@0.8.0(@swc/core@1.15.21(@swc/helpers@0.5.17))(chokidar@4.0.3))(@swc/core@1.15.21(@swc/helpers@0.5.17))(@types/node@22.19.15)':
+  '@nestjs/cli@11.0.17(@swc/cli@0.7.10(@swc/core@1.15.21(@swc/helpers@0.5.17))(chokidar@4.0.3))(@swc/core@1.15.21(@swc/helpers@0.5.17))(@types/node@22.19.15)':
     dependencies:
       '@angular-devkit/core': 19.2.22(chokidar@4.0.3)
       '@angular-devkit/schematics': 19.2.22(chokidar@4.0.3)
@@ -11860,7 +11860,7 @@ snapshots:
       webpack: 5.105.4(@swc/core@1.15.21(@swc/helpers@0.5.17))
       webpack-node-externals: 3.0.0
     optionalDependencies:
-      '@swc/cli': 0.8.0(@swc/core@1.15.21(@swc/helpers@0.5.17))(chokidar@4.0.3)
+      '@swc/cli': 0.7.10(@swc/core@1.15.21(@swc/helpers@0.5.17))(chokidar@4.0.3)
       '@swc/core': 1.15.21(@swc/helpers@0.5.17)
     transitivePeerDependencies:
       - '@types/node'
@@ -12715,7 +12715,7 @@ snapshots:
       magic-string: 0.25.9
       string.prototype.matchall: 4.0.12
 
-  '@swc/cli@0.8.0(@swc/core@1.15.21(@swc/helpers@0.5.17))(chokidar@4.0.3)':
+  '@swc/cli@0.7.10(@swc/core@1.15.21(@swc/helpers@0.5.17))(chokidar@4.0.3)':
     dependencies:
       '@swc/core': 1.15.21(@swc/helpers@0.5.17)
       '@swc/counter': 0.1.3

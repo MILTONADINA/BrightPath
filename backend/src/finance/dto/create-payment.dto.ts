@@ -6,6 +6,8 @@ import {
   IsUUID,
   IsOptional,
   IsDateString,
+  Min,
+  Max,
 } from 'class-validator';
 
 export class CreatePaymentDto {
@@ -24,9 +26,11 @@ export class CreatePaymentDto {
   @IsUUID()
   invoice_id?: string;
 
-  @ApiProperty({ description: 'Payment amount', example: 5000 })
+  @ApiProperty({ description: 'Payment amount (minimum 1, maximum 10,000,000)', example: 5000 })
   @IsNotEmpty()
   @IsNumber()
+  @Min(1, { message: 'Payment amount must be at least 1' })
+  @Max(10000000, { message: 'Payment amount cannot exceed 10,000,000' })
   amount: number;
 
   @ApiProperty({ description: 'Payment method', example: 'mpesa' })

@@ -28,7 +28,7 @@ export class AttendanceService {
     return this.prisma.attendance_records.create({
       data: {
         class_id: data.class_id,
-        date: data.date,
+        date: new Date(data.date as unknown as string),
         notes: data.notes,
         tenant_id: user.tenant_id,
         marked_by: userId,

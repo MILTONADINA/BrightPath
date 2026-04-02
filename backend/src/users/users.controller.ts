@@ -45,9 +45,6 @@ export class UsersController {
    * Get current user's profile
    * Any authenticated user can access their own profile
    */
-  @ApiOperation({ summary: 'Get current user profile' })
-  @ApiResponse({ status: 200, description: 'Get current user profile' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('me/profile')
   @Roles(
     UserRole.ADMIN,

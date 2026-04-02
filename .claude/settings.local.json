@@ -54,7 +54,7 @@
       "Bash(node -e \"const s=require\\(''./openapi.json''\\); console.log\\(''Paths:'', Object.keys\\(s.paths\\).length\\); console.log\\(''Tags:'', s.tags?.length\\); console.log\\(''Schemas:'', Object.keys\\(s.components?.schemas || {}\\).length\\)\")",
       "Bash(mkdir -p D:/BrightPath/packages/dart-sdk)",
       "Bash(npx @openapitools/openapi-generator-cli generate -i backend/openapi.json -g dart-dio -o packages/dart-sdk --additional-properties=pubName=brightpath_api,pubAuthor=BrightPath)",
-      "Bash(DIRECT_URL=\"postgresql://postgres.goyccjlekcczyyjipcqx:myltonnE%409906.%2C@aws-0-us-west-2.pooler.supabase.com:5432/postgres\" node -e \":*)",
+      "Bash(DIRECT_URL=\"postgresql://postgres.goyccjlekcczyyjipcqx:ROTATED_PASSWORD.%2C@aws-0-us-west-2.pooler.supabase.com:5432/postgres\" node -e \":*)",
       "Bash(npm audit:*)",
       "Bash(npx vitest:*)",
       "Bash(find backend/src -name *.service.ts)",

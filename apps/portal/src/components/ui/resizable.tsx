@@ -3,15 +3,12 @@ import * as ResizablePrimitive from "react-resizable-panels";
 import { Box } from "@mui/material";
 
 const ResizablePanelGroup = ({ className, ...props }: React.ComponentProps<typeof ResizablePrimitive.PanelGroup>) => (
-  <ResizablePrimitive.PanelGroup
-    className={className}
-    style={{ // radix primitive
-      display: "flex",
-      height: "100%",
-      width: "100%",
-    }}
-    {...props}
-  />
+  <Box sx={{ display: "flex", height: "100%", width: "100%" }}>
+    <ResizablePrimitive.PanelGroup
+      className={className}
+      {...props}
+    />
+  </Box>
 );
 
 const ResizablePanel = ResizablePrimitive.Panel;
@@ -23,9 +20,10 @@ const ResizableHandle = ({
 }: React.ComponentProps<typeof ResizablePrimitive.PanelResizeHandle> & {
   withHandle?: boolean;
 }) => (
-  <ResizablePrimitive.PanelResizeHandle
+  <Box
+    component={ResizablePrimitive.PanelResizeHandle}
     className={className}
-    style={{ // radix primitive
+    sx={{
       position: "relative",
       display: "flex",
       width: 1,
@@ -53,7 +51,7 @@ const ResizableHandle = ({
         <DragIndicatorIcon sx={{ height: 10, width: 10 }} />
       </Box>
     )}
-  </ResizablePrimitive.PanelResizeHandle>
+  </Box>
 );
 
 export { ResizablePanelGroup, ResizablePanel, ResizableHandle };

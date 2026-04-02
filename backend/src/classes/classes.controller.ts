@@ -34,10 +34,6 @@ import { UpdateClassDto, CreateGradeLevelDto, UpdateGradeLevelDto } from './dto/
 export class ClassesController {
   constructor(private readonly classesService: ClassesService) {}
 
-  @ApiOperation({ summary: 'Create class' })
-  @ApiResponse({ status: 201, description: 'Create class' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create a new class' })

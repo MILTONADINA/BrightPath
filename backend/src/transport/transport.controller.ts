@@ -46,10 +46,6 @@ export class TransportController {
   constructor(private readonly transportService: TransportService) {}
 
   // ========== VEHICLES ==========
-  @ApiOperation({ summary: 'Create transport vehicle' })
-  @ApiResponse({ status: 201, description: 'Create transport vehicle' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('vehicles')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a vehicle' })

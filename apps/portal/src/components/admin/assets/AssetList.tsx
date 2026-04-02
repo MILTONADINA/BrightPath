@@ -83,12 +83,12 @@ export function AssetList({ assets, isLoading }: AssetListProps) {
                         </TableCell>
                         <TableCell sx={{ fontSize: '0.875rem' }}>{asset.location || '-'}</TableCell>
                         <TableCell>
-                            <Badge style={{ backgroundColor: conditionColors[asset.condition] ?? '#6b7280', color: '#fff' }}> {/* radix primitive */}
+                            <Badge sx={{ backgroundColor: conditionColors[asset.condition] ?? '#6b7280', color: '#fff' }}>
                                 {asset.condition}
                             </Badge>
                         </TableCell>
                         <TableCell>
-                            <Badge style={{ backgroundColor: statusColors[asset.status] ?? '#6b7280', color: '#fff' }}> {/* radix primitive */}
+                            <Badge sx={{ backgroundColor: statusColors[asset.status] ?? '#6b7280', color: '#fff' }}>
                                 {asset.status?.replace('_', ' ')}
                             </Badge>
                         </TableCell>

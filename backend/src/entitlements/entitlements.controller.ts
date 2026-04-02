@@ -18,6 +18,7 @@ import {
 } from './entitlements.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { IncrementUsageDto } from './dto/increment-usage.dto';
 import { SubscribeToPlanDto } from './dto/subscribe-to-plan.dto';
@@ -26,6 +27,7 @@ import { LogEntitlementDenialDto } from './dto/log-denial.dto';
 @ApiTags('Entitlements')
 @ApiBearerAuth('supabase-jwt')
 @Controller('entitlements')
+@SkipSubscription()
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.OWNER)
 export class EntitlementsController {
@@ -34,9 +36,6 @@ export class EntitlementsController {
   /**
    * Get all entitlements for the current tenant
    */
-  @ApiOperation({ summary: 'Get entitlements for current tenant' })
-  @ApiResponse({ status: 200, description: 'Get entitlements for current tenant' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get()
   @ApiOperation({ summary: 'Get all entitlements for the current tenant' })
   async getTenantEntitlements(@Req() req: Request): Promise<Entitlement[]> {

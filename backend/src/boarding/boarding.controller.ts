@@ -47,10 +47,6 @@ export class BoardingController {
   constructor(private readonly boardingService: BoardingService) {}
 
   // ========== DORMITORIES ==========
-  @ApiOperation({ summary: 'Create dormitory' })
-  @ApiResponse({ status: 201, description: 'Create dormitory' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('dormitories')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a new dormitory' })

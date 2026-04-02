@@ -175,9 +175,10 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
           }
 
           const navLink = (
-            <NavLink
+            <Box
+              component={NavLink}
               to={item.url}
-              style={{ textDecoration: 'none' }} // radix primitive
+              sx={{ textDecoration: 'none' }}
               aria-label={item.title}
             >
             {({ isActive: _navActive }) => (
@@ -201,7 +202,7 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
               {isExpanded && <Box component="span" sx={{ fontSize: { lg: '0.875rem' }, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</Box>}
             </Box>
             )}
-            </NavLink>
+            </Box>
           );
 
           if (isExpanded) {

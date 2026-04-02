@@ -88,3 +88,4 @@ apps/flutter/.dart_tool/
 key.properties
 *.jks
 *.keystore
+.claude/worktrees/

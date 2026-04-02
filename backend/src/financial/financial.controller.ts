@@ -86,10 +86,6 @@ export class FinancialController {
   // FEE STRUCTURES
   // ============================================================================
 
-  @ApiOperation({ summary: 'Create fee structure' })
-  @ApiResponse({ status: 201, description: 'Create fee structure' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('fee-structures')
   @ApiOperation({ summary: 'Create a fee structure' })
   @Roles('admin', 'bursar')

@@ -209,9 +209,9 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
               ) : (
                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
                   <Box sx={{ width: 80, height: 80, borderRadius: '50%', bgcolor: 'primary.light', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'pulse 2s infinite' }}>
-                    <svg xmlns="http://www.w3.org/2000/svg" style={{ height: 48, width: 48 }} fill="none" viewBox="0 0 24 24" stroke="currentColor"> {/* svg element */}
+                    <Box component="svg" xmlns="http://www.w3.org/2000/svg" sx={{ height: 48, width: 48 }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                    </svg>
+                    </Box>
                   </Box>
                   <Box component="h3" sx={{ fontSize: '1.25rem', fontWeight: 600 }}>Check Your Phone</Box>
                   <Box component="p" sx={{ color: 'text.secondary' }}>

@@ -29,10 +29,6 @@ export class SecurityController {
   constructor(private readonly securityService: SecurityService) {}
 
   // Sessions
-  @ApiOperation({ summary: 'Get active sessions for a user' })
-  @ApiResponse({ status: 200, description: 'Get active sessions for a user' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Not found' })
   @Get('sessions/:userId')
   @ApiOperation({ summary: 'Get active sessions for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)

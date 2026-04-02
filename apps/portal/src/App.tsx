@@ -14,6 +14,7 @@ import { PWAInstallPrompt } from "@/components/pwa/PWAInstallPrompt";
 import { UpdateNotification } from "@/components/pwa/UpdateNotification";
 import { SplashScreen } from "@/components/pwa/SplashScreen";
 import { OfflineIndicator } from "@/components/offline/OfflineIndicator";
+import { RealtimeToast } from "@/components/common/RealtimeToast";
 import { AppWrapper } from "@/components/AppWrapper";
 import { store } from "@/store";
 import { muiTheme } from "@/theme/muiTheme";
@@ -97,6 +98,7 @@ const App = () => {
                         <PWAInstallPrompt />
                         <UpdateNotification />
                         <OfflineIndicator />
+                        <RealtimeToast />
                         <Toaster />
                       </AppWrapper>
                     </AuthProvider>

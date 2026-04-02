@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { Controller, Get, Post, Body, Query, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
@@ -16,6 +17,7 @@ import { CreatePlanTemplateDto } from './dto/create-plan-template.dto';
 @ApiTags('Plan Templates')
 @ApiBearerAuth('supabase-jwt')
 @Controller('plan-templates')
+@SkipSubscription()
 @UseGuards(SupabaseGuard)
 export class PlanTemplatesController {
   constructor(private readonly prisma: PrismaService) {}

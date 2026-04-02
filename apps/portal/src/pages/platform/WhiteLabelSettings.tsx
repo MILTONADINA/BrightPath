@@ -272,19 +272,13 @@ export default function WhiteLabelSettings() {
                 <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>Preview</Box>
                   <Box sx={{ display: 'flex', gap: 2 }}>
-                    <Box sx={{ width: '80px', height: '80px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700 }}
-                      style={{ backgroundColor: config.primary_color }}
-                    >
+                    <Box sx={{ width: '80px', height: '80px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, bgcolor: config.primary_color }}>
                       Primary
                     </Box>
-                    <Box sx={{ width: '80px', height: '80px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700 }}
-                      style={{ backgroundColor: config.secondary_color }}
-                    >
+                    <Box sx={{ width: '80px', height: '80px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, bgcolor: config.secondary_color }}>
                       Secondary
                     </Box>
-                    <Box sx={{ width: '80px', height: '80px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700 }}
-                      style={{ backgroundColor: config.accent_color }}
-                    >
+                    <Box sx={{ width: '80px', height: '80px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, bgcolor: config.accent_color }}>
                       Accent
                     </Box>
                   </Box>

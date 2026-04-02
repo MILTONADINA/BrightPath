@@ -1,0 +1,243 @@
+import { useState, useCallback } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { isPast } from "date-fns";
+import { studentPortalService } from "@/lib/api/student-portal";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  useAssignment,
+  useStudentSubmission,
+  useSubmitAssignment,
+  useSaveAssignmentDraft,
+  useUploadSubmissionFile,
+  useDeleteFile,
+} from "@/hooks/useAssignments";
+import { useDropzone } from "react-dropzone";
+import { toast } from "sonner";
+
+export function useStudentAssignmentDetail() {
+  const { assignmentId } = useParams<{ assignmentId: string }>();
+  const navigate = useNavigate();
+  const { profile } = useAuth();
+
+  const [textContent, setTextContent] = useState("");
+  const [submissionNotes, setSubmissionNotes] = useState("");
+  const [showSubmitDialog, setShowSubmitDialog] = useState(false);
+  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Get student ID
+  const { data: studentData, isLoading: studentLoading } = useQuery({
+    queryKey: ["student-for-assignment", profile?.id],
+    queryFn: async () => {
+      if (!profile?.id) return null;
+      return studentPortalService.getStudentProfile(profile.id);
+    },
+    enabled: !!profile?.id,
+  });
+
+  const studentId = studentData?.id || "";
+
+  // Get assignment details
+  const { data: assignment, isLoading: assignmentLoading } = useAssignment(
+    assignmentId || ""
+  );
+
+  // Get existing submission
+  const { data: submission, isLoading: submissionLoading } =
+    useStudentSubmission(assignmentId || "", studentId);
+
+  // Mutations
+  const submitAssignment = useSubmitAssignment();
+  const saveDraft = useSaveAssignmentDraft();
+  const uploadFile = useUploadSubmissionFile();
+  const deleteFile = useDeleteFile();
+
+  const isLoading = studentLoading || assignmentLoading || submissionLoading;
+
+  // Load existing submission content
+  useState(() => {
+    if (submission) {
+      setTextContent(submission.text_content || "");
+      setSubmissionNotes(submission.submission_notes || "");
+    }
+  });
+
+  function canSubmit(): boolean {
+    if (!assignment) return false;
+    if (assignment.status !== "published") return false;
+
+    const isOverdue = isPast(new Date(assignment.due_date));
+    if (isOverdue && !assignment.allow_late_submission) return false;
+
+    if (assignment.close_date && isPast(new Date(assignment.close_date)))
+      return false;
+
+    // Check if already submitted and resubmission not allowed
+    if (submission) {
+      if (submission.status === "submitted" || submission.status === "late")
+        return false;
+      if (submission.status === "graded") return false;
+      if (submission.status === "returned" && !assignment.allow_resubmission)
+        return false;
+    }
+
+    return true;
+  }
+
+  // File dropzone
+  const onDrop = useCallback(
+    (acceptedFiles: File[]) => {
+      if (!assignment) return;
+
+      // Check file limits
+      const maxFiles = assignment.max_files || 5;
+      const existingCount = submission?.files?.length || 0;
+      const newTotal =
+        uploadedFiles.length + acceptedFiles.length + existingCount;
+
+      if (newTotal > maxFiles) {
+        toast.error(`Maximum ${maxFiles} files allowed`);
+        return;
+      }
+
+      // Check file sizes
+      const maxSize = (assignment.max_file_size_mb || 10) * 1024 * 1024;
+      const oversizedFiles = acceptedFiles.filter((f) => f.size > maxSize);
+      if (oversizedFiles.length > 0) {
+        toast.error(
+          `Some files exceed the ${assignment.max_file_size_mb || 10}MB limit`
+        );
+        return;
+      }
+
+      setUploadedFiles((prev) => [...prev, ...acceptedFiles]);
+    },
+    [assignment, submission?.files?.length, uploadedFiles.length]
+  );
+
+  const dropzone = useDropzone({
+    onDrop,
+    accept: assignment?.allowed_file_types?.reduce((acc, type) => {
+      const mimeMap: Record<string, string> = {
+        pdf: "application/pdf",
+        doc: "application/msword",
+        docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        jpg: "image/jpeg",
+        jpeg: "image/jpeg",
+        png: "image/png",
+      };
+      if (mimeMap[type]) {
+        acc[mimeMap[type]] = [`.${type}`];
+      }
+      return acc;
+    }, {} as Record<string, string[]>),
+    disabled: !canSubmit(),
+  });
+
+  const handleSaveDraft = async () => {
+    if (!studentId || !assignmentId) return;
+
+    await saveDraft.mutateAsync({
+      assignment_id: assignmentId,
+      student_id: studentId,
+      text_content: textContent,
+      submission_notes: submissionNotes,
+    });
+  };
+
+  const handleSubmit = async () => {
+    if (!studentId || !assignmentId) return;
+
+    // Validate requirements
+    if (assignment?.require_text_entry && !textContent.trim()) {
+      toast.error("Text entry is required for this assignment");
+      return;
+    }
+
+    if (
+      assignment?.require_file_upload &&
+      uploadedFiles.length === 0 &&
+      !submission?.files?.length
+    ) {
+      toast.error("File upload is required for this assignment");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      // First, save/submit the assignment
+      const result = await submitAssignment.mutateAsync({
+        assignment_id: assignmentId,
+        student_id: studentId,
+        text_content: textContent,
+        submission_notes: submissionNotes,
+      });
+
+      // Then upload any new files
+      const submissionId =
+        (result as { submission_id?: string })?.submission_id || submission?.id;
+      if (submissionId && uploadedFiles.length > 0) {
+        for (const file of uploadedFiles) {
+          await uploadFile.mutateAsync({
+            submissionId,
+            file,
+          });
+        }
+        setUploadedFiles([]);
+      }
+
+      setShowSubmitDialog(false);
+      navigate("/student/assignments");
+    } catch {
+      // Error already handled by mutation
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDeleteExistingFile = async (
+    fileId: string,
+    storagePath: string
+  ) => {
+    await deleteFile.mutateAsync({
+      fileId,
+      fileType: "submission",
+      storagePath,
+    });
+  };
+
+  const removeUploadedFile = (index: number) => {
+    setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const isOverdue = assignment ? isPast(new Date(assignment.due_date)) : false;
+  const isClosed = assignment?.close_date
+    ? isPast(new Date(assignment.close_date))
+    : false;
+
+  return {
+    assignmentId,
+    navigate,
+    assignment,
+    submission,
+    isLoading,
+    isOverdue,
+    isClosed,
+    textContent,
+    setTextContent,
+    submissionNotes,
+    setSubmissionNotes,
+    showSubmitDialog,
+    setShowSubmitDialog,
+    uploadedFiles,
+    isSubmitting,
+    canSubmit,
+    handleSaveDraft,
+    handleSubmit,
+    handleDeleteExistingFile,
+    removeUploadedFile,
+    saveDraft,
+    dropzone,
+  };
+}

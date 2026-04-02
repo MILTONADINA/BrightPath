@@ -20,7 +20,7 @@ const DrawerOverlay = React.forwardRef<
   <DrawerPrimitive.Overlay
     ref={ref}
     className={className}
-    style={{
+    style={{ // radix primitive
       position: "fixed",
       inset: 0,
       zIndex: 50,
@@ -40,7 +40,7 @@ const DrawerContent = React.forwardRef<
     <DrawerPrimitive.Content
       ref={ref}
       className={className}
-      style={{
+      style={{ // radix primitive
         position: "fixed",
         insetInline: 0,
         bottom: 0,

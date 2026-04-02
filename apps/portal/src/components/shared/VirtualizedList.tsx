@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Box from "@mui/material/Box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface VirtualizedListProps<T> {
@@ -61,21 +62,21 @@ export function VirtualizedList<T>({
 
   return (
     <ScrollArea className={className} ref={scrollRef}>
-      <div style={{ height: totalHeight, position: "relative" }}>
-        <div
-          style={{
+      <Box sx={{ height: totalHeight, position: "relative" }}>
+        <Box
+          sx={{
             position: "absolute",
             top: startIndex * itemHeight,
             width: "100%",
           }}
         >
           {visibleItems.map((item, index) => (
-            <div key={startIndex + index} style={{ height: itemHeight }}>
+            <Box key={startIndex + index} sx={{ height: itemHeight }}>
               {renderItem(item, startIndex + index)}
-            </div>
+            </Box>
           ))}
-        </div>
-      </div>
+        </Box>
+      </Box>
     </ScrollArea>
   );
 }

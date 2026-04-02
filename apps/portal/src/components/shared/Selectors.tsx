@@ -167,8 +167,7 @@ export function HouseSelector({
                     <SelectItem key={house.id} value={house.id}>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <Box
-                                sx={{ width: '0.75rem', height: '0.75rem', borderRadius: '50%' }}
-                                style={{ backgroundColor: house.color }}
+                                sx={{ width: '0.75rem', height: '0.75rem', borderRadius: '50%', bgcolor: house.color }}
                             />
                             {house.name}
                         </Box>

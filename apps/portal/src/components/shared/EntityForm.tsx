@@ -183,8 +183,7 @@ export function MultiStepEntityForm<TFormValues extends FieldValues = FieldValue
             {/* Progress bar */}
             <Box sx={{ width: '100%', bgcolor: 'grey.100', borderRadius: '50%', height: 8, mt: 2 }}>
               <Box
-                sx={{ bgcolor: 'primary.main', height: 8, borderRadius: '50%', transition: 'all 300ms' }}
-                style={{ width: `${((currentStep + 1) / totalSteps) * 100}%` }}
+                sx={{ bgcolor: 'primary.main', height: 8, borderRadius: '50%', transition: 'all 300ms', width: `${((currentStep + 1) / totalSteps) * 100}%` }}
                 role="progressbar"
                 aria-valuenow={(currentStep + 1) / totalSteps * 100}
                 aria-valuemin={0}

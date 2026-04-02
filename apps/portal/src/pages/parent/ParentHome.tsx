@@ -178,7 +178,7 @@ export default function ParentHome() {
               </CardHeader>
               <CardContent>
                 <Tabs value={selectedChildId || children[0].id} onValueChange={setSelectedChildId}>
-                  <TabsList sx={{ display: 'grid', width: '100%' }} style={{ gridTemplateColumns: `repeat(${children.length}, 1fr)` }}>
+                  <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: `repeat(${children.length}, 1fr)` }}>
                     {children.map((child) => (
                       <TabsTrigger key={child.id} value={child.id}>
                         {child.name}

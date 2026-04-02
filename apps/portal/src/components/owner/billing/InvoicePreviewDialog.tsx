@@ -102,15 +102,15 @@ export function InvoicePreviewDialog({
           {/* Line Items */}
           <Box sx={{ mb: 4 }}>
             <table sx={{ width: '100%' }} role="table" aria-label="Invoice line items">
-              <caption style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap' }}>
+              <Box component="caption" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap' }}>
                 Invoice line items showing descriptions and amounts for {invoice.invoice_number}
-              </caption>
-              <thead style={{ borderBottom: '2px solid' }}>
+              </Box>
+              <Box component="thead" sx={{ borderBottom: '2px solid' }}>
                 <tr>
                   <th sx={{ textAlign: 'left', py: 1 }} scope="col" id="description-header">Description</th>
                   <th sx={{ textAlign: 'right', py: 1 }} scope="col" id="amount-header">Amount</th>
                 </tr>
-              </thead>
+              </Box>
               <tbody>
                 <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
                   <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Subscription plan item">
@@ -199,7 +199,7 @@ export function InvoicePreviewDialog({
                   </tr>
                 )}
               </tbody>
-              <tfoot style={{ borderTop: '2px solid' }}>
+              <Box component="tfoot" sx={{ borderTop: '2px solid' }}>
                 <tr>
                   <td sx={{ py: 2, textAlign: 'right', fontWeight: 600, fontSize: '1.125rem' }}>
                     Total Amount Due:
@@ -211,7 +211,7 @@ export function InvoicePreviewDialog({
                     }).format(invoice.total_amount)}
                   </td>
                 </tr>
-              </tfoot>
+              </Box>
             </table>
           </Box>
 

@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma, attendance_entries } from '@prisma/client';
 import { NotificationService } from '../notifications/notification.service';
@@ -59,6 +59,27 @@ export class AttendanceService {
     }
 
     return this.prisma.attendance_entries.create({ data: { ...data, tenant_id: tenantId } });
+  }
+
+  async validateStudentEnrollments(studentIds: string[], classId: string, tenantId: string): Promise<void> {
+    if (!studentIds.length) return;
+    const enrollments = await this.prisma.student_enrollments.findMany({
+      where: {
+        student_id: { in: studentIds },
+        class_section_id: classId,
+        tenant_id: tenantId,
+        status: 'enrolled',
+        deleted_at: null,
+      },
+      select: { student_id: true },
+    });
+    const enrolledIds = new Set(enrollments.map(e => e.student_id));
+    const unenrolled = studentIds.filter(id => !enrolledIds.has(id));
+    if (unenrolled.length > 0) {
+      throw new BadRequestException(
+        `Students not enrolled in this class: ${unenrolled.join(', ')}`,
+      );
+    }
   }
 
   async bulkUpsertEntries(
@@ -419,6 +440,9 @@ export class AttendanceService {
     if (!user || !user.tenant_id) {
       throw new ForbiddenException('User not found or no tenant associated');
     }
+
+    // Validate all students are enrolled in this class
+    await this.validateStudentEnrollments(studentIds, classId, user.tenant_id);
 
     // 1. Find or create record
     let record = await this.prisma.attendance_records.findUnique({

@@ -171,9 +171,9 @@ export function OnboardingFunnel({ startDate, endDate }: OnboardingFunnelProps) 
                                                 sx={{
                                                     height: 8,
                                                     borderRadius: '9999px',
-                                                    bgcolor: severity === 'high' ? 'error.main' : severity === 'medium' ? 'warning.main' : 'success.main'
+                                                    bgcolor: severity === 'high' ? 'error.main' : severity === 'medium' ? 'warning.main' : 'success.main',
+                                                    width: `${Math.min(item.dropOff, 100)}%`,
                                                 }}
-                                                style={{ width: `${Math.min(item.dropOff, 100)}%` }}
                                             />
                                         </Box>
                                         <Box

@@ -56,12 +56,13 @@ export function ProgressiveImage({
 
     return (
         <Box sx={{ position: 'relative' }}>
-            <img
+            <Box
+                component="img"
                 {...props}
                 src={imgSrc}
                 alt={alt}
                 className={className}
-                style={{
+                sx={{
                     transition: 'all 300ms',
                     filter: loading ? 'blur(4px)' : 'none',
                     transform: loading ? 'scale(1.05)' : 'scale(1)',

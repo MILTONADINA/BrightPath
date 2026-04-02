@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { UpdateGradeDto } from './dto/update-grade.dto';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
@@ -45,7 +46,10 @@ interface TranscriptTermEntry {
 
 @Injectable()
 export class GradesService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
+  ) {}
 
   async create(createDto: CreateGradeDto, userId: string) {
     // Validate marks don't exceed assessment max
@@ -59,7 +63,12 @@ export class GradesService {
       );
     }
 
-    return this.prisma.grades.create({
+    // Auto-calculate letter grade if not explicitly provided
+    const maxMarks = assessment?.max_marks ?? createDto.max_marks ?? 100;
+    const percentage = maxMarks > 0 ? (createDto.marks_obtained / maxMarks) * 100 : 0;
+    const letterGrade = createDto.letter_grade || this.calculateLetterGrade(percentage);
+
+    const grade = await this.prisma.grades.create({
       data: {
         tenant_id: createDto.tenant_id,
         student_id: createDto.student_id,
@@ -69,13 +78,24 @@ export class GradesService {
         term_id: createDto.term_id,
         marks_obtained: createDto.marks_obtained,
         max_marks: createDto.max_marks,
-        letter_grade: createDto.letter_grade,
+        letter_grade: letterGrade,
         points: createDto.points,
         remarks: createDto.remarks,
         entered_by: userId,
         entered_at: new Date(),
       },
     });
+
+    this.auditService.log({
+      tenantId: createDto.tenant_id,
+      userId,
+      action: 'CREATE',
+      resourceType: 'Grade',
+      resourceId: grade.id,
+      changes: { marksObtained: createDto.marks_obtained, letterGrade, studentId: createDto.student_id },
+    });
+
+    return grade;
   }
 
   async createBulk(grades: CreateGradeDto[], userId: string) {

@@ -73,15 +73,16 @@ export function AppSidebar() {
                 location.pathname.startsWith(item.href + "/");
 
               return (
-                <Link
+                <Box
+                  component={Link}
                   key={item.href}
                   to={item.href}
                   onClick={() => setOpen(false)}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px',
-                    borderRadius: 8, fontSize: '0.875rem', fontWeight: 500,
+                  sx={{
+                    display: 'flex', alignItems: 'center', gap: 1.5, p: '10px 12px',
+                    borderRadius: 2, fontSize: '0.875rem', fontWeight: 500,
                     transition: 'background-color 150ms, color 150ms', textDecoration: 'none',
-                    backgroundColor: isActive ? 'var(--primary)' : 'transparent',
+                    bgcolor: isActive ? 'var(--primary)' : 'transparent',
                     color: isActive ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
                     boxShadow: isActive ? '0 1px 2px 0 rgb(0 0 0 / 0.05)' : undefined,
                   }}
@@ -93,7 +94,7 @@ export function AppSidebar() {
                       {item.badge}
                     </Box>
                   )}
-                </Link>
+                </Box>
               );
             })
           )}
@@ -126,15 +127,16 @@ export function AppSidebar() {
                 location.pathname.startsWith(item.href + "/");
 
               return (
-                <Link
+                <Box
+                  component={Link}
                   key={item.href}
                   to={item.href}
                   aria-label={item.label}
                   title={item.label}
-                  style={{
+                  sx={{
                     position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    width: 48, height: 48, borderRadius: 8, transition: 'all 200ms', textDecoration: 'none',
-                    backgroundColor: isActive ? 'var(--primary)' : 'transparent',
+                    width: 48, height: 48, borderRadius: 2, transition: 'all 200ms', textDecoration: 'none',
+                    bgcolor: isActive ? 'var(--primary)' : 'transparent',
                     color: isActive ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
                     boxShadow: isActive ? '0 4px 6px -1px rgb(0 0 0 / 0.1)' : undefined,
                   }}
@@ -149,7 +151,7 @@ export function AppSidebar() {
                       {item.badge}
                     </Box>
                   )}
-                </Link>
+                </Box>
               );
             })
           )}

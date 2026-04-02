@@ -47,24 +47,26 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
 
   return (
     <Box component="nav" aria-label="Breadcrumb" sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, sm: 0.5 }, fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}>
-      <Link
+      <Box
+        component={Link}
         to="/dashboard"
-        style={{ display: 'flex', alignItems: 'center', transition: 'color 150ms', color: 'inherit', textDecoration: 'none' }}
+        sx={{ display: 'flex', alignItems: 'center', transition: 'color 150ms', color: 'inherit', textDecoration: 'none' }}
         aria-label="Home"
       >
         <HomeIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
-      </Link>
+      </Box>
 
       {breadcrumbs.slice(1).map((item) => (
         <Fragment key={item.label}>
           <ChevronRightIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
           {item.href ? (
-            <Link
+            <Box
+              component={Link}
               to={item.href}
-              style={{ display: 'flex', alignItems: 'center', transition: 'color 150ms', color: 'inherit', textDecoration: 'none' }}
+              sx={{ display: 'flex', alignItems: 'center', transition: 'color 150ms', color: 'inherit', textDecoration: 'none' }}
             >
               {item.label}
-            </Link>
+            </Box>
           ) : (
             <Box component="span" sx={{ color: 'text.primary', fontWeight: 500 }}>{item.label}</Box>
           )}

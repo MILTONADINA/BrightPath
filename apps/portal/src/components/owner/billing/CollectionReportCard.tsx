@@ -138,8 +138,7 @@ export function CollectionReportCard({ invoices = [] }: CollectionReportCardProp
                 <Box sx={{ flex: 1 }}>
                   <Box sx={{ height: 24, bgcolor: 'grey.100', borderRadius: '50%', overflow: 'hidden' }}>
                     <Box
-                      sx={{ height: '100%', bgcolor: 'success.main' }}
-                      style={{ width: `${month.rate}%` }}
+                      sx={{ height: '100%', bgcolor: 'success.main', width: `${month.rate}%` }}
                     />
                   </Box>
                 </Box>

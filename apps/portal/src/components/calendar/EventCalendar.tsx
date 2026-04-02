@@ -53,8 +53,7 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
             {dayEvents.map((event) => (
               <Box
                 key={event.id}
-                sx={{ p: { sm: 1.5 }, borderRadius: 2, border: 1, borderColor: 'divider', display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}
-                style={{ borderLeftWidth: "4px", borderLeftColor: event.color || "hsl(var(--primary))" }}
+                sx={{ p: { sm: 1.5 }, borderRadius: 2, border: 1, borderColor: 'divider', display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 }, borderLeftWidth: "4px", borderLeftColor: event.color || "hsl(var(--primary))" }}
               >
                 <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
                   <Box component="h4" sx={{ fontWeight: 500, fontSize: { sm: '0.875rem' } }}>{event.title}</Box>

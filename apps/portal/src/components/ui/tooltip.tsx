@@ -78,7 +78,7 @@ export function TooltipTrigger({
       enterNextDelay={50}
       disableInteractive
     >
-      <div style={{ display: 'contents' }}>{children}</div>
+      <div style={{ display: 'contents' }}>{children}</div> {/* radix primitive */}
     </MuiTooltip>
   );
 }

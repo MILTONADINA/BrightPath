@@ -89,7 +89,7 @@ export const CommandItem = ({ children, onSelect, disabled, className, ...props 
 export const CommandSeparator = () => <Divider />;
 
 export const CommandShortcut = ({ children, className }: CommandBaseProps) => (
-  <span style={{ marginLeft: "auto", opacity: 0.6, fontSize: "0.75rem" }} className={className}>
+  <Box component="span" sx={{ ml: 'auto', opacity: 0.6, fontSize: '0.75rem' }} className={className}>
     {children}
-  </span>
+  </Box>
 );

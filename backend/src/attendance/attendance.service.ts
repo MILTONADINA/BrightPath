@@ -1,5 +1,6 @@
-import { Injectable, Logger, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, ForbiddenException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { Prisma, attendance_entries } from '@prisma/client';
 import { NotificationService } from '../notifications/notification.service';
 
@@ -10,6 +11,7 @@ export class AttendanceService {
   constructor(
     private prisma: PrismaService,
     private notificationService: NotificationService,
+    @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
   ) {}
 
   async createRecord(
@@ -478,6 +480,16 @@ export class AttendanceService {
       }));
 
     const results = await this.bulkUpsertEntries(entries, user.tenant_id!);
+
+    // Fire-and-forget: audit log
+    this.auditService.log({
+      tenantId: user.tenant_id!,
+      userId,
+      action: 'CREATE',
+      resourceType: 'BulkAttendance',
+      resourceId: record.id,
+      changes: { classId, date: date.toISOString(), studentCount: studentIds.length, status },
+    });
 
     // 3. Fire-and-forget: notify parents of absent students
     // Notification failure must NEVER affect attendance save

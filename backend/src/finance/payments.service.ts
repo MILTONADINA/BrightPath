@@ -1,10 +1,14 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class PaymentsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
+  ) {}
 
   async create(userId: string, data: Prisma.paymentsUncheckedCreateInput) {
     const user = await this.prisma.profiles.findUnique({
@@ -50,12 +54,23 @@ export class PaymentsService {
       }
     }
 
-    return this.prisma.payments.create({
+    const payment = await this.prisma.payments.create({
       data: {
         ...data,
         tenant_id: user.tenant_id,
       },
     });
+
+    this.auditService.log({
+      tenantId: user.tenant_id,
+      userId,
+      action: 'CREATE',
+      resourceType: 'Payment',
+      resourceId: payment.id,
+      changes: { amount: data.amount, invoiceId: data.invoice_id, method: data.payment_method },
+    });
+
+    return payment;
   }
 
   async findAll(
@@ -288,6 +303,15 @@ export class PaymentsService {
           amount_paid: newPaidAmount,
           status: newStatus,
         },
+      });
+
+      this.auditService.log({
+        tenantId: tenantId,
+        userId,
+        action: 'UPDATE',
+        resourceType: 'Payment',
+        resourceId: paymentId,
+        changes: { action: 'reconcile', receiptNumber, newInvoiceStatus: newStatus },
       });
 
       return { success: true };

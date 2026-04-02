@@ -76,9 +76,12 @@ import { FilesModule } from './files/files.module';
 import { RealTimeMessagesModule } from './messages/messages.module';
 import { AppVersionModule } from './app-version/app-version.module';
 import { BackupModule } from './backup/backup.module';
+import { AuditModule } from './audit/audit.module';
+import { WinstonLoggerModule } from './common/logger/winston.config';
 
 @Module({
   imports: [
+    WinstonLoggerModule,
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: Joi.object({
@@ -175,6 +178,7 @@ import { BackupModule } from './backup/backup.module';
     AppVersionModule,
     // Tenant data backup/restore (P2 fix)
     BackupModule,
+    AuditModule,
   ],
   controllers: [AppController],
   providers: [

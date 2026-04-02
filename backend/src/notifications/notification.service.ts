@@ -75,6 +75,44 @@ export class NotificationService implements OnModuleInit {
   async sendNotification(
     notification: Omit<Notification, 'id' | 'createdAt' | 'read'>,
   ): Promise<void> {
+    // Check user preferences before sending
+    const prefs = await this.prisma.notification_preferences.findUnique({
+      where: { user_id: notification.userId },
+    });
+
+    if (prefs) {
+      // Map notification type to preference field
+      const typeMap: Record<string, string> = {
+        attendance: 'attendance_notifications',
+        absence: 'attendance_notifications',
+        warning: 'attendance_notifications',
+        grade: 'grade_notifications',
+        fee: 'fee_notifications',
+        payment: 'fee_notifications',
+        announcement: 'announcement_notifications',
+      };
+      const prefField = typeMap[notification.type ?? ''];
+      if (prefField && (prefs as Record<string, unknown>)[prefField] === false) {
+        this.logger.debug(
+          `Notification skipped: ${prefField} disabled for user ${notification.userId}`,
+        );
+        return;
+      }
+
+      // Filter channels based on preferences
+      notification.channels = notification.channels.filter((ch) => {
+        if (ch === 'push' && !prefs.push_enabled) return false;
+        if (ch === 'email' && !prefs.email_enabled) return false;
+        if (ch === 'sms' && !prefs.sms_enabled) return false;
+        return true;
+      });
+
+      if (notification.channels.length === 0) {
+        this.logger.debug(`All channels disabled for user ${notification.userId}`);
+        return;
+      }
+    }
+
     // Determine primary channel for DB storage (usually in_app/push)
     const primaryChannel = notification.channels.includes('push')
       ? 'in_app'

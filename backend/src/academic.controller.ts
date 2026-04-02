@@ -139,7 +139,7 @@ export class AcademicController {
   @ApiResponse({ status: 201, description: 'Term created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   createTerm(@Body() data: CreateTermDto) {
-    return this.termsService.create(data as unknown as Prisma.termsCreateInput); // DTO→Prisma type bridge
+    return this.termsService.create(data as unknown as Prisma.termsUncheckedCreateInput); // DTO→Prisma type bridge
   }
 
   @Get('terms')

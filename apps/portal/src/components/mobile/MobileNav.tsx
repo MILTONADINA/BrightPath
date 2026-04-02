@@ -30,14 +30,15 @@ export function MobileNav() {
           const Icon = item.icon;
           const isActive = location.pathname === item.url;
           return (
-            <Link
+            <Box
+              component={Link}
               key={item.url}
               to={item.url}
-              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: 8, transition: 'all 200ms', textDecoration: 'none', color: isActive ? 'var(--primary)' : 'var(--muted-foreground)' }}
+              sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5, p: 1, transition: 'all 200ms', textDecoration: 'none', color: isActive ? 'var(--primary)' : 'var(--muted-foreground)' }}
             >
               <Icon sx={{ height: 20, width: 20 }} />
               <Box component="span" sx={{ fontSize: '0.75rem' }}>{item.title}</Box>
-            </Link>
+            </Box>
           );
         })}
 
@@ -61,21 +62,22 @@ export function MobileNav() {
                   const Icon = item.icon;
                   const isActive = location.pathname === item.url;
                   return (
-                    <Link
+                    <Box
+                      component={Link}
                       key={item.url}
                       to={item.url}
                       onClick={() => setOpen(false)}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: 12, padding: 12,
-                        borderRadius: 8, transition: 'all 300ms', textDecoration: 'none',
-                        backgroundColor: isActive ? 'var(--primary)' : undefined,
+                      sx={{
+                        display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5,
+                        borderRadius: 2, transition: 'all 300ms', textDecoration: 'none',
+                        bgcolor: isActive ? 'var(--primary)' : undefined,
                         color: isActive ? 'var(--primary-foreground)' : undefined,
                         boxShadow: isActive ? '0 4px 6px -1px rgb(0 0 0 / 0.1)' : undefined,
                       }}
                     >
                       <Icon sx={{ height: 20, width: 20 }} />
                       <Box component="span" sx={{ fontWeight: 500 }}>{item.title}</Box>
-                    </Link>
+                    </Box>
                   );
                 })}
               </Box>

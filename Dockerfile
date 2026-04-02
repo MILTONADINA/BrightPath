@@ -13,6 +13,7 @@ RUN npm ci
 COPY backend/ .
 
 # Generate Prisma client + build NestJS
+ENV NODE_OPTIONS="--max-old-space-size=4096"
 RUN npx prisma generate && npm run build
 
 # --- Production stage ---

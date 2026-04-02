@@ -1,0 +1,248 @@
+/**
+ * Hook for Create/Edit Assignment form logic
+ * Extracted from CreateAssignment page component
+ */
+
+import { useState, useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { format } from "date-fns";
+import { teacherPortalService } from "@/lib/api/teacher-portal";
+import { useAuth } from "@/contexts/AuthContext";
+import { useQuery } from "@tanstack/react-query";
+import {
+  useCreateAssignment,
+  useUpdateAssignment,
+  useAssignment,
+  useUploadAssignmentFile,
+  useDeleteFile,
+} from "@/hooks/useAssignments";
+import { useDropzone } from "react-dropzone";
+
+import type { AssignmentType } from "@/types/database";
+import { assignmentSchema, type AssignmentFormData } from "../createAssignmentSchema";
+
+export type { AssignmentFormData };
+
+export function useCreateAssignmentForm() {
+  const navigate = useNavigate();
+  const { assignmentId } = useParams<{ assignmentId?: string }>();
+  const { profile } = useAuth();
+  const isEditMode = !!assignmentId;
+
+  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+
+  // Load existing assignment for edit mode
+  const { data: existingAssignment, isLoading: loadingAssignment } =
+    useAssignment(assignmentId || "");
+
+  // Load courses for the teacher
+  const { data: courses, isLoading: loadingCourses } = useQuery({
+    queryKey: ["teacher-courses", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+      return teacherPortalService.getTeacherCourses(profile.tenant_id);
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  // Load terms
+  const { data: terms, isLoading: loadingTerms } = useQuery({
+    queryKey: ["terms", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+      return teacherPortalService.getTerms(profile.tenant_id);
+    },
+    enabled: !!profile?.tenant_id,
+  });
+
+  // Mutations
+  const createAssignment = useCreateAssignment();
+  const updateAssignment = useUpdateAssignment();
+  const uploadFile = useUploadAssignmentFile();
+  const deleteFile = useDeleteFile();
+
+  // Form setup
+  const form = useForm<AssignmentFormData>({
+    resolver: zodResolver(assignmentSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      instructions: "",
+      assignment_type: "homework",
+      course_id: "",
+      class_id: "",
+      term_id: "",
+      due_time: "23:59",
+      total_points: 100,
+      passing_points: 40,
+      weight: 1,
+      allow_late_submission: true,
+      late_penalty_percent: 0,
+      max_late_days: 7,
+      allow_resubmission: false,
+      max_resubmissions: 1,
+      require_file_upload: false,
+      require_text_entry: false,
+      max_files: 5,
+      max_file_size_mb: 10,
+    },
+  });
+
+  // Load existing data in edit mode
+  useEffect(() => {
+    if (isEditMode && existingAssignment) {
+      const dueDate = new Date(existingAssignment.due_date);
+      form.reset({
+        title: existingAssignment.title,
+        description: existingAssignment.description || "",
+        instructions: existingAssignment.instructions || "",
+        assignment_type: existingAssignment.assignment_type,
+        course_id: existingAssignment.course_id,
+        class_id: existingAssignment.class_id,
+        term_id: existingAssignment.term_id,
+        due_date: dueDate,
+        due_time: format(dueDate, "HH:mm"),
+        close_date: existingAssignment.close_date
+          ? new Date(existingAssignment.close_date)
+          : undefined,
+        total_points: existingAssignment.total_points || 100,
+        passing_points: existingAssignment.passing_points || 40,
+        weight: existingAssignment.weight || 1,
+        allow_late_submission: existingAssignment.allow_late_submission ?? true,
+        late_penalty_percent: existingAssignment.late_penalty_percent || 0,
+        max_late_days: existingAssignment.max_late_days || 7,
+        allow_resubmission: existingAssignment.allow_resubmission ?? false,
+        max_resubmissions: existingAssignment.max_resubmissions || 1,
+        require_file_upload: existingAssignment.require_file_upload ?? false,
+        require_text_entry: existingAssignment.require_text_entry ?? false,
+        max_files: existingAssignment.max_files || 5,
+        max_file_size_mb: existingAssignment.max_file_size_mb || 10,
+      });
+    }
+  }, [isEditMode, existingAssignment, form]);
+
+  // Set default term to current term
+  useEffect(() => {
+    if (terms && !form.getValues("term_id")) {
+      const currentTerm = terms.find((t) => t.is_current);
+      if (currentTerm) {
+        form.setValue("term_id", currentTerm.id);
+      }
+    }
+  }, [terms, form]);
+
+  // Dropzone for file attachments
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop: (acceptedFiles) => {
+      setUploadedFiles((prev) => [...prev, ...acceptedFiles]);
+    },
+    accept: {
+      "application/pdf": [".pdf"],
+      "application/msword": [".doc"],
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+        [".docx"],
+      "image/*": [".jpg", ".jpeg", ".png", ".gif"],
+    },
+    maxSize: 10 * 1024 * 1024, // 10MB
+  });
+
+  const removeUploadedFile = (index: number) => {
+    setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleDeleteExistingFile = async (
+    fileId: string,
+    storagePath: string
+  ) => {
+    await deleteFile.mutateAsync({
+      fileId,
+      fileType: "assignment",
+      storagePath,
+    });
+  };
+
+  const onSubmit = async (data: AssignmentFormData) => {
+    try {
+      // Combine date and time
+      const dueDateWithTime = new Date(data.due_date);
+      const [hours, minutes] = data.due_time.split(":");
+      dueDateWithTime.setHours(parseInt(hours), parseInt(minutes));
+
+      const assignmentData = {
+        title: data.title,
+        description: data.description,
+        instructions: data.instructions,
+        assignment_type: data.assignment_type as AssignmentType,
+        course_id: data.course_id,
+        class_id: data.class_id,
+        term_id: data.term_id,
+        due_date: dueDateWithTime.toISOString(),
+        close_date: data.close_date?.toISOString(),
+        total_points: data.total_points,
+        passing_points: data.passing_points,
+        weight: data.weight,
+        allow_late_submission: data.allow_late_submission,
+        late_penalty_percent: data.late_penalty_percent,
+        max_late_days: data.max_late_days,
+        allow_resubmission: data.allow_resubmission,
+        max_resubmissions: data.max_resubmissions,
+        require_file_upload: data.require_file_upload,
+        require_text_entry: data.require_text_entry,
+        max_files: data.max_files,
+        max_file_size_mb: data.max_file_size_mb,
+      };
+
+      let resultId: string;
+
+      if (isEditMode && assignmentId) {
+        const _result = await updateAssignment.mutateAsync({
+          id: assignmentId,
+          ...assignmentData,
+        });
+        resultId = assignmentId;
+      } else {
+        const result = await createAssignment.mutateAsync(assignmentData);
+        resultId = result.id;
+      }
+
+      // Upload any new files
+      if (uploadedFiles.length > 0) {
+        for (const file of uploadedFiles) {
+          await uploadFile.mutateAsync({
+            assignmentId: resultId,
+            file,
+          });
+        }
+      }
+
+      navigate("/teacher/assignments");
+    } catch {
+      // Error handled by mutation
+    }
+  };
+
+  const selectedCourse = courses?.find((c) => c.id === form.watch("course_id"));
+  const isLoading = loadingAssignment || loadingCourses || loadingTerms;
+
+  return {
+    form,
+    isEditMode,
+    isLoading,
+    courses,
+    terms,
+    selectedCourse,
+    existingAssignment,
+    uploadedFiles,
+    getRootProps,
+    getInputProps,
+    isDragActive,
+    removeUploadedFile,
+    handleDeleteExistingFile,
+    onSubmit,
+    createAssignment,
+    updateAssignment,
+    navigate,
+  };
+}

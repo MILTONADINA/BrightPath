@@ -76,10 +76,41 @@ export class EntitlementsService {
     const data = response.data as QuotaStatus | null;
 
     if (error) {
-      throw error;
+      // Fallback: if Supabase RPC is missing, compute directly via Prisma
+      this.logger.warn(`Quota RPC failed (${error.message}), using Prisma fallback`);
+      return this.checkQuotaFallback(tenantId, counterKey, increment);
     }
 
     return data!;
+  }
+
+  /**
+   * Fallback quota check using Prisma when Supabase RPC is unavailable
+   */
+  private async checkQuotaFallback(
+    tenantId: string,
+    counterKey: string,
+    increment: number,
+  ): Promise<QuotaStatus> {
+    const STARTER_LIMIT = 100; // Default student limit for starter plan
+    let current = 0;
+
+    if (counterKey === 'students_count') {
+      current = await this.prisma.students.count({
+        where: { tenant_id: tenantId, deleted_at: null },
+      });
+    }
+
+    const available = Math.max(0, STARTER_LIMIT - current);
+    return {
+      allowed: current + increment <= STARTER_LIMIT,
+      unlimited: false,
+      limit: STARTER_LIMIT,
+      current,
+      available,
+      percentUsed: Math.round((current / STARTER_LIMIT) * 100),
+      reason: current + increment > STARTER_LIMIT ? 'Student limit reached' : undefined,
+    };
   }
 
   /**

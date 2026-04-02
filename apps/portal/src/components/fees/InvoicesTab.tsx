@@ -187,12 +187,13 @@ export function InvoicesTab() {
                     <TableRow key={invoice.id}>
                       <TableCell sx={{ fontWeight: 500 }}>{invoice.invoice_number}</TableCell>
                       <TableCell>
-                        <button
+                        <Button
+                          variant="text"
                           onClick={() => navigate(`/students/${invoice.students?.id}`)}
-                          style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit' }}
+                          sx={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit', p: 0, minWidth: 'auto' }}
                         >
                           {studentName}
-                        </button>
+                        </Button>
                       </TableCell>
                       <TableCell>{invoice.terms?.name || "-"}</TableCell>
                       <TableCell>KES {invoice.total_amount.toLocaleString()}</TableCell>

@@ -197,14 +197,15 @@ export function AppSidebar() {
                           {!collapsed && <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: { lg: '0.875rem' }, fontWeight: 500 }}>{item.title}</Box>}
                         </>
                       ) : (
-                        <NavLink
+                        <Box
+                          component={NavLink}
                           to={item.url}
-                          style={{ display: 'flex', alignItems: 'center', gap: collapsed ? 0 : '20px', width: '100%' }}
+                          sx={{ display: 'flex', alignItems: 'center', gap: collapsed ? 0 : 2.5, width: '100%', textDecoration: 'none', color: 'inherit' }}
                           aria-label={item.title}
                         >
                           <Icon sx={{ height: { lg: 20 }, width: { lg: 20 }, flexShrink: 0 }} />
                           {!collapsed && <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: { lg: '0.875rem' }, fontWeight: 500 }}>{item.title}</Box>}
-                        </NavLink>
+                        </Box>
                       )}
                     </SidebarMenuButton>
                   </SidebarMenuItem>

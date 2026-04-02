@@ -137,7 +137,7 @@ export function ChartSkeletonLoader() {
       <CardContent>
         <Box sx={{ height: '300px', display: 'flex', alignItems: 'flex-end', gap: 1 }} role="status" aria-label="Loading chart">
           {Array.from({ length: 7 }).map((_, i) => (
-            <Skeleton key={`bar-${i}`} sx={{ flex: 1 }} style={{ height: `${30 + Math.random() * 70}%` }} />
+            <Skeleton key={`bar-${i}`} sx={{ flex: 1, height: `${30 + Math.random() * 70}%` }} />
           ))}
         </Box>
         <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', p: '-1px', m: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', borderWidth: 0 }}>Loading chart data, please wait...</Box>

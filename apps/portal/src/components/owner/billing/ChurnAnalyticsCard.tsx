@@ -122,7 +122,7 @@ export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardPro
               {churnReasons.map((reason) => (
                 <Box key={reason.name} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ height: 12, width: 12, borderRadius: '50%' }} style={{ backgroundColor: reason.color }} />
+                    <Box sx={{ height: 12, width: 12, borderRadius: '50%', bgcolor: reason.color }} />
                     <Box component="span" sx={{ fontSize: '0.875rem' }}>{reason.name}</Box>
                   </Box>
                   <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{reason.value}%</Box>
@@ -140,7 +140,7 @@ export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardPro
                 <Box sx={{ width: 96, fontSize: '0.875rem', textTransform: 'capitalize' }}>{status.status}</Box>
                 <Box sx={{ flex: 1 }}>
                   <Box sx={{ height: 24, bgcolor: 'grey.100', borderRadius: '50px', overflow: 'hidden' }}>
-                    <Box sx={{ height: '100%' }} style={{ width: `${(status.count / totalSubscriptions) * 100}%`, backgroundColor: status.color }} />
+                    <Box sx={{ height: '100%', width: `${(status.count / totalSubscriptions) * 100}%`, bgcolor: status.color }} />
                   </Box>
                 </Box>
                 <Box sx={{ width: 48, fontSize: '0.875rem', textAlign: 'right' }}>{status.count}</Box>

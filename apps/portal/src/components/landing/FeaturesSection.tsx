@@ -106,8 +106,8 @@ export function FeaturesSection() {
                 cursor: 'pointer',
                 opacity: featuresVisible ? 1 : 0,
                 '&:hover': { boxShadow: 6, transform: 'translateY(-8px)' },
+                animationDelay: `${index * 100}ms`,
               }}
-              style={{ animationDelay: `${index * 100}ms` }}
             >
               <Box sx={{ mb: { sm: 3 }, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: { sm: 56 }, width: { sm: 56 }, borderRadius: { sm: 3 }, color: 'primary.main', bgcolor: 'primary.light', transition: 'all 300ms', pointerEvents: 'none', opacity: 0.9 }}>
                 <feature.icon sx={{ height: { sm: 28 }, width: { sm: 28 }, pointerEvents: 'none' }} />

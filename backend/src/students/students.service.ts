@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { CreateStudentDto } from './dto/create-student.dto';
+import { AuditService } from '../audit/audit.service';
 
 interface FindAllOptions {
   userId: string;
@@ -18,7 +19,10 @@ interface FindAllOptions {
 
 @Injectable()
 export class StudentsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private auditService: AuditService,
+  ) {}
 
   async create(data: CreateStudentDto, userId: string) {
     // Look up tenant from user if not explicitly provided
@@ -211,7 +215,16 @@ export class StudentsService {
         });
       }
 
-      // Return the created student with relations
+      // Audit log
+      this.auditService.log({
+        tenantId: tenant_id,
+        userId,
+        action: 'CREATE',
+        resourceType: 'Student',
+        resourceId: student.id,
+        changes: { firstName: first_name, lastName: last_name, admissionNumber: admission_number },
+      });
+
       return student;
     });
   }

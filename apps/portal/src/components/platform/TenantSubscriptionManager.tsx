@@ -149,11 +149,11 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>Available Plans</Label>
         <Box sx={{ display: 'grid', gap: 1 }}>
           {plans?.map((plan) => (
-            <div
+            <Box
               key={plan.id}
-              style={{
-                padding: '12px', border: '1px solid', borderRadius: '8px',
-                ...(currentPlan?.id === plan.id ? { backgroundColor: 'rgba(0,0,0,0.04)' } : {}),
+              sx={{
+                p: 1.5, border: '1px solid', borderRadius: 2,
+                ...(currentPlan?.id === plan.id ? { bgcolor: 'rgba(0,0,0,0.04)' } : {}),
               }}
             >
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -170,7 +170,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
                   <Box component="p" sx={{ fontWeight: 500 }}>${plan.price}/mo</Box>
                 </Box>
               </Box>
-            </div>
+            </Box>
           ))}
         </Box>
       </Box>

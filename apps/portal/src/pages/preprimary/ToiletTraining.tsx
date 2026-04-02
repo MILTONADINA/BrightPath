@@ -216,8 +216,7 @@ const ToiletTraining: React.FC = () => {
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{successRate}%</Box>
                 <Box sx={{ mt: 1, height: '8px', bgcolor: 'gray.200', borderRadius: '9999px' }}>
                   <Box
-                    sx={{ height: 8, bgcolor: 'success.main', borderRadius: '50%', transition: 'all 150ms' }}
-                    style={{ width: `${successRate}%` }}
+                    sx={{ height: 8, bgcolor: 'success.main', borderRadius: '50%', transition: 'all 150ms', width: `${successRate}%` }}
                   />
                 </Box>
               </CardContent>

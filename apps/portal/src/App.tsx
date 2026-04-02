@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Provider as ReduxProvider } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
-import { ThemeProvider as MuiThemeProvider, CssBaseline } from "@mui/material";
+import { ThemeProvider as MuiThemeProvider, CssBaseline, Box, Button } from "@mui/material";
 import * as Sentry from "@sentry/react";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
@@ -60,24 +60,24 @@ const App = () => {
     // handles the rich "Something went wrong" UI for errors that occur below it.
     <Sentry.ErrorBoundary
       fallback={({ resetError }) => (
-        <div
-          style={{
+        <Box
+          sx={{
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
             minHeight: '100vh',
             fontFamily: 'sans-serif',
-            padding: '2rem',
+            p: '2rem',
             textAlign: 'center',
           }}
         >
           <h2>An unexpected error occurred</h2>
           <p>This error has been reported. Please try again.</p>
-          <button onClick={resetError} style={{ marginTop: '1rem', padding: '0.5rem 1.5rem' }}>
+          <Button onClick={resetError} sx={{ mt: '1rem', p: '0.5rem 1.5rem' }}>
             Try Again
-          </button>
-        </div>
+          </Button>
+        </Box>
       )}
     >
       <MuiThemeProvider theme={muiTheme}>

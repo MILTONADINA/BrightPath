@@ -70,8 +70,6 @@ export function PullToRefresh({ onRefresh, children, threshold = 80 }: PullToRef
                     transition: 'all 300ms',
                     background: 'linear-gradient(to bottom, rgba(var(--primary-rgb), 0.1), transparent)',
                     opacity: refreshing || pullDistance > 0 ? 1 : 0,
-                }}
-                style={{
                     height: `${Math.max(pullDistance, refreshing ? 60 : 0)}px`,
                     transitionDuration: refreshing || pullDistance === 0 ? '300ms' : '0ms',
                 }}
@@ -90,8 +88,7 @@ export function PullToRefresh({ onRefresh, children, threshold = 80 }: PullToRef
                     ) : (
                         <>
                             <RefreshIcon
-                                sx={{ height: 24, width: 24, transition: 'all 150ms', color: shouldTrigger ? 'primary.main' : 'text.secondary' }}
-                                style={{ transform: `rotate(${pullPercentage * 3.6}deg)` }}
+                                sx={{ height: 24, width: 24, transition: 'all 150ms', color: shouldTrigger ? 'primary.main' : 'text.secondary', transform: `rotate(${pullPercentage * 3.6}deg)` }}
                             />
                             <Box component="span" sx={{ fontSize: '0.75rem', color: shouldTrigger ? 'primary.main' : 'text.secondary' }}>
                                 {shouldTrigger ? 'Release to refresh' : 'Pull to refresh'}
@@ -103,8 +100,8 @@ export function PullToRefresh({ onRefresh, children, threshold = 80 }: PullToRef
 
             {/* Content */}
             <Box
-                style={{
-                    transform: refreshing ? `translateY(60px)` : `translateY(${pullDistance}px)`,
+                sx={{
+                    transform: refreshing ? 'translateY(60px)' : `translateY(${pullDistance}px)`,
                     transition: refreshing || pullDistance === 0 ? 'transform 300ms' : 'none',
                 }}
             >

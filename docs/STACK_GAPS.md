@@ -303,6 +303,10 @@ Cloudflare Workers at edge + regional Postgres replicas.
 | SD-4 | AT live SMS | — | DEFERRED | Credentials obtained |
 | SD-5 | M-Pesa live | — | DEFERRED | Safaricom approval |
 | SD-6 | Prisma v7 | — | CLOSED | Upgraded to 7.6.0 (2026-03-30) |
+| SG-22 | Term date boundary validation | MEDIUM | CLOSED | Fixed: service validates dates within academic year |
+| SG-23 | Term overlap prevention | MEDIUM | CLOSED | Fixed: service checks for overlapping terms |
+| SG-24 | Overpayment handling | MEDIUM | CLOSED | Fixed: payment rejects amount > outstanding balance |
+| SG-25 | Bulk fee reminder endpoint | MEDIUM | OPEN | When school wants bulk reminders |
 
 ---
 

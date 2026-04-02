@@ -148,8 +148,8 @@ export function SwipeableSteps({
                 aria-label={`Step ${currentStep + 1} of ${steps.length}`}
             >
                 <Box
-                    sx={{ display: 'flex', transition: 'transform 300ms' }}
-                    style={{
+                    sx={{
+                        display: 'flex', transition: 'transform 300ms',
                         transform: `translateX(calc(-${currentStep * 100}% + ${swipeOffset}px))`,
                         transitionDuration: swiping ? '0ms' : `${TRANSITION_DURATION_MS}ms`,
                     }}

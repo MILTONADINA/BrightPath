@@ -65,25 +65,27 @@ export function AttendanceReportsTab() {
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="start-date">Start Date</Label>
-              <input
+              <Box
+                component="input"
                 id="start-date"
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
                 aria-label="Start date for attendance report"
-                style={{ display: 'flex', height: 40, width: '100%', borderRadius: 4, border: '1px solid', borderColor: 'var(--border)', backgroundColor: 'var(--background)', paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 8, fontSize: '0.875rem' }}
+                sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: '1px solid', borderColor: 'var(--border)', bgcolor: 'var(--background)', pl: 1.5, pr: 1.5, pt: 1, pb: 1, fontSize: '0.875rem' }}
               />
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="end-date">End Date</Label>
-              <input
+              <Box
+                component="input"
                 id="end-date"
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
                 aria-label="End date for attendance report"
-                style={{ display: 'flex', height: 40, width: '100%', borderRadius: 4, border: '1px solid', borderColor: 'var(--border)', backgroundColor: 'var(--background)', paddingLeft: 12, paddingRight: 12, paddingTop: 8, paddingBottom: 8, fontSize: '0.875rem' }}
+                sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: '1px solid', borderColor: 'var(--border)', bgcolor: 'var(--background)', pl: 1.5, pr: 1.5, pt: 1, pb: 1, fontSize: '0.875rem' }}
               />
             </Box>
           </Box>

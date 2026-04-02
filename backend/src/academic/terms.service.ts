@@ -2,6 +2,7 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -10,7 +11,51 @@ import { Prisma } from '@prisma/client';
 export class TermsService {
   constructor(private prisma: PrismaService) {}
 
-  create(data: Prisma.termsCreateInput) {
+  async create(data: Prisma.termsUncheckedCreateInput) {
+    // Validate academic year exists and get boundaries
+    const academicYear = await this.prisma.academic_years.findFirst({
+      where: { id: data.academic_year_id, tenant_id: data.tenant_id },
+    });
+    if (!academicYear) {
+      throw new NotFoundException('Academic year not found');
+    }
+
+    // Validate term dates within academic year
+    if (data.start_date && data.end_date) {
+      const termStart = new Date(data.start_date as string);
+      const termEnd = new Date(data.end_date as string);
+      const yearStart = new Date(academicYear.start_date);
+      const yearEnd = new Date(academicYear.end_date);
+
+      if (termStart >= termEnd) {
+        throw new BadRequestException('Term start date must be before end date');
+      }
+
+      if (termStart < yearStart || termEnd > yearEnd) {
+        throw new BadRequestException(
+          `Term dates must be within academic year (${academicYear.start_date.toISOString().split('T')[0]} to ${academicYear.end_date.toISOString().split('T')[0]})`,
+        );
+      }
+
+      // Check for overlapping terms
+      const overlapping = await this.prisma.terms.findFirst({
+        where: {
+          academic_year_id: data.academic_year_id,
+          tenant_id: data.tenant_id,
+          AND: [
+            { start_date: { lte: termEnd } },
+            { end_date: { gte: termStart } },
+          ],
+        },
+      });
+
+      if (overlapping) {
+        throw new ConflictException(
+          `Term overlaps with existing term: ${overlapping.name}`,
+        );
+      }
+    }
+
     return this.prisma.terms.create({ data });
   }
 
@@ -49,7 +94,34 @@ export class TermsService {
   }
 
   async update(id: string, tenantId: string, data: Prisma.termsUpdateInput) {
-    await this.findOne(id, tenantId);
+    const existing = await this.findOne(id, tenantId);
+
+    // If dates are being updated, validate overlap (excluding self)
+    const newStart = data.start_date ? new Date(data.start_date as string) : existing.start_date;
+    const newEnd = data.end_date ? new Date(data.end_date as string) : existing.end_date;
+
+    if (newStart >= newEnd) {
+      throw new BadRequestException('Term start date must be before end date');
+    }
+
+    const overlapping = await this.prisma.terms.findFirst({
+      where: {
+        academic_year_id: existing.academic_year_id,
+        tenant_id: tenantId,
+        id: { not: id },
+        AND: [
+          { start_date: { lte: newEnd } },
+          { end_date: { gte: newStart } },
+        ],
+      },
+    });
+
+    if (overlapping) {
+      throw new ConflictException(
+        `Term overlaps with existing term: ${overlapping.name}`,
+      );
+    }
+
     return this.prisma.terms.update({ where: { id }, data });
   }
 

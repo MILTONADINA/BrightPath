@@ -1,0 +1,142 @@
+import { useState } from "react";
+import {
+  useTransportRoutes,
+  useCreateTransportRoute,
+  useUpdateTransportRoute,
+  useDeleteTransportRoute,
+  useTransportStats,
+} from "@/hooks/useTransport";
+import { toast } from "sonner";
+
+export interface RouteFormData {
+  name: string;
+  description: string;
+  vehicle_number: string;
+  driver_name: string;
+  driver_phone: string;
+  capacity: number;
+  monthly_fee: number;
+}
+
+export const defaultRouteForm: RouteFormData = {
+  name: "",
+  description: "",
+  vehicle_number: "",
+  driver_name: "",
+  driver_phone: "",
+  capacity: 40,
+  monthly_fee: 3000,
+};
+
+export interface TransportRoute {
+  id: string;
+  name?: string;
+  description?: string;
+  vehicle_number?: string;
+  driver_name?: string;
+  driver_phone?: string;
+  capacity?: number;
+  monthly_fee?: number;
+  is_active?: boolean;
+  current_passengers?: number;
+}
+
+export function useTransportManagement() {
+  const { data: routes, isLoading } = useTransportRoutes();
+  const { data: stats } = useTransportStats();
+  const createRoute = useCreateTransportRoute();
+  const updateRoute = useUpdateTransportRoute();
+  const deleteRoute = useDeleteTransportRoute();
+
+  const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [editingRouteId, setEditingRouteId] = useState<string | null>(null);
+  const [assignStudentsRouteId, setAssignStudentsRouteId] = useState<string | null>(null);
+  const [deleteConfirmRouteId, setDeleteConfirmRouteId] = useState<string | null>(null);
+  const [routeForm, setRouteForm] = useState<RouteFormData>(defaultRouteForm);
+
+  const handleOpenAddDialog = () => {
+    setEditingRouteId(null);
+    setRouteForm(defaultRouteForm);
+    setIsAddDialogOpen(true);
+  };
+
+  const handleOpenEditDialog = (route: TransportRoute) => {
+    setEditingRouteId(route.id);
+    setRouteForm({
+      name: route.name || "",
+      description: route.description || "",
+      vehicle_number: route.vehicle_number || "",
+      driver_name: route.driver_name || "",
+      driver_phone: route.driver_phone || "",
+      capacity: route.capacity || 40,
+      monthly_fee: route.monthly_fee || 3000,
+    });
+    setIsAddDialogOpen(true);
+  };
+
+  const handleSubmitRoute = () => {
+    if (editingRouteId) {
+      updateRoute.mutate(
+        { id: editingRouteId, ...routeForm },
+        {
+          onSuccess: () => {
+            setIsAddDialogOpen(false);
+            setEditingRouteId(null);
+            setRouteForm(defaultRouteForm);
+            toast.success("Route updated successfully");
+          },
+        }
+      );
+    } else {
+      createRoute.mutate(routeForm, {
+        onSuccess: () => {
+          setIsAddDialogOpen(false);
+          setRouteForm(defaultRouteForm);
+          toast.success("Route created successfully");
+        },
+      });
+    }
+  };
+
+  const handleDeleteRoute = () => {
+    if (deleteConfirmRouteId) {
+      deleteRoute.mutate(deleteConfirmRouteId, {
+        onSuccess: () => {
+          setDeleteConfirmRouteId(null);
+          toast.success("Route deleted successfully");
+        },
+      });
+    }
+  };
+
+  const handleToggleActive = (routeId: string, currentStatus: boolean) => {
+    updateRoute.mutate({ id: routeId, is_active: !currentStatus });
+  };
+
+  return {
+    routes,
+    isLoading,
+    stats,
+    createRoute,
+    updateRoute,
+    deleteRoute,
+    selectedRoute,
+    setSelectedRoute,
+    isAddDialogOpen,
+    setIsAddDialogOpen,
+    editingRouteId,
+    setEditingRouteId,
+    assignStudentsRouteId,
+    setAssignStudentsRouteId,
+    deleteConfirmRouteId,
+    setDeleteConfirmRouteId,
+    routeForm,
+    setRouteForm,
+    handleOpenAddDialog,
+    handleOpenEditDialog,
+    handleSubmitRoute,
+    handleDeleteRoute,
+    handleToggleActive,
+  };
+}

@@ -59,12 +59,12 @@ export const SystemNotificationsList = ({ tenantId }: { tenantId?: string }) => 
       <CardContent>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {notifications?.map((notification) => (
-            <div
+            <Box
               key={notification.id}
-              style={{
+              sx={{
                 display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
-                borderBottom: '1px solid', paddingBottom: '16px',
-                ...(notification.is_read ? {} : { backgroundColor: 'rgba(0,0,0,0.04)', padding: '12px', borderRadius: '8px' }),
+                borderBottom: '1px solid', pb: 2,
+                ...(notification.is_read ? {} : { bgcolor: 'rgba(0,0,0,0.04)', p: 1.5, borderRadius: 2 }),
               }}
             >
               <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -90,7 +90,7 @@ export const SystemNotificationsList = ({ tenantId }: { tenantId?: string }) => 
                   Mark as read
                 </Button>
               )}
-            </div>
+            </Box>
           ))}
           {!notifications || notifications.length === 0 && (
             <Box sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>

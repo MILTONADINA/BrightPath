@@ -290,9 +290,9 @@ export default function CurrencyLocalizationSettings() {
                           <TableCell>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                               <Box sx={{ width: '96px', height: '8px', bgcolor: 'gray.200', borderRadius: '9999px', overflow: 'hidden' }}>
-                                <div
+                                <Box
                                   className={`h-full ${lang.completion_percent === 100 ? "bg-green-500" : lang.completion_percent >= 70 ? "bg-yellow-500" : "bg-red-500"}`}
-                                  style={{ width: `${lang.completion_percent}%` }}
+                                  sx={{ width: `${lang.completion_percent}%` }}
                                 />
                               </Box>
                               <Box component="span" sx={{ fontSize: '0.875rem' }}>{lang.completion_percent}%</Box>

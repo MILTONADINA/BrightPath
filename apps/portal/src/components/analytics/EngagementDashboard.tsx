@@ -179,8 +179,7 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
                         <Box sx={{ mt: 2 }}>
                             <Box sx={{ width: '100%', bgcolor: 'grey.200', borderRadius: '9999px', height: 12 }}>
                                 <Box
-                                    sx={{ bgcolor: 'primary.main', height: 12, borderRadius: '9999px', transition: 'all 0.2s' }}
-                                    style={{ width: `${Math.min(engagementRate, 100)}%` }}
+                                    sx={{ bgcolor: 'primary.main', height: 12, borderRadius: '9999px', transition: 'all 0.2s', width: `${Math.min(engagementRate, 100)}%` }}
                                 />
                             </Box>
                         </Box>

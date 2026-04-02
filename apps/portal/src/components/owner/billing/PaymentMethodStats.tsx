@@ -90,7 +90,7 @@ export function PaymentMethodStats({ payments = [] }: PaymentMethodStatsProps) {
                     sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}
                   >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                      <Box sx={{ p: 1, borderRadius: '50%', bgcolor: 'grey.100' }} style={{ color }}>
+                      <Box sx={{ p: 1, borderRadius: '50%', bgcolor: 'grey.100', color }}>
                         <Icon sx={{ height: 16, width: 16 }} />
                       </Box>
                       <Box component="span" sx={{ fontWeight: 500, textTransform: 'capitalize' }}>

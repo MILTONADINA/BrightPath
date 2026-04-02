@@ -5,7 +5,7 @@ import { Box } from "@mui/material";
 const ResizablePanelGroup = ({ className, ...props }: React.ComponentProps<typeof ResizablePrimitive.PanelGroup>) => (
   <ResizablePrimitive.PanelGroup
     className={className}
-    style={{
+    style={{ // radix primitive
       display: "flex",
       height: "100%",
       width: "100%",
@@ -25,7 +25,7 @@ const ResizableHandle = ({
 }) => (
   <ResizablePrimitive.PanelResizeHandle
     className={className}
-    style={{
+    style={{ // radix primitive
       position: "relative",
       display: "flex",
       width: 1,

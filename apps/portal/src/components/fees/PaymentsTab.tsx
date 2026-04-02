@@ -106,12 +106,13 @@ export function PaymentsTab() {
                   </TableCell>
                   <TableCell>
                     {payment.invoices?.students?.id ? (
-                      <button
+                      <Button
+                        variant="text"
                         onClick={() => navigate(`/students/${payment.invoices.students.id}`)}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit' }}
+                        sx={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit', p: 0, minWidth: 'auto' }}
                       >
                         {payment.invoices.students.profiles?.full_name || "N/A"}
-                      </button>
+                      </Button>
                     ) : (
                       payment.invoices?.students?.profiles?.full_name || "N/A"
                     )}

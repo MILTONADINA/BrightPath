@@ -17,10 +17,11 @@ const DrawerOverlay = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Overlay>
 >(({ className, ...props }, ref) => (
-  <DrawerPrimitive.Overlay
+  <Box
+    component={DrawerPrimitive.Overlay}
     ref={ref}
     className={className}
-    style={{ // radix primitive
+    sx={{
       position: "fixed",
       inset: 0,
       zIndex: 50,
@@ -37,20 +38,21 @@ const DrawerContent = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <DrawerPortal>
     <DrawerOverlay />
-    <DrawerPrimitive.Content
+    <Box
+      component={DrawerPrimitive.Content}
       ref={ref}
       className={className}
-      style={{ // radix primitive
+      sx={{
         position: "fixed",
         insetInline: 0,
         bottom: 0,
         zIndex: 50,
-        marginTop: 96,
+        marginTop: '96px',
         display: "flex",
         height: "auto",
         flexDirection: "column",
-        borderTopLeftRadius: 10,
-        borderTopRightRadius: 10,
+        borderTopLeftRadius: '10px',
+        borderTopRightRadius: '10px',
         border: "1px solid var(--border, #e0e0e0)",
         backgroundColor: "var(--background, #fff)",
       }}
@@ -58,7 +60,7 @@ const DrawerContent = React.forwardRef<
     >
       <Box sx={{ mx: "auto", mt: 2, height: 6, width: 100, borderRadius: 3, bgcolor: "grey.300" }} />
       {children}
-    </DrawerPrimitive.Content>
+    </Box>
   </DrawerPortal>
 ));
 DrawerContent.displayName = "DrawerContent";

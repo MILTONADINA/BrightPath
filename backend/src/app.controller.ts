@@ -41,19 +41,12 @@ export class AppController {
 
     // Fire-and-forget email to admin — failure does not affect response
     try {
-      const nodemailer = await import('nodemailer');
-      const host = process.env.SMTP_HOST;
-      const user = process.env.SMTP_USER;
-      const pass = process.env.SMTP_PASS;
-
-      if (host && user && pass) {
-        const transporter = nodemailer.createTransport({
-          host,
-          port: Number(process.env.SMTP_PORT || 587),
-          auth: { user, pass },
-        });
-        await transporter.sendMail({
-          from: process.env.EMAIL_FROM || 'noreply@brightpath.school',
+      const apiKey = process.env.RESEND_API_KEY;
+      if (apiKey) {
+        const { Resend } = await import('resend');
+        const resend = new Resend(apiKey);
+        await resend.emails.send({
+          from: process.env.MAIL_FROM || process.env.EMAIL_FROM || 'BrightPath <noreply@brightpath.school>',
           to: 'miltonadina@gmail.com',
           subject: `BrightPath Contact: ${dto.schoolName || dto.name}`,
           text: `Name: ${dto.name}\nEmail: ${dto.email}\nSchool: ${dto.schoolName || 'N/A'}\nCountry: ${dto.country || 'N/A'}\n\nMessage:\n${dto.message}`,

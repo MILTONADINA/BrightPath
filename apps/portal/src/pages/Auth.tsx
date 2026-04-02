@@ -428,7 +428,7 @@ function Auth() {
                 {socialLoginLoading === "google" ? (
                   <CircularProgress sx={{ mr: 1, height: 20, width: 20, animation: 'spin 1s linear infinite' }} />
                 ) : (
-                  <FcGoogle style={{ marginRight: 8, height: 20, width: 20 }} />
+                  <Box component="span" sx={{ mr: '8px', height: 20, width: 20, display: 'inline-flex' }}><FcGoogle /></Box>
                 )}
                 <Box component="span">Google</Box>
               </Button>
@@ -443,7 +443,7 @@ function Auth() {
                 {socialLoginLoading === "azure" ? (
                   <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite', color: '#00A4EF' }} />
                 ) : (
-                  <FaMicrosoft style={{ marginRight: 8, height: 16, width: 16, color: '#00A4EF' }} />
+                  <Box component="span" sx={{ mr: '8px', height: 16, width: 16, display: 'inline-flex', color: '#00A4EF' }}><FaMicrosoft /></Box>
                 )}
                 <Box component="span">Microsoft</Box>
               </Button>
@@ -461,7 +461,7 @@ function Auth() {
                 {socialLoginLoading === "facebook" ? (
                   <CircularProgress sx={{ height: 20, width: 20, animation: 'spin 1s linear infinite', color: '#1877F2' }} aria-hidden="true" />
                 ) : (
-                  <FaFacebook style={{ height: 20, width: 20, color: '#1877F2' }} aria-hidden="true" />
+                  <Box component="span" sx={{ height: 20, width: 20, display: 'inline-flex', color: '#1877F2' }} aria-hidden="true"><FaFacebook /></Box>
                 )}
                 <span className="sr-only">Facebook</span>
               </Button>
@@ -476,7 +476,7 @@ function Auth() {
                 {socialLoginLoading === "twitter" ? (
                   <CircularProgress sx={{ height: 20, width: 20, animation: 'spin 1s linear infinite' }} aria-hidden="true" />
                 ) : (
-                  <FaXTwitter style={{ height: 20, width: 20 }} aria-hidden="true" />
+                  <Box component="span" sx={{ height: 20, width: 20, display: 'inline-flex' }} aria-hidden="true"><FaXTwitter /></Box>
                 )}
                 <span className="sr-only">Twitter</span>
               </Button>

@@ -32,10 +32,6 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 export class AssessmentsController {
   constructor(private readonly assessmentsService: AssessmentsService) {}
 
-  @ApiOperation({ summary: 'Create assessment' })
-  @ApiResponse({ status: 201, description: 'Create assessment' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
   @ApiOperation({ summary: 'Create a new assessment' })

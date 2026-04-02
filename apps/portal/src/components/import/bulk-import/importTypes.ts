@@ -1,0 +1,51 @@
+export type Step = "upload" | "map-preview" | "validate";
+export type EntityType = "students" | "staff";
+
+export interface FieldMapping {
+  [targetField: string]: string;
+}
+
+export interface ValidationError {
+  row: number;
+  field: string;
+  message: string;
+  value?: unknown;
+}
+
+export interface ValidationResult {
+  valid: boolean;
+  totalRows: number;
+  validRows: number;
+  invalidRows: number;
+  errors: ValidationError[];
+  duplicates: Array<{ row: number; type: string; key: string }>;
+  warnings: Array<{ row: number; message: string }>;
+}
+
+export const REQUIRED_FIELDS: Record<EntityType, string[]> = {
+  students: ["full_name", "admission_number"],
+  staff: ["full_name", "role"],
+};
+
+export const OPTIONAL_FIELDS: Record<EntityType, string[]> = {
+  students: [
+    "email",
+    "phone",
+    "date_of_birth",
+    "gender",
+    "guardian_name",
+    "guardian_phone",
+    "guardian_email",
+  ],
+  staff: ["email", "phone", "department_name", "hire_date"],
+};
+
+export const FIELD_ALIASES: Record<string, string[]> = {
+  full_name: ["name", "student name", "staff name"],
+  admission_number: ["admission no", "adm no", "student id"],
+  date_of_birth: ["dob", "birth date"],
+  guardian_name: ["parent name", "guardian", "parent"],
+  guardian_phone: ["parent phone", "guardian contact"],
+  guardian_email: ["parent email"],
+  department_name: ["department", "dept"],
+};

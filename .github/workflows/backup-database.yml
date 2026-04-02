@@ -1,0 +1,55 @@
+name: Database Backup
+
+on:
+  schedule:
+    # Daily at 2:00 AM UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    description: 'Manual database backup trigger'
+
+jobs:
+  backup:
+    name: Backup Supabase PostgreSQL
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      - name: Set backup filename
+        id: filename
+        run: |
+          TIMESTAMP=$(date -u +"%Y-%m-%d")
+          echo "backup_file=brightpath-backup-${TIMESTAMP}.sql.gz" >> "$GITHUB_OUTPUT"
+          echo "timestamp=${TIMESTAMP}" >> "$GITHUB_OUTPUT"
+
+      - name: Dump database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          pg_dump "$DATABASE_URL" \
+            --no-owner \
+            --no-privileges \
+            --clean \
+            --if-exists \
+            --format=plain \
+            | gzip > "${{ steps.filename.outputs.backup_file }}"
+
+      - name: Verify backup file
+        run: |
+          FILE="${{ steps.filename.outputs.backup_file }}"
+          if [ ! -s "$FILE" ]; then
+            echo "ERROR: Backup file is empty or missing"
+            exit 1
+          fi
+          SIZE=$(stat --format=%s "$FILE")
+          echo "Backup size: ${SIZE} bytes"
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ steps.filename.outputs.timestamp }}
+          path: ${{ steps.filename.outputs.backup_file }}
+          retention-days: 30

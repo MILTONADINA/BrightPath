@@ -54,9 +54,6 @@ export class FinanceController {
     private readonly prisma: PrismaService,
   ) {}
 
-  @ApiOperation({ summary: 'Export financial report' })
-  @ApiResponse({ status: 200, description: 'Export financial report' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('reports/export')
   @ApiOperation({ summary: 'Export financial report as Excel' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)

@@ -16,72 +16,87 @@ import 'core/offline/sync_queue.dart';
 import 'core/offline/sync_service.dart';
 import 'core/desktop/tray_service.dart';
 import 'core/debug/sync_debug_overlay.dart';
+import 'core/monitoring/sentry_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Lock orientation to portrait on mobile — saves layout recalculation cost
-  // on low-end devices. Desktop remains unrestricted.
-  if (defaultTargetPlatform == TargetPlatform.android ||
-      defaultTargetPlatform == TargetPlatform.iOS) {
-    await SystemChrome.setPreferredOrientations([
-      DeviceOrientation.portraitUp,
-      DeviceOrientation.portraitDown,
-    ]);
-  }
+  // Initialise Sentry first — it wraps the entire app in its error zone so
+  // that Flutter framework errors and unhandled async exceptions are captured
+  // automatically. When no SENTRY_DSN is configured (local dev), SentryService
+  // skips Sentry and calls appRunner directly.
+  await SentryService.init(appRunner: () async {
+    // Lock orientation to portrait on mobile — saves layout recalculation cost
+    // on low-end devices. Desktop remains unrestricted.
+    if (defaultTargetPlatform == TargetPlatform.android ||
+        defaultTargetPlatform == TargetPlatform.iOS) {
+      await SystemChrome.setPreferredOrientations([
+        DeviceOrientation.portraitUp,
+        DeviceOrientation.portraitDown,
+      ]);
+    }
 
-  // ── Critical path — must complete before first frame ──────────────────────
+    // ── Critical path — must complete before first frame ────────────────────
 
-  // Initialize Supabase (auth only — business data goes through NestJS backend)
-  await Supabase.initialize(
-    url: const String.fromEnvironment('SUPABASE_URL',
-        defaultValue: 'https://goyccjlekcczyyjipcqx.supabase.co'),
-    anonKey: const String.fromEnvironment('SUPABASE_ANON_KEY',
-        defaultValue: ''),
-  );
-
-  // Desktop window configuration (Windows / macOS / Linux)
-  if (defaultTargetPlatform == TargetPlatform.windows ||
-      defaultTargetPlatform == TargetPlatform.macOS ||
-      defaultTargetPlatform == TargetPlatform.linux) {
-    await windowManager.ensureInitialized();
-
-    const windowOptions = WindowOptions(
-      size: Size(1280, 800),
-      minimumSize: Size(960, 600),
-      center: true,
-      title: 'BrightPath',
-      titleBarStyle: TitleBarStyle.normal,
+    // Initialize Supabase (auth only — business data goes through NestJS backend)
+    await Supabase.initialize(
+      url: const String.fromEnvironment('SUPABASE_URL',
+          defaultValue: 'https://goyccjlekcczyyjipcqx.supabase.co'),
+      anonKey: const String.fromEnvironment('SUPABASE_ANON_KEY',
+          defaultValue: ''),
     );
 
-    await windowManager.waitUntilReadyToShow(windowOptions, () async {
-      await windowManager.show();
-      await windowManager.focus();
-    });
-  }
+    // Desktop window configuration (Windows / macOS / Linux)
+    if (defaultTargetPlatform == TargetPlatform.windows ||
+        defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.linux) {
+      await windowManager.ensureInitialized();
 
-  // ── Global error handlers ─────────────────────────────────────────────────
-  // Catch Flutter framework errors (widget build, layout, rendering) and
-  // unhandled async errors from the platform dispatcher.
-  FlutterError.onError = (FlutterErrorDetails details) {
-    FlutterError.presentError(details);
-    if (kReleaseMode) {
-      // In production, log to crash reporting service
-      debugPrint('Flutter error: ${details.exception}');
+      const windowOptions = WindowOptions(
+        size: Size(1280, 800),
+        minimumSize: Size(960, 600),
+        center: true,
+        title: 'BrightPath',
+        titleBarStyle: TitleBarStyle.normal,
+      );
+
+      await windowManager.waitUntilReadyToShow(windowOptions, () async {
+        await windowManager.show();
+        await windowManager.focus();
+      });
     }
-  };
-  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
-    debugPrint('Unhandled error: $error\n$stack');
-    return true;
-  };
 
-  // ── Non-critical init deferred to after first frame ───────────────────────
-  // Defer push notifications, background sync, and performance tracking so
-  // that the first frame (login / dashboard) paints without waiting for
-  // Firebase and WorkManager initialisation — critical on low-end Android.
-  WidgetsBinding.instance.addPostFrameCallback((_) => _deferredInit());
+    // ── Global error handlers ───────────────────────────────────────────────
+    // Catch Flutter framework errors (widget build, layout, rendering) and
+    // unhandled async errors from the platform dispatcher.
+    // Sentry installs its own handlers inside SentryFlutter.init, but we layer
+    // ours on top so that local logging and Sentry reporting both fire.
+    FlutterError.onError = (FlutterErrorDetails details) {
+      FlutterError.presentError(details);
+      if (kReleaseMode) {
+        debugPrint('Flutter error: ${details.exception}');
+      }
+      // Forward to Sentry (no-op when Sentry is not initialised)
+      SentryService.captureException(
+        details.exception,
+        stackTrace: details.stack,
+      );
+    };
+    PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+      debugPrint('Unhandled error: $error\n$stack');
+      // Forward to Sentry (no-op when Sentry is not initialised)
+      SentryService.captureException(error, stackTrace: stack);
+      return true;
+    };
 
-  runApp(const ProviderScope(child: BrightPathApp()));
+    // ── Non-critical init deferred to after first frame ─────────────────────
+    // Defer push notifications, background sync, and performance tracking so
+    // that the first frame (login / dashboard) paints without waiting for
+    // Firebase and WorkManager initialisation — critical on low-end Android.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _deferredInit());
+
+    runApp(const ProviderScope(child: BrightPathApp()));
+  });
 }
 
 /// Initialise services that are NOT required for the first rendered frame.

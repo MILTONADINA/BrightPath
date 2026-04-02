@@ -51,7 +51,7 @@ export function TestimonialsSection() {
         </Box>
         <Box sx={{ display: 'grid', gap: 4, gridTemplateColumns: { md: 'repeat(3, 1fr)' }, maxWidth: '6xl', mx: 'auto' }}>
           {testimonials.map((testimonial, index) => (
-            <Card key={testimonial.name} sx={{ p: 3, transition: 'all 300ms', '&:hover': { boxShadow: 6 } }} style={{ animationDelay: `${index * 100}ms` }}> // dynamic
+            <Card key={testimonial.name} sx={{ p: 3, transition: 'all 300ms', '&:hover': { boxShadow: 6 }, animationDelay: `${index * 100}ms` }}>
               <Box sx={{ display: 'flex', gap: 0.5, mb: 2 }}>
                 {Array.from({ length: testimonial.rating }).map((_, i) => (
                   <Star key={`star-${i}`} sx={{ height: 16, width: 16, color: 'warning.main' }} />

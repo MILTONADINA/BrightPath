@@ -250,11 +250,9 @@ const ChartTooltipContent = React.forwardRef<
                               bgcolor: "transparent",
                               ...(nestLabel && { my: 0.25 }),
                             }),
-                          }}
-                          style={{ // radix primitive
                             "--color-bg": indicatorColor,
                             "--color-border": indicatorColor,
-                          } as React.CSSProperties}
+                          } as React.CSSProperties & Record<string, string>}
                         />
                       )
                     )}

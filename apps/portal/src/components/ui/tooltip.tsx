@@ -4,6 +4,7 @@
  * Fixed: Memoized context to prevent re-renders on hover
  */
 
+import Box from "@mui/material/Box";
 import MuiTooltip from "@mui/material/Tooltip";
 import * as React from "react";
 
@@ -78,7 +79,7 @@ export function TooltipTrigger({
       enterNextDelay={50}
       disableInteractive
     >
-      <div style={{ display: 'contents' }}>{children}</div> {/* radix primitive */}
+      <Box sx={{ display: 'contents' }}>{children}</Box>
     </MuiTooltip>
   );
 }

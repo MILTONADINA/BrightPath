@@ -78,6 +78,9 @@ import { AppVersionModule } from './app-version/app-version.module';
 import { BackupModule } from './backup/backup.module';
 import { AuditModule } from './audit/audit.module';
 import { WinstonLoggerModule } from './common/logger/winston.config';
+import { SubscriptionModule } from './subscriptions/subscription.module';
+import { SubscriptionGuard } from './common/guards/subscription.guard';
+import { EventsModule } from './events/events.module';
 
 @Module({
   imports: [
@@ -179,12 +182,18 @@ import { WinstonLoggerModule } from './common/logger/winston.config';
     // Tenant data backup/restore (P2 fix)
     BackupModule,
     AuditModule,
+    SubscriptionModule,
+    // Real-time SSE event streaming (SG-18)
+    EventsModule,
   ],
   controllers: [AppController],
   providers: [
     AppService,
     // Global rate limiting guard (Batch 1.2)
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // Global subscription enforcement guard (SG-3)
+    // Runs after auth guards; skipped for @Public() and @SkipSubscription() routes
+    { provide: APP_GUARD, useClass: SubscriptionGuard },
     // Global response format interceptor (A3.3)
     { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
     // Global idempotency interceptor (Batch 6.5)

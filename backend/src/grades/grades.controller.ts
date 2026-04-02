@@ -41,10 +41,6 @@ export class GradesController {
 
   // ============ GRADE CRUD ============
 
-  @ApiOperation({ summary: 'Create or update grade' })
-  @ApiResponse({ status: 201, description: 'Create or update grade' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   @ApiOperation({ summary: 'Create a single grade entry' })

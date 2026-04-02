@@ -42,10 +42,6 @@ export class LibraryController {
   constructor(private readonly libraryService: LibraryService) {}
 
   // ========== BOOKS ==========
-  @ApiOperation({ summary: 'Add book to library' })
-  @ApiResponse({ status: 201, description: 'Add book to library' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('books')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
   @ApiOperation({ summary: 'Add a new book to the library' })

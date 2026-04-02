@@ -32,10 +32,6 @@ import { Request } from 'express';
 export class AssignmentsController {
   constructor(private readonly assignmentsService: AssignmentsService) {}
 
-  @ApiOperation({ summary: 'Create assignment' })
-  @ApiResponse({ status: 201, description: 'Create assignment' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create a new assignment' })

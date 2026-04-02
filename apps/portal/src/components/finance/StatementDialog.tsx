@@ -1,0 +1,194 @@
+import DescriptionIcon from "@mui/icons-material/Description";
+import Box from "@mui/material/Box";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+
+interface Student {
+  id: string;
+  admission_number?: string;
+  profiles?: { full_name?: string };
+}
+
+interface StatementSummary {
+  totalInvoiced: number;
+  totalPaid: number;
+  totalOutstanding: number;
+}
+
+interface StatementData {
+  invoices: unknown[];
+  payments: unknown[];
+  summary: StatementSummary;
+}
+
+interface StatementDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  students: Student[] | undefined;
+  selectedStudent: string;
+  onStudentChange: (studentId: string) => void;
+  isLoadingStatement: boolean;
+  statementData: StatementData | null | undefined;
+  isGeneratingStatement: boolean;
+  onGenerate: () => void;
+}
+
+export function StatementDialog({
+  open,
+  onOpenChange,
+  students,
+  selectedStudent,
+  onStudentChange,
+  isLoadingStatement,
+  statementData,
+  isGeneratingStatement,
+  onGenerate,
+}: StatementDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-[600px]">
+        <DialogHeader>
+          <DialogTitle>Generate Student Account Statement</DialogTitle>
+          <DialogDescription>
+            Select a student to generate their account statement with invoices
+            and payment history
+          </DialogDescription>
+        </DialogHeader>
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 2, py: 2 }}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+            <Label htmlFor="student-select">Select Student</Label>
+            <Select value={selectedStudent} onValueChange={onStudentChange}>
+              <SelectTrigger id="student-select">
+                <SelectValue placeholder="Choose a student" />
+              </SelectTrigger>
+              <SelectContent>
+                {students?.map((student) => (
+                  <SelectItem key={student.id} value={student.id}>
+                    {student.profiles?.full_name || "Unknown"} (
+                    {student.admission_number || "N/A"})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Box>
+
+          {isLoadingStatement && selectedStudent && (
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                py: 2,
+              }}
+            >
+              <LoadingSpinner />
+              <Box
+                component="span"
+                sx={{ ml: 1, fontSize: "0.875rem", color: "text.secondary" }}
+              >
+                Loading statement data...
+              </Box>
+            </Box>
+          )}
+
+          {!isLoadingStatement && statementData && selectedStudent && (
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <Box sx={{ borderRadius: 1, bgcolor: "action.hover", p: 2 }}>
+                <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>
+                  Account Summary
+                </Box>
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 0.5,
+                    fontSize: "0.875rem",
+                  }}
+                >
+                  <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+                    <span>Total Invoiced:</span>
+                    <strong>
+                      KES{" "}
+                      {statementData.summary.totalInvoiced.toLocaleString()}
+                    </strong>
+                  </Box>
+                  <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+                    <span>Total Paid:</span>
+                    <strong>
+                      KES {statementData.summary.totalPaid.toLocaleString()}
+                    </strong>
+                  </Box>
+                  <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+                    <span>Outstanding:</span>
+                    <strong
+                      className={
+                        statementData.summary.totalOutstanding > 0
+                          ? "text-destructive"
+                          : ""
+                      }
+                    >
+                      KES{" "}
+                      {statementData.summary.totalOutstanding.toLocaleString()}
+                    </strong>
+                  </Box>
+                </Box>
+              </Box>
+              <Box
+                sx={{ fontSize: "0.875rem", color: "text.secondary" }}
+              >
+                <p>
+                  {statementData.invoices.length} invoice
+                  {statementData.invoices.length !== 1 ? "s" : ""} •{" "}
+                  {statementData.payments.length} payment
+                  {statementData.payments.length !== 1 ? "s" : ""}
+                </p>
+              </Box>
+            </Box>
+          )}
+        </Box>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button
+            onClick={onGenerate}
+            disabled={
+              isGeneratingStatement ||
+              !selectedStudent ||
+              isLoadingStatement ||
+              !statementData
+            }
+          >
+            {isGeneratingStatement ? (
+              <>
+                <LoadingSpinner sx={{ mr: 1, height: 16, width: 16 }} />
+                Generating...
+              </>
+            ) : (
+              <>
+                <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
+                Generate Statement
+              </>
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

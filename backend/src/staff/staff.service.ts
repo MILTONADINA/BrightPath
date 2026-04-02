@@ -4,8 +4,10 @@ import {
   BadRequestException,
   InternalServerErrorException,
   NotFoundException,
+  forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 import { Prisma } from '@prisma/client';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { CreateStaffDto } from './dto/create-staff.dto';
@@ -15,6 +17,7 @@ export class StaffService {
   constructor(
     private prisma: PrismaService,
     @Inject('SUPABASE_CLIENT') private supabase: SupabaseClient,
+    @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
   ) {}
 
   async create(
@@ -101,6 +104,15 @@ export class StaffService {
         });
 
         // staff_departments table does not exist in schema, skipping relation creation.
+
+        this.auditService.log({
+          tenantId: tenantId!,
+          userId: creatorId,
+          action: 'CREATE',
+          resourceType: 'Staff',
+          resourceId: staff.id,
+          changes: { email: createStaffDto.email, staffNumber, designation: createStaffDto.designation },
+        });
 
         return staff;
       });

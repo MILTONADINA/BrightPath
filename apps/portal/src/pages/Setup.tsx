@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/useToast";
 import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 
 /**
  * Setup Page for OAuth Users Without Profiles
@@ -136,7 +137,7 @@ export default function Setup() {
                     </Box>
 
                     <Box sx={{ textAlign: 'center', fontSize: '0.875rem', color: 'text.secondary' }}>
-                        <p>Need help deciding? <a href="/contact" style={{ color: 'inherit', textDecoration: 'underline' }}>Contact us</a></p>
+                        <Typography>Need help deciding? <Box component="a" href="/contact" sx={{ color: 'inherit', textDecoration: 'underline' }}>Contact us</Box></Typography>
                     </Box>
                 </CardContent>
             </Card>

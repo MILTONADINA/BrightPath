@@ -158,12 +158,13 @@ export default function SetupRequired() {
           <Box sx={{ mt: 4, pt: 3, borderTop: 1, borderColor: 'gray.200', width: '100%' }}>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               If you believe this is an error, please contact us at{" "}
-              <a
+              <Box
+                component="a"
                 href="mailto:support@brightpath.school"
-                style={{ color: 'inherit', textDecoration: 'underline' }}
+                sx={{ color: 'inherit', textDecoration: 'underline' }}
               >
                 support@brightpath.school
-              </a>
+              </Box>
             </Box>
           </Box>
         </Box>

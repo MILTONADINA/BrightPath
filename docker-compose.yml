@@ -1,22 +1,24 @@
 version: '3.8'
 
 services:
-  # PostgreSQL Database (if not using Supabase)
-  # postgres:
-  #   image: postgres:15-alpine
-  #   container_name: brightpath-postgres
-  #   environment:
-  #     POSTGRES_DB: brightpath
-  #     POSTGRES_USER: brightpath
-  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dev_password}
-  #   ports:
-  #     - "5432:5432"
-  #   volumes:
-  #     - postgres_data:/var/lib/postgresql/data
-  #   networks:
-  #     - brightpath
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: brightpath-backend
+    ports:
+      - "3000:3000"
+    env_file:
+      - backend/.env
+    depends_on:
+      - redis
+      - loki
+    networks:
+      - brightpath
+    labels:
+      - "service=brightpath-backend"
+    restart: unless-stopped
 
-  # Redis for caching, sessions, and queues
   redis:
     image: redis:7-alpine
     container_name: brightpath-redis
@@ -27,26 +29,7 @@ services:
       - redis_data:/data
     networks:
       - brightpath
-    healthcheck:
-      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
 
-  # Redis Commander - Web UI for Redis
-  redis-commander:
-    image: rediscommander/redis-commander:latest
-    container_name: brightpath-redis-commander
-    environment:
-      - REDIS_HOSTS=local:redis:6379:0:${REDIS_PASSWORD:-***REMOVED***}
-    ports:
-      - "8081:8081"
-    networks:
-      - brightpath
-    depends_on:
-      - redis
-
-  # Meilisearch for full-text search
   meilisearch:
     image: getmeili/meilisearch:v1.5
     container_name: brightpath-meilisearch
@@ -59,42 +42,54 @@ services:
       - meilisearch_data:/meili_data
     networks:
       - brightpath
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:7700/health"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
 
-  # Backend API (optional - for development)
-  # backend:
-  #   build:
-  #     context: ./backend
-  #     dockerfile: Dockerfile
-  #   container_name: brightpath-backend
-  #   environment:
-  #     - NODE_ENV=development
-  #     - DATABASE_URL=${DATABASE_URL}
-  #     - REDIS_HOST=redis
-  #     - REDIS_PORT=6379
-  #     - REDIS_PASSWORD=${REDIS_PASSWORD:-***REMOVED***}
-  #     - MEILISEARCH_HOST=http://meilisearch:7700
-  #     - MEILISEARCH_API_KEY=${MEILISEARCH_MASTER_KEY:-***REMOVED***}
-  #   ports:
-  #     - "3000:3000"
-  #   depends_on:
-  #     - redis
-  #     - meilisearch
-  #   networks:
-  #     - brightpath
-  #   volumes:
-  #     - ./backend:/app
-  #     - /app/node_modules
+  loki:
+    image: grafana/loki:2.9.0
+    container_name: brightpath-loki
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - loki_data:/loki
+    networks:
+      - brightpath
+    restart: unless-stopped
+
+  promtail:
+    image: grafana/promtail:2.9.0
+    container_name: brightpath-promtail
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./infra/promtail-config.yml:/etc/promtail/config.yml:ro
+    command: -config.file=/etc/promtail/config.yml
+    depends_on:
+      - loki
+    networks:
+      - brightpath
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: brightpath-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=brightpath
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - loki
+    networks:
+      - brightpath
+    restart: unless-stopped
 
 networks:
   brightpath:
     driver: bridge
 
 volumes:
-  # postgres_data:
   redis_data:
   meilisearch_data:
+  loki_data:
+  grafana_data:

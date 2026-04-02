@@ -248,7 +248,7 @@ export function GroupConfigurationStep({
             Let's set up your group of schools and payment preferences
           </CardDescription>
         </CardHeader>
-        <CardContent style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="numberOfSchools">
@@ -354,7 +354,7 @@ export function GroupConfigurationStep({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit, onInvalid)} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <Box component="form" onSubmit={handleSubmit(onSubmit, onInvalid)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {fields.map((field, index) => (
               <Card key={field.id} sx={{ border: '2px solid', borderColor: 'divider' }}>
@@ -518,7 +518,7 @@ export function GroupConfigurationStep({
               Continue to Plan Selection
             </Button>
           </Box>
-        </form>
+        </Box>
       </CardContent>
     </Card>
   );

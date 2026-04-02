@@ -81,8 +81,7 @@ export function HouseManagementPage() {
                         {houses?.sort((a, b) => b.points_total - a.points_total).map((house, index) => (
                             <Box
                                 key={house.id}
-                                sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, borderRadius: 2, border: 1, borderColor: 'divider' }}
-                                style={{ borderLeftWidth: '4px', borderLeftColor: house.color }}
+                                sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, borderRadius: 2, border: 1, borderColor: 'divider', borderLeftWidth: '4px', borderLeftColor: house.color }}
                             >
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, borderRadius: '50%', bgcolor: 'grey.100', fontWeight: 700 }}>
@@ -96,7 +95,7 @@ export function HouseManagementPage() {
                                     </div>
                                 </Box>
                                 <Box sx={{ textAlign: 'right' }}>
-                                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }} style={{ color: house.color }}>
+                                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: house.color }}>
                                         {house.points_total}
                                     </Box>
                                     <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>points</Box>
@@ -111,7 +110,7 @@ export function HouseManagementPage() {
             <Box sx={{ display: 'grid', gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, gap: 2 }}>
                 {houses?.map((house) => (
                     <Card key={house.id}>
-                        <CardHeader style={{ backgroundColor: house.color, color: 'white' }}>
+                        <CardHeader sx={{ bgcolor: house.color, color: 'white' }}>
                             <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                 {house.name}
                                 <EmojiEventsIcon sx={{ height: 20, width: 20 }} />

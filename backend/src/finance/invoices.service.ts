@@ -69,6 +69,7 @@ export class InvoicesService {
 
     const where: Prisma.invoicesWhereInput = {
       tenant_id: user.tenant_id,
+      deleted_at: null,
     };
     if (studentId) where.student_id = studentId;
     if (status) where.status = status;
@@ -102,7 +103,7 @@ export class InvoicesService {
     }
 
     return this.prisma.invoices.findUnique({
-      where: { id, tenant_id: user.tenant_id },
+      where: { id, tenant_id: user.tenant_id, deleted_at: null },
       include: {
         students: {
           select: {
@@ -147,7 +148,7 @@ export class InvoicesService {
     if (!user?.tenant_id) return [];
 
     return this.prisma.invoices.findMany({
-      where: { tenant_id: user.tenant_id },
+      where: { tenant_id: user.tenant_id, deleted_at: null },
       take: limit,
       orderBy: { created_at: 'desc' },
       include: {
@@ -168,6 +169,7 @@ export class InvoicesService {
     return this.prisma.invoices.findMany({
       where: {
         tenant_id: user.tenant_id,
+        deleted_at: null,
         status: { in: ['pending', 'partial', 'overdue'] },
       },
       take: 100,
@@ -199,7 +201,7 @@ export class InvoicesService {
     }
 
     const aggregations = await this.prisma.invoices.aggregate({
-      where: { tenant_id: user.tenant_id },
+      where: { tenant_id: user.tenant_id, deleted_at: null },
       _sum: {
         total_amount: true,
         amount_paid: true,
@@ -210,7 +212,7 @@ export class InvoicesService {
     });
 
     const paidCount = await this.prisma.invoices.count({
-      where: { tenant_id: user.tenant_id, status: 'paid' },
+      where: { tenant_id: user.tenant_id, deleted_at: null, status: 'paid' },
     });
 
     const pendingCount = await this.prisma.invoices.count({

@@ -93,7 +93,7 @@ export default function HouseManagement() {
                     <TableCell sx={{ fontWeight: 700 }}>#{index + 1}</TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Box sx={{ width: '16px', height: '16px', borderRadius: 1 }} style={{ backgroundColor: house.color || "#3b82f6" }} />
+                        <Box sx={{ width: '16px', height: '16px', borderRadius: 1, bgcolor: house.color || "#3b82f6" }} />
                         <Box component="span" sx={{ fontWeight: 500 }}>{house.name}</Box>
                       </Box>
                     </TableCell>

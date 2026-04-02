@@ -388,34 +388,21 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
             <CardContent>
               <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' }, mb: 2 }}>
                 <Box
-                  sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider' }}
-                  style={{
-                    backgroundColor:
-                      activeFilled === "primary"
-                        ? colors.primaryColor
-                        : colors.secondaryColor,
-                  }}
+                  sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: activeFilled === "primary" ? colors.primaryColor : colors.secondaryColor }}
                 >
                   <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 500 }}>
                     Primary
                   </Box>
                 </Box>
                 <Box
-                  sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider' }}
-                  style={{
-                    backgroundColor:
-                      activeFilled === "primary"
-                        ? colors.secondaryColor
-                        : colors.primaryColor,
-                  }}
+                  sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: activeFilled === "primary" ? colors.secondaryColor : colors.primaryColor }}
                 >
                   <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 500 }}>
                     Secondary
                   </Box>
                 </Box>
                 <Box
-                  sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider' }}
-                  style={{ backgroundColor: colors.accentColor }}
+                  sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: colors.accentColor }}
                 >
                   <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 500 }}>
                     Accent

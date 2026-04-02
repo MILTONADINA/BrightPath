@@ -127,7 +127,7 @@ const Select = ({
       {/* Render children first so SelectItem registrations happen before MUI Select renders */}
       <MuiFormControl fullWidth disabled={disabled} size="small" className={className}>
         {/* Invisible render pass — collects items and trigger props */}
-        <div style={{ display: "none" }}>{children}</div>
+        <div style={{ display: "none" }}>{children}</div> {/* radix primitive */}
 
         {/* Actual MUI Select, populated from collected items */}
         <MuiSelect
@@ -141,7 +141,7 @@ const Select = ({
           renderValue={(selected) => {
             if (!selected) {
               return (
-                <span style={{ opacity: 0.54 }}>
+                <span style={{ opacity: 0.54 }}> {/* radix primitive */}
                   {placeholder || "Select…"}
                 </span>
               );

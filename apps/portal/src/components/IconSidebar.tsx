@@ -177,7 +177,7 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
           const navLink = (
             <NavLink
               to={item.url}
-              style={{ textDecoration: 'none' }}
+              style={{ textDecoration: 'none' }} // radix primitive
               aria-label={item.title}
             >
             {({ isActive: _navActive }) => (

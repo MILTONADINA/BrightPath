@@ -96,5 +96,5 @@ export const MenubarCheckboxItem = MenubarItem;
 export const MenubarRadioGroup = ({ children }: MenubarBaseProps) => <>{children}</>;
 export const MenubarRadioItem = MenubarItem;
 export const MenubarShortcut = ({ children }: MenubarBaseProps) => (
-  <span style={{ marginLeft: "auto", opacity: 0.6, fontSize: "0.75rem" }}>{children}</span>
+  <Box component="span" sx={{ ml: 'auto', opacity: 0.6, fontSize: '0.75rem' }}>{children}</Box>
 );

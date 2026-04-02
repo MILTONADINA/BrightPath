@@ -322,14 +322,15 @@ export function ImportWizard({
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                 Drag and drop your file here, or
               </Box>
-              <input
+              <Box
+                component="input"
                 type="file"
                 accept=".csv,.tsv,.xlsx,.xls"
-                onChange={(e) => {
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                   const file = e.target.files?.[0];
                   if (file) handleFileUpload(file);
                 }}
-                style={{ display: 'none' }}
+                sx={{ display: 'none' }}
                 id="file-upload"
                 aria-label="Upload import file"
               />

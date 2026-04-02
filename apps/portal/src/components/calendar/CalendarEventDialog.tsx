@@ -612,8 +612,7 @@ export function CalendarEventDialog({
             <Button
               type="submit"
               disabled={isLoading}
-              style={{ backgroundColor: selectedType?.color }}
-              sx={{ minHeight: { sm: '40px' }, width: { sm: 'auto' }, color: 'primary.contrastText' }}
+              sx={{ minHeight: { sm: '40px' }, width: { sm: 'auto' }, color: 'primary.contrastText', bgcolor: selectedType?.color }}
             >
               {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               {event ? "Update Event" : "Create Event"}

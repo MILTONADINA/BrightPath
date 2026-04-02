@@ -162,7 +162,7 @@ function SeatingGrid({ seating }: { seating: SeatingEntry[] }) {
             </Box>
 
             <Box sx={{ overflowX: 'auto' }}>
-                <Box sx={{ display: 'grid', gap: 1 }} style={{ gridTemplateColumns: `repeat(${maxCol}, minmax(80px, 1fr))` }}>
+                <Box sx={{ display: 'grid', gap: 1, gridTemplateColumns: `repeat(${maxCol}, minmax(80px, 1fr))` }}>
                     {Array.from({ length: maxRow * maxCol }, (_, i) => {
                         const row = Math.floor(i / maxCol) + 1;
                         const col = (i % maxCol) + 1;

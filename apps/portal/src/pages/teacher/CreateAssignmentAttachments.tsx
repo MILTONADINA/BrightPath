@@ -1,0 +1,139 @@
+/**
+ * CreateAssignmentAttachments — file attachments card
+ * Extracted from CreateAssignment page component
+ */
+
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import Box from "@mui/material/Box";
+
+interface CreateAssignmentAttachmentsProps {
+  isEditMode: boolean;
+  existingAssignment: { files?: { id: string; file_name: string; file_url?: string; storage_path: string }[] } | undefined;
+  uploadedFiles: File[];
+  getRootProps: () => Record<string, unknown>;
+  getInputProps: () => Record<string, unknown>;
+  isDragActive: boolean;
+  removeUploadedFile: (index: number) => void;
+  handleDeleteExistingFile: (fileId: string, storagePath: string) => Promise<void>;
+}
+
+export function CreateAssignmentAttachments({
+  isEditMode,
+  existingAssignment,
+  uploadedFiles,
+  getRootProps,
+  getInputProps,
+  isDragActive,
+  removeUploadedFile,
+  handleDeleteExistingFile,
+}: CreateAssignmentAttachmentsProps) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Attachments</CardTitle>
+        <CardDescription>
+          Add reference materials, worksheets, or resources
+        </CardDescription>
+      </CardHeader>
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {/* Existing files (edit mode) */}
+        {isEditMode &&
+          existingAssignment?.files &&
+          existingAssignment.files.length > 0 && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label>Existing Files</Label>
+              {existingAssignment.files.map((file) => (
+                <Box
+                  key={file.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <File sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.file_name}</Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        window.open(file.file_url || "", "_blank")
+                      }
+                    >
+                      <Download sx={{ height: 16, width: 16 }} />
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      sx={{ color: 'error.main' }}
+                      onClick={() =>
+                        handleDeleteExistingFile(
+                          file.id,
+                          file.storage_path
+                        )
+                      }
+                    >
+                      <Trash2 sx={{ height: 16, width: 16 }} />
+                    </Button>
+                  </Box>
+                </Box>
+              ))}
+            </Box>
+          )}
+
+        {/* New files to upload */}
+        {uploadedFiles.length > 0 && (
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>New Files</Label>
+            {uploadedFiles.map((file, index) => (
+              <Box
+                key={index} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Upload sx={{ height: 16, width: 16, color: 'primary.main' }} />
+                  <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.name}</Box>
+                  <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                    ({(file.size / 1024).toFixed(1)} KB)
+                  </Box>
+                </Box>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  sx={{ color: 'error.main' }}
+                  onClick={() => removeUploadedFile(index)}
+                >
+                  <X sx={{ height: 16, width: 16 }} />
+                </Button>
+              </Box>
+            ))}
+          </Box>
+        )}
+
+        {/* Dropzone */}
+        <div
+          {...getRootProps()}
+        >
+          <input {...getInputProps()} />
+          <Upload sx={{ height: 32, width: 32, mx: 'auto', mb: 1, color: 'text.secondary' }} />
+          {isDragActive ? (
+            <Box component="p" sx={{ color: 'primary.main' }}>Drop files here...</Box>
+          ) : (
+            <Box component="p" sx={{ color: 'text.secondary' }}>
+              Drag & drop files here, or click to select
+            </Box>
+          )}
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
+            PDF, Word, Images (max 10MB each)
+          </Box>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

@@ -8,6 +8,8 @@ import * as express from 'express';
 import * as fs from 'fs';
 import helmet from 'helmet';
 import { SentryService } from './common/monitoring/sentry.service';
+import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
 
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -21,6 +23,9 @@ async function bootstrap() {
 
   // Ensure onModuleDestroy hooks fire on SIGTERM/SIGINT (Docker stop, Render deploys)
   app.enableShutdownHooks();
+
+  // Structured logging interceptor — every request logged with tenantId, userId, duration
+  app.useGlobalInterceptors(new LoggingInterceptor());
 
   // HTTP security headers (Batch 1.1)
   app.use(

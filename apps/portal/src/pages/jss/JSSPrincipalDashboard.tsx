@@ -204,8 +204,7 @@ const JSSPrincipalDashboard: React.FC = () => {
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{pathway.percentage}% of students</Box>
                   <Box sx={{ mt: 1, height: '8px', bgcolor: 'gray.200', borderRadius: '9999px' }}>
                     <Box
-                      sx={{ height: 8, bgcolor: 'primary.main', borderRadius: '50%' }}
-                      style={{ width: `${pathway.percentage}%` }}
+                      sx={{ height: 8, bgcolor: 'primary.main', borderRadius: '50%', width: `${pathway.percentage}%` }}
                     />
                   </Box>
                 </Box>

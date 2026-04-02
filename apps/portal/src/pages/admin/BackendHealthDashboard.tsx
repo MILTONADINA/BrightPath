@@ -100,7 +100,7 @@ export default function BackendHealthDashboard() {
               <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Recent Latency History</Box>
               <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'flex-end', height: '64px' }}>
                 {latencyHistory.map((l, i) => (
-                  <Box key={`latency-bin-${i}`} sx={{ flex: 1, bgcolor: 'primary.main', borderRadius: '4px 4px 0 0' }} style={{ height: `${Math.min(100, (l / 500) * 100)}%` }} title={`${l}ms`} />
+                  <Box key={`latency-bin-${i}`} sx={{ flex: 1, bgcolor: 'primary.main', borderRadius: '4px 4px 0 0', height: `${Math.min(100, (l / 500) * 100)}%` }} title={`${l}ms`} />
                 ))}
               </Box>
             </div>

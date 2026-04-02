@@ -102,10 +102,7 @@ export function DiscountManagementCard() {
                     {discount.usageLimit && (
                       <Box sx={{ height: 6, width: '100%', bgcolor: 'grey.100', borderRadius: '50%', mt: 0.5 }}>
                         <Box
-                          sx={{ height: 6, bgcolor: 'primary.main', borderRadius: '50%' }}
-                          style={{
-                            width: `${(discount.usageCount / discount.usageLimit) * 100}%`,
-                          }}
+                          sx={{ height: 6, bgcolor: 'primary.main', borderRadius: '50%', width: `${(discount.usageCount / discount.usageLimit) * 100}%` }}
                         />
                       </Box>
                     )}

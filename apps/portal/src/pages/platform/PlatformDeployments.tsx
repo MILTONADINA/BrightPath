@@ -114,7 +114,7 @@ const PlatformDeployments = () => {
                   <Box sx={{ width: '128px', height: '8px', bgcolor: 'grey.200', borderRadius: '9999px', overflow: 'hidden' }}>
                     <Box
                       className={`h-full ${wave.progress === 100 ? 'bg-green-500' : 'bg-blue-500'}`}
-                      style={{ width: `${wave.progress}%` }}
+                      sx={{ width: `${wave.progress}%` }}
                     />
                   </Box>
                   <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary', width: 48 }}>{wave.progress}%</Box>

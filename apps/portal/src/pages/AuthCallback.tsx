@@ -147,7 +147,7 @@ export default function AuthCallback() {
         {status === "success" && (
           <>
             <Box sx={{ height: '48px', width: '48px', bgcolor: 'success.light', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', mx: 'auto', mb: 2 }}>
-              <svg style={{ height: 24, width: 24, color: 'green' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg style={{ height: 24, width: 24, color: 'green' }} fill="none" viewBox="0 0 24 24" stroke="currentColor"> {/* svg element */}
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </Box>
@@ -159,7 +159,7 @@ export default function AuthCallback() {
         {status === "error" && (
           <>
             <Box sx={{ height: '48px', width: '48px', bgcolor: 'error.light', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', mx: 'auto', mb: 2 }}>
-              <svg style={{ height: 24, width: 24, color: 'red' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg style={{ height: 24, width: 24, color: 'red' }} fill="none" viewBox="0 0 24 24" stroke="currentColor"> {/* svg element */}
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </Box>

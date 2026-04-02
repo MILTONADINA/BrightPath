@@ -94,8 +94,8 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
 
       {/* Tour Card */}
       <Card
-        sx={{ position: 'fixed', zIndex: 50, width: '100%', maxWidth: 'md', boxShadow: 3 }}
-        style={{
+        sx={{
+          position: 'fixed', zIndex: 50, width: '100%', maxWidth: 'md', boxShadow: 3,
           top: highlightedElement
             ? `${highlightedElement.getBoundingClientRect().bottom + 20}px`
             : '50%',

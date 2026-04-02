@@ -219,13 +219,13 @@ const KCSEAnalytics: React.FC = () => {
                     </Box>
                     <Box sx={{ flex: 1 }}>
                       <Box sx={{ height: '24px', bgcolor: 'action.hover', borderRadius: '9999px', overflow: 'hidden' }}>
-                        <div 
+                        <Box
                           className={`h-full transition-all ${
                             item.grade.startsWith('A') ? 'bg-yellow-500' :
                             item.grade.startsWith('B') ? 'bg-green-500' :
                             item.grade.startsWith('C') ? 'bg-blue-500' : 'bg-gray-400'
                           }`}
-                          style={{ width: `${(item.count / kcseStats.totalCandidates) * 100 * 3}%` }}
+                          sx={{ width: `${(item.count / kcseStats.totalCandidates) * 100 * 3}%` }}
                         />
                       </Box>
                     </Box>
@@ -268,8 +268,7 @@ const KCSEAnalytics: React.FC = () => {
                     </Box>
                     <Box sx={{ mt: 1, height: '8px', bgcolor: 'action.hover', borderRadius: '9999px' }}>
                       <Box
-                        sx={{ height: 8, bgcolor: 'primary.main', borderRadius: '50%', transition: 'all 150ms' }}
-                        style={{ width: `${subject.mean}%` }}
+                        sx={{ height: 8, bgcolor: 'primary.main', borderRadius: '50%', transition: 'all 150ms', width: `${subject.mean}%` }}
                       />
                     </Box>
                   </Box>
@@ -303,8 +302,7 @@ const KCSEAnalytics: React.FC = () => {
                     </Box>
                     <Box sx={{ height: '12px', bgcolor: 'background.default', borderRadius: '9999px' }}>
                       <Box
-                        sx={{ height: 12, bgcolor: 'primary.main', borderRadius: '50%', transition: 'all 150ms' }}
-                        style={{ width: `${stream.mean}%` }}
+                        sx={{ height: 12, bgcolor: 'primary.main', borderRadius: '50%', transition: 'all 150ms', width: `${stream.mean}%` }}
                       />
                     </Box>
                   </Box>
@@ -327,8 +325,7 @@ const KCSEAnalytics: React.FC = () => {
                 {kcseStats.yearlyTrend.map((year) => (
                   <Box key={year.year} sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                     <Box 
-                      className="rounded-t" sx={{ width: '100%', bgcolor: 'primary.main', transition: 'all 150ms', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
-                      style={{ height: `${year.mean * 3}px` }}
+                      className="rounded-t" sx={{ width: '100%', bgcolor: 'primary.main', transition: 'all 150ms', display: 'flex', alignItems: 'flex-end', justifyContent: 'center', height: `${year.mean * 3}px` }}
                     >
                       <Box component="span" sx={{ color: 'common.white', fontSize: '0.875rem', fontWeight: 700, mb: 1 }}>{year.mean}%</Box>
                     </Box>

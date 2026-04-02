@@ -99,5 +99,5 @@ export const ContextMenuCheckboxItem = ContextMenuItem;
 export const ContextMenuRadioGroup = ({ children }: ContextMenuBaseProps) => <>{children}</>;
 export const ContextMenuRadioItem = ContextMenuItem;
 export const ContextMenuShortcut = ({ children }: ContextMenuBaseProps) => (
-  <span style={{ marginLeft: "auto", opacity: 0.6, fontSize: "0.75rem" }}>{children}</span>
+  <Box component="span" sx={{ ml: 'auto', opacity: 0.6, fontSize: '0.75rem' }}>{children}</Box>
 );

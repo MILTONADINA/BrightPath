@@ -13,6 +13,7 @@ import {
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString } from 'class-validator';
 import { Throttle, SkipThrottle } from '@nestjs/throttler';
+import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
@@ -47,6 +48,7 @@ interface AuthenticatedRequest extends Request {
 @ApiTags('Auth')
 @ApiBearerAuth('supabase-jwt')
 @Controller('auth')
+@SkipSubscription()
 @UseGuards(SupabaseGuard)
 export class AuthController {
   private readonly logger = new Logger(AuthController.name);
@@ -55,10 +57,6 @@ export class AuthController {
 
   // ============ PERMISSIONS ============
 
-  @ApiOperation({ summary: 'Check user permissions' })
-  @ApiResponse({ status: 201, description: 'Check user permissions' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('permissions/check')
   @ApiOperation({ summary: 'Check user permission' })
   async checkPermission(

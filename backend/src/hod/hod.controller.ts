@@ -29,9 +29,6 @@ export class HodController {
 
   // ========== DEPARTMENT ==========
 
-  @ApiOperation({ summary: 'Get department details for HOD' })
-  @ApiResponse({ status: 200, description: 'Get department details for HOD' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('department')
   @ApiOperation({ summary: 'Find current HOD department' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)

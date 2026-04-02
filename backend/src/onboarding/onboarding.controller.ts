@@ -14,6 +14,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import type { AuthenticatedRequest } from '../types/express';
 import { Public } from '../auth/public.decorator';
+import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SendOtpDto } from './dto/send-otp.dto';
@@ -29,6 +30,7 @@ interface AuthenticatedUser {
 @ApiTags('Onboarding')
 @ApiBearerAuth('supabase-jwt')
 @Controller('onboarding')
+@SkipSubscription()
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OnboardingController {
   constructor(

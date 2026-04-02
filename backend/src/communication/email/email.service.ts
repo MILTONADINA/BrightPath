@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import * as nodemailer from 'nodemailer';
+import { Resend } from 'resend';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export interface EmailOptions {
@@ -28,42 +28,26 @@ export interface EmailResult {
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
-  private transporter: nodemailer.Transporter | null = null;
+  private resend: Resend | null = null;
   private readonly defaultFrom: string;
 
   constructor(private readonly prisma: PrismaService) {
-    this.defaultFrom = process.env.EMAIL_FROM || 'noreply@brightpath.school';
-    this.initializeTransporter();
+    this.defaultFrom =
+      process.env.MAIL_FROM ||
+      process.env.EMAIL_FROM ||
+      'BrightPath <noreply@brightpath.school>';
+    this.initializeResend();
   }
 
-  private initializeTransporter() {
-    const smtpHost = process.env.SMTP_HOST;
-    const smtpPort = parseInt(process.env.SMTP_PORT || '587', 10);
-    const smtpUser = process.env.SMTP_USER;
-    const smtpPass = process.env.SMTP_PASS;
+  private initializeResend() {
+    const apiKey = process.env.RESEND_API_KEY;
 
-    if (smtpHost && smtpUser && smtpPass) {
-      this.transporter = nodemailer.createTransport({
-        host: smtpHost,
-        port: smtpPort,
-        secure: smtpPort === 465,
-        auth: {
-          user: smtpUser,
-          pass: smtpPass,
-        },
-      });
-
-      // Verify connection
-      this.transporter.verify((error) => {
-        if (error) {
-          this.logger.error('SMTP connection failed:', error);
-        } else {
-          this.logger.log('SMTP connection established successfully');
-        }
-      });
+    if (apiKey) {
+      this.resend = new Resend(apiKey);
+      this.logger.log('Resend email client initialized');
     } else {
       this.logger.warn(
-        'SMTP credentials not configured. Email sending will be simulated.',
+        'RESEND_API_KEY not configured. Email sending will be simulated.',
       );
     }
   }
@@ -75,24 +59,38 @@ export class EmailService {
     const fromAddress = from || this.defaultFrom;
 
     try {
-      if (this.transporter) {
-        // Real email sending via SMTP
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-        const info: { messageId: string } = await this.transporter.sendMail({
+      if (this.resend) {
+        // Real email sending via Resend
+        const { data, error } = await this.resend.emails.send({
           from: fromAddress,
-          to: recipients.join(', '),
+          to: recipients,
           subject,
-          html,
+          html: html || undefined,
           text: text || this.stripHtml(html || ''),
-          replyTo,
-          attachments,
+          replyTo: replyTo || undefined,
+          attachments: attachments?.map((a) => ({
+            filename: a.filename,
+            content: a.content
+              ? Buffer.isBuffer(a.content)
+                ? a.content
+                : Buffer.from(a.content)
+              : undefined,
+            path: a.path,
+            contentType: a.contentType,
+          })),
         });
 
-        this.logger.log(`Email sent successfully: ${info.messageId}`);
+        if (error) {
+          this.logger.error(`Resend error: ${error.message}`);
+          return { success: false, error: error.message };
+        }
+
+        const messageId = data?.id || 'unknown';
+        this.logger.log(`Email sent successfully: ${messageId}`);
 
         return {
           success: true,
-          messageId: info.messageId,
+          messageId,
         };
       } else {
         // Simulation mode for development
@@ -127,17 +125,45 @@ export class EmailService {
     let sent = 0;
     let failed = 0;
 
-    for (const recipient of recipients) {
-      const result = await this.sendEmail({
-        to: recipient.email,
-        subject,
-        html,
-      });
+    if (this.resend && recipients.length > 0) {
+      // Resend supports batch sending natively
+      try {
+        const { data, error } = await this.resend.batch.send(
+          recipients.map((r) => ({
+            from: this.defaultFrom,
+            to: [r.email],
+            subject,
+            html,
+          })),
+        );
 
-      if (result.success) {
-        sent++;
-      } else {
-        failed++;
+        if (error) {
+          this.logger.error(`Resend batch error: ${error.message}`);
+          failed = recipients.length;
+        } else {
+          sent = data?.data?.length || recipients.length;
+          failed = recipients.length - sent;
+        }
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown error';
+        this.logger.error(`Bulk email failed: ${errorMessage}`);
+        failed = recipients.length;
+      }
+    } else {
+      // Simulation mode — iterate like before
+      for (const recipient of recipients) {
+        const result = await this.sendEmail({
+          to: recipient.email,
+          subject,
+          html,
+        });
+
+        if (result.success) {
+          sent++;
+        } else {
+          failed++;
+        }
       }
     }
 

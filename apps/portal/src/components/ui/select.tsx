@@ -16,6 +16,7 @@
  */
 
 import * as React from "react";
+import Box from "@mui/material/Box";
 import MuiFormControl from "@mui/material/FormControl";
 import MuiSelect from "@mui/material/Select";
 import MuiMenuItem from "@mui/material/MenuItem";
@@ -127,7 +128,7 @@ const Select = ({
       {/* Render children first so SelectItem registrations happen before MUI Select renders */}
       <MuiFormControl fullWidth disabled={disabled} size="small" className={className}>
         {/* Invisible render pass — collects items and trigger props */}
-        <div style={{ display: "none" }}>{children}</div> {/* radix primitive */}
+        <Box sx={{ display: "none" }}>{children}</Box>
 
         {/* Actual MUI Select, populated from collected items */}
         <MuiSelect
@@ -141,9 +142,9 @@ const Select = ({
           renderValue={(selected) => {
             if (!selected) {
               return (
-                <span style={{ opacity: 0.54 }}> {/* radix primitive */}
+                <Box component="span" sx={{ opacity: 0.54 }}>
                   {placeholder || "Select…"}
-                </span>
+                </Box>
               );
             }
             const item = items.find((i) => i.value === selected);

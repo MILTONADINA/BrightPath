@@ -1,10 +1,12 @@
 import { Controller, Get, UseGuards, Request } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
+import { SkipSubscription } from './decorators/skip-subscription.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -16,20 +18,63 @@ interface AuthenticatedRequest extends Request {
  */
 @ApiTags('Health')
 @SkipThrottle()
+@SkipSubscription()
 @Controller('health')
 export class HealthController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly redis: RedisService,
+  ) {}
 
   /**
    * Basic health check
    */
   @ApiOperation({ summary: 'Basic health check' })
   @ApiResponse({ status: 200, description: 'Basic health check' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get()
-  @ApiOperation({ summary: 'Basic health check' })
   getHealth() {
     return { status: 'ok', timestamp: new Date().toISOString() };
+  }
+
+  /**
+   * Detailed health check for monitoring services (UptimeRobot, etc.)
+   *
+   * Public endpoint — does NOT expose error details or internal state.
+   * Returns simple up/down status for each dependency so external monitors
+   * can detect partial outages without requiring authentication.
+   */
+  @Get('detailed')
+  @ApiOperation({ summary: 'Detailed health check for monitoring' })
+  @ApiResponse({ status: 200, description: 'All services healthy' })
+  @ApiResponse({ status: 503, description: 'One or more services degraded' })
+  async getDetailedHealth() {
+    const checks: Record<string, { status: 'up' | 'down'; latencyMs?: number }> = {};
+
+    // Database check
+    try {
+      const dbStart = Date.now();
+      await this.prisma.$queryRaw`SELECT 1`;
+      checks.database = { status: 'up', latencyMs: Date.now() - dbStart };
+    } catch {
+      checks.database = { status: 'down' };
+    }
+
+    // Redis check
+    try {
+      checks.redis = { status: this.redis.isAvailable() ? 'up' : 'down' };
+    } catch {
+      checks.redis = { status: 'down' };
+    }
+
+    const allUp = Object.values(checks).every((c) => c.status === 'up');
+
+    return {
+      status: allUp ? 'healthy' : 'degraded',
+      timestamp: new Date().toISOString(),
+      version: process.env.npm_package_version || 'unknown',
+      uptime: Math.floor(process.uptime()),
+      checks,
+    };
   }
 
   /**

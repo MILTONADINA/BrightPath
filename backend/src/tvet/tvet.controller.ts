@@ -27,10 +27,6 @@ export class TvetController {
   constructor(private readonly tvetService: TvetService) {}
 
   // ========== COMPETENCY UNITS ==========
-  @ApiOperation({ summary: 'Create TVET competency unit' })
-  @ApiResponse({ status: 201, description: 'Create TVET competency unit' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('competency-units')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a competency unit' })

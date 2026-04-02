@@ -46,10 +46,6 @@ export class TimetableController {
 
   // ========== TIMETABLES ==========
 
-  @ApiOperation({ summary: 'Create timetable' })
-  @ApiResponse({ status: 201, description: 'Create timetable' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a timetable' })

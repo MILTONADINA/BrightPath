@@ -45,10 +45,6 @@ export class ExamsController {
 
   // ============ SESSIONS ============
 
-  @ApiOperation({ summary: 'Create exam session' })
-  @ApiResponse({ status: 201, description: 'Create exam session' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('sessions')
   @Roles(UserRole.ADMIN, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Create an exam session' })

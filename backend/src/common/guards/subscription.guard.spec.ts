@@ -1,0 +1,318 @@
+import { ExecutionContext, HttpException, HttpStatus } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { Test, TestingModule } from '@nestjs/testing';
+import { SubscriptionGuard } from './subscription.guard';
+import { PrismaService } from '../../prisma/prisma.service';
+import { RedisService } from '../../redis/redis.service';
+import { SKIP_SUBSCRIPTION_KEY } from '../decorators/skip-subscription.decorator';
+import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
+
+describe('SubscriptionGuard', () => {
+  let guard: SubscriptionGuard;
+  let reflector: Reflector;
+  let prisma: { tenant_subscription: { findUnique: jest.Mock } };
+  let redis: { isAvailable: jest.Mock; get: jest.Mock; set: jest.Mock };
+
+  const mockExecutionContext = (overrides: {
+    tenantId?: string;
+    user?: { sub?: string; tenant_id?: string };
+    headers?: Record<string, string>;
+  } = {}): ExecutionContext => {
+    const request = {
+      tenantId: overrides.tenantId,
+      user: overrides.user ?? { sub: 'user-1' },
+      headers: overrides.headers ?? {},
+      query: {},
+      body: {},
+    };
+
+    return {
+      switchToHttp: () => ({
+        getRequest: () => request,
+      }),
+      getHandler: () => jest.fn(),
+      getClass: () => jest.fn(),
+    } as unknown as ExecutionContext;
+  };
+
+  beforeEach(async () => {
+    prisma = {
+      tenant_subscription: {
+        findUnique: jest.fn(),
+      },
+    };
+
+    redis = {
+      isAvailable: jest.fn().mockReturnValue(false),
+      get: jest.fn().mockResolvedValue(null),
+      set: jest.fn().mockResolvedValue(undefined),
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SubscriptionGuard,
+        Reflector,
+        { provide: PrismaService, useValue: prisma },
+        { provide: RedisService, useValue: redis },
+      ],
+    }).compile();
+
+    guard = module.get<SubscriptionGuard>(SubscriptionGuard);
+    reflector = module.get<Reflector>(Reflector);
+  });
+
+  it('should be defined', () => {
+    expect(guard).toBeDefined();
+  });
+
+  describe('when @Public() is set', () => {
+    it('should allow access', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === IS_PUBLIC_KEY) return true;
+        return false;
+      });
+
+      const context = mockExecutionContext();
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
+  });
+
+  describe('when @SkipSubscription() is set', () => {
+    it('should allow access', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_SUBSCRIPTION_KEY) return true;
+        return false;
+      });
+
+      const context = mockExecutionContext({ tenantId: 'tenant-1' });
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
+  });
+
+  describe('when no tenant ID is present', () => {
+    it('should allow access (non-tenant-scoped endpoint)', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+
+      const context = mockExecutionContext({ user: { sub: 'user-1' } });
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
+  });
+
+  describe('when tenant has active subscription', () => {
+    it('should allow access', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'active',
+        current_period_end: new Date(Date.now() + 86400000),
+      });
+
+      const context = mockExecutionContext({ tenantId: 'tenant-1' });
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
+  });
+
+  describe('when tenant has trial subscription', () => {
+    it('should allow access for "trial" status', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'trial',
+        current_period_end: null,
+      });
+
+      const context = mockExecutionContext({ tenantId: 'tenant-1' });
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
+
+    it('should allow access for "trialing" status', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'trialing',
+        current_period_end: null,
+      });
+
+      const context = mockExecutionContext({ tenantId: 'tenant-1' });
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
+  });
+
+  describe('when tenant has past_due subscription', () => {
+    it('should allow access (dunning period)', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'past_due',
+        current_period_end: new Date(Date.now() - 86400000),
+      });
+
+      const context = mockExecutionContext({ tenantId: 'tenant-1' });
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+    });
+  });
+
+  describe('when tenant has expired subscription', () => {
+    it('should throw 402 Payment Required', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'expired',
+        current_period_end: new Date(Date.now() - 86400000),
+      });
+
+      const context = mockExecutionContext({ tenantId: 'tenant-1' });
+      try {
+        await guard.canActivate(context);
+        fail('Expected HttpException');
+      } catch (error) {
+        expect(error).toBeInstanceOf(HttpException);
+        expect((error as HttpException).getStatus()).toBe(
+          HttpStatus.PAYMENT_REQUIRED,
+        );
+      }
+    });
+  });
+
+  describe('when tenant has suspended subscription', () => {
+    it('should throw 402 Payment Required', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'suspended',
+        current_period_end: new Date(Date.now() - 86400000 * 15),
+      });
+
+      const context = mockExecutionContext({ tenantId: 'tenant-1' });
+      try {
+        await guard.canActivate(context);
+        fail('Expected HttpException');
+      } catch (error) {
+        expect(error).toBeInstanceOf(HttpException);
+        expect((error as HttpException).getStatus()).toBe(
+          HttpStatus.PAYMENT_REQUIRED,
+        );
+      }
+    });
+  });
+
+  describe('when tenant has cancelled subscription', () => {
+    it('should throw 402 Payment Required', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'cancelled',
+        current_period_end: new Date(Date.now() - 86400000),
+      });
+
+      const context = mockExecutionContext({ tenantId: 'tenant-1' });
+      try {
+        await guard.canActivate(context);
+        fail('Expected HttpException');
+      } catch (error) {
+        expect(error).toBeInstanceOf(HttpException);
+        expect((error as HttpException).getStatus()).toBe(
+          HttpStatus.PAYMENT_REQUIRED,
+        );
+      }
+    });
+  });
+
+  describe('when tenant has no subscription', () => {
+    it('should throw 402 Payment Required', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue(null);
+
+      const context = mockExecutionContext({ tenantId: 'tenant-1' });
+      try {
+        await guard.canActivate(context);
+        fail('Expected HttpException');
+      } catch (error) {
+        expect(error).toBeInstanceOf(HttpException);
+        expect((error as HttpException).getStatus()).toBe(
+          HttpStatus.PAYMENT_REQUIRED,
+        );
+      }
+    });
+  });
+
+  describe('caching', () => {
+    it('should use cached status on second call', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'active',
+        current_period_end: new Date(Date.now() + 86400000),
+      });
+
+      const context = mockExecutionContext({ tenantId: 'tenant-cache' });
+
+      // First call — hits DB
+      await guard.canActivate(context);
+      expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledTimes(1);
+
+      // Second call — should use in-memory cache (Redis is unavailable)
+      await guard.canActivate(context);
+      expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledTimes(1);
+    });
+
+    it('should use Redis cache when available', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      redis.isAvailable.mockReturnValue(true);
+      redis.get.mockResolvedValue({
+        status: 'active',
+        currentPeriodEnd: new Date().toISOString(),
+        fetchedAt: Date.now(),
+      });
+
+      const context = mockExecutionContext({ tenantId: 'tenant-redis' });
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+
+      // DB should NOT have been called
+      expect(prisma.tenant_subscription.findUnique).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('tenant ID resolution', () => {
+    it('should resolve from request.tenantId', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'active',
+        current_period_end: new Date(Date.now() + 86400000),
+      });
+
+      const context = mockExecutionContext({ tenantId: 'from-roles-guard' });
+      await guard.canActivate(context);
+      expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledWith({
+        where: { tenant_id: 'from-roles-guard' },
+        select: { status: true, current_period_end: true },
+      });
+    });
+
+    it('should resolve from user.tenant_id', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'active',
+        current_period_end: new Date(Date.now() + 86400000),
+      });
+
+      const context = mockExecutionContext({
+        user: { sub: 'user-1', tenant_id: 'from-jwt' },
+      });
+      await guard.canActivate(context);
+      expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledWith({
+        where: { tenant_id: 'from-jwt' },
+        select: { status: true, current_period_end: true },
+      });
+    });
+
+    it('should resolve from X-Tenant-ID header', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(false);
+      prisma.tenant_subscription.findUnique.mockResolvedValue({
+        status: 'active',
+        current_period_end: new Date(Date.now() + 86400000),
+      });
+
+      const context = mockExecutionContext({
+        headers: { 'x-tenant-id': 'from-header' },
+      });
+      await guard.canActivate(context);
+      expect(prisma.tenant_subscription.findUnique).toHaveBeenCalledWith({
+        where: { tenant_id: 'from-header' },
+        select: { status: true, current_period_end: true },
+      });
+    });
+  });
+});

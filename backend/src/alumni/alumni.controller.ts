@@ -46,10 +46,6 @@ export class AlumniController {
   constructor(private readonly alumniService: AlumniService) {}
 
   // ========== ALUMNI ==========
-  @ApiOperation({ summary: 'Create alumni record' })
-  @ApiResponse({ status: 201, description: 'Create alumni record' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create an alumni record' })

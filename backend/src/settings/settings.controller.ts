@@ -31,9 +31,6 @@ export class SettingsController {
 
   // ========== AI SETTINGS ==========
 
-  @ApiOperation({ summary: 'Get AI settings' })
-  @ApiResponse({ status: 200, description: 'Get AI settings' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('ai')
   @ApiOperation({ summary: 'Get AI settings' })
   @ApiResponse({ status: 200, description: 'AI settings returned' })

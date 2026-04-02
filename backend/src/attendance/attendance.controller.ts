@@ -44,10 +44,6 @@ export class AttendanceController {
 
   // ============ RECORDS ============
 
-  @ApiOperation({ summary: 'Create attendance record for a class' })
-  @ApiResponse({ status: 201, description: 'Create attendance record for a class' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('records')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create an attendance record for a class on a date' })

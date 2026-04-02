@@ -45,9 +45,6 @@ export class CommunicationController {
 
   // ============ MESSAGES ============
 
-  @ApiOperation({ summary: 'List messages for this school' })
-  @ApiResponse({ status: 200, description: 'List messages for this school' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('messages')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.PARENT, UserRole.STUDENT, UserRole.HOD)
   @ApiOperation({ summary: 'List messages for the current user with optional filters' })

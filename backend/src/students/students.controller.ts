@@ -45,10 +45,6 @@ interface StudentQueryParams {
 export class StudentsController {
   constructor(private readonly studentsService: StudentsService) {}
 
-  @ApiOperation({ summary: 'Create student enrollment' })
-  @ApiResponse({ status: 201, description: 'Create student enrollment' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Create a new student' })

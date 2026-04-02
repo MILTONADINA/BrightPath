@@ -17,6 +17,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   IncrementUsageDto,
@@ -36,6 +37,7 @@ interface AuthenticatedRequest extends Request {
 @ApiTags('Finance - Billing')
 @ApiBearerAuth('supabase-jwt')
 @Controller('billing')
+@SkipSubscription()
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingController {
   private readonly logger = new Logger(BillingController.name);

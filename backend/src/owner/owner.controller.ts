@@ -32,9 +32,6 @@ export class OwnerController {
 
   // ========== ORGANIZATION ==========
 
-  @ApiOperation({ summary: 'List organizations for owner' })
-  @ApiResponse({ status: 200, description: 'List organizations for owner' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('organizations')
   @ApiOperation({ summary: 'List organizations' })
   @Roles(UserRole.OWNER)

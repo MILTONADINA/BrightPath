@@ -39,9 +39,6 @@ export class OrganizationController {
 
   constructor(private readonly organizationService: OrganizationService) {}
 
-  @ApiOperation({ summary: 'Get organization metrics' })
-  @ApiResponse({ status: 200, description: 'Get organization metrics' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('metrics')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'Get organization metrics' })

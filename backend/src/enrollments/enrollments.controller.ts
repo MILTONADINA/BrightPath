@@ -41,9 +41,6 @@ import {
 export class EnrollmentsController {
   constructor(private readonly enrollmentsService: EnrollmentsService) {}
 
-  @ApiOperation({ summary: 'List enrollments for this school' })
-  @ApiResponse({ status: 200, description: 'List enrollments for this school' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get()
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List all enrollments with optional filters' })

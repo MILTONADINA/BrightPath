@@ -38,9 +38,6 @@ import {
 export class PlatformController {
   constructor(private readonly platformService: PlatformService) {}
 
-  @ApiOperation({ summary: 'Get platform-wide statistics' })
-  @ApiResponse({ status: 200, description: 'Get platform-wide statistics' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('stats')
   @ApiOperation({ summary: 'Get platform-wide statistics' })
   @Roles(UserRole.PLATFORM_ADMIN, UserRole.ADMIN)

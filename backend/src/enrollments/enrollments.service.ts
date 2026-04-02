@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 
 interface EnrollmentFilters {
   classSectionId?: string;
@@ -9,7 +10,10 @@ interface EnrollmentFilters {
 
 @Injectable()
 export class EnrollmentsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    @Inject(forwardRef(() => AuditService)) private auditService: AuditService,
+  ) {}
 
   // ============================================
   // TENANT OWNERSHIP VERIFICATION
@@ -226,7 +230,7 @@ export class EnrollmentsService {
     tenant_id: string;
     enrollment_date?: string;
   }) {
-    return this.prisma.student_enrollments.create({
+    const enrollment = await this.prisma.student_enrollments.create({
       data: {
         student_id: data.student_id,
         class_section_id: data.class_section_id,
@@ -239,6 +243,17 @@ export class EnrollmentsService {
         status: 'enrolled',
       },
     });
+
+    this.auditService.log({
+      tenantId: data.tenant_id,
+      userId: 'system',
+      action: 'CREATE',
+      resourceType: 'Enrollment',
+      resourceId: enrollment.id,
+      changes: { studentId: data.student_id, classSectionId: data.class_section_id },
+    });
+
+    return enrollment;
   }
 
   async update(tenantId: string, id: string, updates: { status?: string }) {

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { EnrollmentsService } from './enrollments.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 
 describe('EnrollmentsService', () => {
   let service: EnrollmentsService;
@@ -29,6 +30,7 @@ describe('EnrollmentsService', () => {
           provide: PrismaService,
           useValue: mockPrismaService,
         },
+        { provide: AuditService, useValue: { log: jest.fn() } },
       ],
     }).compile();
 

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { StaffService } from './staff.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
 
 describe('StaffService', () => {
   let service: StaffService;
@@ -52,6 +53,7 @@ describe('StaffService', () => {
           provide: 'SUPABASE_CLIENT',
           useValue: mockSupabaseClient,
         },
+        { provide: AuditService, useValue: { log: jest.fn() } },
       ],
     }).compile();
 

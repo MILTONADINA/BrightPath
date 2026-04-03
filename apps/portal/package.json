@@ -20,6 +20,7 @@
     "test:watch": "vitest --no-coverage",
     "test:coverage": "vitest run --coverage",
     "test:a11y": "vitest run src/tests/a11y",
+    "e2e": "playwright test",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:check": "tsx ../../scripts/check-e2e-prerequisites.ts",

@@ -39,6 +39,7 @@ export const PRODUCTION_CSP: CSPDirectives = {
     "'self'",
     "https://cdn.jsdelivr.net", // For external libraries if needed
     "https://js.stripe.com", // Stripe payments
+    "https://us-assets.i.posthog.com", // PostHog analytics
   ],
   'style-src': [
     "'self'",
@@ -63,6 +64,8 @@ export const PRODUCTION_CSP: CSPDirectives = {
     "https://api.stripe.com", // Stripe API
     "https://sentry.io", // Error reporting
     "https://*.sentry.io", // Error reporting
+    "https://us.i.posthog.com", // PostHog analytics ingest
+    "https://us-assets.i.posthog.com", // PostHog assets
   ],
   'frame-src': [
     "'self'",

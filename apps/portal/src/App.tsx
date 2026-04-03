@@ -16,6 +16,7 @@ import { SplashScreen } from "@/components/pwa/SplashScreen";
 import { OfflineIndicator } from "@/components/offline/OfflineIndicator";
 import { RealtimeToast } from "@/components/common/RealtimeToast";
 import { AppWrapper } from "@/components/AppWrapper";
+import { TourProvider } from "@/components/onboarding/TourProvider";
 import { store } from "@/store";
 import { muiTheme } from "@/theme/muiTheme";
 import "@/i18n/config";
@@ -91,16 +92,18 @@ const App = () => {
                   {/* Inner ErrorBoundary: renders the rich "Something went wrong" UI */}
                   <ErrorBoundary>
                     <AuthProvider>
-                      <AppWrapper>
-                        <SplashScreen />
-                        <SkipToContent />
-                        <AppRoutes />
-                        <PWAInstallPrompt />
-                        <UpdateNotification />
-                        <OfflineIndicator />
-                        <RealtimeToast />
-                        <Toaster />
-                      </AppWrapper>
+                      <TourProvider>
+                        <AppWrapper>
+                          <SplashScreen />
+                          <SkipToContent />
+                          <AppRoutes />
+                          <PWAInstallPrompt />
+                          <UpdateNotification />
+                          <OfflineIndicator />
+                          <RealtimeToast />
+                          <Toaster />
+                        </AppWrapper>
+                      </TourProvider>
                     </AuthProvider>
                   </ErrorBoundary>
                 </BrowserRouter>

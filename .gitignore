@@ -8,6 +8,10 @@ coverage/
 *.lcov
 .nyc_output
 test-results/
+
+# k6 load test results (large JSON files)
+k6/results/
+!k6/results/.gitkeep
 playwright-report/
 
 # Production

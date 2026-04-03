@@ -7,6 +7,7 @@ import { useRTL } from "@/hooks/useRTL";
 import { useAccessibility } from "@/hooks/useAccessibility";
 import { useRealtimeNotifications } from "@/hooks/useRealtimeNotifications";
 import { useAnalyticsTracking } from "@/hooks/useAnalyticsTracking";
+import { usePostHogAnalytics } from "@/hooks/usePostHogAnalytics";
 import { useAuth } from "@/contexts/AuthContext";
 import { ReactNode } from "react";
 
@@ -28,6 +29,9 @@ export function AppWrapper({ children }: AppWrapperProps) {
 
   // Initialize analytics tracking for page views
   useAnalyticsTracking();
+
+  // Initialize PostHog analytics (page views, user identification)
+  usePostHogAnalytics();
 
   return <>{children}</>;
 }

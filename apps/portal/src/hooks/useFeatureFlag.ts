@@ -12,7 +12,12 @@ type FeatureFlagKey =
   | "payments_webhooks"
   | "offline_packs"
   | "analytics_kpis"
-  | "multilingual_packs";
+  | "multilingual_packs"
+  | "realtime-messaging"
+  | "advanced-analytics"
+  | "bulk-sms"
+  | "mobile-money-payments"
+  | "parent-portal";
 
 export function useFeatureFlag(key: FeatureFlagKey) {
   return useQuery({

@@ -14,6 +14,7 @@ export interface ServiceWorkerConfig {
 
 let isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
 const listeners: Set<(online: boolean) => void> = new Set();
+let swRegistered = false;
 
 export function getOnlineStatus(): boolean {
   return isOnline;
@@ -33,6 +34,10 @@ export function registerServiceWorker(config: ServiceWorkerConfig = {}): void {
     prodConsole.log('[SW] Service workers not supported');
     return;
   }
+
+  // Idempotency guard: only register listeners once
+  if (swRegistered) return;
+  swRegistered = true;
 
   // Monitor online/offline status
   window.addEventListener('online', () => {

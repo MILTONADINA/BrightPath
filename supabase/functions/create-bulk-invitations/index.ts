@@ -140,7 +140,6 @@ serve(async (req: Request) => {
     return new Response(
       JSON.stringify({
         error: "Failed to create invitations",
-        details: error.message,
       }),
       {
         status: 500,

@@ -132,7 +132,6 @@ serve(async (req: Request) => {
     return new Response(
       JSON.stringify({
         error: "Authentication failed",
-        details: error.message,
       }),
       {
         status: 500,

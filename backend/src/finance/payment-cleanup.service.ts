@@ -48,73 +48,127 @@ export class PaymentCleanupService {
 
     this.logger.log(`Found ${stalePayments.length} stale PENDING payments`);
 
-    for (const payment of stalePayments) {
-      try {
-        const metadata = (payment.metadata as Record<string, unknown>) || {};
-        const retryCount = (metadata.cleanup_retries as number) || 0;
+    // Separate payments that have exceeded retries (no HTTP call needed)
+    const needsReviewPayments: typeof stalePayments = [];
+    const toQuery: typeof stalePayments = [];
 
-        if (retryCount >= 5) {
-          await this.prisma.payments.update({
+    for (const payment of stalePayments) {
+      const metadata = (payment.metadata as Record<string, unknown>) || {};
+      const retryCount = (metadata.cleanup_retries as number) || 0;
+      if (retryCount >= 5) {
+        needsReviewPayments.push(payment);
+      } else {
+        toQuery.push(payment);
+      }
+    }
+
+    // Batch-update all needs_review payments at once
+    if (needsReviewPayments.length > 0) {
+      await Promise.all(
+        needsReviewPayments.map((payment) => {
+          const metadata = (payment.metadata as Record<string, unknown>) || {};
+          const retryCount = (metadata.cleanup_retries as number) || 0;
+          this.logger.warn(`Payment ${payment.id} → NEEDS_REVIEW after ${retryCount} retries`);
+          return this.prisma.payments.update({
             where: { id: payment.id },
             data: {
               status: 'needs_review',
               metadata: { ...metadata, cleanup_retries: retryCount, resolved_at: new Date().toISOString() },
             },
           });
-          this.logger.warn(`Payment ${payment.id} → NEEDS_REVIEW after ${retryCount} retries`);
-          continue;
-        }
+        }),
+      );
+    }
 
-        // Query provider for actual status
+    // Query providers sequentially (external HTTP calls are inherently sequential)
+    // Then collect results for batched DB updates
+    const completedPayments: { payment: typeof stalePayments[0]; metadata: Record<string, unknown>; retryCount: number }[] = [];
+    const failedPayments: { payment: typeof stalePayments[0]; metadata: Record<string, unknown>; retryCount: number }[] = [];
+    const stillPendingPayments: { payment: typeof stalePayments[0]; metadata: Record<string, unknown>; retryCount: number }[] = [];
+
+    for (const payment of toQuery) {
+      try {
+        const metadata = (payment.metadata as Record<string, unknown>) || {};
+        const retryCount = (metadata.cleanup_retries as number) || 0;
+
         const providerStatus = await this.queryProviderStatus(
           payment.payment_method,
           payment.payment_reference,
         );
 
         if (providerStatus === 'completed') {
-          await this.prisma.payments.update({
+          completedPayments.push({ payment, metadata, retryCount });
+        } else if (providerStatus === 'failed') {
+          failedPayments.push({ payment, metadata, retryCount });
+        } else {
+          stillPendingPayments.push({ payment, metadata, retryCount });
+        }
+      } catch (error) {
+        this.logger.error(`Failed to resolve payment ${payment.id}: ${error}`);
+      }
+    }
+
+    // Batch all DB updates in a single transaction
+    if (completedPayments.length > 0 || failedPayments.length > 0 || stillPendingPayments.length > 0) {
+      const operations: ReturnType<typeof this.prisma.payments.update>[] = [];
+
+      for (const { payment, metadata, retryCount } of completedPayments) {
+        operations.push(
+          this.prisma.payments.update({
             where: { id: payment.id },
             data: {
               status: 'completed',
               metadata: { ...metadata, resolved_by: 'cleanup_job', resolved_at: new Date().toISOString() },
             },
-          });
-
-          // Update invoice balance if linked
-          if (payment.invoice_id) {
-            await this.prisma.invoices.update({
+          }),
+        );
+        if (payment.invoice_id) {
+          operations.push(
+            this.prisma.invoices.update({
               where: { id: payment.invoice_id },
-              data: {
-                amount_paid: { increment: Number(payment.amount) },
-              },
-            });
-          }
+              data: { amount_paid: { increment: Number(payment.amount) } },
+            }) as any,
+          );
+        }
+        this.logger.log(`Payment ${payment.id} → COMPLETED (confirmed by provider)`);
+      }
 
-          await this.logResolution(payment, 'completed', retryCount);
-          this.logger.log(`Payment ${payment.id} → COMPLETED (confirmed by provider)`);
-        } else if (providerStatus === 'failed') {
-          await this.prisma.payments.update({
+      for (const { payment, metadata, retryCount } of failedPayments) {
+        operations.push(
+          this.prisma.payments.update({
             where: { id: payment.id },
             data: {
               status: 'failed',
               metadata: { ...metadata, cleanup_retries: retryCount + 1, failed_reason: 'Provider confirmed failure', resolved_at: new Date().toISOString() },
             },
-          });
-          await this.logResolution(payment, 'failed', retryCount);
-          this.logger.log(`Payment ${payment.id} → FAILED (confirmed by provider)`);
-        } else {
-          // Still pending or query failed — increment retry
-          await this.prisma.payments.update({
+          }),
+        );
+        this.logger.log(`Payment ${payment.id} → FAILED (confirmed by provider)`);
+      }
+
+      for (const { payment, metadata, retryCount } of stillPendingPayments) {
+        operations.push(
+          this.prisma.payments.update({
             where: { id: payment.id },
             data: {
               metadata: { ...metadata, cleanup_retries: retryCount + 1 },
             },
-          });
-          this.logger.log(`Payment ${payment.id} — still pending, retry ${retryCount + 1}/5`);
-        }
-      } catch (error) {
-        this.logger.error(`Failed to resolve payment ${payment.id}: ${error}`);
+          }),
+        );
+        this.logger.log(`Payment ${payment.id} — still pending, retry ${retryCount + 1}/5`);
       }
+
+      await this.prisma.$transaction(operations);
+
+      // Log resolutions after the transaction succeeds
+      await Promise.all([
+        ...completedPayments.map(({ payment, retryCount }) =>
+          this.logResolution(payment, 'completed', retryCount),
+        ),
+        ...failedPayments.map(({ payment, retryCount }) =>
+          this.logResolution(payment, 'failed', retryCount),
+        ),
+      ]);
     }
   }
 

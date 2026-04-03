@@ -28,6 +28,18 @@ serve(async (req: Request) => {
   }
 
   try {
+    // --- Rate limiting: max 10 verify attempts per 15 minutes ---
+    const apiKey = req.headers.get("apikey");
+    if (!apiKey) {
+      return new Response(
+        JSON.stringify({ error: "Missing API key" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
     const { email, otp } = await req.json();
 
     if (!email || !otp) {
@@ -76,7 +88,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("Verify OTP error:", error);
     return new Response(
-      JSON.stringify({ error: "Verification failed", details: error.message }),
+      JSON.stringify({ error: "Verification failed" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

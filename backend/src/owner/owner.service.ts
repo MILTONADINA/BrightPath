@@ -294,46 +294,38 @@ export class OwnerService {
       take: 100,
     });
 
-    const results: {
-      school_id: string;
-      school_name: string;
-      student_count: number;
-      staff_count: number;
-      total_revenue: number;
-      collection_rate: number;
-      attendance_rate: number;
-      avg_gpa: number;
-      active_plan: null;
-    }[] = [];
+    // Batch groupBy for student and staff counts by organization_id
+    const [studentCounts, staffCounts] = await Promise.all([
+      this.prisma.students.groupBy({
+        by: ['organization_id'],
+        where: { tenant_id: tenantId },
+        _count: { id: true },
+      }),
+      this.prisma.staff.groupBy({
+        by: ['organization_id'],
+        where: { tenant_id: tenantId },
+        _count: { id: true },
+      }),
+    ]);
 
-    for (const school of schools) {
-      const [studentCount, staffCount] = await Promise.all([
-        this.prisma.students.count({
-          where: {
-            tenant_id: tenantId,
-            organization_id: school.organization_id ?? undefined,
-          },
-        }),
-        this.prisma.staff.count({
-          where: {
-            tenant_id: tenantId,
-            organization_id: school.organization_id ?? undefined,
-          },
-        }),
-      ]);
-      results.push({
-        school_id: school.id,
-        school_name: school.name,
-        student_count: studentCount,
-        staff_count: staffCount,
-        total_revenue: 0,
-        collection_rate: 0,
-        attendance_rate: 0,
-        avg_gpa: 0,
-        active_plan: null,
-      });
-    }
-    return results;
+    const studentCountMap = new Map<string | null, number>(
+      studentCounts.map((s) => [s.organization_id, s._count.id]),
+    );
+    const staffCountMap = new Map<string | null, number>(
+      staffCounts.map((s) => [s.organization_id, s._count.id]),
+    );
+
+    return schools.map((school) => ({
+      school_id: school.id,
+      school_name: school.name,
+      student_count: studentCountMap.get(school.organization_id) ?? 0,
+      staff_count: staffCountMap.get(school.organization_id) ?? 0,
+      total_revenue: 0,
+      collection_rate: 0,
+      attendance_rate: 0,
+      avg_gpa: 0,
+      active_plan: null,
+    }));
   }
 
   getSharedResources(_tenantId: string): unknown[] {
@@ -393,43 +385,49 @@ export class OwnerService {
       orderBy: { name: 'asc' },
     });
 
-    const result = await Promise.all(
-      schools.map(async (school) => {
-        const [studentCount, staffCount, principal] = await Promise.all([
-          this.prisma.students.count({
-            where: {
-              tenant_id: tenantId,
-              organization_id: school.organization_id ?? undefined,
-              current_status: 'active',
-            },
-          }),
-          this.prisma.staff.count({
-            where: {
-              tenant_id: tenantId,
-              organization_id: school.organization_id ?? undefined,
-              deleted_at: null,
-            },
-          }),
-          school.principal_id
-            ? this.prisma.profiles.findUnique({
-                where: { id: school.principal_id },
-                select: { full_name: true },
-              })
-            : null,
-        ]);
-
-        return {
-          id: school.id,
-          name: school.name,
-          status: school.is_active ? 'active' : 'inactive',
-          student_count: studentCount,
-          staff_count: staffCount,
-          principal_name: principal?.full_name ?? null,
-        };
+    // Batch-fetch counts and principals instead of N+1 queries per school
+    const [studentCounts, staffCounts] = await Promise.all([
+      this.prisma.students.groupBy({
+        by: ['organization_id'],
+        where: { tenant_id: tenantId, current_status: 'active' },
+        _count: { id: true },
       }),
+      this.prisma.staff.groupBy({
+        by: ['organization_id'],
+        where: { tenant_id: tenantId, deleted_at: null },
+        _count: { id: true },
+      }),
+    ]);
+
+    const studentCountMap = new Map<string | null, number>(
+      studentCounts.map((s) => [s.organization_id, s._count.id]),
+    );
+    const staffCountMap = new Map<string | null, number>(
+      staffCounts.map((s) => [s.organization_id, s._count.id]),
     );
 
-    return result;
+    // Batch-fetch all principal profiles
+    const principalIds = schools
+      .map((s) => s.principal_id)
+      .filter((id): id is string => !!id);
+
+    const principals = principalIds.length > 0
+      ? await this.prisma.profiles.findMany({
+          where: { id: { in: principalIds } },
+          select: { id: true, full_name: true },
+        })
+      : [];
+
+    const principalMap = new Map(principals.map((p) => [p.id, p.full_name]));
+
+    return schools.map((school) => ({
+      id: school.id,
+      name: school.name,
+      status: school.is_active ? 'active' : 'inactive',
+      student_count: studentCountMap.get(school.organization_id) ?? 0,
+      staff_count: staffCountMap.get(school.organization_id) ?? 0,
+      principal_name: school.principal_id ? (principalMap.get(school.principal_id) ?? null) : null,
+    }));
   }
 
   // ========== DASHBOARD METRICS ==========
@@ -450,35 +448,35 @@ export class OwnerService {
       select: { id: true, name: true, organization_id: true },
     });
 
-    const collectionRates = await Promise.all(
-      schools.map(async (school) => {
-        const invoices = await this.prisma.invoices.findMany({
-          where: {
-            tenant_id: tenantId,
-            organization_id: school.organization_id ?? undefined,
-          },
-          select: { total_amount: true, amount_paid: true },
-        });
+    // Single query for all invoices scoped to tenant, then group in memory
+    const allInvoices = await this.prisma.invoices.findMany({
+      where: { tenant_id: tenantId },
+      select: { total_amount: true, amount_paid: true, organization_id: true },
+    });
 
-        const totalInvoiced = invoices.reduce(
-          (sum, inv) => sum + Number(inv.total_amount || 0),
-          0,
-        );
-        const totalPaid = invoices.reduce(
-          (sum, inv) => sum + Number(inv.amount_paid || 0),
-          0,
-        );
+    // Group invoice totals by organization_id
+    const invoicesByOrg = new Map<string, { totalInvoiced: number; totalPaid: number }>();
+    for (const inv of allInvoices) {
+      const orgId = inv.organization_id ?? '';
+      if (!invoicesByOrg.has(orgId)) {
+        invoicesByOrg.set(orgId, { totalInvoiced: 0, totalPaid: 0 });
+      }
+      const entry = invoicesByOrg.get(orgId)!;
+      entry.totalInvoiced += Number(inv.total_amount || 0);
+      entry.totalPaid += Number(inv.amount_paid || 0);
+    }
 
-        return {
-          schoolId: school.id,
-          schoolName: school.name,
-          rate:
-            totalInvoiced > 0
-              ? Math.round((totalPaid / totalInvoiced) * 100)
-              : 0,
-        };
-      }),
-    );
+    const collectionRates = schools.map((school) => {
+      const orgData = invoicesByOrg.get(school.organization_id ?? '') ?? { totalInvoiced: 0, totalPaid: 0 };
+      return {
+        schoolId: school.id,
+        schoolName: school.name,
+        rate:
+          orgData.totalInvoiced > 0
+            ? Math.round((orgData.totalPaid / orgData.totalInvoiced) * 100)
+            : 0,
+      };
+    });
 
     return { recentEnrollments, collectionRates };
   }
@@ -510,6 +508,7 @@ export class OwnerService {
         created_at: { gte: startDate, lte: endDate },
       },
       select: { total_amount: true, amount_paid: true },
+      take: 10000,
     });
 
     const totalRevenue = invoices.reduce(
@@ -521,53 +520,64 @@ export class OwnerService {
       0,
     );
 
-    // Enrollment trend: last 6 months
-    const enrollmentTrend: { month: string; count: number }[] = [];
-    for (let i = 5; i >= 0; i--) {
-      const monthStart = new Date();
-      monthStart.setMonth(monthStart.getMonth() - i, 1);
-      monthStart.setHours(0, 0, 0, 0);
-      const monthEnd = new Date(monthStart);
-      monthEnd.setMonth(monthEnd.getMonth() + 1);
+    // Build the 6-month date range
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5, 1);
+    sixMonthsAgo.setHours(0, 0, 0, 0);
+    const now = new Date();
 
-      const count = await this.prisma.students.count({
+    // Single query for all enrollments in the 6-month window, then group by month in memory
+    const [recentStudents, recentInvoices] = await Promise.all([
+      this.prisma.students.findMany({
         where: {
           tenant_id: tenantId,
-          enrollment_date: { gte: monthStart, lt: monthEnd },
+          enrollment_date: { gte: sixMonthsAgo },
         },
-      });
+        select: { enrollment_date: true },
+      }),
+      this.prisma.invoices.findMany({
+        where: {
+          tenant_id: tenantId,
+          created_at: { gte: sixMonthsAgo },
+        },
+        select: { amount_paid: true, created_at: true },
+      }),
+    ]);
 
-      enrollmentTrend.push({
-        month: monthStart.toISOString().slice(0, 7),
-        count,
-      });
+    // Group enrollments by month
+    const enrollmentsByMonth = new Map<string, number>();
+    for (const s of recentStudents) {
+      if (s.enrollment_date) {
+        const month = new Date(s.enrollment_date).toISOString().slice(0, 7);
+        enrollmentsByMonth.set(month, (enrollmentsByMonth.get(month) ?? 0) + 1);
+      }
     }
 
-    // Revenue trend: last 6 months
+    // Group revenue by month
+    const revenueByMonth = new Map<string, number>();
+    for (const inv of recentInvoices) {
+      if (inv.created_at) {
+        const month = new Date(inv.created_at).toISOString().slice(0, 7);
+        revenueByMonth.set(month, (revenueByMonth.get(month) ?? 0) + Number(inv.amount_paid || 0));
+      }
+    }
+
+    // Build trends for the last 6 months
+    const enrollmentTrend: { month: string; count: number }[] = [];
     const revenueTrend: { month: string; revenue: number }[] = [];
     for (let i = 5; i >= 0; i--) {
       const monthStart = new Date();
       monthStart.setMonth(monthStart.getMonth() - i, 1);
       monthStart.setHours(0, 0, 0, 0);
-      const monthEnd = new Date(monthStart);
-      monthEnd.setMonth(monthEnd.getMonth() + 1);
+      const monthKey = monthStart.toISOString().slice(0, 7);
 
-      const monthInvoices = await this.prisma.invoices.findMany({
-        where: {
-          tenant_id: tenantId,
-          created_at: { gte: monthStart, lt: monthEnd },
-        },
-        select: { amount_paid: true },
+      enrollmentTrend.push({
+        month: monthKey,
+        count: enrollmentsByMonth.get(monthKey) ?? 0,
       });
-
-      const monthRevenue = monthInvoices.reduce(
-        (sum, inv) => sum + Number(inv.amount_paid || 0),
-        0,
-      );
-
       revenueTrend.push({
-        month: monthStart.toISOString().slice(0, 7),
-        revenue: monthRevenue,
+        month: monthKey,
+        revenue: revenueByMonth.get(monthKey) ?? 0,
       });
     }
 

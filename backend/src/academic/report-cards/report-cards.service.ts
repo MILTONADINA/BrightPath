@@ -74,14 +74,26 @@ export class ReportCardsService {
         subjects: true,
         assessments: true,
       },
+      take: 500,
     });
 
-    // Fetch attendance entries
+    // Fetch attendance entries scoped to the current term date range
     const attendanceEntries = await this.prisma.attendance_entries.findMany({
       where: {
         student_id: studentId,
         tenant_id: tenantId,
+        ...(term?.start_date || term?.end_date
+          ? {
+              attendance_records: {
+                date: {
+                  ...(term.start_date ? { gte: new Date(term.start_date) } : {}),
+                  ...(term.end_date ? { lte: new Date(term.end_date) } : {}),
+                },
+              },
+            }
+          : {}),
       },
+      take: 1000,
     });
 
     // Get current class name from enrollment
@@ -128,7 +140,7 @@ export class ReportCardsService {
         status: 'enrolled',
       },
       include: {
-        students: true,
+        students: { select: { id: true, first_name: true, last_name: true } },
       },
     });
 

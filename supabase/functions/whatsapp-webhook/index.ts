@@ -83,11 +83,43 @@ serve(async (req) => {
 
     // Handle webhook events (POST request)
     if (req.method === "POST") {
+      // --- X-Hub-Signature-256 verification ---
+      const WHATSAPP_APP_SECRET = Deno.env.get("WHATSAPP_APP_SECRET");
+      if (!WHATSAPP_APP_SECRET) {
+        console.error("[WhatsApp Webhook] WHATSAPP_APP_SECRET not configured — rejecting request");
+        return new Response(JSON.stringify({ error: "Webhook secret not configured" }), {
+          status: 503,
+          headers: JSON_HEADERS,
+        });
+      }
+
+      const signature = req.headers.get("X-Hub-Signature-256");
+      const body = await req.text();
+
+      if (!signature) {
+        return new Response("Missing signature", { status: 403, headers: JSON_HEADERS });
+      }
+
+      const key = await crypto.subtle.importKey(
+        "raw",
+        new TextEncoder().encode(WHATSAPP_APP_SECRET),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+      const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
+      const expectedSignature = "sha256=" + Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0")).join("");
+
+      if (signature !== expectedSignature) {
+        console.warn("[WhatsApp Webhook] REJECTED — invalid X-Hub-Signature-256");
+        return new Response("Invalid signature", { status: 403, headers: JSON_HEADERS });
+      }
+
       const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
       const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
       const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-      const payload: WebhookPayload = await req.json();
+      const payload: WebhookPayload = JSON.parse(body);
 
       // Verify this is from WhatsApp
       if (payload.object !== "whatsapp_business_account") {
@@ -172,7 +204,7 @@ serve(async (req) => {
     });
   } catch (error) {
     console.error("Webhook error:", error);
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: "Internal server error" }), {
       status: 500,
       headers: JSON_HEADERS,
     });
@@ -194,15 +226,8 @@ async function findTenantByPhone(
     .single();
 
   if (error || !data) {
-    // Return first active tenant as fallback (for demo/testing)
-    const { data: fallback } = await supabase
-      .from("tenants")
-      .select("id")
-      .eq("status", "active")
-      .limit(1)
-      .single();
-
-    return fallback?.id || null;
+    console.warn(`[WhatsApp Webhook] No tenant found for phone: ${phoneNumber}`);
+    return null;
   }
 
   return data.id;

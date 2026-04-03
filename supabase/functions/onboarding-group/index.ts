@@ -180,7 +180,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('Error in onboarding-group:', error)
     return new Response(
-      JSON.stringify({ error: error.message || 'Internal server error' }),
+      JSON.stringify({ error: 'Internal server error' }),
       { headers: { ...corsHeaders(req.headers.get('origin')), 'Content-Type': 'application/json' }, status: 400 }
     )
   }

@@ -145,7 +145,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("Seed data error:", error);
     return new Response(
-      JSON.stringify({ error: "Seeding failed", details: error.message }),
+      JSON.stringify({ error: "Seeding failed" }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

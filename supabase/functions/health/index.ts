@@ -34,7 +34,7 @@ serve(async (req) => {
         return new Response(
             JSON.stringify({
                 status: 'error',
-                error: error.message,
+                error: "Internal server error",
             }),
             {
                 headers: { ...corsHeaders(req.headers.get('origin')), 'Content-Type': 'application/json' },

@@ -135,7 +135,8 @@ serve(async (req: Request) => {
         }
       } catch (error) {
         results.failed++;
-        results.errors.push({ row: i + 1, error: error.message });
+        console.error(`Import row ${i + 1} failed:`, error);
+        results.errors.push({ row: i + 1, error: "Import failed for this row" });
       }
     }
 
@@ -167,7 +168,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("Import error:", error);
     return new Response(
-      JSON.stringify({ error: "Import failed", details: error.message }),
+      JSON.stringify({ error: "Import failed" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

@@ -34,6 +34,18 @@ serve(async (req) => {
   }
 
   try {
+    // --- Auth check: require API key ---
+    const apiKey = req.headers.get("apikey");
+    if (!apiKey) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Missing API key" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders(req.headers.get('origin')), 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
     const { to, code, firstName }: EmailRequest = await req.json()
 
     // Validate inputs
@@ -155,7 +167,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: false,
-        error: error.message,
+        error: "Internal server error",
       }),
       {
         headers: { ...corsHeaders(req.headers.get('origin')), 'Content-Type': 'application/json' },

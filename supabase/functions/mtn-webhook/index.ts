@@ -37,7 +37,11 @@ serve(async (req) => {
         });
       }
     } else {
-      console.warn("[MTN Webhook] MTN_WEBHOOK_SECRET not configured — accepting all requests (INSECURE)");
+      console.error("[MTN Webhook] MTN_WEBHOOK_SECRET not configured — rejecting all requests");
+      return new Response(JSON.stringify({ error: "Webhook secret not configured" }), {
+        status: 503,
+        headers: JSON_HEADERS,
+      });
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -147,7 +151,7 @@ serve(async (req) => {
 
   } catch (error) {
     console.error("MTN Webhook Error:", error);
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: "Internal server error" }), {
       status: 500,
       headers: JSON_HEADERS,
     });

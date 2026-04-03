@@ -1,0 +1,66 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { MessagesController } from './messages.controller';
+import { MessagesService } from './messages.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+
+describe('MessagesController (communication)', () => {
+  let controller: MessagesController;
+  let service: typeof mockService;
+
+  const mockService = {
+    create: jest.fn(),
+    findAll: jest.fn(),
+    findOne: jest.fn(),
+    markAsRead: jest.fn(),
+    delete: jest.fn(),
+    getThread: jest.fn(),
+  };
+
+  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [MessagesController],
+      providers: [{ provide: MessagesService, useValue: mockService }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get<MessagesController>(MessagesController);
+    service = mockService;
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  describe('CRUD operations', () => {
+    it('should create a message', () => {
+      service.create.mockResolvedValue({ id: 'm1' });
+      expect(controller.create({} as any, req)).resolves.toEqual({ id: 'm1' });
+    });
+
+    it('should list messages', () => {
+      service.findAll.mockResolvedValue([]);
+      expect(controller.findAll(req)).resolves.toEqual([]);
+    });
+
+    it('should mark as read', () => {
+      service.markAsRead.mockResolvedValue({ success: true });
+      expect(controller.markAsRead('m1', req)).resolves.toEqual({ success: true });
+    });
+
+    it('should delete a message', () => {
+      service.delete.mockResolvedValue({ deleted: true });
+      expect(controller.delete('m1', req)).resolves.toEqual({ deleted: true });
+    });
+
+    it('should get thread', () => {
+      service.getThread.mockResolvedValue({ root: {}, replies: [] });
+      expect(controller.getThread('m1', req)).resolves.toBeDefined();
+    });
+  });
+});

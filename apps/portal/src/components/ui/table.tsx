@@ -26,8 +26,9 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
         {...props}
       >
         {caption && (
-          <caption
-            style={{
+          <Box
+            component="caption"
+            sx={{
               position: "absolute",
               width: 1,
               height: 1,
@@ -40,7 +41,7 @@ const Table = React.forwardRef<HTMLTableElement, TableProps>(
             }}
           >
             {caption}
-          </caption>
+          </Box>
         )}
         {children}
       </MuiTable>

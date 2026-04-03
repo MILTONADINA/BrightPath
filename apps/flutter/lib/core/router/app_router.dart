@@ -6,6 +6,7 @@ import '../../features/auth/screens/login_screen.dart';
 import '../../features/dashboard/screens/home_screen.dart';
 import '../../features/attendance/screens/attendance_list_screen.dart';
 import '../../features/grades/screens/grades_screen.dart';
+import '../../features/grades/screens/grade_entry_screen.dart';
 import '../../features/messaging/screens/messages_screen.dart';
 import '../../features/messaging/screens/conversation_detail_screen.dart';
 import '../../features/timetable/screens/timetable_screen.dart';
@@ -23,6 +24,7 @@ export '../responsive/desktop_shell.dart' show AppShell;
 const _roleGuards = <String, List<String>>{
   '/attendance': ['teacher', 'admin', 'principal'],
   '/attendance/mark': ['teacher', 'admin', 'principal'],
+  '/grades/entry': ['teacher', 'admin'],
   '/payments': ['parent', 'student'],
 };
 
@@ -85,6 +87,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/grades',
             builder: (context, _) => const GradesScreen(),
+          ),
+          GoRoute(
+            path: '/grades/entry',
+            builder: (context, _) => const GradeEntryScreen(),
           ),
           GoRoute(
             path: '/messages',

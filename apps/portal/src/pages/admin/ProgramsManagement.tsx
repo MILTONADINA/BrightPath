@@ -9,15 +9,12 @@ import SchoolIcon from "@mui/icons-material/School";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
 import PeopleIcon from "@mui/icons-material/People";
-
 import SearchIcon from "@mui/icons-material/Search";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
@@ -37,14 +34,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   Table,
   TableBody,
   TableCell,
@@ -63,6 +52,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { ProgramDialog, programTypes } from "@/components/admin/ProgramDialog";
 
 interface Program {
   id: string;
@@ -78,16 +68,6 @@ interface Program {
   created_at: string;
   enrollment_count?: number;
 }
-
-const programTypes = [
-  { value: "certificate", label: "Certificate" },
-  { value: "diploma", label: "Diploma" },
-  { value: "associate_degree", label: "Associate Degree" },
-  { value: "bachelors", label: "Bachelor's Degree" },
-  { value: "masters", label: "Master's Degree" },
-  { value: "doctorate", label: "Doctorate" },
-  { value: "postgraduate_diploma", label: "Postgraduate Diploma" },
-];
 
 const ProgramsManagement = () => {
   useAuth();
@@ -108,16 +88,9 @@ const ProgramsManagement = () => {
     isActive: true,
   });
 
-  // Fetch programs using hook
   const { data: programs, isLoading } = useProgramsWithDetails();
-
-  // Fetch enrollment counts using hook
   const { data: enrollmentCounts } = useProgramEnrollmentCounts();
-
-  // Create/Update program using hook
   const saveMutation = useSaveProgram(!!selectedProgram);
-
-  // Delete program using hook
   const deleteMutation = useDeleteProgram();
 
   const resetForm = () => {
@@ -174,9 +147,6 @@ const ProgramsManagement = () => {
         return "default";
       case "bachelors":
         return "secondary";
-      case "diploma":
-      case "postgraduate_diploma":
-        return "outline";
       default:
         return "outline";
     }
@@ -194,10 +164,7 @@ const ProgramsManagement = () => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <PageHeader
-          title="Academic Programs"
-          description="Manage degree and diploma programs"
-        />
+        <PageHeader title="Academic Programs" description="Manage degree and diploma programs" />
         <Button onClick={() => { resetForm(); setDialogOpen(true); }}>
           <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Add Program
@@ -205,19 +172,15 @@ const ProgramsManagement = () => {
       </Box>
 
       {/* Stats */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' }, display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
         <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardDescription>Total Programs</CardDescription>
-          </CardHeader>
+          <CardHeader sx={{ pb: 1 }}><CardDescription>Total Programs</CardDescription></CardHeader>
           <CardContent>
             <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{programs?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardDescription>Active Programs</CardDescription>
-          </CardHeader>
+          <CardHeader sx={{ pb: 1 }}><CardDescription>Active Programs</CardDescription></CardHeader>
           <CardContent>
             <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'success.main' }}>
               {programs?.filter((p) => p.is_active).length || 0}
@@ -225,9 +188,7 @@ const ProgramsManagement = () => {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardDescription>Total Enrollments</CardDescription>
-          </CardHeader>
+          <CardHeader sx={{ pb: 1 }}><CardDescription>Total Enrollments</CardDescription></CardHeader>
           <CardContent>
             <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'primary.main' }}>
               {Object.values(enrollmentCounts || {}).reduce((a, b) => a + b, 0)}
@@ -235,9 +196,7 @@ const ProgramsManagement = () => {
           </CardContent>
         </Card>
         <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardDescription>Program Types</CardDescription>
-          </CardHeader>
+          <CardHeader sx={{ pb: 1 }}><CardDescription>Program Types</CardDescription></CardHeader>
           <CardContent>
             <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
               {new Set(programs?.map((p) => p.program_type)).size || 0}
@@ -249,15 +208,10 @@ const ProgramsManagement = () => {
       {/* Search and Filter */}
       <Card>
         <CardContent sx={{ pt: 3 }}>
-          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ flexDirection: { md: 'row' }, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Box sx={{ position: 'relative', flex: 1 }}>
               <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
-              <Input
-                placeholder="Search programs..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                sx={{ pl: 5 }}
-              />
+              <Input placeholder="Search programs..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} sx={{ pl: 5 }} />
             </Box>
             <Select value={typeFilter} onValueChange={setTypeFilter}>
               <SelectTrigger sx={{ width: { md: '200px' } }}>
@@ -267,9 +221,7 @@ const ProgramsManagement = () => {
               <SelectContent>
                 <SelectItem value="all">All Types</SelectItem>
                 {programTypes.map((type) => (
-                  <SelectItem key={type.value} value={type.value}>
-                    {type.label}
-                  </SelectItem>
+                  <SelectItem key={type.value} value={type.value}>{type.label}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -284,9 +236,7 @@ const ProgramsManagement = () => {
             <SchoolIcon sx={{ height: 20, width: 20 }} />
             Programs
           </CardTitle>
-          <CardDescription>
-            {filteredPrograms?.length || 0} program(s) found
-          </CardDescription>
+          <CardDescription>{filteredPrograms?.length || 0} program(s) found</CardDescription>
         </CardHeader>
         <CardContent>
           {filteredPrograms && filteredPrograms.length > 0 ? (
@@ -333,21 +283,14 @@ const ProgramsManagement = () => {
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => openEditDialog(program)}
-                        >
+                        <Button size="sm" variant="ghost" onClick={() => openEditDialog(program)}>
                           <EditIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                         <Button
                           size="sm"
                           variant="ghost"
                           sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}
-                          onClick={() => {
-                            setSelectedProgram(program);
-                            setDeleteDialogOpen(true);
-                          }}
+                          onClick={() => { setSelectedProgram(program); setDeleteDialogOpen(true); }}
                         >
                           <DeleteIcon sx={{ height: 16, width: 16 }} />
                         </Button>
@@ -361,11 +304,7 @@ const ProgramsManagement = () => {
             <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
               <SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
               <p>No programs found</p>
-              <Button
-                variant="outline"
-                sx={{ mt: 2 }}
-                onClick={() => { resetForm(); setDialogOpen(true); }}
-              >
+              <Button variant="outline" sx={{ mt: 2 }} onClick={() => { resetForm(); setDialogOpen(true); }}>
                 <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Create Your First Program
               </Button>
@@ -374,159 +313,15 @@ const ProgramsManagement = () => {
         </CardContent>
       </Card>
 
-      {/* Create/Edit Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent sx={{ maxWidth: 'lg', maxHeight: '90vh', overflowY: 'auto' }}>
-          <DialogHeader>
-            <DialogTitle>
-              {selectedProgram ? "Edit Program" : "Create Program"}
-            </DialogTitle>
-            <DialogDescription>
-              {selectedProgram
-                ? "Update the program details"
-                : "Add a new academic program"}
-            </DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="program_code">Program Code *</Label>
-                <Input
-                  id="program_code"
-                  placeholder="e.g., BSC-CS"
-                  value={formData.program_code}
-                  onChange={(e) =>
-                    setFormData({ ...formData, program_code: e.target.value })
-                  }
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="program_type">Program Type *</Label>
-                <Select
-                  value={formData.program_type}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, program_type: value })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {programTypes.map((type) => (
-                      <SelectItem key={type.value} value={type.value}>
-                        {type.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Box>
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="program_name">Program Name *</Label>
-              <Input
-                id="program_name"
-                placeholder="e.g., Bachelor of Science in Computer Science"
-                value={formData.program_name}
-                onChange={(e) =>
-                  setFormData({ ...formData, program_name: e.target.value })
-                }
-              />
-            </Box>
-
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="faculty">Faculty</Label>
-                <Input
-                  id="faculty"
-                  placeholder="e.g., Science & Technology"
-                  value={formData.faculty}
-                  onChange={(e) =>
-                    setFormData({ ...formData, faculty: e.target.value })
-                  }
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="department">Department</Label>
-                <Input
-                  id="department"
-                  placeholder="e.g., Computer Science"
-                  value={formData.department}
-                  onChange={(e) =>
-                    setFormData({ ...formData, department: e.target.value })
-                  }
-                />
-              </Box>
-            </Box>
-
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="duration_years">Duration (Years) *</Label>
-                <Input
-                  id="duration_years"
-                  type="number"
-                  step="0.5"
-                  min="0.5"
-                  placeholder="4"
-                  value={formData.duration_years}
-                  onChange={(e) =>
-                    setFormData({ ...formData, duration_years: e.target.value })
-                  }
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="credit_hours">Credit Hours Required</Label>
-                <Input
-                  id="credit_hours"
-                  type="number"
-                  placeholder="120"
-                  value={formData.credit_hours_required}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      credit_hours_required: e.target.value,
-                    })
-                  }
-                />
-              </Box>
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                placeholder="Program description..."
-                value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
-                rows={3}
-              />
-            </Box>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => saveMutation.mutate(formData)}
-              disabled={
-                !formData.program_code ||
-                !formData.program_name ||
-                !formData.program_type ||
-                !formData.duration_years ||
-                saveMutation.isPending
-              }
-            >
-              {saveMutation.isPending
-                ? "Saving..."
-                : selectedProgram
-                ? "Update"
-                : "Create"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ProgramDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        formData={formData}
+        onFormDataChange={setFormData}
+        onSubmit={() => saveMutation.mutate(formData)}
+        isPending={saveMutation.isPending}
+        isEditing={!!selectedProgram}
+      />
 
       {/* Delete Confirmation */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

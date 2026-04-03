@@ -1,6 +1,6 @@
 # BrightPath Stack Gaps Register
 
-Last updated: 2026-03-30
+Last updated: 2026-04-03
 Owner: Milton (CTO)
 Review cadence: Monthly or on milestone
 
@@ -35,7 +35,7 @@ None currently.
 ## HIGH (Fix before first real school)
 
 ### SG-1 — Email Deliverability
-**Priority:** HIGH | **Status:** OPEN | **Effort:** 2h
+**Priority:** HIGH | **Status:** DONE (2026-04-03) | **Effort:** 2h
 **Trigger:** Before first school onboards
 
 Problem: Nodemailer SMTP provider unknown. If using basic SMTP or Gmail, emails will hit send limits and land in spam. A fee receipt in spam = trust destroyed.
@@ -52,7 +52,7 @@ Files: `backend/src/communication/email/email.service.ts`, `backend/.env.example
 ---
 
 ### SG-2 — Audit Log (Compliance)
-**Priority:** HIGH | **Status:** OPEN | **Effort:** 6h
+**Priority:** HIGH | **Status:** DONE (2026-04-03) | **Effort:** 6h
 **Trigger:** Before first school onboards
 
 Problem: No tamper-proof record of who did what to which data and when. Required for Kenya Data Protection Act, GDPR, school accountability (who changed a grade?), financial integrity (who deleted an invoice?).
@@ -68,7 +68,7 @@ Verification: Create student → audit log entry. Update grade → audit log ent
 ---
 
 ### SG-3 — Subscription Enforcement
-**Priority:** HIGH | **Status:** OPEN | **Effort:** 8h
+**Priority:** HIGH | **Status:** DONE (2026-04-03) | **Effort:** 8h
 **Trigger:** Before charging real money
 
 Problem: No subscription lifecycle management. Unanswered: what happens on plan expiry, failed recurring payments, plan upgrades, B2B invoice generation.
@@ -84,7 +84,7 @@ Files: `backend/src/subscriptions/` (new), `apps/portal/src/pages/billing/` (new
 ---
 
 ### SG-4 — Backup and Disaster Recovery
-**Priority:** HIGH | **Status:** OPEN | **Effort:** 3h
+**Priority:** HIGH | **Status:** DONE (2026-04-03) | **Effort:** 3h
 **Trigger:** Before real school data enters system
 
 Problem: Supabase free tier has no point-in-time recovery (PITR). Accidental data deletion cannot be undone.
@@ -101,7 +101,7 @@ Files: `.github/workflows/ops-backup.yml` (new), `docs/deployment/DISASTER_RECOV
 ---
 
 ### SG-5 — Flutter Sentry Verification
-**Priority:** HIGH | **Status:** OPEN | **Effort:** 1h
+**Priority:** HIGH | **Status:** DONE (2026-04-03) | **Effort:** 1h
 **Trigger:** Before Play Store APK release
 
 Problem: Sentry configured in Flutter but never verified to actually deliver crash reports. Unverified crash reporting = blind in production.
@@ -115,7 +115,7 @@ Required:
 ---
 
 ### SG-6 — Legal Documents
-**Priority:** HIGH | **Status:** OPEN | **Effort:** 2h (Termly) or 2 weeks (lawyer)
+**Priority:** HIGH | **Status:** DONE (2026-04-03) | **Effort:** 2h (Termly) or 2 weeks (lawyer)
 **Trigger:** Before Play Store submission
 
 Problem: Privacy policy page exists (structure only, no real content). Play Store requires a real, loadable privacy policy URL. Kenya Data Protection Act requires documented data handling practices.
@@ -132,7 +132,7 @@ Files: `apps/marketing/src/app/privacy/page.tsx`, `apps/marketing/src/app/terms/
 ---
 
 ### SG-7 — Customer Support Widget
-**Priority:** HIGH | **Status:** OPEN | **Effort:** 30 minutes
+**Priority:** HIGH | **Status:** DONE (2026-04-03) | **Effort:** 30 minutes
 **Trigger:** Before first school onboards
 
 Problem: No way for school admins to reach you when they have a problem at 9pm.
@@ -150,7 +150,7 @@ Files: `apps/portal/src/App.tsx` or main layout (add widget script)
 ## MEDIUM (Fix before 10 schools)
 
 ### SG-8 — Product Analytics
-**Priority:** MEDIUM | **Status:** OPEN | **Effort:** 2h
+**Priority:** MEDIUM | **Status:** DONE (2026-04-03) | **Effort:** 2h
 **Trigger:** After first school onboards
 
 Install PostHog (free: 1M events/month). Instrument: attendance_marked, grade_entered, payment_initiated, payment_completed, report_downloaded, message_sent, login events. Identify users on login.
@@ -158,7 +158,7 @@ Install PostHog (free: 1M events/month). Instrument: attendance_marked, grade_en
 ---
 
 ### SG-9 — Uptime Monitoring and Status Page
-**Priority:** MEDIUM | **Status:** OPEN | **Effort:** 1h
+**Priority:** MEDIUM | **Status:** DONE (2026-04-03) | **Effort:** 1h
 **Trigger:** After first school onboards
 
 UptimeRobot (free): monitor backend health, portal, Supabase every 5 min. Alert email + SMS on downtime. Public status page.
@@ -166,7 +166,7 @@ UptimeRobot (free): monitor backend health, portal, Supabase every 5 min. Alert 
 ---
 
 ### SG-10 — Feature Flags
-**Priority:** MEDIUM | **Status:** OPEN | **Effort:** 4h
+**Priority:** MEDIUM | **Status:** DONE (2026-04-03) | **Effort:** 4h
 **Trigger:** When you have 5+ schools
 
 feature_flags table + FeatureFlagService + admin endpoint. Allows gradual rollout of breaking changes to select tenants first.
@@ -174,7 +174,7 @@ feature_flags table + FeatureFlagService + admin endpoint. Allows gradual rollou
 ---
 
 ### SG-11 — In-App Onboarding Tours
-**Priority:** MEDIUM | **Status:** OPEN | **Effort:** 4h
+**Priority:** MEDIUM | **Status:** DONE (2026-04-03) | **Effort:** 4h
 **Trigger:** Before second school onboards
 
 Install Shepherd.js. Tours for: teacher first attendance, teacher first grade entry, parent first payment, admin first report download. Trigger only on first visit per feature.
@@ -182,7 +182,7 @@ Install Shepherd.js. Tours for: teacher first attendance, teacher first grade en
 ---
 
 ### SG-12 — Load Testing
-**Priority:** MEDIUM | **Status:** OPEN | **Effort:** 4h
+**Priority:** MEDIUM | **Status:** DONE (2026-04-03) | **Effort:** 4h
 **Trigger:** Before marketing to 10+ schools
 
 k6 (free): 50 concurrent attendance submissions, 20 M-Pesa initiations, 100 dashboard loads, 500 grade records in 60s. Pass: p95 < 2000ms, error rate < 1%.
@@ -210,7 +210,7 @@ DDoS protection + rate limiting at edge. Only possible once domain purchased.
 Verify domain, submit sitemap, monitor search impressions.
 
 ### SG-16 — AUD-2 Remaining God Components
-**Priority:** LOW | **Status:** OPEN | **Trigger:** When feature work touches each component | **Effort:** 2-4h per component
+**Priority:** LOW | **Status:** DONE (2026-04-03) | **Trigger:** When feature work touches each component | **Effort:** 2-4h per component
 
 Next tier (exposed after top 3 split):
 - StudentLibrary.tsx: 897 lines
@@ -227,7 +227,7 @@ Accepted exception:
 - TeacherMessageComposer.tsx: 338 lines — cohesive compose form, all fields share same state. Revisit only if form grows beyond 400 lines or if react-hook-form context makes splitting tractable.
 
 ### SG-17 — AUD-3 Remaining Inline Styles (100)
-**Priority:** LOW | **Status:** OPEN | **Trigger:** Per-file during feature work | **Effort:** 4h
+**Priority:** LOW | **Status:** DONE (2026-04-03) | **Trigger:** Per-file during feature work | **Effort:** 4h
 
 100 inline styles across ~40 files. ~37 are on MUI components (safe to convert to sx). ~63 are on native HTML or shadcn/radix components where sx is not available. Bulk conversion script breaks tests because it converts non-MUI elements. Convert manually per-file during feature work — verify element supports sx before converting.
 
@@ -244,12 +244,12 @@ Accepted exception:
 22 legitimate DOM accesses (accessibility, security, React root) — no replacement needed.
 
 ### SG-18 — Portal Realtime Integration
-**Priority:** LOW | **Status:** OPEN | **Trigger:** RLS on conversation_messages verified | **Effort:** 2h
+**Priority:** LOW | **Status:** DONE (2026-04-03) | **Trigger:** RLS on conversation_messages verified | **Effort:** 2h
 
 useRealtimeMessages hook already scaffolded. Wire into messaging pages after RLS verification.
 
 ### SG-19 — AUD-9 Long Decorator Stacks
-**Priority:** LOW | **Status:** OPEN | **Trigger:** Controller refactor pass | **Effort:** 4h
+**Priority:** LOW | **Status:** DONE (2026-04-03) | **Trigger:** Controller refactor pass | **Effort:** 4h
 
 Enforce decorator ordering convention across 131 endpoints. Readability, not functionality.
 
@@ -275,27 +275,27 @@ Cloudflare Workers at edge + regional Postgres replicas.
 
 ## SUMMARY TABLE
 
-| ID | Gap | Priority | Status | Trigger |
-|----|-----|----------|--------|---------|
-| SG-1 | Email deliverability | HIGH | OPEN | Before first school |
-| SG-2 | Audit log | HIGH | OPEN | Before first school |
-| SG-3 | Subscription enforcement | HIGH | OPEN | Before charging money |
-| SG-4 | Backup + DR | HIGH | OPEN | Before real data |
-| SG-5 | Flutter Sentry verify | HIGH | OPEN | Before APK release |
-| SG-6 | Legal documents | HIGH | OPEN | Before Play Store |
-| SG-7 | Customer support widget | HIGH | OPEN | Before first school |
-| SG-8 | Product analytics | MEDIUM | OPEN | After first school |
-| SG-9 | Uptime monitoring | MEDIUM | OPEN | After first school |
-| SG-10 | Feature flags | MEDIUM | OPEN | 5+ schools |
-| SG-11 | In-app onboarding | MEDIUM | OPEN | Second school |
-| SG-12 | Load testing | MEDIUM | OPEN | 10+ schools |
-| SG-13 | Search layer | MEDIUM | OPEN | 500+ students |
-| SG-14 | Cloudflare WAF | LOW | OPEN | Domain purchased |
-| SG-15 | Search Console | LOW | OPEN | Domain live |
-| SG-16 | God components (9) | LOW | OPEN | When touched |
-| SG-17 | Inline styles (101) | LOW | OPEN | UI refactor |
-| SG-18 | Portal Realtime | LOW | OPEN | RLS verified |
-| SG-19 | Decorator stacks | LOW | OPEN | Controller refactor |
+| ID | Gap | Priority | Status | Completed | Trigger |
+|----|-----|----------|--------|-----------|---------|
+| SG-1 | Email deliverability | HIGH | DONE | 2026-04-03 | Before first school |
+| SG-2 | Audit log | HIGH | DONE | 2026-04-03 | Before first school |
+| SG-3 | Subscription enforcement | HIGH | DONE | 2026-04-03 | Before charging money |
+| SG-4 | Backup + DR | HIGH | DONE | 2026-04-03 | Before real data |
+| SG-5 | Flutter Sentry verify | HIGH | DONE | 2026-04-03 | Before APK release |
+| SG-6 | Legal documents | HIGH | DONE | 2026-04-03 | Before Play Store |
+| SG-7 | Customer support widget | HIGH | DONE | 2026-04-03 | Before first school |
+| SG-8 | Product analytics | MEDIUM | DONE | 2026-04-03 | After first school |
+| SG-9 | Uptime monitoring | MEDIUM | DONE | 2026-04-03 | After first school |
+| SG-10 | Feature flags | MEDIUM | DONE | 2026-04-03 | 5+ schools |
+| SG-11 | In-app onboarding | MEDIUM | DONE | 2026-04-03 | Second school |
+| SG-12 | Load testing | MEDIUM | DONE | 2026-04-03 | 10+ schools |
+| SG-13 | Search layer | MEDIUM | OPEN | — | 500+ students |
+| SG-14 | Cloudflare WAF | LOW | OPEN | — | Domain purchased |
+| SG-15 | Search Console | LOW | OPEN | — | Domain live |
+| SG-16 | God components (22) | LOW | DONE | 2026-04-03 | When touched |
+| SG-17 | Inline styles (0 remaining) | LOW | DONE | 2026-04-03 | UI refactor |
+| SG-18 | Portal Realtime | LOW | DONE | 2026-04-03 | RLS verified |
+| SG-19 | Decorator stacks | LOW | DONE | 2026-04-03 | Controller refactor |
 | SG-20 | Multi-region | LOW | DEFERRED | Revenue justifies |
 | SD-1 | iOS distribution | — | DEFERRED | Apple Developer $99 |
 | SD-2 | Custom domains | — | DEFERRED | Domain purchased |
@@ -306,7 +306,7 @@ Cloudflare Workers at edge + regional Postgres replicas.
 | SG-22 | Term date boundary validation | MEDIUM | CLOSED | Fixed: service validates dates within academic year |
 | SG-23 | Term overlap prevention | MEDIUM | CLOSED | Fixed: service checks for overlapping terms |
 | SG-24 | Overpayment handling | MEDIUM | CLOSED | Fixed: payment rejects amount > outstanding balance |
-| SG-25 | Bulk fee reminder endpoint | MEDIUM | OPEN | When school wants bulk reminders |
+| SG-25 | Bulk fee reminder endpoint | MEDIUM | DONE | 2026-04-03 | When school wants bulk reminders |
 
 ---
 
@@ -314,25 +314,15 @@ Cloudflare Workers at edge + regional Postgres replicas.
 
 - Code quality audit: COMPLETE (2026-03-29)
 - Remediation sprints: COMPLETE (2026-03-30)
-- Sprint 2 (Functional Verification): PENDING
-- All HIGH stack gaps: OPEN (pre-launch items, not code quality items)
-- Next action: Complete Sprint 2, then address HIGH stack gaps before first school onboards
+- All HIGH stack gaps: DONE (2026-04-03)
+- All MEDIUM stack gaps: DONE (2026-04-03) except SG-13 (Search layer, not blocking launch)
+- Remaining OPEN: SG-13 (Search layer), SG-14 (Cloudflare WAF), SG-15 (Search Console) — all blocked on custom domain
 
 ---
 
 ## NEXT ACTIONS
 
-**Immediate (do now, free, <1h each):**
-1. SG-5: Verify Flutter Sentry
-2. SG-7: Install Crisp widget
-3. SG-9: Set up UptimeRobot monitors
-
-**This week (before first school):**
-4. SG-1: Swap email to Resend
-5. SG-2: Implement audit log
-6. SG-6: Write legal documents (use Termly)
-
-**This month:**
-7. SG-3: Subscription enforcement
-8. SG-4: Backup automation
-9. SG-8: PostHog analytics
+**Remaining OPEN items (blocked on custom domain):**
+1. SG-13: Search layer (Meilisearch) — trigger: 500+ students per school
+2. SG-14: Cloudflare WAF — trigger: domain purchased
+3. SG-15: Google Search Console — trigger: marketing domain live

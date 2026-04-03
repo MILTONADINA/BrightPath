@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { SubscriptionService } from './subscription.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { NotificationModule } from '../notifications/notification.module';
 
 /**
  * SubscriptionModule — subscription lifecycle management.
@@ -11,7 +12,7 @@ import { PrismaModule } from '../prisma/prisma.module';
  * Note: RedisModule is @Global so it does not need to be imported here.
  */
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, NotificationModule],
   providers: [SubscriptionService],
   exports: [SubscriptionService],
 })

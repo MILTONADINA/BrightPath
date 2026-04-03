@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
+import { NotificationService } from '../notifications/notification.service';
 
 /**
  * Subscription status constants.
@@ -45,6 +46,7 @@ export class SubscriptionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
+    private readonly notificationService: NotificationService,
   ) {}
 
   /**
@@ -213,14 +215,64 @@ export class SubscriptionService {
         this.logger.warn(
           `DUNNING WARNING: tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
         );
-        // TODO: integrate with NotificationService to send warning email/SMS
+        await this.sendDunningNotification(
+          sub.tenant_id,
+          daysPastDue,
+          'warning',
+          'Payment Overdue — Action Required',
+          `Your subscription payment is ${daysPastDue} days overdue. Please update your payment method to avoid service suspension.`,
+        );
       } else if (daysPastDue >= DUNNING.REMINDER_DAYS) {
         // 3+ days → reminder
         this.logger.log(
           `DUNNING REMINDER: tenant ${sub.tenant_id} — ${daysPastDue} days past due`,
         );
-        // TODO: integrate with NotificationService to send reminder email/SMS
+        await this.sendDunningNotification(
+          sub.tenant_id,
+          daysPastDue,
+          'reminder',
+          'Payment Reminder',
+          `Your subscription payment is ${daysPastDue} days overdue. Please make a payment to keep your account active.`,
+        );
       }
+    }
+  }
+
+  /**
+   * Send a dunning notification to the tenant's admin users.
+   */
+  private async sendDunningNotification(
+    tenantId: string,
+    daysPastDue: number,
+    level: 'reminder' | 'warning',
+    title: string,
+    message: string,
+  ): Promise<void> {
+    try {
+      // Find admin users for the tenant to notify
+      const admins = await this.prisma.profiles.findMany({
+        where: {
+          tenant_id: tenantId,
+          role: { in: ['admin', 'school_admin', 'owner'] },
+        },
+        select: { id: true },
+      });
+
+      for (const admin of admins) {
+        await this.notificationService.sendNotification({
+          tenantId,
+          userId: admin.id,
+          title,
+          message,
+          type: level === 'warning' ? 'warning' : 'info',
+          channels: ['email'],
+          data: { daysPastDue, dunningLevel: level },
+        });
+      }
+    } catch (error) {
+      this.logger.error(
+        `Failed to send dunning ${level} for tenant ${tenantId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
   }
 

@@ -1,4 +1,10 @@
+import type { Metadata } from 'next';
 import { Box, Typography, Button, Container, Grid, Card, CardContent, Chip, Divider, List, ListItem, ListItemIcon, ListItemText } from '@mui/material';
+
+export const metadata: Metadata = {
+  title: 'Pricing — BrightPath',
+  description: 'Simple, transparent pricing for African schools. Free starter plan, professional at $3/student/year, enterprise for school networks. M-Pesa, MTN MoMo accepted.',
+};
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 

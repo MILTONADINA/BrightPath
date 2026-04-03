@@ -1,4 +1,10 @@
+import type { Metadata } from 'next';
 import { Box, Typography, Container, Grid, Card, CardContent } from '@mui/material';
+
+export const metadata: Metadata = {
+  title: 'Features — BrightPath',
+  description: 'Explore BrightPath features: attendance tracking, grade management, fee collection, messaging, offline-first design, and more for African schools.',
+};
 import SchoolIcon from '@mui/icons-material/School';
 import GroupsIcon from '@mui/icons-material/Groups';
 import PaymentsIcon from '@mui/icons-material/Payments';

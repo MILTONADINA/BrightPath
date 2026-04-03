@@ -7,8 +7,10 @@ import {
   Param,
   Query,
   UseGuards,
+  Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { Request } from 'express';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -39,8 +41,12 @@ export class SecurityController {
   @Delete('sessions/:sessionId')
   @ApiOperation({ summary: 'Terminate a specific session' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
-  async terminateSession(@Param('sessionId', ParseUUIDPipe) sessionId: string) {
-    return this.securityService.executeTerminateSession(sessionId);
+  async terminateSession(
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Req() req: Request,
+  ) {
+    const userId = (req.user as { sub?: string })?.sub ?? '';
+    return this.securityService.executeTerminateSession(sessionId, userId);
   }
 
   @Post('sessions/:userId/terminate-others')

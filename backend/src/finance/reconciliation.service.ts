@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -62,6 +62,7 @@ export class ReconciliationService {
         payment.id,
         exactMatch.id,
         paymentAmount,
+        tenantId,
       );
       return {
         payment_id: payment.id,
@@ -73,13 +74,13 @@ export class ReconciliationService {
     }
 
     // Step 3: Multiple invoice match (payment covers multiple invoices)
-    const multiMatch = await this.tryMultipleInvoiceMatch(payment, candidates);
+    const multiMatch = await this.tryMultipleInvoiceMatch(payment, candidates, tenantId);
     if (multiMatch) {
       return multiMatch;
     }
 
     // Step 4: Partial payment match
-    const partialMatch = await this.tryPartialMatch(payment, candidates);
+    const partialMatch = await this.tryPartialMatch(payment, candidates, tenantId);
     if (partialMatch) {
       return partialMatch;
     }
@@ -95,6 +96,7 @@ export class ReconciliationService {
         payment.id,
         smallestInvoice.id,
         appliedAmount,
+        tenantId,
       );
 
       const remainingAmount = paymentAmount - appliedAmount;
@@ -164,6 +166,7 @@ export class ReconciliationService {
   private async tryMultipleInvoiceMatch(
     payment: { id: string; amount: Prisma.Decimal; currency: string | null },
     candidates: InvoiceCandidate[],
+    tenantId: string,
   ): Promise<ReconciliationResult | null> {
     const remainingAmount = Number(payment.amount);
     const matchedInvoices: string[] = [];
@@ -188,7 +191,7 @@ export class ReconciliationService {
     if (Math.abs(tempRemaining) < 0.01) {
       // Apply
       for (const { invoice, amountToApply } of toMatch) {
-        await this.applyPaymentToInvoice(payment.id, invoice.id, amountToApply);
+        await this.applyPaymentToInvoice(payment.id, invoice.id, amountToApply, tenantId);
         matchedInvoices.push(invoice.id);
       }
 
@@ -210,6 +213,7 @@ export class ReconciliationService {
   private async tryPartialMatch(
     payment: { id: string; amount: Prisma.Decimal; currency: string | null },
     candidates: InvoiceCandidate[],
+    tenantId: string,
   ): Promise<ReconciliationResult | null> {
     const paymentAmount = Number(payment.amount);
     // Find invoice that can accept this as partial payment (invoice amount > payment amount)
@@ -222,6 +226,7 @@ export class ReconciliationService {
         payment.id,
         matchingInvoice.id,
         paymentAmount,
+        tenantId,
       );
 
       return {
@@ -245,22 +250,21 @@ export class ReconciliationService {
     paymentId: string,
     invoiceId: string,
     amount: number,
-    tenantId?: string,
+    tenantId: string,
   ): Promise<void> {
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
     // Wrap in transaction to prevent read-modify-write race on invoice.amount_paid
     await this.prisma.$transaction(async (tx) => {
-      // When called externally (manual reconciliation), verify tenant ownership
-      if (tenantId) {
-        const payment = await tx.payments.findFirst({
-          where: { id: paymentId, tenant_id: tenantId },
-        });
-        if (!payment) throw new NotFoundException(`Payment ${paymentId} not found`);
+      // Verify tenant ownership
+      const payment = await tx.payments.findFirst({
+        where: { id: paymentId, tenant_id: tenantId },
+      });
+      if (!payment) throw new NotFoundException(`Payment ${paymentId} not found`);
 
-        const invoice = await tx.invoices.findFirst({
-          where: { id: invoiceId, tenant_id: tenantId },
-        });
-        if (!invoice) throw new NotFoundException(`Invoice ${invoiceId} not found`);
-      }
+      const invoiceRecord = await tx.invoices.findFirst({
+        where: { id: invoiceId, tenant_id: tenantId },
+      });
+      if (!invoiceRecord) throw new NotFoundException(`Invoice ${invoiceId} not found`);
 
       // Link payment (primary link if 1:1)
       await tx.payments.update({
@@ -268,25 +272,19 @@ export class ReconciliationService {
         data: { invoice_id: invoiceId },
       });
 
-      // Update invoice status
-      const invoice = await tx.invoices.findUnique({
+      // Update invoice status using the already-fetched record
+      const totalPaid = (Number(invoiceRecord.amount_paid) || 0) + amount;
+      const totalAmount = Number(invoiceRecord.total_amount);
+      const newStatus =
+        Math.abs(totalPaid - totalAmount) < 0.01 ? 'paid' : 'partially_paid';
+
+      await tx.invoices.update({
         where: { id: invoiceId },
+        data: {
+          amount_paid: totalPaid,
+          status: newStatus,
+        },
       });
-
-      if (invoice) {
-        const totalPaid = (Number(invoice.amount_paid) || 0) + amount;
-        const totalAmount = Number(invoice.total_amount);
-        const status =
-          Math.abs(totalPaid - totalAmount) < 0.01 ? 'paid' : 'partially_paid';
-
-        await tx.invoices.update({
-          where: { id: invoiceId },
-          data: {
-            amount_paid: totalPaid,
-            status,
-          },
-        });
-      }
     });
   }
 

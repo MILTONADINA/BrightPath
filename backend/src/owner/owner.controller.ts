@@ -136,22 +136,26 @@ export class OwnerController {
   updateSchool(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateSchoolDto,
+    @Req() req: Request,
   ) {
-    return this.ownerService.updateSchool(id, dto);
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.ownerService.updateSchool(id, dto, tenantId);
   }
 
   @Delete('schools/:id')
   @ApiOperation({ summary: 'Delete a school' })
   @Roles(UserRole.OWNER)
-  deleteSchool(@Param('id', ParseUUIDPipe) id: string) {
-    return this.ownerService.deleteSchool(id);
+  deleteSchool(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.ownerService.deleteSchool(id, tenantId);
   }
 
   @Post('schools/:id/assign-principal')
   @ApiOperation({ summary: 'Assign a principal to a school' })
   @Roles(UserRole.OWNER)
-  assignPrincipal(@Param('id', ParseUUIDPipe) id: string, @Body() dto: AssignPrincipalDto) {
-    return this.ownerService.assignPrincipal(id, dto.userId);
+  assignPrincipal(@Param('id', ParseUUIDPipe) id: string, @Body() dto: AssignPrincipalDto, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.ownerService.assignPrincipal(id, dto.userId, tenantId);
   }
 
   @Post('schools/:id/invite-principal')

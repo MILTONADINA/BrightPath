@@ -382,7 +382,7 @@ export class FinanceController {
       dto.paymentId,
       dto.invoiceId,
       dto.amount,
-      req.user.tenant_id,
+      req.user.tenant_id ?? '',
     );
   }
 

@@ -75,7 +75,7 @@ const VendorSubscriptionManagement = () => {
       features: [
         `currency:${formData.currency}`,
         `countries:${formData.base_countries}`,
-        ...JSON.parse(formData.pricing_tiers).map((t: string) => `tier:${t}`),
+        ...(() => { try { return JSON.parse(formData.pricing_tiers); } catch { return []; } })().map((t: string) => `tier:${t}`),
       ],
       limits: limits,
       is_active: true,
@@ -109,7 +109,7 @@ const VendorSubscriptionManagement = () => {
       features: [
         `currency:${formData.currency}`,
         `countries:${formData.base_countries}`,
-        ...JSON.parse(formData.pricing_tiers).map((t: string) => `tier:${t}`),
+        ...(() => { try { return JSON.parse(formData.pricing_tiers); } catch { return []; } })().map((t: string) => `tier:${t}`),
       ],
       limits: limits,
     };

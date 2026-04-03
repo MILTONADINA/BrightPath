@@ -93,16 +93,16 @@ export class TvetController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   @ApiOperation({ summary: 'Update a competency assessment' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  updateAssessment(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCompetencyAssessmentDto) {
-    return this.tvetService.updateCompetencyAssessment(id, dto as unknown as Prisma.competency_assessmentsUncheckedUpdateInput); // DTO→Prisma type bridge
+  updateAssessment(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCompetencyAssessmentDto, @Req() req: Request) {
+    return this.tvetService.updateCompetencyAssessment(id, dto as unknown as Prisma.competency_assessmentsUncheckedUpdateInput, req.user?.tenant_id ?? ''); // DTO→Prisma type bridge
   }
 
   @Delete('assessments/:id')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Delete a competency assessment' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  deleteAssessment(@Param('id', ParseUUIDPipe) id: string) {
-    return this.tvetService.deleteCompetencyAssessment(id);
+  deleteAssessment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.tvetService.deleteCompetencyAssessment(id, req.user?.tenant_id ?? '');
   }
 
   // ========== INDUSTRY ATTACHMENTS ==========
@@ -195,8 +195,8 @@ export class TvetController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
   @ApiOperation({ summary: 'Update a logbook entry' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  updateLogbookEntry(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateLogbookEntryDto) {
-    return this.tvetService.updateLogbookEntry(id, dto as unknown as Prisma.attachment_logbooksUncheckedUpdateInput); // DTO→Prisma type bridge
+  updateLogbookEntry(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateLogbookEntryDto, @Req() req: Request) {
+    return this.tvetService.updateLogbookEntry(id, dto as unknown as Prisma.attachment_logbooksUncheckedUpdateInput, req.user?.tenant_id ?? ''); // DTO→Prisma type bridge
   }
 
   @Post('logbook/:id/approve')
@@ -204,7 +204,7 @@ export class TvetController {
   @ApiOperation({ summary: 'Approve a logbook entry' })
   @ApiParam({ name: 'id', format: 'uuid' })
   approveLogbookEntry(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.tvetService.approveLogbookEntry(id, req.user?.sub ?? '');
+    return this.tvetService.approveLogbookEntry(id, req.user?.sub ?? '', req.user?.tenant_id ?? '');
   }
 
   // ========== STUDENT PROGRESS ==========

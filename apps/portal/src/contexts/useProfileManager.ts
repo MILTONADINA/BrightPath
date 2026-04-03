@@ -59,11 +59,14 @@ async function fetchRolesWithRetry(userId: string): Promise<{ data: UserRole[]; 
   const cachedRoles = sessionStorage.getItem(cacheKey);
 
   if (cachedRoles) {
-    const cached = JSON.parse(cachedRoles);
-    const cacheAge = Date.now() - cached.timestamp;
-    if (cacheAge < 5 * 60 * 1000) {
-      prodConsole.log('[AuthContext] Using cached roles:', cached.roles);
-      return { data: cached.roles, error: null };
+    let cached;
+    try { cached = JSON.parse(cachedRoles); } catch { cached = null; }
+    if (cached) {
+      const cacheAge = Date.now() - cached.timestamp;
+      if (cacheAge < 5 * 60 * 1000) {
+        prodConsole.log('[AuthContext] Using cached roles:', cached.roles);
+        return { data: cached.roles, error: null };
+      }
     }
   }
 

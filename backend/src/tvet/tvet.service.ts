@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
@@ -136,12 +137,14 @@ export class TvetService {
   async updateCompetencyAssessment(
     id: string,
     data: Prisma.competency_assessmentsUncheckedUpdateInput,
+    tenantId: string,
   ) {
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
     // Recalculate overall result if theory or practical changed
     let overallResult: string | undefined = undefined;
     if (data.theory_result || data.practical_result) {
-      const current = await this.prisma.competency_assessments.findUnique({
-        where: { id },
+      const current = await this.prisma.competency_assessments.findFirst({
+        where: { id, tenant_id: tenantId },
       });
       const theoryResult =
         (data.theory_result as string) || current?.theory_result;
@@ -154,6 +157,12 @@ export class TvetService {
           : 'not_yet_competent';
     }
 
+    // Verify tenant ownership
+    const existing = await this.prisma.competency_assessments.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!existing) throw new NotFoundException('Competency assessment not found');
+
     return this.prisma.competency_assessments.update({
       where: { id },
       data: {
@@ -164,7 +173,12 @@ export class TvetService {
     });
   }
 
-  async deleteCompetencyAssessment(id: string) {
+  async deleteCompetencyAssessment(id: string, tenantId: string) {
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
+    const existing = await this.prisma.competency_assessments.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!existing) throw new NotFoundException('Competency assessment not found');
     return this.prisma.competency_assessments.delete({ where: { id } });
   }
 
@@ -297,14 +311,25 @@ export class TvetService {
   async updateLogbookEntry(
     id: string,
     data: Prisma.attachment_logbooksUncheckedUpdateInput,
+    tenantId: string,
   ) {
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
+    const existing = await this.prisma.attachment_logbooks.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!existing) throw new NotFoundException('Logbook entry not found');
     return this.prisma.attachment_logbooks.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
     });
   }
 
-  async approveLogbookEntry(id: string, approverId: string) {
+  async approveLogbookEntry(id: string, approverId: string, tenantId: string) {
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
+    const existing = await this.prisma.attachment_logbooks.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!existing) throw new NotFoundException('Logbook entry not found');
     // Note: supervisor_approved fields don't exist in attachment_logbooks schema
     // We can only update supervisor_comments or signature
     return this.prisma.attachment_logbooks.update({

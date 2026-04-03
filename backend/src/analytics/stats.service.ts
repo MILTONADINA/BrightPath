@@ -332,7 +332,7 @@ export class StatsService {
     }
   }
 
-  async getAttendanceByClass() {
+  async getAttendanceByClass(tenantId: string) {
     try {
       const records = await this.prisma.$queryRaw<
         Array<{
@@ -348,6 +348,7 @@ export class StatsService {
         FROM class_sections cs
         LEFT JOIN attendance_records ar ON ar.class_section_id = cs.id
         LEFT JOIN attendance_entries ae ON ae.attendance_record_id = ar.id
+        WHERE cs.tenant_id = ${tenantId}::uuid
         GROUP BY cs.id, cs.name
         ORDER BY cs.name
         LIMIT 50
@@ -367,7 +368,7 @@ export class StatsService {
     }
   }
 
-  async getRevenueByPaymentMethod() {
+  async getRevenueByPaymentMethod(tenantId: string) {
     try {
       const results = await this.prisma.$queryRaw<
         Array<{ method: string; total: number }>
@@ -376,6 +377,7 @@ export class StatsService {
           SUM(amount::numeric) as total
         FROM payments
         WHERE status = 'completed'
+          AND tenant_id = ${tenantId}::uuid
         GROUP BY payment_method
         ORDER BY total DESC
       `;
@@ -389,7 +391,7 @@ export class StatsService {
     }
   }
 
-  async getTopPerformers() {
+  async getTopPerformers(tenantId: string) {
     try {
       const results = await this.prisma.$queryRaw<
         Array<{ student_id: string; full_name: string; avg_pct: number }>
@@ -399,6 +401,7 @@ export class StatsService {
         FROM grades g
         JOIN students s ON g.student_id = s.id
         JOIN profiles p ON s.profile_id = p.id
+        WHERE g.tenant_id = ${tenantId}::uuid
         GROUP BY g.student_id, p.full_name
         ORDER BY avg_pct DESC
         LIMIT 10

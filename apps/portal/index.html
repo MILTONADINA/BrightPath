@@ -27,13 +27,18 @@
       window.__REACT_LOADED__ = true;
     </script>
     <script type="module" src="/src/main.tsx"></script>
-    <!-- TODO: Replace YOUR_ID with actual Crisp website ID from https://crisp.chat -->
-    <!-- Crisp Support Widget (SG-7) -->
+    <!-- Crisp Support Widget — only loads if CRISP_ID is configured -->
     <script type="text/javascript">
-    window.$crisp=[];window.CRISP_WEBSITE_ID="YOUR_ID";
-    (function(){d=document;s=d.createElement("script");
-    s.src="https://client.crisp.chat/l.js";s.async=1;
-    d.getElementsByTagName("head")[0].appendChild(s);})();
+    (function(){
+      // Set your Crisp website ID here (get it from https://app.crisp.chat/settings/website/)
+      var CRISP_ID = "";
+      if (CRISP_ID && CRISP_ID !== "YOUR_ID") {
+        window.$crisp=[];window.CRISP_WEBSITE_ID=CRISP_ID;
+        var d=document,s=d.createElement("script");
+        s.src="https://client.crisp.chat/l.js";s.async=1;
+        d.getElementsByTagName("head")[0].appendChild(s);
+      }
+    })();
     </script>
   </body>
 </html>

@@ -79,7 +79,7 @@ export function SubscriptionBillingView() {
               ...planInstance,
               annual_price: planInstance.annual_price ?? 0,
               template_snapshot: typeof planInstance.template_snapshot === 'string'
-                ? JSON.parse(planInstance.template_snapshot)
+                ? (() => { try { return JSON.parse(planInstance.template_snapshot); } catch { return {}; } })()
                 : planInstance.template_snapshot
             }} 
           />

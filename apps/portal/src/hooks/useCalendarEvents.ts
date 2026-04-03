@@ -72,7 +72,7 @@ export function useCreateCalendarEvent() {
         startDate: new Date(event.start_date), endDate: new Date(event.end_date),
         type: event.event_type as 'academic' | 'holiday' | 'exam' | 'event' | 'meeting',
         location: undefined, metadata: { created_by: profile.id, meeting_url: event.meeting_url || undefined },
-        recurrence: event.recurrence_rule ? JSON.parse(event.recurrence_rule) : undefined,
+        recurrence: event.recurrence_rule ? (() => { try { return JSON.parse(event.recurrence_rule!); } catch { return undefined; } })() : undefined,
       };
 
       const response = await backendApi.post<{
@@ -122,7 +122,9 @@ export function useUpdateCalendarEvent() {
       if (updates.event_type) backendUpdates.type = updates.event_type;
       if (updates.start_date) backendUpdates.startDate = new Date(updates.start_date);
       if (updates.end_date) backendUpdates.endDate = new Date(updates.end_date);
-      if (updates.recurrence_rule) backendUpdates.recurrence = JSON.parse(updates.recurrence_rule);
+      if (updates.recurrence_rule) {
+        try { backendUpdates.recurrence = JSON.parse(updates.recurrence_rule); } catch { /* skip invalid recurrence JSON */ }
+      }
 
       await backendApi.put(`/calendar/events/${id}`, backendUpdates);
 

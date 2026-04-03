@@ -80,10 +80,9 @@ export default function Footer() {
               Mobile App
             </Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              {/* TODO: Replace with actual Play Store listing URL once published */}
               <Typography
                 component="a"
-                href="#"
+                href="https://play.google.com/store/apps/details?id=school.brightpath.brightpath"
                 variant="body2"
                 sx={{ color: 'text.secondary', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
               >

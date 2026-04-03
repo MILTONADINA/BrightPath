@@ -1,7 +1,7 @@
 /**
  * Assessments Manager - Exam Officer
  * Create, edit, delete assessments across classes
- * 
+ *
  * Features:
  * - List all assessments with filtering by term, type
  * - Create new assessments
@@ -21,16 +21,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -58,6 +49,7 @@ import {
   useDeleteAssessment,
   useBulkPublishAssessments,
 } from "@/hooks/useAssessmentsManager";
+import { AssessmentFormDialog, ASSESSMENT_TYPES } from "@/components/exam/AssessmentFormDialog";
 
 interface Assessment {
   id: string;
@@ -71,17 +63,6 @@ interface Assessment {
   terms?: { name: string } | null;
   _count?: { grades: number };
 }
-
-const ASSESSMENT_TYPES = [
-  "exam",
-  "test",
-  "quiz",
-  "assignment",
-  "project",
-  "practical",
-  "midterm",
-  "final",
-];
 
 const AssessmentsManager = () => {
   const [searchTerm, setSearchTerm] = useState("");
@@ -102,17 +83,9 @@ const AssessmentsManager = () => {
   });
 
   const resetForm = () => {
-    setFormData({
-      name: "",
-      type: "exam",
-      max_marks: 100,
-      weight: 0,
-      due_date: "",
-      term_id: "",
-    });
+    setFormData({ name: "", type: "exam", max_marks: 100, weight: 0, due_date: "", term_id: "" });
   };
 
-  // Use hooks instead of direct Supabase calls
   const { data: terms } = useTermsForManager();
   const { data: assessments, isLoading } = useAssessmentsForManager(
     filterTermId === "all" ? undefined : filterTermId,
@@ -127,7 +100,6 @@ const AssessmentsManager = () => {
   const deleteMutation = useDeleteAssessment();
   const publishMutation = useBulkPublishAssessments(() => setSelectedIds([]));
 
-  // Filter by search
   const filteredAssessments = assessments?.filter(
     (a: Assessment) => a.name.toLowerCase().includes(searchTerm.toLowerCase())
   ) || [];
@@ -164,10 +136,7 @@ const AssessmentsManager = () => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <PageHeader
-          title="Assessments Manager"
-          description="Create and manage assessments across all classes"
-        />
+        <PageHeader title="Assessments Manager" description="Create and manage assessments across all classes" />
         <Button onClick={() => setCreateDialogOpen(true)}>
           <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Assessment
@@ -247,9 +216,7 @@ const AssessmentsManager = () => {
             <DescriptionIcon sx={{ height: 20, width: 20 }} />
             Assessments ({filteredAssessments.length})
           </CardTitle>
-          <CardDescription>
-            {unpublishedCount} unpublished assessment(s)
-          </CardDescription>
+          <CardDescription>{unpublishedCount} unpublished assessment(s)</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -298,11 +265,7 @@ const AssessmentsManager = () => {
                   </TableCell>
                   <TableCell sx={{ textAlign: 'right' }}>
                     <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => openEditDialog(assessment)}
-                      >
+                      <Button size="icon" variant="ghost" onClick={() => openEditDialog(assessment)}>
                         <EditIcon sx={{ height: 16, width: 16 }} />
                       </Button>
                       <Button
@@ -329,206 +292,27 @@ const AssessmentsManager = () => {
         </CardContent>
       </Card>
 
-      {/* Create Dialog */}
-      <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create Assessment</DialogTitle>
-            <DialogDescription>
-              Add a new assessment for the school
-            </DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="name">Assessment Name</Label>
-              <Input
-                id="name"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                placeholder="e.g., Mid-Term Exam 2024"
-              />
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="type">Type</Label>
-                <Select
-                  value={formData.type}
-                  onValueChange={(value) => setFormData({ ...formData, type: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ASSESSMENT_TYPES.map((type) => (
-                      <SelectItem key={type} value={type}>
-                        {type.charAt(0).toUpperCase() + type.slice(1)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="term">Term</Label>
-                <Select
-                  value={formData.term_id}
-                  onValueChange={(value) => setFormData({ ...formData, term_id: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select term" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {terms?.map((term) => (
-                      <SelectItem key={term.id} value={term.id}>
-                        {term.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Box>
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="max_marks">Max Marks</Label>
-                <Input
-                  id="max_marks"
-                  type="number"
-                  value={formData.max_marks}
-                  onChange={(e) => setFormData({ ...formData, max_marks: parseInt(e.target.value) || 0 })}
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="weight">Weight (%)</Label>
-                <Input
-                  id="weight"
-                  type="number"
-                  value={formData.weight}
-                  onChange={(e) => setFormData({ ...formData, weight: parseInt(e.target.value) || 0 })}
-                />
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="due_date">Due Date</Label>
-              <Input
-                id="due_date"
-                type="date"
-                value={formData.due_date}
-                onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
-              />
-            </Box>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setCreateDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => createMutation.mutate(formData)}
-              disabled={createMutation.isPending || !formData.name}
-            >
-              {createMutation.isPending ? "Creating..." : "Create"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <AssessmentFormDialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+        formData={formData}
+        onFormDataChange={setFormData}
+        onSubmit={() => createMutation.mutate(formData)}
+        isPending={createMutation.isPending}
+        isEditing={false}
+        terms={terms}
+      />
 
-      {/* Edit Dialog */}
-      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Edit Assessment</DialogTitle>
-            <DialogDescription>
-              Update assessment details
-            </DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="edit-name">Assessment Name</Label>
-              <Input
-                id="edit-name"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              />
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="edit-type">Type</Label>
-                <Select
-                  value={formData.type}
-                  onValueChange={(value) => setFormData({ ...formData, type: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ASSESSMENT_TYPES.map((type) => (
-                      <SelectItem key={type} value={type}>
-                        {type.charAt(0).toUpperCase() + type.slice(1)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="edit-term">Term</Label>
-                <Select
-                  value={formData.term_id}
-                  onValueChange={(value) => setFormData({ ...formData, term_id: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select term" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {terms?.map((term) => (
-                      <SelectItem key={term.id} value={term.id}>
-                        {term.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Box>
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="edit-max_marks">Max Marks</Label>
-                <Input
-                  id="edit-max_marks"
-                  type="number"
-                  value={formData.max_marks}
-                  onChange={(e) => setFormData({ ...formData, max_marks: parseInt(e.target.value) || 0 })}
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="edit-weight">Weight (%)</Label>
-                <Input
-                  id="edit-weight"
-                  type="number"
-                  value={formData.weight}
-                  onChange={(e) => setFormData({ ...formData, weight: parseInt(e.target.value) || 0 })}
-                />
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="edit-due_date">Due Date</Label>
-              <Input
-                id="edit-due_date"
-                type="date"
-                value={formData.due_date}
-                onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
-              />
-            </Box>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => editingAssessment && updateMutation.mutate({ id: editingAssessment.id, data: formData })}
-              disabled={updateMutation.isPending || !formData.name}
-            >
-              {updateMutation.isPending ? "Saving..." : "Save Changes"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <AssessmentFormDialog
+        open={editDialogOpen}
+        onOpenChange={setEditDialogOpen}
+        formData={formData}
+        onFormDataChange={setFormData}
+        onSubmit={() => editingAssessment && updateMutation.mutate({ id: editingAssessment.id, data: formData })}
+        isPending={updateMutation.isPending}
+        isEditing={true}
+        terms={terms}
+      />
     </Box>
   );
 };

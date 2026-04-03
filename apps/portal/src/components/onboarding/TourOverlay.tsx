@@ -87,10 +87,11 @@ export function TourOverlay({ targetSelector, onClickOverlay, visible }: TourOve
         transition: "opacity 0.3s ease",
       }}
     >
-      <svg
+      <Box
+        component="svg"
         width="100%"
         height="100%"
-        style={{ position: "absolute", inset: 0 }}
+        sx={{ position: "absolute", inset: 0 }}
       >
         <defs>
           <mask id="tour-overlay-mask">
@@ -115,7 +116,7 @@ export function TourOverlay({ targetSelector, onClickOverlay, visible }: TourOve
           fill="rgba(0,0,0,0.55)"
           mask="url(#tour-overlay-mask)"
         />
-      </svg>
+      </Box>
     </Box>
   );
 }

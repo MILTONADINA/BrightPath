@@ -1,0 +1,105 @@
+/**
+ * Hook for fee reminders data fetching and mutations
+ * Extracted from FeeRemindersPage
+ */
+
+import { useState } from "react";
+import {
+  useFeeReminderRules,
+  useMessageTemplates,
+  useCreateFeeReminderRule,
+  useUpdateFeeReminderRule,
+  useDeleteFeeReminderRule,
+  useCreateMessageTemplate,
+  useFeeReminderStats,
+  useFeeReminderLogs,
+} from "@/hooks/useFeeReminders";
+import { toast } from "sonner";
+
+const INITIAL_RULE = {
+  name: "",
+  trigger_type: "days_before_due" as const,
+  trigger_days: 7,
+  channel: "sms" as const,
+  min_amount_due: 0,
+  template_id: "",
+};
+
+const INITIAL_TEMPLATE = {
+  name: "",
+  content: "",
+  channel: "sms" as const,
+};
+
+export type NewRuleData = typeof INITIAL_RULE;
+export type NewTemplateData = typeof INITIAL_TEMPLATE;
+
+export function useFeeRemindersData() {
+  const { data: rules, isLoading: rulesLoading } = useFeeReminderRules();
+  const { data: templates } = useMessageTemplates();
+  const { data: stats } = useFeeReminderStats();
+  const { data: logs } = useFeeReminderLogs({ limit: 50 });
+
+  const createRule = useCreateFeeReminderRule();
+  const updateRule = useUpdateFeeReminderRule();
+  const deleteRule = useDeleteFeeReminderRule();
+  const createTemplate = useCreateMessageTemplate();
+
+  const [isAddRuleOpen, setIsAddRuleOpen] = useState(false);
+  const [isAddTemplateOpen, setIsAddTemplateOpen] = useState(false);
+  const [newRule, setNewRule] = useState(INITIAL_RULE);
+  const [newTemplate, setNewTemplate] = useState(INITIAL_TEMPLATE);
+
+  const handleCreateRule = () => {
+    createRule.mutate(newRule, {
+      onSuccess: () => {
+        setIsAddRuleOpen(false);
+        setNewRule(INITIAL_RULE);
+        toast.success("Reminder rule created");
+      },
+    });
+  };
+
+  const handleCreateTemplate = () => {
+    createTemplate.mutate(newTemplate, {
+      onSuccess: () => {
+        setIsAddTemplateOpen(false);
+        setNewTemplate(INITIAL_TEMPLATE);
+        toast.success("Template created");
+      },
+    });
+  };
+
+  const handleToggleRule = (ruleId: string, currentStatus: boolean) => {
+    updateRule.mutate({ id: ruleId, is_active: !currentStatus });
+  };
+
+  const handleDeleteRule = (ruleId: string) => {
+    if (confirm("Are you sure you want to delete this reminder rule?")) {
+      deleteRule.mutate(ruleId);
+    }
+  };
+
+  return {
+    rules,
+    rulesLoading,
+    templates,
+    stats,
+    logs,
+    createRule,
+    createTemplate,
+    deleteRule,
+    isAddRuleOpen,
+    setIsAddRuleOpen,
+    isAddTemplateOpen,
+    setIsAddTemplateOpen,
+    newRule,
+    setNewRule,
+    newTemplate,
+    setNewTemplate,
+    handleCreateRule,
+    handleCreateTemplate,
+    handleToggleRule,
+    handleDeleteRule,
+  };
+}

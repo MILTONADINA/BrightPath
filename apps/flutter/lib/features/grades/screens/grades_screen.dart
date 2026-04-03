@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/auth/auth_service.dart';
 
 /// Grades data from GET /grades/assessments
 final gradesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
@@ -28,8 +30,20 @@ class _GradesScreenState extends ConsumerState<GradesScreen> {
     final theme = Theme.of(context);
     final gradesAsync = ref.watch(gradesProvider);
 
+    final authState = ref.watch(authProvider);
+    final canEnterGrades = authState.roles.any(
+      (r) => r == 'teacher' || r == 'admin',
+    );
+
     return Scaffold(
       appBar: AppBar(title: const Text('Grades')),
+      floatingActionButton: canEnterGrades
+          ? FloatingActionButton.extended(
+              onPressed: () => context.push('/grades/entry'),
+              icon: const Icon(Icons.edit),
+              label: const Text('Enter Grades'),
+            )
+          : null,
       body: Column(
         children: [
           Padding(

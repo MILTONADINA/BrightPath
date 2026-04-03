@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -110,7 +111,7 @@ export class PaymentCleanupService {
 
     // Batch all DB updates in a single transaction
     if (completedPayments.length > 0 || failedPayments.length > 0 || stillPendingPayments.length > 0) {
-      const operations: ReturnType<typeof this.prisma.payments.update>[] = [];
+      const operations: Prisma.PrismaPromise<unknown>[] = [];
 
       for (const { payment, metadata, retryCount } of completedPayments) {
         operations.push(
@@ -127,7 +128,7 @@ export class PaymentCleanupService {
             this.prisma.invoices.update({
               where: { id: payment.invoice_id },
               data: { amount_paid: { increment: Number(payment.amount) } },
-            }) as any,
+            }),
           );
         }
         this.logger.log(`Payment ${payment.id} → COMPLETED (confirmed by provider)`);

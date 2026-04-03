@@ -226,7 +226,7 @@ export class BackupService {
       if (backup.tables.departments && Array.isArray(backup.tables.departments)) {
         await tx.departments.deleteMany({ where: { tenant_id: tenantId } });
         for (const record of backup.tables.departments) {
-          await tx.departments.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as Prisma.departmentsCreateInput });
+          await tx.departments.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as unknown as Prisma.departmentsCreateInput });
         }
         restoredTables.push('departments');
         totalRecords += backup.tables.departments.length;
@@ -235,7 +235,7 @@ export class BackupService {
       if (backup.tables.academic_years && Array.isArray(backup.tables.academic_years)) {
         await tx.academic_years.deleteMany({ where: { tenant_id: tenantId } });
         for (const record of backup.tables.academic_years) {
-          await tx.academic_years.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as Prisma.academic_yearsCreateInput });
+          await tx.academic_years.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as unknown as Prisma.academic_yearsCreateInput });
         }
         restoredTables.push('academic_years');
         totalRecords += backup.tables.academic_years.length;
@@ -244,7 +244,7 @@ export class BackupService {
       if (backup.tables.terms && Array.isArray(backup.tables.terms)) {
         await tx.terms.deleteMany({ where: { tenant_id: tenantId } });
         for (const record of backup.tables.terms) {
-          await tx.terms.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as Prisma.termsCreateInput });
+          await tx.terms.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as unknown as Prisma.termsCreateInput });
         }
         restoredTables.push('terms');
         totalRecords += backup.tables.terms.length;
@@ -253,7 +253,7 @@ export class BackupService {
       if (backup.tables.subjects && Array.isArray(backup.tables.subjects)) {
         await tx.subjects.deleteMany({ where: { tenant_id: tenantId } });
         for (const record of backup.tables.subjects) {
-          await tx.subjects.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as Prisma.subjectsCreateInput });
+          await tx.subjects.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as unknown as Prisma.subjectsCreateInput });
         }
         restoredTables.push('subjects');
         totalRecords += backup.tables.subjects.length;

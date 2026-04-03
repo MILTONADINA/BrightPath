@@ -44,7 +44,7 @@ export default function Contact() {
     : "Contact Us";
 
   const pageDescription = type === "demo"
-    ? "See SchoolHub in action. Schedule a personalized demo with our team."
+    ? "See BrightPath in action. Schedule a personalized demo with our team."
     : type === "careers"
     ? "Join our team and help transform education across Africa."
     : "Get in touch with our team. We're here to help.";
@@ -85,8 +85,8 @@ export default function Contact() {
                   <MailIcon sx={{ color: 'primary.main', height: '20px', width: '20px', mt: 0.25 }} />
                   <Box>
                     <Box component="p" sx={{ fontWeight: 600 }}>Email</Box>
-                    <Box component="a" href="mailto:support@schoolhub.africa" sx={{ color: 'text.secondary' }}>
-                      support@schoolhub.africa
+                    <Box component="a" href="mailto:support@brightpath.school" sx={{ color: 'text.secondary' }}>
+                      support@brightpath.school
                     </Box>
                   </Box>
                 </Box>

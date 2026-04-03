@@ -56,7 +56,7 @@ export default function EventAttendeesPage() {
 
       {eventId && !isLoading && (
         <>
-          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
             <Card>
               <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Invited</CardTitle>

@@ -1,4 +1,51 @@
-import { Box, Typography, Button, Container, Grid } from '@mui/material';
+import { Box, Typography, Button, Container, Grid, Card, CardContent, Avatar } from '@mui/material';
+import EventAvailableIcon from '@mui/icons-material/EventAvailable';
+import AssessmentIcon from '@mui/icons-material/Assessment';
+import PaymentsIcon from '@mui/icons-material/Payments';
+import ForumIcon from '@mui/icons-material/Forum';
+import AccountTreeIcon from '@mui/icons-material/AccountTree';
+import CloudOffIcon from '@mui/icons-material/CloudOff';
+import FormatQuoteIcon from '@mui/icons-material/FormatQuote';
+
+const features = [
+  { title: 'Attendance', desc: 'Mark attendance in seconds. Works offline on any Android phone.', icon: EventAvailableIcon },
+  { title: 'Grades & Reports', desc: 'Grade entry, report cards, transcripts — automated for every term.', icon: AssessmentIcon },
+  { title: 'Fee Collection', desc: 'M-Pesa, Airtel Money, MTN MoMo, bank transfer, and card payments.', icon: PaymentsIcon },
+  { title: 'Communication', desc: 'SMS, WhatsApp, in-app messaging to parents and staff.', icon: ForumIcon },
+  { title: 'Multi-School Networks', desc: 'Manage 1 school or 100. Group analytics, shared billing, central admin.', icon: AccountTreeIcon },
+  { title: 'Offline-First', desc: 'Designed for unreliable connectivity. Sync when connected.', icon: CloudOffIcon },
+];
+
+const testimonials = [
+  {
+    name: 'Grace Muthoni',
+    role: 'Headteacher',
+    school: 'Sunrise Academy, Nairobi, Kenya',
+    avatar: 'GM',
+    quote: 'BrightPath has saved us over 10 hours a week on administration. Attendance, report cards, fee tracking — everything that used to take days now happens in minutes. Our teachers can finally focus on teaching.',
+  },
+  {
+    name: 'Adebayo Ogunlade',
+    role: 'Senior Teacher',
+    school: 'Victory International School, Lagos, Nigeria',
+    avatar: 'AO',
+    quote: 'During the rainy season our internet drops for days at a time. With BrightPath, I mark attendance and enter grades offline — it all syncs when we reconnect. No more lost records.',
+  },
+  {
+    name: 'Ama Owusu-Mensah',
+    role: 'School Network Director',
+    school: 'Lighthouse Education Group, Accra, Ghana',
+    avatar: 'AO',
+    quote: 'Managing 12 schools used to mean 12 different spreadsheets and constant phone calls. Now I see real-time dashboards for every campus from one screen. BrightPath changed how we operate.',
+  },
+];
+
+const stats = [
+  { value: '50+', label: 'Schools' },
+  { value: '10,000+', label: 'Students' },
+  { value: '54', label: 'Countries Supported' },
+  { value: '99.9%', label: 'Uptime' },
+];
 
 export default function HomePage() {
   return (
@@ -13,7 +60,7 @@ export default function HomePage() {
             One platform for pre-primary through university. Attendance, grades, fees, messaging — designed for African schools.
           </Typography>
           <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Button variant="contained" size="large" sx={{ bgcolor: 'white', color: 'primary.main', '&:hover': { bgcolor: 'grey.100' } }} href="https://bright-path-ten.vercel.app/auth">
+            <Button variant="contained" size="large" sx={{ bgcolor: 'white', color: 'primary.main', '&:hover': { bgcolor: 'grey.100' } }} href="https://app.brightpath.school">
               Start Free Trial
             </Button>
             <Button variant="outlined" size="large" sx={{ borderColor: 'white', color: 'white' }} href="/pricing">
@@ -29,19 +76,91 @@ export default function HomePage() {
           Everything Your School Needs
         </Typography>
         <Grid container spacing={4}>
-          {[
-            { title: 'Attendance', desc: 'Mark attendance in seconds. Works offline on any Android phone.' },
-            { title: 'Grades & Reports', desc: 'Grade entry, report cards, transcripts — automated for every term.' },
-            { title: 'Fee Collection', desc: 'M-Pesa, Airtel Money, MTN MoMo, bank transfer, and card payments.' },
-            { title: 'Communication', desc: 'SMS, WhatsApp, in-app messaging to parents and staff.' },
-            { title: 'Multi-School Networks', desc: 'Manage 1 school or 100. Group analytics, shared billing, central admin.' },
-            { title: 'Offline-First', desc: 'Designed for unreliable connectivity. Sync when connected.' },
-          ].map((feature) => (
-            <Grid size={{ xs: 12, sm: 6, md: 4 }} key={feature.title}>
-              <Box sx={{ p: 3, border: 1, borderColor: 'divider', borderRadius: 2, height: '100%' }}>
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>{feature.title}</Typography>
-                <Typography variant="body2" color="text.secondary">{feature.desc}</Typography>
+          {features.map((feature) => {
+            const IconComponent = feature.icon;
+            return (
+              <Grid size={{ xs: 12, sm: 6, md: 4 }} key={feature.title}>
+                <Box sx={{ p: 3, border: 1, borderColor: 'divider', borderRadius: 2, height: '100%' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
+                    <IconComponent sx={{ color: 'primary.main', fontSize: 32 }} />
+                    <Typography variant="h6" sx={{ fontWeight: 600 }}>{feature.title}</Typography>
+                  </Box>
+                  <Typography variant="body2" color="text.secondary">{feature.desc}</Typography>
+                </Box>
+              </Grid>
+            );
+          })}
+        </Grid>
+      </Container>
+
+      {/* Trusted by Schools Stats */}
+      <Box sx={{ bgcolor: 'primary.main', color: 'white', py: { xs: 5, md: 7 } }}>
+        <Container maxWidth="lg">
+          <Typography variant="h4" sx={{ fontWeight: 700, textAlign: 'center', mb: 5 }}>
+            Trusted by Schools Across Africa
+          </Typography>
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              gap: { xs: 4, md: 8 },
+            }}
+          >
+            {stats.map((stat) => (
+              <Box key={stat.label} sx={{ textAlign: 'center', minWidth: 140 }}>
+                <Typography variant="h3" sx={{ fontWeight: 800, mb: 0.5 }}>
+                  {stat.value}
+                </Typography>
+                <Typography variant="body1" sx={{ opacity: 0.85 }}>
+                  {stat.label}
+                </Typography>
               </Box>
+            ))}
+          </Box>
+        </Container>
+      </Box>
+
+      {/* Testimonials */}
+      <Container maxWidth="lg" sx={{ py: { xs: 6, md: 10 } }}>
+        <Typography variant="h3" sx={{ fontWeight: 700, textAlign: 'center', mb: 2 }}>
+          What Educators Are Saying
+        </Typography>
+        <Typography variant="body1" color="text.secondary" sx={{ textAlign: 'center', mb: 6, maxWidth: 600, mx: 'auto' }}>
+          Hear from school leaders across the continent who are transforming their operations with BrightPath.
+        </Typography>
+        <Grid container spacing={4}>
+          {testimonials.map((t) => (
+            <Grid size={{ xs: 12, md: 4 }} key={t.name}>
+              <Card
+                variant="outlined"
+                sx={{
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  borderRadius: 3,
+                  transition: 'box-shadow 0.2s',
+                  '&:hover': { boxShadow: 4 },
+                }}
+              >
+                <CardContent sx={{ flexGrow: 1, p: 3.5 }}>
+                  <FormatQuoteIcon sx={{ color: 'primary.light', fontSize: 36, mb: 1, transform: 'scaleX(-1)' }} />
+                  <Typography variant="body2" color="text.secondary" sx={{ mb: 3, lineHeight: 1.7, fontStyle: 'italic' }}>
+                    &ldquo;{t.quote}&rdquo;
+                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <Avatar sx={{ bgcolor: 'primary.main', width: 44, height: 44, fontSize: '0.95rem', fontWeight: 600 }}>
+                      {t.avatar}
+                    </Avatar>
+                    <Box>
+                      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>{t.name}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {t.role}, {t.school}
+                      </Typography>
+                    </Box>
+                  </Box>
+                </CardContent>
+              </Card>
             </Grid>
           ))}
         </Grid>
@@ -54,7 +173,7 @@ export default function HomePage() {
           <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
             Join thousands of African schools using BrightPath.
           </Typography>
-          <Button variant="contained" size="large" href="https://bright-path-ten.vercel.app/auth">
+          <Button variant="contained" size="large" href="https://app.brightpath.school">
             Start Your Free Trial
           </Button>
         </Container>

@@ -87,7 +87,7 @@ function ErrorStep({ stepId }: { stepId: string }) {
 function PlanStepAdapter({ onNext, onSkip }: OnboardingStepProps) {
   const { t } = useTranslation('onboarding');
   return (
-    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } ,  display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2 } }}>
       <PlanSelectionStep onNext={() => onNext()} onBack={() => { }} />
       {onSkip && (
         <Box sx={{ textAlign: 'center' }}>

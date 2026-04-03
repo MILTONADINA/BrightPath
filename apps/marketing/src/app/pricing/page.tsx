@@ -123,7 +123,7 @@ export default function PricingPage() {
                     variant={plan.highlight ? 'contained' : 'outlined'}
                     fullWidth
                     size="large"
-                    href="https://bright-path-ten.vercel.app/auth"
+                    href="https://app.brightpath.school"
                     sx={{ mb: 3 }}
                   >
                     {plan.price === 'Free' ? 'Get Started Free' : 'Start Free Trial'}
@@ -154,6 +154,26 @@ export default function PricingPage() {
           </Typography>
         </Box>
       </Container>
+
+      {/* Enterprise CTA */}
+      <Box sx={{ bgcolor: 'primary.main', color: 'white', py: { xs: 5, md: 7 }, textAlign: 'center' }}>
+        <Container maxWidth="sm">
+          <Typography variant="h4" sx={{ fontWeight: 700, mb: 2 }}>
+            Need a Custom Plan?
+          </Typography>
+          <Typography variant="body1" sx={{ opacity: 0.9, mb: 3 }}>
+            Running a large school network or university? We offer custom pricing, dedicated support, and on-site training for enterprise customers.
+          </Typography>
+          <Button
+            variant="contained"
+            size="large"
+            href="/contact"
+            sx={{ bgcolor: 'white', color: 'primary.main', '&:hover': { bgcolor: 'grey.100' } }}
+          >
+            Contact Us
+          </Button>
+        </Container>
+      </Box>
 
       <Box sx={{ bgcolor: 'grey.50', py: { xs: 6, md: 10 } }}>
         <Container maxWidth="md">

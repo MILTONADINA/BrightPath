@@ -27,7 +27,7 @@ export const IndexHero = ({ scrolled, mobileMenuOpen, setMobileMenuOpen }: Index
 
   return (
     <>
-      <Typography variant="h1" sx={{ position: 'absolute', width: '1px', height: '1px', p: 0, m: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}>SchoolHub - Modern School Management for Africa</Typography>
+      <Typography variant="h1" sx={{ position: 'absolute', width: '1px', height: '1px', p: 0, m: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}>BrightPath - Modern School Management for Africa</Typography>
       {/* Development Mode Banner */}
       <EnvironmentSetupBanner />
       {/* Navigation */}
@@ -38,7 +38,7 @@ export const IndexHero = ({ scrolled, mobileMenuOpen, setMobileMenuOpen }: Index
               <Box sx={{ display: 'flex', height: { xs: '40px', sm: 28 }, width: { xs: '40px', sm: 28 }, alignItems: 'center', justifyContent: 'center', borderRadius: '6px', bgcolor: 'text.primary' }}>
                 <GraduationCap sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'background.default' }} />
               </Box>
-              <Box component="span" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600 }}>SchoolHub</Box>
+              <Box component="span" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600 }}>BrightPath</Box>
             </Box>
 
             {/* Desktop Navigation */}

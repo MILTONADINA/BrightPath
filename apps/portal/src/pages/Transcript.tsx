@@ -42,7 +42,7 @@ export default function Transcript() {
 
   return (
     <DashboardLayout>
-      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 4, sm: 3 } }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Academic Transcript</Box>

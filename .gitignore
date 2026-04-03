@@ -13,6 +13,7 @@ test-results/
 k6/results/
 !k6/results/.gitkeep
 playwright-report/
+reports/
 
 # Production
 dist/

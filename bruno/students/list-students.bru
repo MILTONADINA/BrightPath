@@ -1,0 +1,17 @@
+meta {
+  name: List Students (authenticated)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/students
+  headers {
+    Authorization: Bearer {{adminToken}}
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.success: eq true
+}

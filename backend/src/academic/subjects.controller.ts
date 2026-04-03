@@ -42,6 +42,7 @@ export class SubjectsController {
   @ApiResponse({ status: 200, description: 'List subjects for this school' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get()
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD, UserRole.STUDENT, UserRole.PARENT, UserRole.EXAM_OFFICER, UserRole.OWNER)
   @ApiOperation({ summary: 'List all subjects' })
   @ApiResponse({ status: 200, description: 'List of subjects' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -57,6 +58,7 @@ export class SubjectsController {
    * Get a single subject — scoped to the caller's tenant
    */
   @Get(':id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD, UserRole.STUDENT, UserRole.PARENT, UserRole.EXAM_OFFICER, UserRole.OWNER)
   @ApiOperation({ summary: 'Get a single subject by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Subject details' })
@@ -143,6 +145,7 @@ export class SubjectsController {
    * Get student's course enrollments
    */
   @Get('enrollments/student/:studentId')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD, UserRole.STUDENT, UserRole.PARENT)
   @ApiOperation({ summary: 'Get student course enrollments' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'List of course enrollments for the student' })

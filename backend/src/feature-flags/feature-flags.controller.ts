@@ -21,6 +21,7 @@ import { FeatureFlagsService } from './feature-flags.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import {
   CreateFeatureFlagDto,
   UpdateFeatureFlagDto,
@@ -39,6 +40,7 @@ export class FeatureFlagsController {
   // =========================================================================
 
   @Get()
+  @SkipRoles() // Any authenticated user can read feature flags for their tenant
   @ApiOperation({
     summary: 'List all feature flags for the current tenant',
     description:

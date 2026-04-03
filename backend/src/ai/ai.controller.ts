@@ -11,6 +11,7 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagg
 import { AiService, AISettings } from './ai.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   UpdateAiSettingsDto,
   SuggestMessageDto,
@@ -37,6 +38,7 @@ export class AiController {
   @ApiResponse({ status: 200, description: 'Get AI settings for this school' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('settings')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'Get AI settings for current tenant' })
   @ApiResponse({ status: 200, description: 'AI settings returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -46,6 +48,7 @@ export class AiController {
   }
 
   @Get('settings/ensure')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Ensure AI settings exist for current tenant' })
   @ApiResponse({ status: 200, description: 'AI settings ensured and returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -55,6 +58,7 @@ export class AiController {
   }
 
   @Patch('settings')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Update AI settings' })
   @ApiResponse({ status: 200, description: 'AI settings updated' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -73,6 +77,7 @@ export class AiController {
   // ============================================
 
   @Post('suggest-message')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   @ApiOperation({ summary: 'Generate an AI-suggested message' })
   @ApiResponse({ status: 201, description: 'Message suggestion generated' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -86,6 +91,7 @@ export class AiController {
   }
 
   @Post('generate-homework')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD)
   @ApiOperation({ summary: 'Generate AI-powered homework' })
   @ApiResponse({ status: 201, description: 'Homework generated' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -95,6 +101,7 @@ export class AiController {
   }
 
   @Post('translate')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   @ApiOperation({ summary: 'Translate text between languages' })
   @ApiResponse({ status: 201, description: 'Text translated' })
   @ApiResponse({ status: 400, description: 'Validation failed' })

@@ -53,15 +53,10 @@ interface Referral {
   created_at: string;
 }
 
+// Empty defaults — real partner/referral data is fetched from the API
 const DEFAULT_DATA = {
-  partners: [
-    { id: "partner-1", name: "John Doe", email: "john@example.com", referral_code: "JOHN2026", commission_rate: 15, total_referrals: 12, successful_conversions: 8, total_earned: 24000, pending_payout: 6000, created_at: new Date(Date.now() - 60 * 24 * 60 * 60 * 1000).toISOString(), is_active: true },
-    { id: "partner-2", name: "Jane Smith", email: "jane@example.com", referral_code: "JANE2026", commission_rate: 10, total_referrals: 5, successful_conversions: 3, total_earned: 9000, pending_payout: 3000, created_at: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(), is_active: true },
-  ] as Partner[],
-  referrals: [
-    { id: "ref-1", partner_id: "partner-1", partner_name: "John Doe", tenant_name: "Demo School A", status: "converted", commission_amount: 3000, created_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString() },
-    { id: "ref-2", partner_id: "partner-1", partner_name: "John Doe", tenant_name: "Demo School B", status: "pending", commission_amount: 3000, created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString() },
-  ] as Referral[],
+  partners: [] as Partner[],
+  referrals: [] as Referral[],
 };
 
 export default function ReferralProgramManager() {

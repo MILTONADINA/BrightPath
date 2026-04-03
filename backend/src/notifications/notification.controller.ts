@@ -20,6 +20,8 @@ import {
 import { NotificationService } from './notification.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateNotificationPreferencesDto } from './dto/update-notification-preferences.dto';
 import {
@@ -45,6 +47,7 @@ export class NotificationController {
   // ============ PREFERENCES ============
 
   @Get('preferences')
+  @SkipRoles() // Any authenticated user can view their own preferences
   @ApiOperation({ summary: 'Get current user\'s notification preferences' })
   @ApiResponse({ status: 200, description: 'Notification channel and type preferences' })
   async getMyPreferences(@CurrentUser() user: AuthenticatedUser) {
@@ -52,6 +55,7 @@ export class NotificationController {
   }
 
   @Patch('preferences')
+  @SkipRoles() // Any authenticated user can update their own preferences
   @ApiOperation({ summary: 'Update notification preferences (channels and types)' })
   @ApiResponse({ status: 200, description: 'Preferences updated' })
   async updateMyPreferences(
@@ -64,6 +68,7 @@ export class NotificationController {
   // ============ NOTIFICATIONS ============
 
   @Get('unread-count')
+  @SkipRoles() // Any authenticated user can check their unread count
   @ApiOperation({ summary: 'Get count of unread notifications' })
   @ApiResponse({ status: 200, description: 'Unread count', schema: { properties: { count: { type: 'number' } } } })
   async getUnreadCount(@CurrentUser() user: AuthenticatedUser) {
@@ -72,6 +77,7 @@ export class NotificationController {
   }
 
   @Get()
+  @SkipRoles() // Any authenticated user can list their own notifications
   @ApiOperation({ summary: 'List notifications for the current user' })
   @ApiResponse({ status: 200, description: 'Notification list' })
   async getNotifications(
@@ -86,6 +92,7 @@ export class NotificationController {
   }
 
   @Post(':id/read')
+  @SkipRoles() // Any authenticated user can mark their own notifications
   @ApiOperation({ summary: 'Mark a single notification as read' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Notification marked as read' })
@@ -98,6 +105,7 @@ export class NotificationController {
   }
 
   @Post('read-all')
+  @SkipRoles() // Any authenticated user can mark all their notifications
   @ApiOperation({ summary: 'Mark all notifications as read for the current user' })
   @ApiResponse({ status: 200, description: 'All notifications marked as read' })
   async markAllAsRead(@CurrentUser() user: AuthenticatedUser) {
@@ -106,6 +114,7 @@ export class NotificationController {
   }
 
   @Delete(':id')
+  @SkipRoles() // Any authenticated user can delete their own notifications
   @ApiOperation({ summary: 'Delete a notification' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Notification deleted' })
@@ -120,6 +129,7 @@ export class NotificationController {
   // ============ BULK & BROADCAST ============
 
   @Post('bulk')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Send a batch of notifications to multiple users' })
   @ApiResponse({ status: 201, description: 'Notifications created and queued for delivery' })
   async createBulk(
@@ -131,6 +141,7 @@ export class NotificationController {
   }
 
   @Post('grade-release')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   @ApiOperation({
     summary: 'Fan-out grade release notifications to all students/parents in a class',
     description: 'Creates individual notifications for each student and parent in the class when grades are released for an assessment.',
@@ -153,6 +164,7 @@ export class NotificationController {
   // ============ DEVICE TOKENS (FCM) ============
 
   @Post('device-token')
+  @SkipRoles() // Any authenticated user can register their device for push
   @ApiOperation({ summary: 'Register a device token for push notifications' })
   @ApiResponse({ status: 201, description: 'Device token registered' })
   async registerDeviceToken(
@@ -168,6 +180,7 @@ export class NotificationController {
   }
 
   @Delete('device-token')
+  @SkipRoles() // Any authenticated user can unregister their device
   @ApiOperation({ summary: 'Unregister a device token' })
   @ApiResponse({ status: 200, description: 'Device token removed' })
   async unregisterDeviceToken(

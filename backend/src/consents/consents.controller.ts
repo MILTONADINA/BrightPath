@@ -10,6 +10,9 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { GrantConsentDto, RevokeConsentDto, BatchCheckConsentsDto } from './dto/consents.dto';
 
@@ -24,7 +27,8 @@ interface AuthenticatedRequest extends Request {
 @ApiTags('Consents')
 @ApiBearerAuth('supabase-jwt')
 @Controller('consents')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, RolesGuard)
+@SkipRoles() // Any authenticated user can manage their own consents
 export class ConsentsController {
   private readonly logger = new Logger(ConsentsController.name);
 
@@ -113,6 +117,7 @@ export class ConsentsController {
    * Batch check consents for multiple users
    */
   @Post('batch-check')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Batch check consents for multiple users' })
   async batchCheckConsents(
     @Request() _req: AuthenticatedRequest,

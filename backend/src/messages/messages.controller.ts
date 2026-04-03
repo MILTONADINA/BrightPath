@@ -21,6 +21,8 @@ import {
   ApiParam,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { MessagesService } from './messages.service';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { MessagesQueryDto } from './dto/messages-query.dto';
@@ -41,7 +43,8 @@ interface AuthenticatedRequest {
 @ApiTags('Real-Time Messages')
 @ApiBearerAuth('supabase-jwt')
 @Controller('messages')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, RolesGuard)
+@SkipRoles() // Any authenticated user can use messaging
 export class RealTimeMessagesController {
   constructor(private readonly messagesService: MessagesService) {}
 

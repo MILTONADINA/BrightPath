@@ -249,14 +249,15 @@ export class SubscriptionService {
     message: string,
   ): Promise<void> {
     try {
-      // Find admin users for the tenant to notify
-      const admins = await this.prisma.profiles.findMany({
+      // Find admin users for the tenant to notify (via user_roles join)
+      const adminRoles = await this.prisma.user_roles.findMany({
         where: {
           tenant_id: tenantId,
           role: { in: ['admin', 'school_admin', 'owner'] },
         },
-        select: { id: true },
+        select: { user_id: true },
       });
+      const admins = adminRoles.map(r => ({ id: r.user_id }));
 
       for (const admin of admins) {
         await this.notificationService.sendNotification({

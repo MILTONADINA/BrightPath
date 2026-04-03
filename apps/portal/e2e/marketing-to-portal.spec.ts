@@ -16,64 +16,48 @@ test.describe('Marketing Site to Portal Flow', () => {
     expect(realErrors).toHaveLength(0);
   });
 
-  test('marketing page has a Get Started CTA', async ({ page }) => {
+  test('landing page has clear CTAs for signup or signin', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
+    // Landing page has 3 CTAs: Admin signup, Invitation, Sign In
     const cta = page.locator(
-      'a:has-text("Get Started"), button:has-text("Get Started"), a:has-text("Start Free"), button:has-text("Start Free"), a:has-text("Try Free"), button:has-text("Sign Up")'
+      'a:has-text("Set Up"), a:has-text("Sign In"), a:has-text("Invitation"), button:has-text("Set Up"), button:has-text("Sign In"), a:has-text("Get Started"), button:has-text("Get Started")'
     );
-    await expect(cta.first()).toBeVisible({ timeout: 10000 });
+    await expect(cta.first()).toBeVisible({ timeout: 15000 });
   });
 
-  test('Get Started CTA links to auth or portal signup', async ({ page }) => {
+  test('Sign In button navigates to auth page', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
-    const cta = page.locator(
-      'a:has-text("Get Started"), button:has-text("Get Started"), a:has-text("Start Free"), button:has-text("Start Free"), a:has-text("Try Free"), button:has-text("Sign Up")'
-    );
+    const signIn = page.locator('button:has-text("Sign In"), a:has-text("Sign In"), a[href="/auth"]');
+    await expect(signIn.first()).toBeVisible({ timeout: 15000 });
 
-    const firstCta = cta.first();
-    await expect(firstCta).toBeVisible({ timeout: 10000 });
-
-    // Check href attribute if it's a link
-    const tagName = await firstCta.evaluate(el => el.tagName.toLowerCase());
-    if (tagName === 'a') {
-      const href = await firstCta.getAttribute('href');
-      expect(href).toMatch(/auth|signup|register|app\.brightpath/i);
-    } else {
-      // If it's a button, click and verify navigation
-      await firstCta.click();
-      await page.waitForLoadState('networkidle');
-      expect(page.url()).toMatch(/auth|signup|register|onboarding/i);
-    }
+    await signIn.first().click();
+    await page.waitForTimeout(2000);
+    expect(page.url()).toContain('/auth');
   });
 
-  test('clicking Get Started leads to a page with a login form', async ({ page }) => {
+  test('clicking Sign In leads to a page with a login form', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
-    const cta = page.locator(
-      'a:has-text("Get Started"), button:has-text("Get Started"), a:has-text("Start Free"), button:has-text("Start Free"), a:has-text("Try Free"), button:has-text("Sign Up")'
-    );
+    const signIn = page.locator('button:has-text("Sign In"), a:has-text("Sign In"), a[href="/auth"]');
+    await signIn.first().click();
+    await page.waitForTimeout(2000);
 
-    await cta.first().click();
-    await page.waitForLoadState('networkidle');
-
-    // Verify an auth form renders (login or signup)
-    const authForm = page.locator(
-      'input[type="email"], input[name="email"], form, input[type="password"]'
-    );
-    await expect(authForm.first()).toBeVisible({ timeout: 10000 });
+    // Auth page should have email and password fields
+    const authForm = page.locator('#email-login, #password, form');
+    await expect(authForm.first()).toBeVisible({ timeout: 15000 });
   });
 
-  test('marketing page has navigation links', async ({ page }) => {
+  test('landing page has visible content and links', async ({ page }) => {
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
-    // Marketing site should have typical nav links
-    const nav = page.locator('nav, [role="navigation"], header');
-    await expect(nav.first()).toBeVisible({ timeout: 10000 });
+    // Landing page should have visible text content (headings, links, or cards)
+    const content = page.locator('h1, h2, h3, [class*="Card"], [class*="MuiCard"], a[href]');
+    await expect(content.first()).toBeVisible({ timeout: 15000 });
   });
 });

@@ -242,7 +242,14 @@ export class TransportService {
   async reorderRouteStops(
     routeId: string,
     stopOrders: { stopId: string; order: number }[],
+    tenantId: string,
   ) {
+    // Validate the route belongs to this tenant before updating stops
+    const route = await this.prisma.transport_routes.findFirst({
+      where: { id: routeId, tenant_id: tenantId },
+    });
+    if (!route) throw new NotFoundException('Route not found');
+
     const updates = stopOrders.map(({ stopId, order }) =>
       this.prisma.route_stops.update({
         where: { id: stopId },

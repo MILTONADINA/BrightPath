@@ -57,14 +57,6 @@ const CateringDashboard = lazyWithRetry(() => import("@/pages/support/catering/D
 const ITSupportDashboard = lazyWithRetry(() => import("@/pages/support/it/Dashboard"), "ITSupportDashboard");
 const StoresDashboard = lazyWithRetry(() => import("@/pages/support/stores/Dashboard"), "StoresDashboard");
 
-// Nurse (inline routes, separate from the spread nurse.routes)
-const NurseDashboard = lazyWithRetry(() => import("@/pages/nurse/NurseDashboard"), "NurseDashboard");
-const MedicalRecords = lazyWithRetry(() => import("@/pages/nurse/MedicalRecords"), "MedicalRecords");
-const ClinicVisits = lazyWithRetry(() => import("@/pages/nurse/ClinicVisits"), "ClinicVisits");
-
-// Counselor
-const CounselorDashboard = lazyWithRetry(() => import("@/pages/counselor/CounselorDashboard"), "CounselorDashboard");
-const CounselingDashboard = lazyWithRetry(() => import("@/pages/counselor/CounselingDashboard"), "CounselingDashboard");
 
 export { nurseRoutes, counselorRoutes };
 
@@ -115,16 +107,6 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/it/dashboard", ITSupportDashboard),
   rbacRoute("/stores/dashboard", StoresDashboard),
 
-  // Nurse Routes (inline, separate from spread nurseRoutes)
-  rbacRoute("/nurse/dashboard", NurseDashboard),
-  rbacRoute("/nurse/records", NurseDashboard),
-  rbacRoute("/nurse/visits", NurseDashboard),
-  rbacRoute("/nurse/medical-records", MedicalRecords),
-  rbacRoute("/nurse/clinic-visits", ClinicVisits),
-
-  // Counselor Routes
-  rbacRoute("/counselor/dashboard", CounselorDashboard),
-  rbacRoute("/counselor/sessions", CounselorDashboard),
-  rbacRoute("/counselor/welfare", CounselorDashboard),
-  rbacRoute("/counseling", CounselingDashboard),
+  // Nurse & Counselor routes are defined in nurse.routes.tsx and counselor.routes.tsx
+  // (spread via nurseRoutes / counselorRoutes exports)
 ];

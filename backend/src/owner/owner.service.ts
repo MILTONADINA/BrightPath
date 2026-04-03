@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -222,16 +222,15 @@ export class OwnerService {
       type?: string;
       is_active?: boolean;
     },
-    tenantId?: string,
+    tenantId: string,
   ) {
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
     // Verify tenant ownership before updating
-    if (tenantId) {
-      const school = await this.prisma.schools.findFirst({
-        where: { id: schoolId, tenant_id: tenantId },
-      });
-      if (!school) {
-        throw new NotFoundException('School not found');
-      }
+    const school = await this.prisma.schools.findFirst({
+      where: { id: schoolId, tenant_id: tenantId },
+    });
+    if (!school) {
+      throw new NotFoundException('School not found');
     }
     return this.prisma.schools.update({
       where: { id: schoolId },
@@ -239,15 +238,14 @@ export class OwnerService {
     });
   }
 
-  async deleteSchool(schoolId: string, tenantId?: string) {
+  async deleteSchool(schoolId: string, tenantId: string) {
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
     // Verify tenant ownership before deleting
-    if (tenantId) {
-      const school = await this.prisma.schools.findFirst({
-        where: { id: schoolId, tenant_id: tenantId },
-      });
-      if (!school) {
-        throw new NotFoundException('School not found');
-      }
+    const school = await this.prisma.schools.findFirst({
+      where: { id: schoolId, tenant_id: tenantId },
+    });
+    if (!school) {
+      throw new NotFoundException('School not found');
     }
     return this.prisma.schools.delete({ where: { id: schoolId } });
   }
@@ -266,14 +264,15 @@ export class OwnerService {
     });
   }
 
-  async assignPrincipal(schoolId: string, userId: string) {
+  async assignPrincipal(schoolId: string, userId: string, tenantId: string) {
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
     const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId },
+      where: { user_id: userId, tenant_id: tenantId },
     });
     if (!staff) throw new NotFoundException('Staff member not found');
-    // Update school principal_id
+    // Update school principal_id — scoped by tenant
     await this.prisma.schools.update({
-      where: { id: schoolId },
+      where: { id: schoolId, tenant_id: tenantId },
       data: { principal_id: staff.profile_id },
     });
     return { success: true, staffId: staff.id };

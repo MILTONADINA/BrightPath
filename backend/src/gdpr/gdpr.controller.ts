@@ -71,8 +71,10 @@ export class GdprController {
   async updateConsent(
     @Param('consentId', ParseUUIDPipe) consentId: string,
     @Body() dto: UpdateConsentDto,
+    @Request() req: AuthenticatedRequest,
   ) {
-    return this.gdprService.updateConsent(consentId, dto.granted);
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.gdprService.updateConsent(consentId, dto.granted, tenantId);
   }
 
   // ============================================

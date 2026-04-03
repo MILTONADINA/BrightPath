@@ -95,7 +95,7 @@ export function useSubscriptionForm() {
       max_staff: parseInt(formData.max_staff),
       max_storage_gb: parseInt(formData.max_storage_gb),
       base_countries: formData.base_countries.split(",").map((c) => c.trim()),
-      pricing_tiers: JSON.parse(formData.pricing_tiers),
+      pricing_tiers: (() => { try { return JSON.parse(formData.pricing_tiers); } catch { return []; } })(),
     };
 
     createPlan.mutate(planData, {
@@ -118,7 +118,7 @@ export function useSubscriptionForm() {
       max_staff: parseInt(formData.max_staff),
       max_storage_gb: parseInt(formData.max_storage_gb),
       base_countries: formData.base_countries.split(",").map((c) => c.trim()),
-      pricing_tiers: JSON.parse(formData.pricing_tiers),
+      pricing_tiers: (() => { try { return JSON.parse(formData.pricing_tiers); } catch { return []; } })(),
     };
 
     updatePlan.mutate(planData, {

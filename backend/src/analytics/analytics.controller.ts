@@ -244,8 +244,8 @@ export class AnalyticsController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  async getAttendanceByClass() {
-    return this.statsService.getAttendanceByClass();
+  async getAttendanceByClass(@CurrentUser() user: { userId: string; tenant_id?: string }) {
+    return this.statsService.getAttendanceByClass(user.tenant_id ?? '');
   }
 
   @Get('finance/revenue-by-method')
@@ -253,8 +253,8 @@ export class AnalyticsController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  async getRevenueByPaymentMethod() {
-    return this.statsService.getRevenueByPaymentMethod();
+  async getRevenueByPaymentMethod(@CurrentUser() user: { userId: string; tenant_id?: string }) {
+    return this.statsService.getRevenueByPaymentMethod(user.tenant_id ?? '');
   }
 
   @Get('academic/top-performers')
@@ -262,8 +262,8 @@ export class AnalyticsController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  async getTopPerformers() {
-    return this.statsService.getTopPerformers();
+  async getTopPerformers(@CurrentUser() user: { userId: string; tenant_id?: string }) {
+    return this.statsService.getTopPerformers(user.tenant_id ?? '');
   }
 
   @Get('engagement/metrics')

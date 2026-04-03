@@ -24,7 +24,8 @@ export function useAccessibility() {
   const [localPrefs, setLocalPrefs] = useState<Partial<analyticsApi.AccessibilityPreferences>>(() => {
     if (typeof window === "undefined") return {};
     const stored = localStorage.getItem("accessibility-preferences");
-    return stored ? JSON.parse(stored) : {};
+    if (stored) { try { return JSON.parse(stored); } catch { return {}; } }
+    return {};
   });
 
   const { data: dbPreferences, isLoading } = useQuery({

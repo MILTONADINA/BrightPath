@@ -72,8 +72,10 @@ export class ItSupportController {
   async updateTicketStatus(
     @Param('ticketId', ParseUUIDPipe) ticketId: string,
     @Body() dto: UpdateTicketStatusDto,
+    @Request() req: AuthenticatedRequest,
   ) {
-    return this.itSupportService.updateTicketStatus(ticketId, dto.status);
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.itSupportService.updateTicketStatus(ticketId, dto.status, tenantId);
   }
 
   // ============================================

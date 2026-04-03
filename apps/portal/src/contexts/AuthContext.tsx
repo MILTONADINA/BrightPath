@@ -69,7 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   // Session lifecycle management (extracted)
-  const { useSafetyTimeout } = useSessionManager({
+  const { createSafetyTimeout } = useSessionManager({
     setUser,
     setSession,
     setIsLoading,
@@ -78,8 +78,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Safety timeout to prevent infinite loading
   useEffect(() => {
-    return useSafetyTimeout(isLoading);
-  }, [isLoading, useSafetyTimeout]);
+    return createSafetyTimeout(isLoading);
+  }, [isLoading, createSafetyTimeout]);
 
   const signUp = async (
     email: string,

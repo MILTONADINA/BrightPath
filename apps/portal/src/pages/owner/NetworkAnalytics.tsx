@@ -3,20 +3,14 @@
  * Inter-school comparison, aggregated reporting, and shared resources
  */
 
-import { useState } from "react";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import BusinessIcon from "@mui/icons-material/Business";
-
 import CircularProgress from "@mui/material/CircularProgress";
-
 import DownloadIcon from "@mui/icons-material/Download";
 import PeopleIcon from "@mui/icons-material/People";
-
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import ShareIcon from "@mui/icons-material/Share";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { useQuery } from "@tanstack/react-query";
-import { useAuth } from "@/contexts/AuthContext";
 import {
   Card,
   CardContent,
@@ -25,7 +19,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -40,262 +33,25 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
-import { toast } from "sonner";
-import { createWorkbook, downloadWorkbook } from "@/lib/excel-utils";
-import { prodConsole } from "@/lib/production-logger";
 import Box from "@mui/material/Box";
-import {
-  fetchOwnerContext,
-  fetchSchoolComparison,
-  fetchAggregatedReport,
-  fetchSharedResources,
-  fetchSchoolsDirectoryList,
-  type SchoolComparisonData,
-  type AggregatedReportData,
-  type SharedResourceData,
-} from "@/lib/api/owner";
+import { useNetworkAnalyticsPage } from "@/hooks/useNetworkAnalyticsPage";
+import { exportNetworkData } from "@/components/owner/ExcelExportButton";
 
 export default function NetworkAnalytics() {
-  const { user } = useAuth();
-  const [dateRange, setDateRange] = useState({
-    start: format(new Date(new Date().getFullYear(), 0, 1), "yyyy-MM-dd"),
-    end: format(new Date(), "yyyy-MM-dd"),
-  });
-  useState<string[]>([]);
-
-  // Get organization context
-  const { data: ownerContext } = useQuery({
-    queryKey: ["owner-organization", user?.id],
-    queryFn: async () => {
-      try {
-        return await fetchOwnerContext();
-      } catch {
-        toast.error("Failed to load organization context");
-        return null;
-      }
-    },
-    enabled: !!user?.id,
-  });
-
-  const organizationId = ownerContext?.organization_id;
-
-  // Get all schools in organization (for display in shared resources tab)
-  const { data: schools } = useQuery({
-    queryKey: ["organization-schools", organizationId],
-    queryFn: async () => {
-      try {
-        const list = await fetchSchoolsDirectoryList();
-        return list.map((s) => ({ id: s.id, name: s.name }));
-      } catch (error) {
-        prodConsole.warn("[NetworkAnalytics] Failed to load schools list:", error);
-        return [];
-      }
-    },
-    enabled: !!organizationId,
-  });
-
-  // Inter-school comparison data
-  const { data: schoolComparison, isLoading: comparisonLoading } = useQuery({
-    queryKey: ["school-comparison", organizationId, dateRange],
-    queryFn: async (): Promise<SchoolComparisonData[]> => {
-      try {
-        return await fetchSchoolComparison(dateRange);
-      } catch {
-        toast.error("Failed to load school comparison data");
-        return [];
-      }
-    },
-    enabled: !!organizationId && !!schools && schools.length > 0,
-  });
-
-  // Aggregated reporting
-  const { data: aggregatedReport, isLoading: reportLoading } = useQuery({
-    queryKey: ["aggregated-report", organizationId, dateRange],
-    queryFn: async (): Promise<AggregatedReportData> => {
-      try {
-        return await fetchAggregatedReport(dateRange);
-      } catch {
-        toast.error("Failed to load aggregated report");
-        return {
-          total_schools: 0,
-          total_students: 0,
-          total_staff: 0,
-          total_revenue: 0,
-          avg_collection_rate: 0,
-          avg_attendance_rate: 0,
-          avg_gpa: 0,
-          enrollment_trend: [],
-          revenue_trend: [],
-        };
-      }
-    },
-    enabled: !!organizationId && !!schools && schools.length > 0,
-  });
-
-  // Shared resources
-  const { data: sharedResources, isLoading: resourcesLoading } = useQuery({
-    queryKey: ["shared-resources", organizationId],
-    queryFn: async (): Promise<SharedResourceData[]> => {
-      try {
-        return await fetchSharedResources();
-      } catch (error) {
-        prodConsole.warn("[NetworkAnalytics] Failed to load shared resources:", error);
-        return [];
-      }
-    },
-    enabled: !!organizationId && !!schools && schools.length > 0,
-  });
+  const {
+    dateRange,
+    setDateRange,
+    schools,
+    schoolComparison,
+    aggregatedReport,
+    sharedResources,
+    isLoading,
+    resourcesLoading,
+  } = useNetworkAnalyticsPage();
 
   const handleExport = async (type: "comparison" | "report") => {
-    try {
-      if (type === "comparison" && schoolComparison) {
-        const comparisonData = schoolComparison.map((school) => ({
-          "School Name": school.school_name,
-          Students: school.student_count,
-          Staff: school.staff_count,
-          "Total Revenue": formatCurrency(school.total_revenue),
-          "Collection Rate (%)": school.collection_rate.toFixed(1),
-          "Attendance Rate (%)": school.attendance_rate.toFixed(1),
-          "Average GPA": school.avg_gpa.toFixed(2),
-          "Active Plan": school.active_plan || "N/A",
-        }));
-
-        const workbook = createWorkbook();
-        const worksheet = workbook.addWorksheet("School Comparison");
-        if (comparisonData.length > 0) {
-          worksheet.columns = Object.keys(comparisonData[0]).map((key) => ({
-            header: key,
-            key,
-          }));
-          comparisonData.forEach((row) => worksheet.addRow(row));
-        }
-
-        const summaryData = [
-          { Metric: "Total Schools", Value: String(schoolComparison.length) },
-          {
-            Metric: "Total Students",
-            Value: String(
-              schoolComparison.reduce((sum, s) => sum + s.student_count, 0)
-            ),
-          },
-          {
-            Metric: "Total Staff",
-            Value: String(
-              schoolComparison.reduce((sum, s) => sum + s.staff_count, 0)
-            ),
-          },
-          {
-            Metric: "Total Revenue",
-            Value: formatCurrency(
-              schoolComparison.reduce((sum, s) => sum + s.total_revenue, 0)
-            ),
-          },
-          {
-            Metric: "Average Collection Rate",
-            Value: `${(
-              schoolComparison.reduce((sum, s) => sum + s.collection_rate, 0) /
-              schoolComparison.length
-            ).toFixed(1)}%`,
-          },
-          {
-            Metric: "Average Attendance Rate",
-            Value: `${(
-              schoolComparison.reduce((sum, s) => sum + s.attendance_rate, 0) /
-              schoolComparison.length
-            ).toFixed(1)}%`,
-          },
-          {
-            Metric: "Average GPA",
-            Value: (
-              schoolComparison.reduce((sum, s) => sum + s.avg_gpa, 0) /
-              schoolComparison.length
-            ).toFixed(2),
-          },
-        ];
-        const summarySheet = workbook.addWorksheet("Summary");
-        summarySheet.columns = [
-          { header: "Metric", key: "Metric" },
-          { header: "Value", key: "Value" },
-        ];
-        summaryData.forEach((row) => summarySheet.addRow(row));
-
-        const timestamp = format(new Date(), "yyyy-MM-dd_HHmmss");
-        await downloadWorkbook(workbook, `network_comparison_${timestamp}`);
-        toast.success("School comparison exported successfully");
-      } else if (type === "report" && aggregatedReport) {
-        const workbook = createWorkbook();
-
-        const summaryData = [
-          {
-            Metric: "Total Schools",
-            Value: String(aggregatedReport.total_schools),
-          },
-          {
-            Metric: "Total Students",
-            Value: String(aggregatedReport.total_students),
-          },
-          {
-            Metric: "Total Staff",
-            Value: String(aggregatedReport.total_staff),
-          },
-          {
-            Metric: "Total Revenue",
-            Value: formatCurrency(aggregatedReport.total_revenue),
-          },
-          {
-            Metric: "Average Collection Rate",
-            Value: `${aggregatedReport.avg_collection_rate}%`,
-          },
-          {
-            Metric: "Average Attendance Rate",
-            Value: `${aggregatedReport.avg_attendance_rate}%`,
-          },
-          { Metric: "Average GPA", Value: aggregatedReport.avg_gpa.toFixed(2) },
-        ];
-        const summarySheet = workbook.addWorksheet("Summary");
-        summarySheet.columns = [
-          { header: "Metric", key: "Metric" },
-          { header: "Value", key: "Value" },
-        ];
-        summaryData.forEach((row) => summarySheet.addRow(row));
-
-        const enrollmentData = aggregatedReport.enrollment_trend.map(
-          (trend) => ({
-            Month: trend.month,
-            "New Enrollments": String(trend.count),
-          })
-        );
-        const enrollmentSheet = workbook.addWorksheet("Enrollment Trend");
-        enrollmentSheet.columns = [
-          { header: "Month", key: "Month" },
-          { header: "New Enrollments", key: "New Enrollments" },
-        ];
-        enrollmentData.forEach((row) => enrollmentSheet.addRow(row));
-
-        const revenueData = aggregatedReport.revenue_trend.map((trend) => ({
-          Month: trend.month,
-          Revenue: formatCurrency(trend.amount),
-        }));
-        const revenueSheet = workbook.addWorksheet("Revenue Trend");
-        revenueSheet.columns = [
-          { header: "Month", key: "Month" },
-          { header: "Revenue", key: "Revenue" },
-        ];
-        revenueData.forEach((row) => revenueSheet.addRow(row));
-
-        const timestamp = format(new Date(), "yyyy-MM-dd_HHmmss");
-        await downloadWorkbook(workbook, `network_report_${timestamp}`);
-        toast.success("Aggregated report exported successfully");
-      } else {
-        toast.error("No data available to export");
-      }
-    } catch (error) {
-      prodConsole.error("Export error:", error);
-      toast.error("Failed to export data. Please try again.");
-    }
+    await exportNetworkData({ type, schoolComparison, aggregatedReport });
   };
-
-  const isLoading = comparisonLoading || reportLoading || resourcesLoading;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -441,65 +197,23 @@ export default function NetworkAnalytics() {
             </Box>
           ) : (
             <>
-              <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Card>
-                  <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-                    <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                      Total Schools
-                    </CardTitle>
-                    <BusinessIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                  </CardHeader>
-                  <CardContent>
-                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                      {aggregatedReport?.total_schools || 0}
-                    </Box>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-                    <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                      Total Students
-                    </CardTitle>
-                    <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                  </CardHeader>
-                  <CardContent>
-                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                      {aggregatedReport?.total_students || 0}
-                    </Box>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-                    <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                      Total Revenue
-                    </CardTitle>
-                    <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                  </CardHeader>
-                  <CardContent>
-                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                      {formatCurrency(
-                        aggregatedReport?.total_revenue || 0,
-                        "KES"
-                      )}
-                    </Box>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-                    <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                      Avg Collection Rate
-                    </CardTitle>
-                    <TrendingUpIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                  </CardHeader>
-                  <CardContent>
-                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                      {aggregatedReport?.avg_collection_rate || 0}%
-                    </Box>
-                  </CardContent>
-                </Card>
+              <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
+                {[
+                  { label: "Total Schools", value: String(aggregatedReport?.total_schools || 0), icon: <BusinessIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} /> },
+                  { label: "Total Students", value: String(aggregatedReport?.total_students || 0), icon: <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} /> },
+                  { label: "Total Revenue", value: formatCurrency(aggregatedReport?.total_revenue || 0, "KES"), icon: <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} /> },
+                  { label: "Avg Collection Rate", value: `${aggregatedReport?.avg_collection_rate || 0}%`, icon: <TrendingUpIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} /> },
+                ].map((stat) => (
+                  <Card key={stat.label}>
+                    <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                      <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
+                      {stat.icon}
+                    </CardHeader>
+                    <CardContent>
+                      <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
+                    </CardContent>
+                  </Card>
+                ))}
               </Box>
 
               <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>

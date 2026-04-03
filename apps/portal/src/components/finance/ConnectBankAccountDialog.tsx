@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import BusinessIcon from "@mui/icons-material/Business";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -47,7 +47,18 @@ export function ConnectBankAccountDialog({
 }: ConnectBankAccountDialogProps) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
+  const popupCheckIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [connectionMethod, setConnectionMethod] = useState<ConnectionMethod>("oauth");
+
+  // Clean up the popup check interval on unmount
+  useEffect(() => {
+    return () => {
+      if (popupCheckIntervalRef.current) {
+        clearInterval(popupCheckIntervalRef.current);
+        popupCheckIntervalRef.current = null;
+      }
+    };
+  }, []);
   const [oauthProvider, setOauthProvider] = useState<OAuthProvider>("plaid");
   const [isConnecting, setIsConnecting] = useState(false);
 
@@ -83,10 +94,16 @@ export function ConnectBankAccountDialog({
           "width=600,height=700,scrollbars=yes,resizable=yes"
         );
 
-        // Listen for OAuth callback
-        const checkPopup = setInterval(() => {
+        // Listen for OAuth callback (store in ref for cleanup)
+        if (popupCheckIntervalRef.current) {
+          clearInterval(popupCheckIntervalRef.current);
+        }
+        popupCheckIntervalRef.current = setInterval(() => {
           if (popup?.closed) {
-            clearInterval(checkPopup);
+            if (popupCheckIntervalRef.current) {
+              clearInterval(popupCheckIntervalRef.current);
+              popupCheckIntervalRef.current = null;
+            }
             // Check if account was added
             queryClient.invalidateQueries({ queryKey: ["bank-accounts", profile.tenant_id] });
           }

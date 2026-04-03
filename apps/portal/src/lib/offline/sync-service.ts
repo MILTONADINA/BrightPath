@@ -27,19 +27,26 @@ export interface SyncAction {
 export class DataSyncService {
     private syncInterval: number | null = null;
     private isSyncing = false;
+    private initialized = false;
+    private onlineHandler: (() => void) | null = null;
 
     /**
      * Initialize sync service
      */
     async initialize(): Promise<void> {
+        // Guard against double-initialization
+        if (this.initialized) return;
+        this.initialized = true;
+
         // Start periodic sync check (every 30 seconds)
         this.startPeriodicSync();
 
         // Listen for online events
-        window.addEventListener('online', () => {
+        this.onlineHandler = () => {
             // Device is online, starting sync
             this.processSyncQueue();
-        });
+        };
+        window.addEventListener('online', this.onlineHandler);
 
         // Preload data if online
         if (navigator.onLine) {
@@ -250,13 +257,18 @@ export class DataSyncService {
     }
 
     /**
-     * Stop periodic sync
+     * Stop periodic sync and clean up all resources
      */
     stop(): void {
         if (this.syncInterval) {
             clearInterval(this.syncInterval);
             this.syncInterval = null;
         }
+        if (this.onlineHandler) {
+            window.removeEventListener('online', this.onlineHandler);
+            this.onlineHandler = null;
+        }
+        this.initialized = false;
     }
 
     /**

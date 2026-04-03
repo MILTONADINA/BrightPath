@@ -116,7 +116,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("Invoice generation error:", error);
     return new Response(
-      JSON.stringify({ error: "Generation failed", details: error.message }),
+      JSON.stringify({ error: "Generation failed" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

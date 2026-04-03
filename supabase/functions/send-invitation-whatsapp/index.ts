@@ -114,7 +114,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: false,
-        error: error.message || "Failed to send WhatsApp invitation",
+        error: "Failed to send WhatsApp invitation",
       }),
       {
         status: 500,

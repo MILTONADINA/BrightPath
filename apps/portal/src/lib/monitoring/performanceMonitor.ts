@@ -50,6 +50,8 @@ class PerformanceMonitor {
   private metrics: PerformanceMetric[] = [];
   private observer: PerformanceObserver | null = null;
   private isMonitoring = false;
+  private memoryIntervalId: ReturnType<typeof setInterval> | null = null;
+  private reportingIntervalId: ReturnType<typeof setInterval> | null = null;
 
   /**
    * Start performance monitoring
@@ -86,6 +88,14 @@ class PerformanceMonitor {
     if (this.observer) {
       this.observer.disconnect();
       this.observer = null;
+    }
+    if (this.memoryIntervalId) {
+      clearInterval(this.memoryIntervalId);
+      this.memoryIntervalId = null;
+    }
+    if (this.reportingIntervalId) {
+      clearInterval(this.reportingIntervalId);
+      this.reportingIntervalId = null;
     }
     this.isMonitoring = false;
     prodConsole.log('Performance monitoring stopped');
@@ -349,7 +359,7 @@ class PerformanceMonitor {
     if ('memory' in performance) {
       const memory = (performance as Performance & { memory?: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number } }).memory;
 
-      setInterval(() => {
+      this.memoryIntervalId = setInterval(() => {
         this.recordMetric({
           name: 'memory_used',
           value: memory.usedJSHeapSize,
@@ -413,7 +423,7 @@ class PerformanceMonitor {
   private setupPeriodicReporting(): void {
     // Report every 5 minutes in production
     if (import.meta.env.PROD) {
-      setInterval(() => {
+      this.reportingIntervalId = setInterval(() => {
         this.generatePerformanceReport();
       }, 300000);
     }

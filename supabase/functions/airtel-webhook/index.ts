@@ -38,7 +38,11 @@ serve(async (req) => {
         });
       }
     } else {
-      console.warn("[Airtel Webhook] AIRTEL_WEBHOOK_SECRET not configured — accepting all requests (INSECURE)");
+      console.error("[Airtel Webhook] AIRTEL_WEBHOOK_SECRET not configured — rejecting all requests");
+      return new Response(JSON.stringify({ error: "Webhook secret not configured" }), {
+        status: 503,
+        headers: JSON_HEADERS,
+      });
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -151,7 +155,7 @@ serve(async (req) => {
 
   } catch (error) {
     console.error("Airtel Webhook Error:", error);
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: "Internal server error" }), {
       status: 500,
       headers: JSON_HEADERS,
     });

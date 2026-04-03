@@ -115,7 +115,7 @@ serve(async (req: Request) => {
       JSON.stringify({
         success: false,
         message: "Connection test failed",
-        error: error.message,
+        error: "Connection test failed",
       }),
       {
         status: 500,

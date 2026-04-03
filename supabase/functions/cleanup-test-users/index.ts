@@ -80,7 +80,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("Cleanup error:", error);
     return new Response(
-      JSON.stringify({ error: "Cleanup failed", details: error.message }),
+      JSON.stringify({ error: "Cleanup failed" }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

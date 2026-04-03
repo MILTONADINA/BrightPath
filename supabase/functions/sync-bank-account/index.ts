@@ -125,7 +125,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("Bank sync error:", error);
     return new Response(
-      JSON.stringify({ error: "Sync failed", details: error.message }),
+      JSON.stringify({ error: "Sync failed" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

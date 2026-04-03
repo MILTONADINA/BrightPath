@@ -117,7 +117,7 @@ async function sendInvitationEmail(
     return { success: true };
   } catch (error) {
     console.error("Email sending error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "Failed to send email" };
   }
 }
 
@@ -164,7 +164,7 @@ async function sendInvitationSMS(
     return { success: true, data: result };
   } catch (error) {
     console.error("SMS sending error:", error);
-    return { success: false, error: error.message };
+    return { success: false, error: "Failed to send SMS" };
   }
 }
 
@@ -334,7 +334,6 @@ serve(async (req: Request) => {
     return new Response(
       JSON.stringify({
         error: "Failed to create invitation",
-        details: error.message,
       }),
       {
         status: 500,

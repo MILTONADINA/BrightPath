@@ -116,7 +116,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: false,
-        error: error.message || "Failed to send SMS invitation",
+        error: "Failed to send SMS invitation",
       }),
       {
         status: 500,

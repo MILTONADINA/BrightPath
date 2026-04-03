@@ -194,7 +194,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("Send SMS error:", error);
     return new Response(
-      JSON.stringify({ error: "Failed to send SMS", details: error.message }),
+      JSON.stringify({ error: "Failed to send SMS" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

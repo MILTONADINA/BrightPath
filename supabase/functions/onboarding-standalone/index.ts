@@ -179,7 +179,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("Onboarding error:", error);
     return new Response(
-      JSON.stringify({ error: "Onboarding failed", details: error.message }),
+      JSON.stringify({ error: "Onboarding failed" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

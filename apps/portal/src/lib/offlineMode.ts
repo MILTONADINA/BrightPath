@@ -171,8 +171,11 @@ export const withOfflineHandling = async <T>(
   }
 };
 
-// Listen to online/offline events
-if (typeof window !== 'undefined') {
+// Listen to online/offline events (with idempotency guard)
+let offlineModeListenersRegistered = false;
+if (typeof window !== 'undefined' && !offlineModeListenersRegistered) {
+  offlineModeListenersRegistered = true;
+
   window.addEventListener('online', () => {
     startConnectionCheck();
   });

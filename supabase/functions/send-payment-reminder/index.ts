@@ -173,7 +173,6 @@ serve(async (req: Request) => {
     return new Response(
       JSON.stringify({
         error: "Failed to send reminder",
-        details: error.message,
       }),
       {
         status: 500,

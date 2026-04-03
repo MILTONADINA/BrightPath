@@ -192,6 +192,20 @@ export class ParentsService {
       distinct: ['teacher_id', 'subject_id'],
     });
 
+    // Batch-fetch all unique teacher IDs in a single query
+    const uniqueTeacherIds = [...new Set(
+      timetableEntries.map((e) => e.teacher_id).filter((id): id is string => !!id),
+    )];
+
+    const staffMembers = uniqueTeacherIds.length > 0
+      ? await this.prisma.staff.findMany({
+          where: { id: { in: uniqueTeacherIds }, tenant_id: tenantId },
+          include: { profiles: { select: { full_name: true, email: true } } },
+        })
+      : [];
+
+    const staffMap = new Map(staffMembers.map((s) => [s.id, s]));
+
     const subjectTeachers: {
       id: string;
       name: string;
@@ -200,10 +214,7 @@ export class ParentsService {
     }[] = [];
     for (const entry of timetableEntries) {
       if (entry.teacher_id) {
-        const staff = await this.prisma.staff.findFirst({
-          where: { id: entry.teacher_id, tenant_id: tenantId },
-          include: { profiles: { select: { full_name: true, email: true } } },
-        });
+        const staff = staffMap.get(entry.teacher_id);
         if (staff) {
           subjectTeachers.push({
             id: staff.id,

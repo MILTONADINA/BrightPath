@@ -48,6 +48,7 @@ describe('TeacherService', () => {
     guardians: {
       findMany: jest.fn(),
     },
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -198,6 +199,8 @@ describe('TeacherService', () => {
         class_section_id: 'class-1',
         max_marks: 100,
       });
+      // $transaction receives an array of PrismaPromise and resolves them
+      mockPrismaService.$transaction.mockResolvedValue([{}, {}]);
       mockPrismaService.grades.upsert.mockResolvedValue({});
 
       const result = await service.saveGrades(
@@ -211,7 +214,10 @@ describe('TeacherService', () => {
       );
 
       expect(result).toEqual({ success: true });
-      expect(mockPrismaService.grades.upsert).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      // The transaction receives an array of 2 upsert PrismaPromises
+      const transactionArg = mockPrismaService.$transaction.mock.calls[0][0];
+      expect(transactionArg).toHaveLength(2);
     });
   });
 

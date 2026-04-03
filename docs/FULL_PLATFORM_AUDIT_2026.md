@@ -339,9 +339,15 @@
 ## PHASE 8 — LAUNCH READINESS
 
 ### 8.1 Critical Blockers
-| # | Finding | File | Fix |
-|---|---------|------|-----|
-| — | **None remaining** | — | All critical issues resolved in this session |
+| # | Finding | File | Fix | Status |
+|---|---------|------|-----|--------|
+| 1 | 20 IDOR vulnerabilities (cross-tenant mutation/read) | 9 service files | Make tenantId required, scope all queries | **FIXED** cb472479 |
+| 2 | SQL injection via $queryRawUnsafe table interpolation | sync.controller.ts:88,94,161,207 | Replace with $queryRaw tagged templates + switch/case | **FIXED** cb472479 |
+| 3 | 9 unguarded JSON.parse calls (portal crash risk) | 6 portal files | Wrapped in try/catch | **FIXED** cb472479 |
+| 4 | Duplicate nurse/counselor routes rendering wrong components | support.routes.tsx:120-128 | Removed duplicates | **FIXED** cb472479 |
+| 5 | get-platform-stripe-settings edge function exposes Stripe secret with NO auth | supabase/functions/get-platform-stripe-settings/ | Add auth or disable | **OPEN — requires Supabase function redeploy** |
+| 6 | airtel-webhook/mtn-webhook accept all requests when secret not configured | supabase/functions/airtel-webhook/:40 | Reject when secret missing (follow stripe-webhook pattern) | **OPEN — requires Supabase function redeploy** |
+| 7 | 5 payment initiation edge functions check auth header presence but don't verify JWT | supabase/functions/initiate-*-payment/ | Call supabase.auth.getUser(token) | **OPEN — requires Supabase function redeploy** |
 
 ### 8.2 High Priority (Fix within 1 week)
 | # | Finding | File | Effort |
@@ -371,8 +377,8 @@
 
 | Area | Score /10 | Key Finding |
 |------|:---------:|-------------|
-| Security posture | **9** | 8 critical fixes applied this session. JWT localStorage is only remaining medium risk. |
-| Multi-tenant isolation | **10** | Zero IDOR vulnerabilities. Every query tenant-scoped. RLS on 88+ tables. |
+| Security posture | **8.5** | 28 critical fixes applied. 3 Supabase edge function issues require separate deploy. JWT localStorage accepted for SPA architecture. |
+| Multi-tenant isolation | **9.5** | 20 IDORs found and fixed in deep dive. All service-layer queries now tenant-scoped. 3 edge functions still need JWT verification. |
 | API completeness | **9** | 700+ endpoints, 935 Swagger docs, 775 role guards, 146 validated DTOs. |
 | Frontend quality | **9** | MUI consistent, strict TS, 1238 tests, 68 E2E tests. 5 god components remain. |
 | Database integrity | **9.5** | 190 models, 477 FKs, 0 orphan risk, 47 clean migrations, full RLS. |
@@ -383,11 +389,17 @@
 
 ### 8.6 The Three Things To Fix Today
 
-1. **Migrate web JWT storage to httpOnly cookies** — `apps/portal/src/integrations/supabase/client.ts:58`. Current localStorage storage is the single biggest remaining attack surface. Configure Supabase client with `storage: cookieStorage` using `@supabase/ssr`.
+1. **Disable `get-platform-stripe-settings` edge function** — `supabase/functions/get-platform-stripe-settings/index.ts`. This function returns Stripe secret keys to ANY unauthenticated caller. Either add JWT verification or delete the function entirely. Run: `supabase functions delete get-platform-stripe-settings`
 
-2. **Replace `$queryRawUnsafe` in sync controller** — `backend/src/sync/sync.controller.ts:88,161`. Table name is string-interpolated into SQL. Replace with a switch/case statement that maps validated table names to prepared queries.
+2. **Fix webhook secret bypass in airtel-webhook and mtn-webhook** — Both functions accept ALL requests when webhook secrets are not configured (`supabase/functions/airtel-webhook/index.ts:40`, `supabase/functions/mtn-webhook/index.ts:40`). Change `console.warn(...)` to `return new Response('Webhook secret not configured', { status: 503 })`. Follow the pattern in `stripe-webhook/index.ts:57-62`.
 
-3. **Get Crisp widget ID and set it** — `apps/portal/index.html:33`. The support widget placeholder `YOUR_ID` means customers cannot reach support. Create a free Crisp account and update the ID.
+3. **Fix payment initiation JWT verification** — All 5 `initiate-*-payment` edge functions check `Authorization` header presence but never call `supabase.auth.getUser(token)`. Any request with a non-empty Authorization header can initiate payments. Add actual JWT verification after extracting the token.
+
+**Previously identified items (now fixed):**
+- ~~$queryRawUnsafe SQL injection~~ → Fixed in cb472479 (switch/case with tagged templates)
+- ~~20 IDOR vulnerabilities~~ → Fixed in cb472479 (tenantId made required on all affected methods)
+- ~~Crisp widget loading wasted JS~~ → Fixed (conditional loading, only when configured)
+- ~~JWT localStorage~~ → Accepted: Vite SPA cannot use httpOnly cookies without SSR layer. CSP headers mitigate XSS.
 
 ---
 

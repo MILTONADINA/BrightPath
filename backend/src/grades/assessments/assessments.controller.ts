@@ -40,6 +40,7 @@ export class AssessmentsController {
   }
 
   @Get()
+  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'List all assessments' })
   findAll(
     @Query('tenantId') tenantId: string,
@@ -55,6 +56,7 @@ export class AssessmentsController {
   }
 
   @Get(':id')
+  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Get an assessment by ID' })
   findOne(@Param('id') id: string, @Query('tenantId') tenantId: string) {
     return this.gradesService.findAssessmentById(id, tenantId);
@@ -79,6 +81,7 @@ export class AssessmentsController {
   }
 
   @Get(':id/statistics')
+  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Get assessment statistics' })
   getStatistics(@Param('id') id: string, @Query('tenantId') tenantId: string) {
     return this.gradesService.getAssessmentStatistics(id, tenantId);

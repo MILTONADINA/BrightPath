@@ -94,6 +94,7 @@ export class OrganizationController {
   /**
    * Mark current user's onboarding as complete
    */
+  @SkipRoles()
   @Post('onboarding-complete')
   @ApiOperation({ summary: 'Mark onboarding as complete' })
   @ApiResponse({ status: 201, description: 'Onboarding marked as complete' })

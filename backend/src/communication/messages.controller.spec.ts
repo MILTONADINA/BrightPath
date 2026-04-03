@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { MessagesController } from './messages.controller';
 import { MessagesService } from './messages.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
 
 describe('MessagesController (communication)', () => {
   let controller: MessagesController;
@@ -24,6 +25,8 @@ describe('MessagesController (communication)', () => {
       providers: [{ provide: MessagesService, useValue: mockService }],
     })
       .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

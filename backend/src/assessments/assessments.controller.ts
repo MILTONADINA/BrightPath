@@ -45,6 +45,7 @@ export class AssessmentsController {
   }
 
   @Get()
+  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'List all assessments with optional filters' })
   @ApiResponse({ status: 200, description: 'Assessments returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -64,6 +65,7 @@ export class AssessmentsController {
   }
 
   @Get(':id')
+  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Get a single assessment by ID' })
   @ApiResponse({ status: 200, description: 'Assessment returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -73,6 +75,7 @@ export class AssessmentsController {
   }
 
   @Get(':id/statistics')
+  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Get assessment statistics' })
   @ApiResponse({ status: 200, description: 'Assessment statistics returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -82,6 +85,7 @@ export class AssessmentsController {
   }
 
   @Get(':id/grades')
+  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Get grades for an assessment' })
   @ApiResponse({ status: 200, description: 'Assessment grades returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })

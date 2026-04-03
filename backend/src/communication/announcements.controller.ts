@@ -40,6 +40,7 @@ export class AnnouncementsController {
   }
 
   @Get()
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.PARENT, UserRole.STUDENT, UserRole.HOD)
   @ApiOperation({ summary: 'List all announcements' })
   findAll(
     @Request() req: { user: { sub: string } },
@@ -49,6 +50,7 @@ export class AnnouncementsController {
   }
 
   @Get(':id')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL, UserRole.PARENT, UserRole.STUDENT, UserRole.HOD)
   @ApiOperation({ summary: 'Get an announcement by ID' })
   findOne(
     @Param('id') id: string,

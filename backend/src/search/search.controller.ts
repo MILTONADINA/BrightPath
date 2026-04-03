@@ -3,6 +3,8 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagg
 import { SearchService } from './search.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -25,6 +27,7 @@ export class SearchController {
   @ApiResponse({ status: 200, description: 'Global search across resources' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get()
+  @SkipRoles() // Any authenticated user can search within their tenant
   @ApiOperation({ summary: 'Global search across all entities' })
   async globalSearch(
     @Request() req: AuthenticatedRequest,
@@ -70,6 +73,7 @@ export class SearchController {
    * Search students specifically
    */
   @Get('students')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   @ApiOperation({ summary: 'Search students' })
   async searchStudents(
     @Request() req: AuthenticatedRequest,
@@ -91,6 +95,7 @@ export class SearchController {
    * Get search statistics
    */
   @Get('stats')
+  @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
   @ApiOperation({ summary: 'Get search statistics' })
   async getStats() {
     return this.searchService.getStats();
@@ -100,6 +105,7 @@ export class SearchController {
    * Health check
    */
   @Get('health')
+  @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
   @ApiOperation({ summary: 'Search service health check' })
   async health() {
     const isHealthy = await this.searchService.healthCheck();

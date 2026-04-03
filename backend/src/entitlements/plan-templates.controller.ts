@@ -5,6 +5,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { CreatePlanTemplateDto } from './dto/create-plan-template.dto';
@@ -18,7 +19,7 @@ import { CreatePlanTemplateDto } from './dto/create-plan-template.dto';
 @ApiBearerAuth('supabase-jwt')
 @Controller('plan-templates')
 @SkipSubscription()
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, RolesGuard)
 export class PlanTemplatesController {
   constructor(private readonly prisma: PrismaService) {}
 
@@ -30,6 +31,7 @@ export class PlanTemplatesController {
   @ApiResponse({ status: 200, description: 'List plan templates' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get()
+  @SkipRoles() // Any authenticated user can view plan templates (pricing page)
   @ApiOperation({ summary: 'Get active plan templates' })
   async findAll(@Query('status') status?: string) {
     try {
@@ -52,7 +54,6 @@ export class PlanTemplatesController {
    */
   @Post()
   @ApiOperation({ summary: 'Create a new plan template' })
-  @UseGuards(RolesGuard)
   @Roles(UserRole.OWNER, UserRole.PLATFORM_ADMIN)
   async create(
     @CurrentUser() user: { userId: string },

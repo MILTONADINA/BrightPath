@@ -14,6 +14,8 @@ import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagg
 import { ItSupportService } from './it-support.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import { CreateTicketDto } from './dto/create-ticket.dto';
 import { UpdateTicketStatusDto } from './dto/update-ticket-status.dto';
 
@@ -36,6 +38,7 @@ export class ItSupportController {
   @ApiResponse({ status: 200, description: 'Get IT support statistics' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('stats')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get IT support statistics' })
   async getStats(@Request() req: AuthenticatedRequest) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -47,6 +50,7 @@ export class ItSupportController {
   // ============================================
 
   @Get('tickets')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'List IT support tickets' })
   async findTickets(
     @Request() req: AuthenticatedRequest,
@@ -57,6 +61,7 @@ export class ItSupportController {
   }
 
   @Post('tickets')
+  @SkipRoles() // Any authenticated user can create a support ticket
   @ApiOperation({ summary: 'Create an IT support ticket' })
   async createTicket(
     @Body() dto: CreateTicketDto,
@@ -68,6 +73,7 @@ export class ItSupportController {
   }
 
   @Patch('tickets/:ticketId')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Update ticket status' })
   async updateTicketStatus(
     @Param('ticketId', ParseUUIDPipe) ticketId: string,
@@ -83,6 +89,7 @@ export class ItSupportController {
   // ============================================
 
   @Get('devices')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'List managed devices' })
   async findDevices(@Request() req: AuthenticatedRequest) {
     const tenantId = req.user?.tenant_id ?? '';

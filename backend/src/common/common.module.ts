@@ -4,12 +4,14 @@ import { ResponseInterceptor } from './interceptors/response.interceptor';
 import { HttpExceptionFilter } from './filters/http-exception.filter';
 import { HealthController } from './health.controller';
 import { SentryService } from './monitoring/sentry.service';
+import { EncryptionService } from './encryption.service';
 
 @Global()
 @Module({
   controllers: [HealthController],
   providers: [
     SentryService,
+    EncryptionService,
     {
       provide: APP_INTERCEPTOR,
       useClass: ResponseInterceptor,
@@ -19,6 +21,6 @@ import { SentryService } from './monitoring/sentry.service';
       useClass: HttpExceptionFilter,
     },
   ],
-  exports: [SentryService],
+  exports: [SentryService, EncryptionService],
 })
 export class CommonModule {}

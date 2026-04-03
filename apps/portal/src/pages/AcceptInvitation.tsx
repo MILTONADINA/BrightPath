@@ -152,6 +152,8 @@ const setupSchema = z.object({
     );
   }
 
+  const isExpired = error === "This invitation has expired";
+
   if (error) {
     return (
       <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', p: 2 }}>
@@ -159,15 +161,35 @@ const setupSchema = z.object({
           <CardHeader>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
               <ErrorIcon sx={{ height: 20, width: 20 }} />
-              Invalid Invitation
+              {isExpired ? "Invitation Expired" : "Invalid Invitation"}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <Alert variant="destructive">
               <AlertDescription>{error}</AlertDescription>
             </Alert>
+
+            {isExpired && (
+              <Box sx={{ mt: 3, p: 2.5, bgcolor: 'action.hover', borderRadius: '8px' }}>
+                <Box component="h3" sx={{ fontWeight: 600, fontSize: '0.9375rem', mb: 1 }}>
+                  Need a new invitation?
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2, lineHeight: 1.6 }}>
+                  Contact your school administrator to request a new invitation link.
+                  They can resend it from the staff management section of the admin portal.
+                </Box>
+                <Button
+                  variant="outline"
+                  sx={{ width: '100%', fontSize: '0.875rem', minHeight: '44px' }}
+                  onClick={() => navigate("/contact")}
+                >
+                  Contact Support
+                </Button>
+              </Box>
+            )}
+
             <Button
-              sx={{ width: '100%', mt: 2 }}
+              sx={{ width: '100%', mt: 2, minHeight: '44px' }}
               onClick={() => navigate("/auth")}
             >
               Go to sign in

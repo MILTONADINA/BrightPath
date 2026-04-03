@@ -12,17 +12,17 @@ export class CreateStaffDto {
   @ApiProperty({ description: 'Full name of the staff member', example: 'Jane Doe' })
   @IsNotEmpty()
   @IsString()
-  fullName: string;
+  fullName!: string;
 
   @ApiProperty({ description: 'Email address', example: 'jane.doe@school.edu' })
   @IsNotEmpty()
   @IsEmail()
-  email: string;
+  email!: string;
 
   @ApiProperty({ description: 'Phone number', example: '+254712345678' })
   @IsNotEmpty()
   @IsString()
-  phone: string;
+  phone!: string;
 
   @ApiPropertyOptional({ description: 'Staff number / employee ID', example: 'STF-001' })
   @IsOptional()
@@ -37,7 +37,7 @@ export class CreateStaffDto {
   @ApiProperty({ description: 'Date of hire (ISO 8601)', example: '2025-01-15' })
   @IsNotEmpty()
   @IsDateString()
-  hireDate: string;
+  hireDate!: string;
 
   @ApiPropertyOptional({ description: 'Job designation / title', example: 'Senior Teacher' })
   @IsOptional()

@@ -17,12 +17,12 @@ export class CreateEquipmentDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  name: string;
+  name!: string;
 
   @ApiProperty({ description: 'Asset code', example: 'LAB-001' })
   @IsString()
   @IsNotEmpty()
-  asset_code: string;
+  asset_code!: string;
 
   @ApiPropertyOptional({ description: 'Organization ID', format: 'uuid' })
   @IsOptional()
@@ -112,7 +112,7 @@ export class UpdateEquipmentStatusDto {
   @ApiProperty({ description: 'New status', example: 'operational' })
   @IsString()
   @IsNotEmpty()
-  status: string;
+  status!: string;
 }
 
 // ============ MAINTENANCE ============
@@ -120,16 +120,16 @@ export class UpdateEquipmentStatusDto {
 export class CreateMaintenanceDto {
   @ApiProperty({ description: 'Equipment ID', format: 'uuid' })
   @IsUUID()
-  equipment_id: string;
+  equipment_id!: string;
 
   @ApiProperty({ description: 'Maintenance type', example: 'calibration' })
   @IsString()
   @IsNotEmpty()
-  type: string;
+  type!: string;
 
   @ApiProperty({ description: 'Scheduled date' })
   @IsDateString()
-  scheduled_date: string;
+  scheduled_date!: string;
 
   @ApiPropertyOptional({ description: 'Description of maintenance needed' })
   @IsOptional()
@@ -164,7 +164,7 @@ export class CreateChemicalDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({ description: 'Chemical formula', example: 'HCl' })
   @IsOptional()

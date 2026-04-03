@@ -54,7 +54,7 @@ export class ConsentsController {
       `;
       return { opted_in: (result?.length || 0) > 0 };
     } catch (error) {
-      this.logger.error('checkConsent failed', error?.message || error);
+      this.logger.error('checkConsent failed', (error as Error)?.message || error);
       return { opted_in: false };
     }
   }
@@ -78,7 +78,7 @@ export class ConsentsController {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('grantConsent failed', error?.message || error);
+      this.logger.error('grantConsent failed', (error as Error)?.message || error);
       return { success: false };
     }
   }
@@ -104,7 +104,7 @@ export class ConsentsController {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('revokeConsent failed', error?.message || error);
+      this.logger.error('revokeConsent failed', (error as Error)?.message || error);
       return { success: false };
     }
   }
@@ -133,7 +133,7 @@ export class ConsentsController {
         opted_in: consentedUserIds.has(userId),
       }));
     } catch (error) {
-      this.logger.error('batchCheckConsents failed', error?.message || error);
+      this.logger.error('batchCheckConsents failed', (error as Error)?.message || error);
       return data.userIds.map((userId) => ({
         user_id: userId,
         opted_in: false,

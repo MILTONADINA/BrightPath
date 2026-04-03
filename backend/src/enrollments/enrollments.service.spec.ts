@@ -58,10 +58,12 @@ describe('EnrollmentsService', () => {
         },
       ];
       mockPrismaService.student_enrollments.findMany.mockResolvedValue(mockEnrollments);
+      mockPrismaService.student_enrollments.count.mockResolvedValue(1);
 
       const result = await service.findAll('tenant-1');
 
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
+      expect(result.meta.total).toBe(1);
       expect(mockPrismaService.student_enrollments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
       );

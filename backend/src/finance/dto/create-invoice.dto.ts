@@ -15,12 +15,12 @@ export class InvoiceItemDto {
   @ApiProperty({ description: 'Line item description', example: 'Tuition Fee' })
   @IsNotEmpty()
   @IsString()
-  description: string;
+  description!: string;
 
   @ApiProperty({ description: 'Line item amount', example: 15000 })
   @IsNotEmpty()
   @IsNumber()
-  amount: number;
+  amount!: number;
 
   @ApiPropertyOptional({ description: 'Fee profile UUID for this line item' })
   @IsOptional()
@@ -42,17 +42,17 @@ export class CreateInvoiceWithItemsDto {
   @ApiProperty({ description: 'Unique invoice number', example: 'INV-2026-001' })
   @IsNotEmpty()
   @IsString()
-  invoice_number: string;
+  invoice_number!: string;
 
   @ApiProperty({ description: 'Student UUID', example: 'b1c2d3e4-f5a6-7890-abcd-ef1234567890' })
   @IsNotEmpty()
   @IsUUID()
-  student_id: string;
+  student_id!: string;
 
   @ApiProperty({ description: 'Academic year UUID', example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' })
   @IsNotEmpty()
   @IsUUID()
-  academic_year_id: string;
+  academic_year_id!: string;
 
   @ApiPropertyOptional({ description: 'Term UUID' })
   @IsOptional()
@@ -62,12 +62,12 @@ export class CreateInvoiceWithItemsDto {
   @ApiProperty({ description: 'Invoice issue date', example: '2026-03-01' })
   @IsNotEmpty()
   @IsDateString()
-  issue_date: string;
+  issue_date!: string;
 
   @ApiProperty({ description: 'Invoice due date', example: '2026-03-31' })
   @IsNotEmpty()
   @IsDateString()
-  due_date: string;
+  due_date!: string;
 
   @ApiPropertyOptional({ description: 'Subtotal before discounts', example: 30000 })
   @IsOptional()

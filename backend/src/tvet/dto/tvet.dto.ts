@@ -21,7 +21,7 @@ export class CreateCompetencyUnitDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({ description: 'Unit code', example: 'EI-101' })
   @IsOptional()
@@ -67,8 +67,8 @@ export class CompetencyUnitsQueryDto {
 // ============ COMPETENCY ASSESSMENTS ============
 
 export class CreateCompetencyAssessmentDto {
-  @ApiProperty({ description: 'Student ID', format: 'uuid' }) @IsUUID() student_id: string;
-  @ApiProperty({ description: 'Competency unit ID', format: 'uuid' }) @IsUUID() competency_unit_id: string;
+  @ApiProperty({ description: 'Student ID', format: 'uuid' }) @IsUUID() student_id!: string;
+  @ApiProperty({ description: 'Competency unit ID', format: 'uuid' }) @IsUUID() competency_unit_id!: string;
   @ApiPropertyOptional({ description: 'Result', enum: ['competent', 'not_yet_competent', 'absent'] })
   @IsOptional() @IsString() result?: string;
   @ApiPropertyOptional({ description: 'Assessment date' }) @IsOptional() @IsDateString() assessment_date?: string;
@@ -94,7 +94,7 @@ export class AssessmentsQueryDto {
 // ============ INDUSTRY ATTACHMENTS ============
 
 export class CreateAttachmentDto {
-  @ApiProperty({ description: 'Student ID', format: 'uuid' }) @IsUUID() student_id: string;
+  @ApiProperty({ description: 'Student ID', format: 'uuid' }) @IsUUID() student_id!: string;
   @ApiPropertyOptional({ description: 'Company/organization name' }) @IsOptional() @IsString() company_name?: string;
   @ApiPropertyOptional({ description: 'Supervisor ID', format: 'uuid' }) @IsOptional() @IsUUID() supervisor_id?: string;
   @ApiPropertyOptional({ description: 'Start date' }) @IsOptional() @IsDateString() start_date?: string;
@@ -120,18 +120,18 @@ export class AttachmentsQueryDto {
 }
 
 export class CompleteAttachmentDto {
-  @ApiProperty({ description: 'Final evaluation score (0-100)' }) @IsNumber() @Min(0) @Max(100) evaluationScore: number;
+  @ApiProperty({ description: 'Final evaluation score (0-100)' }) @IsNumber() @Min(0) @Max(100) evaluationScore!: number;
 }
 
 export class GradeAttachmentDto {
-  @ApiProperty({ description: 'Industry supervisor score (0-100)' }) @IsNumber() @Min(0) @Max(100) industry_supervisor_score: number;
-  @ApiProperty({ description: 'Institution assessor score (0-100)' }) @IsNumber() @Min(0) @Max(100) institution_assessor_score: number;
+  @ApiProperty({ description: 'Industry supervisor score (0-100)' }) @IsNumber() @Min(0) @Max(100) industry_supervisor_score!: number;
+  @ApiProperty({ description: 'Institution assessor score (0-100)' }) @IsNumber() @Min(0) @Max(100) institution_assessor_score!: number;
 }
 
 // ============ LOGBOOK ============
 
 export class CreateLogbookEntryDto {
-  @ApiProperty({ description: 'Entry date' }) @IsDateString() entry_date: string;
+  @ApiProperty({ description: 'Entry date' }) @IsDateString() entry_date!: string;
   @ApiPropertyOptional({ description: 'Activities performed' }) @IsOptional() @IsString() activities?: string;
   @ApiPropertyOptional({ description: 'Skills learned' }) @IsOptional() @IsString() skills_learned?: string;
   @ApiPropertyOptional({ description: 'Challenges faced' }) @IsOptional() @IsString() challenges?: string;
@@ -150,8 +150,8 @@ export class UpdateLogbookEntryDto {
 // ============ TRADES ============
 
 export class CreateTradeDto {
-  @ApiProperty({ description: 'Trade name', example: 'Automotive Engineering' }) @IsString() @IsNotEmpty() name: string;
-  @ApiProperty({ description: 'Trade code', example: 'AE' }) @IsString() @IsNotEmpty() code: string;
+  @ApiProperty({ description: 'Trade name', example: 'Automotive Engineering' }) @IsString() @IsNotEmpty() name!: string;
+  @ApiProperty({ description: 'Trade code', example: 'AE' }) @IsString() @IsNotEmpty() code!: string;
   @ApiPropertyOptional({ description: 'Category' }) @IsOptional() @IsString() trade_category?: string;
   @ApiPropertyOptional({ description: 'Description' }) @IsOptional() @IsString() description?: string;
 }
@@ -167,7 +167,7 @@ export class UpdateTradeDto {
 // ============ INDUSTRY PARTNERS ============
 
 export class CreatePartnerDto {
-  @ApiProperty({ description: 'Company name' }) @IsString() @IsNotEmpty() company_name: string;
+  @ApiProperty({ description: 'Company name' }) @IsString() @IsNotEmpty() company_name!: string;
   @ApiPropertyOptional({ description: 'Industry sector' }) @IsOptional() @IsString() industry_sector?: string;
   @ApiPropertyOptional({ description: 'Contact person name' }) @IsOptional() @IsString() contact_person?: string;
   @ApiPropertyOptional({ description: 'Contact email' }) @IsOptional() @IsEmail() contact_email?: string;

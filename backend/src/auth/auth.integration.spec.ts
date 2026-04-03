@@ -34,6 +34,7 @@ import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { Reflector } from '@nestjs/core';
+import { SecurityService } from '../security/security.service';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
@@ -85,6 +86,7 @@ async function buildApp(
       RolesGuard,
       Reflector,
       { provide: PrismaService, useValue: prismaOverride },
+      { provide: SecurityService, useValue: { recordLoginAttempt: jest.fn(), checkAndLockAccount: jest.fn() } },
       { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
       { provide: APP_FILTER, useClass: HttpExceptionFilter },
       { provide: APP_GUARD, useClass: ThrottlerGuard },

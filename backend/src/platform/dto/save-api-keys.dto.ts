@@ -6,15 +6,15 @@ import { IsString, IsBoolean } from 'class-validator';
 export class ApiKeyItemDto {
   @ApiProperty({ description: 'Name of the API key' })
   @IsString()
-  name: string;
+  name!: string;
 
   @ApiProperty({ description: 'The API key value' })
   @IsString()
-  key: string;
+  key!: string;
 
   @ApiProperty({ description: 'Whether the API key is enabled' })
   @IsBoolean()
-  enabled: boolean;
+  enabled!: boolean;
 }
 
 export class SaveApiKeysDto {
@@ -22,5 +22,5 @@ export class SaveApiKeysDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => ApiKeyItemDto)
-  keys: ApiKeyItemDto[];
+  keys!: ApiKeyItemDto[];
 }

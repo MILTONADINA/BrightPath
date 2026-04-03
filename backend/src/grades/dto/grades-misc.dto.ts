@@ -5,7 +5,7 @@ import { Type } from 'class-transformer';
 export class ApproveGradeDto {
   @ApiProperty({ description: 'Whether to approve or reject' })
   @IsBoolean()
-  approved: boolean;
+  approved!: boolean;
 
   @ApiPropertyOptional({ description: 'Reviewer notes' })
   @IsOptional()
@@ -17,19 +17,19 @@ export class VoidAssessmentDto {
   @ApiProperty({ description: 'Reason for rejecting/voiding the assessment' })
   @IsNotEmpty()
   @IsString()
-  reason: string;
+  reason!: string;
 }
 
 export class GradeEntryDto {
   @ApiProperty({ description: 'Student ID', format: 'uuid' })
   @IsNotEmpty()
   @IsUUID()
-  student_id: string;
+  student_id!: string;
 
   @ApiProperty({ description: 'Score obtained', example: 85 })
   @IsNotEmpty()
   @IsNumber()
-  score: number;
+  score!: number;
 }
 
 export class BulkGradeEntryDto {
@@ -37,5 +37,5 @@ export class BulkGradeEntryDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => GradeEntryDto)
-  grades: GradeEntryDto[];
+  grades!: GradeEntryDto[];
 }

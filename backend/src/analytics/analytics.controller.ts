@@ -13,7 +13,7 @@ class TrackOnboardingEventDto {
   @ApiProperty({ description: 'Event name' })
   @IsString()
   @IsNotEmpty()
-  event: string;
+  event!: string;
 
   @ApiPropertyOptional({ description: 'Event metadata' })
   @IsOptional()

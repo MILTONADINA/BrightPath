@@ -17,32 +17,32 @@ export enum SetupType {
 export class InitializeOrgDto {
   @ApiProperty({ enum: SetupType, description: 'Type of organization setup' })
   @IsEnum(SetupType)
-  setupType: SetupType;
+  setupType!: SetupType;
 
   // Basics
   @ApiProperty({ description: 'Organization name' })
   @IsString()
-  orgName: string;
+  orgName!: string;
 
   @ApiProperty({ description: 'URL-friendly slug for the organization' })
   @IsString()
-  slug: string;
+  slug!: string;
 
   @ApiProperty({ description: 'Country preset identifier' })
   @IsString()
-  countryPresetId: string;
+  countryPresetId!: string;
 
   @ApiProperty({ description: 'Currency code (e.g. KES, USD)' })
   @IsString()
-  currency: string;
+  currency!: string;
 
   @ApiProperty({ description: 'Timezone identifier (e.g. Africa/Nairobi)' })
   @IsString()
-  timezone: string;
+  timezone!: string;
 
   @ApiProperty({ description: 'Locale code (e.g. en, sw)' })
   @IsString()
-  locale: string;
+  locale!: string;
 
   // Contact (Optional)
   @ApiPropertyOptional({ description: 'Physical address' })

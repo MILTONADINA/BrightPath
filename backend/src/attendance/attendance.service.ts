@@ -1,6 +1,8 @@
-import { Injectable, Logger, NotFoundException, ForbiddenException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
+import { Injectable, Logger, ForbiddenException, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma, attendance_entries } from '@prisma/client';
 import { NotificationService } from '../notifications/notification.service';
 
@@ -78,9 +80,7 @@ export class AttendanceService {
     const enrolledIds = new Set(enrollments.map(e => e.student_id));
     const unenrolled = studentIds.filter(id => !enrolledIds.has(id));
     if (unenrolled.length > 0) {
-      throw new BadRequestException(
-        `Students not enrolled in this class: ${unenrolled.join(', ')}`,
-      );
+      throw new DomainException(ErrorCode.STUDENT_NOT_ENROLLED, `Students not enrolled in this class: ${unenrolled.join(', ')}`, { unenrolledStudentIds: unenrolled });
     }
   }
 
@@ -125,6 +125,8 @@ export class AttendanceService {
     date?: Date,
     startDate?: Date,
     endDate?: Date,
+    page = 1,
+    limit = 25,
   ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -148,19 +150,36 @@ export class AttendanceService {
       };
     }
 
-    return this.prisma.attendance_records.findMany({
-      where,
-      take: 100,
-      include: {
-        classes: true,
-        attendance_entries: {
-          include: {
-            students: true,
+    const take = Math.min(limit, 100);
+    const skip = (page - 1) * take;
+
+    const [data, total] = await Promise.all([
+      this.prisma.attendance_records.findMany({
+        where,
+        take,
+        skip,
+        include: {
+          classes: true,
+          attendance_entries: {
+            include: {
+              students: true,
+            },
           },
         },
+        orderBy: { date: 'desc' },
+      }),
+      this.prisma.attendance_records.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit: take,
+        hasMore: page * take < total,
       },
-      orderBy: { date: 'desc' },
-    });
+    };
   }
 
   async updateRecord(
@@ -173,7 +192,7 @@ export class AttendanceService {
       where: { id, tenant_id: tenantId },
     });
     if (!record) {
-      throw new NotFoundException('Attendance record not found or access denied');
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Attendance record not found or access denied', { recordId: id });
     }
 
     return this.prisma.attendance_records.update({
@@ -196,7 +215,7 @@ export class AttendanceService {
       where: { id, tenant_id: tenantId },
     });
     if (!record) {
-      throw new NotFoundException('Attendance record not found or access denied');
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Attendance record not found or access denied', { recordId: id });
     }
 
     return this.prisma.attendance_records.delete({

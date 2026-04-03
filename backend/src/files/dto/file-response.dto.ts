@@ -9,50 +9,50 @@ export class FileResponseDto {
     description: 'Unique file record ID',
     example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
   })
-  id: string;
+  id!: string;
 
   @ApiProperty({
     description: 'Tenant that owns this file',
     example: 'tenant-abc-123',
   })
-  tenantId: string;
+  tenantId!: string;
 
   @ApiProperty({
     description: 'Storage path within Supabase Storage',
     example: 'tenant-123/avatar/2026/abc-def.jpg',
   })
-  path: string;
+  path!: string;
 
   @ApiProperty({
     description: 'Original filename as provided by the uploader',
     example: 'profile-photo.jpg',
   })
-  filename: string;
+  filename!: string;
 
   @ApiProperty({
     description: 'MIME type of the file',
     example: 'image/jpeg',
   })
-  mimeType: string;
+  mimeType!: string;
 
   @ApiProperty({
     description: 'File size in bytes',
     example: 204800,
   })
-  fileSize: number;
+  fileSize!: number;
 
   @ApiProperty({
     description: 'Upload category',
     enum: FileCategory,
     example: FileCategory.AVATAR,
   })
-  category: FileCategory;
+  category!: FileCategory;
 
   @ApiProperty({
     description: 'Public URL to access the file',
     example: 'https://xyz.supabase.co/storage/v1/object/public/uploads/...',
   })
-  url: string;
+  url!: string;
 
   @ApiPropertyOptional({
     description: 'Entity type this file is associated with',
@@ -70,13 +70,13 @@ export class FileResponseDto {
     description: 'User who uploaded the file',
     example: 'user-uuid-123',
   })
-  uploadedBy: string;
+  uploadedBy!: string;
 
   @ApiProperty({
     description: 'ISO 8601 timestamp of when the file was created',
     example: '2026-03-23T10:30:00.000Z',
   })
-  createdAt: string;
+  createdAt!: string;
 
   @ApiPropertyOptional({
     description:

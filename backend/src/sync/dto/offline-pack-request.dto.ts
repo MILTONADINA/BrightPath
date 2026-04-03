@@ -10,7 +10,7 @@ export class OfflinePackRequestDto {
   @IsArray()
   @IsString({ each: true })
   @ArrayMaxSize(20)
-  tables: string[];
+  tables!: string[];
 
   @ApiPropertyOptional({
     description: 'ISO date string to get records modified since this timestamp',

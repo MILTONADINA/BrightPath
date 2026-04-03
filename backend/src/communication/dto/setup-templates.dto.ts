@@ -13,12 +13,12 @@ class TemplateDto {
   @ApiProperty({ description: 'Template name' })
   @IsString()
   @IsNotEmpty()
-  name: string;
+  name!: string;
 
   @ApiProperty({ description: 'Template category' })
   @IsString()
   @IsNotEmpty()
-  category: string;
+  category!: string;
 
   @ApiPropertyOptional({ description: 'Email subject line' })
   @IsString()
@@ -28,17 +28,17 @@ class TemplateDto {
   @ApiProperty({ description: 'Template body content' })
   @IsString()
   @IsNotEmpty()
-  body: string;
+  body!: string;
 
   @ApiProperty({ description: 'Communication channels (e.g. email, sms)', type: [String] })
   @IsArray()
   @IsString({ each: true })
-  channel: string[];
+  channel!: string[];
 
   @ApiProperty({ description: 'Template variable placeholders', type: [String] })
   @IsArray()
   @IsString({ each: true })
-  variables: string[];
+  variables!: string[];
 
   @ApiPropertyOptional({ description: 'Whether this is a default template' })
   @IsBoolean()
@@ -61,5 +61,5 @@ export class SetupTemplatesDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => TemplateDto)
-  templates: TemplateDto[];
+  templates!: TemplateDto[];
 }

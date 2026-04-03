@@ -128,7 +128,7 @@ export class PlatformService {
         parameters: planEntitlements
           .filter((e) => e.limit_value !== null)
           .reduce(
-            (acc, curr) => ({ ...acc, [curr.feature_key]: curr.limit_value }),
+            (acc, curr) => ({ ...acc, [curr.feature_key]: curr.limit_value as number }),
             {} as Record<string, number>,
           ),
         created_at: plan.created_at,
@@ -163,7 +163,7 @@ export class PlatformService {
       }
       return { success: true };
     } catch (error) {
-      this.logger.error('upsertSubscriptionPlan failed', error?.message || error);
+      this.logger.error('upsertSubscriptionPlan failed', (error as Error)?.message || error);
       return {
         success: false,
         message: 'Subscription plans table not available',
@@ -215,7 +215,7 @@ export class PlatformService {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('updateSupportTicket failed', error?.message || error);
+      this.logger.error('updateSupportTicket failed', (error as Error)?.message || error);
       return { success: false, error: 'Support tickets table not available' };
     }
   }
@@ -247,7 +247,7 @@ export class PlatformService {
       return await this.prisma
         .$queryRaw`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT ${Number(limit)}`;
     } catch (error) {
-      this.logger.error('getSecurityAuditLogs raw query failed, falling back to ORM', error?.message || error);
+      this.logger.error('getSecurityAuditLogs raw query failed, falling back to ORM', (error as Error)?.message || error);
       return this.prisma.audit_log_entries.findMany({
         take: Number(limit),
         orderBy: { created_at: 'desc' },
@@ -264,7 +264,7 @@ export class PlatformService {
       return await this.prisma
         .$queryRaw`SELECT * FROM scheduled_jobs ORDER BY name`;
     } catch (error) {
-      this.logger.error('getScheduledJobs failed', error?.message || error);
+      this.logger.error('getScheduledJobs failed', (error as Error)?.message || error);
       return [];
     }
   }
@@ -284,7 +284,7 @@ export class PlatformService {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('updateScheduledJob failed', error?.message || error);
+      this.logger.error('updateScheduledJob failed', (error as Error)?.message || error);
       return { success: false, message: 'Scheduled jobs table not available' };
     }
   }
@@ -307,7 +307,7 @@ export class PlatformService {
       return await this.prisma
         .$queryRaw`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT ${Number(limit)}`;
     } catch (error) {
-      this.logger.error('getLiveActivityFeed failed', error?.message || error);
+      this.logger.error('getLiveActivityFeed failed', (error as Error)?.message || error);
       return [];
     }
   }
@@ -621,7 +621,7 @@ export class PlatformService {
       `;
       return breaches;
     } catch (error) {
-      this.logger.error('getQuotaBreaches failed', error?.message || error);
+      this.logger.error('getQuotaBreaches failed', (error as Error)?.message || error);
       return [];
     }
   }

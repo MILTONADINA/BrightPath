@@ -20,20 +20,20 @@ export type AppPlatform = 'android' | 'ios' | 'windows' | 'macos' | 'unknown';
 
 export class VersionCheckResponseDto {
   /** Latest released version for this platform */
-  currentVersion: string;
+  currentVersion!: string;
 
   /** Lowest version still allowed to connect — older clients must update */
-  minimumVersion: string;
+  minimumVersion!: string;
 
   /** Store / download URL for the update */
-  updateUrl: string;
+  updateUrl!: string;
 
   /**
    * Convenience flag — true when the client's supplied `currentVersion` is
    * below `minimumVersion`.  Computed server-side so the client doesn't need
    * to re-implement semver comparison.
    */
-  isForceUpdate: boolean;
+  isForceUpdate!: boolean;
 }
 
 // ---------------------------------------------------------------------------

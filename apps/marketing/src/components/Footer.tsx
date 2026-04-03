@@ -10,7 +10,7 @@ export default function Footer() {
       <Container maxWidth="lg">
         <Grid container spacing={4}>
           {/* Product */}
-          <Grid size={{ xs: 6, md: 3 }}>
+          <Grid size={{ xs: 6, md: 2.4 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
               Product
             </Typography>
@@ -34,7 +34,7 @@ export default function Footer() {
           </Grid>
 
           {/* Legal */}
-          <Grid size={{ xs: 6, md: 3 }}>
+          <Grid size={{ xs: 6, md: 2.4 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
               Legal
             </Typography>
@@ -53,7 +53,7 @@ export default function Footer() {
           </Grid>
 
           {/* Contact */}
-          <Grid size={{ xs: 6, md: 3 }}>
+          <Grid size={{ xs: 6, md: 2.4 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
               Contact
             </Typography>
@@ -74,8 +74,29 @@ export default function Footer() {
             </Box>
           </Grid>
 
+          {/* Mobile App */}
+          <Grid size={{ xs: 6, md: 2.4 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
+              Mobile App
+            </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              {/* TODO: Replace with actual Play Store listing URL once published */}
+              <Typography
+                component="a"
+                href="#"
+                variant="body2"
+                sx={{ color: 'text.secondary', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
+              >
+                Google Play
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.disabled' }}>
+                App Store (Coming Soon)
+              </Typography>
+            </Box>
+          </Grid>
+
           {/* Social */}
-          <Grid size={{ xs: 6, md: 3 }}>
+          <Grid size={{ xs: 6, md: 2.4 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
               Follow Us
             </Typography>

@@ -45,7 +45,7 @@ export class AnnouncementsController {
     @Request() req: { user: { sub: string } },
     @Query('target_audience') targetAudience?: string,
   ) {
-    return this.announcementsService.findAll(req.user.sub, targetAudience);
+    return this.announcementsService.findAll(req.user.sub, 1, 25, targetAudience);
   }
 
   @Get(':id')

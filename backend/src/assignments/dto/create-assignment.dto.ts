@@ -4,7 +4,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class CreateAssignmentDto {
   @ApiProperty({ description: 'Assignment title' })
   @IsString()
-  title: string;
+  title!: string;
 
   @ApiPropertyOptional({ description: 'Assignment description' })
   @IsOptional()
@@ -18,15 +18,15 @@ export class CreateAssignmentDto {
 
   @ApiProperty({ description: 'Type of assignment (e.g. homework, project)' })
   @IsString()
-  assignment_type: string;
+  assignment_type!: string;
 
   @ApiProperty({ description: 'Course identifier' })
   @IsString()
-  course_id: string;
+  course_id!: string;
 
   @ApiProperty({ description: 'Class section identifier (mapped to class_id)' })
   @IsString()
-  class_section_id: string; // Mapped to class_id
+  class_section_id!: string; // Mapped to class_id
 
   @ApiPropertyOptional({ description: 'Subject identifier' })
   @IsOptional()
@@ -35,15 +35,15 @@ export class CreateAssignmentDto {
 
   @ApiProperty({ description: 'Term identifier' })
   @IsString()
-  term_id: string;
+  term_id!: string;
 
   @ApiProperty({ description: 'Due date in ISO 8601 format' })
   @IsString()
-  due_date: string;
+  due_date!: string;
 
   @ApiProperty({ description: 'Total points (mapped to max_score)' })
   @IsNumber()
-  total_points: number; // Mapped to max_score
+  total_points!: number; // Mapped to max_score
 
   @ApiPropertyOptional({ description: 'Assignment status (e.g. draft, published)' })
   @IsOptional()

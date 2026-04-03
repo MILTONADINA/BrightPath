@@ -52,7 +52,7 @@ export class MessagesService {
     });
   }
 
-  async findAll(userId: string, tenantId: string) {
+  async findAll(userId: string, tenantId: string, page = 1, limit = 25) {
     // Find messages where the user is the sender OR the recipient (tenant-scoped)
     const where: Prisma.messagesWhereInput = {
       tenant_id: tenantId,
@@ -69,33 +69,47 @@ export class MessagesService {
       ],
     };
 
-    return this.prisma.messages.findMany({
-      where,
-      take: 100,
-      orderBy: { created_at: 'desc' },
-      include: {
-        users: {
-          // Sender
-          select: {
-            first_name: true,
-            last_name: true,
-            email: true,
+    const [data, total] = await Promise.all([
+      this.prisma.messages.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { created_at: 'desc' },
+        include: {
+          users: {
+            // Sender
+            select: {
+              first_name: true,
+              last_name: true,
+              email: true,
+            },
           },
-        },
-        message_recipients: {
-          include: {
-            users: {
-              // Recipient
-              select: {
-                first_name: true,
-                last_name: true,
-                email: true,
+          message_recipients: {
+            include: {
+              users: {
+                // Recipient
+                select: {
+                  first_name: true,
+                  last_name: true,
+                  email: true,
+                },
               },
             },
           },
         },
+      }),
+      this.prisma.messages.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        hasMore: page * limit < total,
       },
-    });
+    };
   }
 
   async findOne(id: string, tenantId: string) {

@@ -1,12 +1,12 @@
 import {
   Injectable,
-  BadRequestException,
-  NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { CreateStudentDto } from './dto/create-student.dto';
 import { AuditService } from '../audit/audit.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 interface FindAllOptions {
   userId: string;
@@ -37,7 +37,7 @@ export class StudentsService {
     }
 
     if (!tenant_id) {
-      throw new BadRequestException('Tenant ID is required to create student');
+      throw new DomainException(ErrorCode.TENANT_NOT_FOUND, 'Tenant ID is required to create student');
     }
 
     // Resolve organization_id if not provided
@@ -47,9 +47,7 @@ export class StudentsService {
         select: { id: true },
       });
       if (!org) {
-        throw new BadRequestException(
-          'Organization ID is required and could not be resolved.',
-        );
+        throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Organization ID is required and could not be resolved');
       }
       organization_id = org.id;
     }
@@ -237,7 +235,7 @@ export class StudentsService {
     });
 
     if (!user?.tenant_id) {
-      throw new BadRequestException('User tenant not found');
+      throw new DomainException(ErrorCode.TENANT_NOT_FOUND, 'User tenant not found');
     }
 
     const { search, status, classId, page = 1, limit = 20 } = options || {};
@@ -309,9 +307,7 @@ export class StudentsService {
         total,
         page,
         limit,
-        totalPages: Math.ceil(total / limit),
-        hasNextPage: page * limit < total,
-        hasPreviousPage: page > 1,
+        hasMore: page * limit < total,
       },
     };
   }
@@ -324,7 +320,7 @@ export class StudentsService {
     });
 
     if (!user?.tenant_id) {
-      throw new BadRequestException('User tenant not found');
+      throw new DomainException(ErrorCode.TENANT_NOT_FOUND, 'User tenant not found');
     }
 
     const student = await this.prisma.students.findFirst({
@@ -353,7 +349,7 @@ export class StudentsService {
     });
 
     if (!student) {
-      throw new NotFoundException('Student not found');
+      throw new DomainException(ErrorCode.STUDENT_NOT_FOUND, 'Student not found', { studentId: id });
     }
 
     return student;
@@ -407,7 +403,7 @@ export class StudentsService {
     });
 
     if (!user?.tenant_id) {
-      throw new BadRequestException('User tenant not found');
+      throw new DomainException(ErrorCode.TENANT_NOT_FOUND, 'User tenant not found');
     }
 
     const [total, active, suspended, newThisMonth] = await Promise.all([
@@ -520,7 +516,7 @@ export class StudentsService {
       select: { tenant_id: true },
     });
     if (!user?.tenant_id)
-      throw new BadRequestException('User tenant not found');
+      throw new DomainException(ErrorCode.TENANT_NOT_FOUND, 'User tenant not found');
 
     return this.prisma.counseling_sessions.create({
       data: {

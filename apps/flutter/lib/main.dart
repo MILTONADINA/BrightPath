@@ -17,6 +17,8 @@ import 'core/offline/sync_service.dart';
 import 'core/desktop/tray_service.dart';
 import 'core/debug/sync_debug_overlay.dart';
 import 'core/monitoring/sentry_service.dart';
+import 'core/database/app_database.dart';
+import 'core/database/database_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -89,13 +91,21 @@ Future<void> main() async {
       return true;
     };
 
+    // ── Open offline database before first frame ────────────────────────────
+    final db = await AppDatabase.open();
+
     // ── Non-critical init deferred to after first frame ─────────────────────
     // Defer push notifications, background sync, and performance tracking so
     // that the first frame (login / dashboard) paints without waiting for
     // Firebase and WorkManager initialisation — critical on low-end Android.
     WidgetsBinding.instance.addPostFrameCallback((_) => _deferredInit());
 
-    runApp(const ProviderScope(child: BrightPathApp()));
+    runApp(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: const BrightPathApp(),
+      ),
+    );
   });
 }
 

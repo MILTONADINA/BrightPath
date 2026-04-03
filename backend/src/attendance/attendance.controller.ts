@@ -24,6 +24,7 @@ import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
   CreateAttendanceRecordDto,
   UpsertAttendanceEntryDto,
@@ -34,6 +35,7 @@ import {
   AttendanceTrendsQueryDto,
   ClassStatsQueryDto,
 } from './dto';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 @ApiTags('Attendance')
 @ApiBearerAuth('supabase-jwt')
@@ -107,6 +109,7 @@ export class AttendanceController {
   findAllRecords(
     @Req() req: Request,
     @Query() query: AttendanceRecordsQueryDto,
+    @Query() pagination: PaginationQueryDto,
   ) {
     return this.attendanceService.findAllRecords(
       req.user!.sub,
@@ -114,6 +117,8 @@ export class AttendanceController {
       query.date ? new Date(query.date) : undefined,
       query.startDate ? new Date(query.startDate) : undefined,
       query.endDate ? new Date(query.endDate) : undefined,
+      pagination.page ?? 1,
+      pagination.limit ?? 25,
     );
   }
 
@@ -158,7 +163,9 @@ export class AttendanceController {
 
   @Get('stats/student/:studentId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get attendance statistics for a specific student' })
+  @ApiResponse({ status: 403, description: 'Parent not linked to this student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Student attendance stats (present, absent, late counts and rates)' })
   getStudentStats(

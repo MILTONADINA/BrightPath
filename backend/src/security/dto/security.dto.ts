@@ -10,13 +10,13 @@ import {
 export class TerminateOtherSessionsDto {
   @ApiProperty({ description: 'Current session ID to keep alive' })
   @IsUUID('4')
-  currentSessionId: string;
+  currentSessionId!: string;
 }
 
 export class LogSecurityEventDto {
   @ApiProperty({ description: 'Tenant ID' })
   @IsUUID('4')
-  tenant_id: string;
+  tenant_id!: string;
 
   @ApiPropertyOptional({ description: 'User ID associated with the event' })
   @IsOptional()
@@ -26,7 +26,7 @@ export class LogSecurityEventDto {
   @ApiProperty({ description: 'Type of security event' })
   @IsString()
   @MaxLength(255)
-  event_type: string;
+  event_type!: string;
 
   @ApiPropertyOptional({ description: 'Severity level', enum: ['low', 'medium', 'high', 'critical'] })
   @IsOptional()
@@ -37,7 +37,7 @@ export class LogSecurityEventDto {
   @ApiProperty({ description: 'Human-readable description of the event' })
   @IsString()
   @MaxLength(2000)
-  description: string;
+  description!: string;
 
   @ApiPropertyOptional({ description: 'IP address of the request origin' })
   @IsOptional()
@@ -50,12 +50,12 @@ export class EnableMfaDto {
   @ApiProperty({ description: 'MFA method (e.g. totp, sms)', default: 'totp' })
   @IsString()
   @MaxLength(50)
-  method: string;
+  method!: string;
 }
 
 export class VerifyMfaDto {
   @ApiProperty({ description: 'TOTP code to verify' })
   @IsString()
   @MaxLength(10)
-  code: string;
+  code!: string;
 }

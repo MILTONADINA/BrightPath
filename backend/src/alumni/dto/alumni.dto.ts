@@ -16,11 +16,11 @@ import {
 export class CreateAlumniDto {
   @ApiProperty({ description: 'Student ID to associate', format: 'uuid' })
   @IsUUID()
-  student_id: string;
+  student_id!: string;
 
   @ApiProperty({ description: 'Graduation year', example: 2024 })
   @IsInt()
-  graduation_year: number;
+  graduation_year!: number;
 
   @ApiPropertyOptional({ description: 'Current email address' })
   @IsOptional()
@@ -63,7 +63,7 @@ export class UpdateAlumniDto {
 export class ConvertToAlumniDto {
   @ApiProperty({ description: 'Graduation year', example: 2024 })
   @IsInt()
-  graduationYear: number;
+  graduationYear!: number;
 }
 
 // ============ EMPLOYMENT ============
@@ -73,7 +73,7 @@ export class CreateEmploymentDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  company_name: string;
+  company_name!: string;
 
   @ApiPropertyOptional({ description: 'Job title', example: 'Software Engineer' })
   @IsOptional()
@@ -139,12 +139,12 @@ export class CreateContributionDto {
   @ApiProperty({ description: 'Contribution type', example: 'financial' })
   @IsString()
   @IsNotEmpty()
-  contribution_type: string;
+  contribution_type!: string;
 
   @ApiProperty({ description: 'Description of the contribution' })
   @IsString()
   @IsNotEmpty()
-  description: string;
+  description!: string;
 
   @ApiPropertyOptional({ description: 'Amount', example: 50000 })
   @IsOptional()
@@ -179,11 +179,11 @@ export class CreateEventDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  event_name: string;
+  event_name!: string;
 
   @ApiProperty({ description: 'Event date' })
   @IsDateString()
-  event_date: string;
+  event_date!: string;
 
   @ApiPropertyOptional({ description: 'Event description' })
   @IsOptional()
@@ -239,5 +239,5 @@ export class UpdateEventDto {
 export class RegisterForEventDto {
   @ApiProperty({ description: 'Alumni ID to register', format: 'uuid' })
   @IsUUID()
-  alumniId: string;
+  alumniId!: string;
 }

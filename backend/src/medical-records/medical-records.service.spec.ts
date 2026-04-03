@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { MedicalRecordsService } from './medical-records.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { EncryptionService } from '../common/encryption.service';
 
 describe('MedicalRecordsService', () => {
   let service: MedicalRecordsService;
@@ -31,6 +32,10 @@ describe('MedicalRecordsService', () => {
         {
           provide: PrismaService,
           useValue: mockPrismaService,
+        },
+        {
+          provide: EncryptionService,
+          useValue: { encrypt: jest.fn(v => 'enc_' + v), decrypt: jest.fn(v => v.replace('enc_', '')) },
         },
       ],
     }).compile();

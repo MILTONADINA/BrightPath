@@ -18,7 +18,7 @@ export class UpsertAISettingsDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  feature_key: string;
+  feature_key!: string;
 
   @ApiPropertyOptional({ description: 'Whether the feature is enabled' })
   @IsOptional()
@@ -96,7 +96,7 @@ export class UpsertSmsSettingsDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  provider: string;
+  provider!: string;
 
   @ApiPropertyOptional({ description: 'API key for the SMS provider', maxLength: 255 })
   @IsOptional()
@@ -130,13 +130,13 @@ export class UpsertMpesaSettingsDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  consumer_key: string;
+  consumer_key!: string;
 
   @ApiProperty({ description: 'M-Pesa consumer secret', maxLength: 255 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  consumer_secret: string;
+  consumer_secret!: string;
 
   @ApiPropertyOptional({ description: 'M-Pesa passkey', maxLength: 255 })
   @IsOptional()

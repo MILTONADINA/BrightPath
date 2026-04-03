@@ -30,7 +30,7 @@ export enum ContactMethod {
 export class CreateGuardianDto {
   @ApiProperty({ description: 'Tenant UUID', example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' })
   @IsUUID()
-  tenant_id: string;
+  tenant_id!: string;
 
   @ApiPropertyOptional({ description: 'Organization UUID', example: 'b2c3d4e5-f6a7-8901-bcde-f12345678901' })
   @IsUUID()
@@ -50,18 +50,18 @@ export class CreateGuardianDto {
   @ApiProperty({ description: 'Guardian first name', example: 'James', maxLength: 255 })
   @IsString()
   @MaxLength(255)
-  first_name: string;
+  first_name!: string;
 
   @ApiProperty({ description: 'Guardian last name', example: 'Kamau', maxLength: 255 })
   @IsString()
   @MaxLength(255)
-  last_name: string;
+  last_name!: string;
 
   @ApiProperty({ description: 'Primary phone number', example: '+254712345678', minLength: 10, maxLength: 20 })
   @IsString()
   @MinLength(10)
   @MaxLength(20)
-  phone_primary: string;
+  phone_primary!: string;
 
   @ApiPropertyOptional({ description: 'Secondary phone number', example: '+254722345678', maxLength: 20 })
   @IsString()

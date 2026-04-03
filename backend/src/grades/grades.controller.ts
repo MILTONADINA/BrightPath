@@ -9,7 +9,6 @@ import {
   Query,
   UseGuards,
   Req,
-  NotFoundException,
   ParseUUIDPipe,
 } from '@nestjs/common';
 import {
@@ -28,9 +27,13 @@ import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
 import { ApproveGradeDto, VoidAssessmentDto, BulkGradeEntryDto } from './dto/grades-misc.dto';
 import { PublishBulkGradesDto } from './dto/publish-bulk-grades.dto';
 import { GradesQueryDto, GradeStatisticsQueryDto } from './dto/grades-query.dto';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
@@ -78,21 +81,25 @@ export class GradesController {
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.PARENT, UserRole.STUDENT)
   @ApiOperation({ summary: 'List grades with optional filters' })
   @ApiResponse({ status: 200, description: 'Filtered grade list' })
-  findAll(@Query() query: GradesQueryDto, @Req() _req: Request) {
+  findAll(@Query() query: GradesQueryDto, @Query() pagination: PaginationQueryDto, @Req() _req: Request) {
     return this.gradesService.findAll(query.tenantId ?? '', {
       studentId: query.studentId,
       subjectId: query.subjectId,
       classId: query.classId,
       termId: query.termId,
       assessmentId: query.assessmentId,
+      page: pagination.page ?? 1,
+      limit: pagination.limit ?? 25,
     });
   }
 
   @Get('student/:studentId')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.PARENT, UserRole.STUDENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get all grades for a specific student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Student grades with subject details' })
+  @ApiResponse({ status: 403, description: 'Parent not linked to this student' })
   findByStudent(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query('tenantId') tenantId: string,
@@ -103,6 +110,7 @@ export class GradesController {
 
   @Get('average/:studentId/:subjectId/:termId')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.SCHOOL_ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.PARENT, UserRole.STUDENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Calculate weighted average for a student in a subject for a term' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiParam({ name: 'subjectId', format: 'uuid' })
@@ -178,6 +186,7 @@ export class GradesController {
 
   @Get('report-card/:studentId')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PARENT, UserRole.STUDENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Generate a report card for a student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiQuery({ name: 'termId', required: true, description: 'Term ID for report card' })
@@ -188,7 +197,7 @@ export class GradesController {
     @Query('termId') termId: string,
     @Query('tenantId') tenantId: string,
   ) {
-    if (!termId) throw new NotFoundException('Term ID is required for Report Card');
+    if (!termId) throw new DomainException(ErrorCode.VALIDATION_FIELD_REQUIRED, 'Term ID is required for Report Card');
     return this.gradesService.generateReportCard(studentId, termId, tenantId);
   }
 

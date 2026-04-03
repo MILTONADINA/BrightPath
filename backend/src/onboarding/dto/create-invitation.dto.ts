@@ -14,12 +14,12 @@ export class CreateInvitationDto {
   @ApiProperty({ description: 'Email address for the invitation' })
   @IsEmail()
   @MaxLength(255)
-  email: string;
+  email!: string;
 
   @ApiProperty({ description: 'Role to assign to the invited user' })
   @IsString()
   @MaxLength(50)
-  role: string;
+  role!: string;
 
   @ApiPropertyOptional({ description: 'Username to pre-assign' })
   @IsOptional()

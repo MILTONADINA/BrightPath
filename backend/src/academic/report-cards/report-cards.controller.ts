@@ -13,6 +13,7 @@ import { ReportCardsService } from './report-cards.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
+import { ParentChildGuard } from '../../common/guards/parent-child.guard';
 import { QueueService } from '../../queues/queue.service';
 
 @ApiTags('Report Cards')
@@ -45,6 +46,7 @@ export class ReportCardsController {
     UserRole.PARENT,
     UserRole.STUDENT,
   )
+  @UseGuards(ParentChildGuard)
   async generateReportCard(
     @Param('studentId') studentId: string,
     @Query('termId') termId: string,

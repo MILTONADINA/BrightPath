@@ -24,19 +24,13 @@ import { UpdateStudentStatusDto } from './dto/update-student-status.dto';
 import { BulkImportStudentsDto } from './dto/bulk-import-students.dto';
 import { CreateCounselingSessionDto } from './dto/create-counseling-session.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-
-interface StudentQueryParams {
-  search?: string;
-  status?: string;
-  class_id?: string;
-  page?: string;
-  limit?: string;
-}
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -67,16 +61,18 @@ export class StudentsController {
   @ApiResponse({ status: 403, description: 'Forbidden – insufficient role' })
   findAll(
     @Request() req: { user: { sub: string } },
-    @Query() query: StudentQueryParams,
+    @Query() pagination: PaginationQueryDto,
+    @Query('search') search?: string,
+    @Query('status') status?: string,
+    @Query('class_id') class_id?: string,
   ) {
-    const { search, status, class_id, page = '1', limit = '20' } = query;
     return this.studentsService.findAll({
       userId: req.user.sub,
       search,
       status,
       classId: class_id,
-      page: parseInt(page, 10),
-      limit: Math.min(parseInt(limit, 10), 100), // Cap at 100
+      page: pagination.page ?? 1,
+      limit: pagination.limit ?? 25,
     });
   }
 
@@ -90,10 +86,12 @@ export class StudentsController {
   }
 
   @Get(':id')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PARENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get a student by ID' })
   @ApiResponse({ status: 200, description: 'Student details returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Parent not linked to this student' })
   @ApiResponse({ status: 404, description: 'Student not found' })
   findOne(@Param('id', ParseUUIDPipe) id: string, @Request() req: { user: { sub: string } }) {
     return this.studentsService.findOne(id, req.user.sub);
@@ -140,9 +138,11 @@ export class StudentsController {
 
   @Get(':id/certificates')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get certificates for a student' })
   @ApiResponse({ status: 200, description: 'List of student certificates' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Parent not linked to this student' })
   @ApiResponse({ status: 404, description: 'Student not found' })
   getCertificates(
     @Param('id', ParseUUIDPipe) id: string,
@@ -153,9 +153,11 @@ export class StudentsController {
 
   @Get(':id/achievements')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get achievements for a student' })
   @ApiResponse({ status: 200, description: 'List of student achievements' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Parent not linked to this student' })
   @ApiResponse({ status: 404, description: 'Student not found' })
   getAchievements(
     @Param('id', ParseUUIDPipe) id: string,
@@ -183,9 +185,11 @@ export class StudentsController {
 
   @Get(':id/courses/count')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get enrolled courses count for a student' })
   @ApiResponse({ status: 200, description: 'Course count returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Parent not linked to this student' })
   @ApiResponse({ status: 404, description: 'Student not found' })
   getCoursesCount(
     @Param('id', ParseUUIDPipe) id: string,

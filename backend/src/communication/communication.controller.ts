@@ -22,6 +22,7 @@ import { CommunicationService } from './communication.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import type { AuthenticatedRequest } from '../types/express';
 import {
   CommMessagesQueryDto,
@@ -52,10 +53,11 @@ export class CommunicationController {
   async getMessages(
     @Request() req: AuthenticatedRequest,
     @Query() query: CommMessagesQueryDto,
+    @Query() pagination: PaginationQueryDto,
   ) {
     const tenantId = req.user?.tenant_id || '';
     const userId = req.user?.sub || req.user?.userId || '';
-    return this.communicationService.getMessages(tenantId, userId, query);
+    return this.communicationService.getMessages(tenantId, userId, query, pagination.page ?? 1, pagination.limit ?? 25);
   }
 
   @Post('messages')
@@ -130,9 +132,10 @@ export class CommunicationController {
   async getAnnouncements(
     @Request() req: AuthenticatedRequest,
     @Query() query: CommAnnouncementsQueryDto,
+    @Query() pagination: PaginationQueryDto,
   ) {
     const tenantId = req.user?.tenant_id || '';
-    return this.communicationService.getAnnouncements(tenantId, query);
+    return this.communicationService.getAnnouncements(tenantId, query, pagination.page ?? 1, pagination.limit ?? 25);
   }
 
   @Post('announcements')

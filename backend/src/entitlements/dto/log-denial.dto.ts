@@ -5,12 +5,12 @@ export class LogEntitlementDenialDto {
   @ApiProperty({ description: 'Feature key that was denied' })
   @IsString()
   @MaxLength(255)
-  featureKey: string;
+  featureKey!: string;
 
   @ApiProperty({ description: 'Reason for the denial' })
   @IsString()
   @MaxLength(2000)
-  denialReason: string;
+  denialReason!: string;
 
   @ApiPropertyOptional({ description: 'Action that was requested' })
   @IsOptional()

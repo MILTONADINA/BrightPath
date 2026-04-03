@@ -24,12 +24,12 @@ function IsReasonableDate(validationOptions?: ValidationOptions) {
 export class CreateAttendanceRecordDto {
   @ApiProperty({ description: 'Class ID', format: 'uuid' })
   @IsUUID()
-  class_id: string;
+  class_id!: string;
 
   @ApiProperty({ description: 'Date of attendance (must be within last 2 years, not future)', example: '2026-03-20' })
   @IsDateString()
   @IsReasonableDate()
-  date: string;
+  date!: string;
 
   @ApiPropertyOptional({ description: 'Academic term ID', format: 'uuid' })
   @IsOptional()

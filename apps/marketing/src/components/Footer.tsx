@@ -15,6 +15,11 @@ export default function Footer() {
               Product
             </Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Link href="/" style={{ textDecoration: 'none' }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main' } }}>
+                  Home
+                </Typography>
+              </Link>
               <Link href="/features" style={{ textDecoration: 'none' }}>
                 <Typography variant="body2" sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main' } }}>
                   Features
@@ -48,16 +53,54 @@ export default function Footer() {
           </Grid>
 
           {/* Contact */}
-          <Grid size={{ xs: 12, md: 6 }}>
+          <Grid size={{ xs: 6, md: 3 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
               Contact
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
-              Email: support@brightpath.school
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Typography
+                component="a"
+                href="mailto:support@brightpath.school"
+                variant="body2"
+                sx={{ color: 'text.secondary', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
+              >
+                support@brightpath.school
+              </Typography>
+              <Link href="/contact" style={{ textDecoration: 'none' }}>
+                <Typography variant="body2" sx={{ color: 'text.secondary', '&:hover': { color: 'primary.main' } }}>
+                  Contact Form
+                </Typography>
+              </Link>
+            </Box>
+          </Grid>
+
+          {/* Social */}
+          <Grid size={{ xs: 6, md: 3 }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5 }}>
+              Follow Us
             </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Phone: +254 700 000 000
-            </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Typography
+                component="a"
+                href="https://x.com/brightpath"
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="body2"
+                sx={{ color: 'text.secondary', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
+              >
+                X (Twitter)
+              </Typography>
+              <Typography
+                component="a"
+                href="https://linkedin.com/company/brightpath"
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="body2"
+                sx={{ color: 'text.secondary', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
+              >
+                LinkedIn
+              </Typography>
+            </Box>
           </Grid>
         </Grid>
 

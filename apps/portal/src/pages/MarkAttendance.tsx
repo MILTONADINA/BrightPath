@@ -306,7 +306,7 @@ const MarkAttendance = () => {
           <Box sx={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite', height: '32px', width: '33%', bgcolor: 'action.hover', borderRadius: 1 }}/>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {[1, 2, 3, 4, 5].map((i) => (
-              <Box key={i} sx={{  animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' ,  height: '64px', bgcolor: 'action.hover', borderRadius: 1  }}/>
+              <Box key={i} sx={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite', height: '64px', bgcolor: 'action.hover', borderRadius: 1 }}/>
             ))}
           </Box>
         </Box>
@@ -392,7 +392,7 @@ const MarkAttendance = () => {
         )}
 
         {/* Quick Stats */}
-        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
           <Card>
             <CardHeader sx={{ pb: 1 }}>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Students</Box>
@@ -469,7 +469,7 @@ const MarkAttendance = () => {
           </CardHeader>
           <CardContent>
             {/* Desktop Table */}
-            <Box sx={{ display: { md: 'block' } ,  display: 'none', overflowX: 'auto' }}>
+            <Box sx={{ display: { xs: 'none', md: 'block' }, overflowX: 'auto' }}>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -551,7 +551,7 @@ const MarkAttendance = () => {
             </Box>
 
             {/* Mobile Card Layout */}
-            <Box sx={{ display: { md: 'none' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: { xs: 'flex', md: 'none' }, flexDirection: 'column', gap: 2 }}>
               {enrollments.map((enrollment, index) => {
                 const studentId = enrollment.student_id;
                 const attendanceData = attendance[studentId] || {

@@ -115,8 +115,8 @@ export default function OwnerPolicies() {
   }
 
   return (
-    <Box sx={{ px: { sm: 2 }, py: { sm: 4 }, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  maxWidth: 'lg', mx: 'auto', px: 3, py: 5, display: 'flex', flexDirection: 'column', gap: 4 }}>
-      <Box sx={{ flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: { sm: 2 } ,  display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Box sx={{ px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 }, display: 'flex', flexDirection: 'column', gap: { xs: 4, sm: 3 }, maxWidth: 'lg', mx: 'auto' }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: { xs: 3, sm: 2 } }}>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Policy Templates</Box>
           <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
@@ -137,8 +137,8 @@ export default function OwnerPolicies() {
                 Define a reusable policy that can be distributed to multiple schools
               </DialogDescription>
             </DialogHeader>
-            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, py: { sm: 2 } ,  display: 'flex', flexDirection: 'column', gap: 3, py: 3 }}>
-              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2 }, py: { xs: 3, sm: 2 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
                 <Label htmlFor="type" sx={{ fontSize: { sm: '0.875rem' } }}>Template Type</Label>
                 <Select
                   value={formData.template_type}
@@ -156,7 +156,7 @@ export default function OwnerPolicies() {
                   </SelectContent>
                 </Select>
               </Box>
-              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
                 <Label htmlFor="name" sx={{ fontSize: { sm: '0.875rem' } }}>Template Name</Label>
                 <Input
                   id="name"
@@ -166,7 +166,7 @@ export default function OwnerPolicies() {
                   sx={{ minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}
                 />
               </Box>
-              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
                 <Label htmlFor="description" sx={{ fontSize: { sm: '0.875rem' } }}>Description</Label>
                 <Textarea
                   id="description"
@@ -179,7 +179,7 @@ export default function OwnerPolicies() {
                   sx={{ fontSize: { sm: '1rem' } }}
                 />
               </Box>
-              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
                 <Label htmlFor="data" sx={{ fontSize: { sm: '0.875rem' } }}>Template Data (JSON)</Label>
                 <Textarea
                   id="data"
@@ -217,7 +217,7 @@ export default function OwnerPolicies() {
       </Box>
 
       {templates && templates.length > 0 ? (
-        <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
+        <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
           {templates.map((template) => (
             <Card key={template.id}>
               <CardHeader>

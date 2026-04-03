@@ -7,7 +7,7 @@ import Box from "@mui/material/Box";
 
 const Grades = () => {
   return (
-    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
         {/* Header */}
         <div>
           <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Grades & Assessments</Box>

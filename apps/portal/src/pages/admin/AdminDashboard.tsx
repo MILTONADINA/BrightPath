@@ -89,13 +89,13 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
       <PageHeader
         title="Admin Dashboard"
         description="School setup and user management"
       />
 
-      <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(1, minmax(0, 1fr))' }}>
+      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(4, 1fr)' } }}>
         {statItems.map((stat, index) => (
           <Card key={index}>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', pb: 1, gap: 0 }}>
@@ -107,13 +107,13 @@ export default function AdminDashboard() {
               />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: { sm: '1.5rem' } ,  fontSize: '1.25rem', fontWeight: 700 }}>{stat.value}</Box>
+              <Box sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' }, fontWeight: 700 }}>{stat.value}</Box>
             </CardContent>
           </Card>
         ))}
       </Box>
 
-      <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { lg: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 1.5, gridTemplateColumns: 'repeat(1, minmax(0, 1fr))' }}>
+      <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(2, 1fr)' } }}>
         <Card>
           <CardHeader>
             <CardTitle sx={{ fontSize: { sm: '1.125rem' } }}>

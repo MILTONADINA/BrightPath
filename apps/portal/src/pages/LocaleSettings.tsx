@@ -24,15 +24,15 @@ export default function LocaleSettings() {
   };
 
   return (
-    <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '56rem', mx: 'auto', px: 3, py: 5 }}>
-      <Box sx={{ mb: { sm: 3 } ,  mb: 4 }}>
+    <Box sx={{ px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 }, maxWidth: '56rem', mx: 'auto' }}>
+      <Box sx={{ mb: { xs: 4, sm: 3 } }}>
         <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Language & Regional Settings</Box>
         <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
           Customize how dates, times, and text are displayed
         </Box>
       </Box>
 
-      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 4, sm: 3 } }}>
         <Card>
           <CardHeader>
             <CardTitle>Language</CardTitle>
@@ -41,7 +41,7 @@ export default function LocaleSettings() {
             </CardDescription>
           </CardHeader>
           <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
-            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
               <Label htmlFor="locale" sx={{ fontSize: { sm: '0.875rem' } }}>Display Language</Label>
               <Select
                 value={userPreference?.locale_code || 'en'}
@@ -74,7 +74,7 @@ export default function LocaleSettings() {
             </CardDescription>
           </CardHeader>
           <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
-            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
               <Label htmlFor="date-format" sx={{ fontSize: { sm: '0.875rem' } }}>Date Format</Label>
               <Select
                 value={userPreference?.date_format || 'MM/DD/YYYY'}
@@ -92,7 +92,7 @@ export default function LocaleSettings() {
               </Select>
             </Box>
 
-            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
               <Label htmlFor="time-format" sx={{ fontSize: { sm: '0.875rem' } }}>Time Format</Label>
               <Select
                 value={userPreference?.time_format || '12h'}
@@ -109,7 +109,7 @@ export default function LocaleSettings() {
               </Select>
             </Box>
 
-            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
               <Label htmlFor="timezone" sx={{ fontSize: { sm: '0.875rem' } }}>Timezone</Label>
               <Select
                 value={userPreference?.timezone || 'UTC'}

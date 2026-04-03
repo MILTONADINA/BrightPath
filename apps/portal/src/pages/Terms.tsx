@@ -89,7 +89,7 @@ export default function Terms() {
             <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
               These Terms of Service ("Terms") constitute a legally binding agreement
               between you and BrightPath Education Technologies Ltd ("BrightPath", "we",
-              "us", or "our") governing your access to and use of the SchoolHub platform,
+              "us", or "our") governing your access to and use of the BrightPath platform,
               including the web portal, native mobile applications, APIs, and related
               services (collectively, the "Service").
             </Typography>
@@ -107,7 +107,7 @@ export default function Terms() {
             title="1. Service Description"
           >
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              SchoolHub is a multi-tenant Software-as-a-Service (SaaS) platform for
+              BrightPath is a multi-tenant Software-as-a-Service (SaaS) platform for
               education management. The Service provides:
             </Typography>
             <BulletList
@@ -250,7 +250,7 @@ export default function Terms() {
           >
             <BulletList
               items={[
-                "Your institution retains full ownership of all data entered into SchoolHub, including student records, academic data, financial records, and communications",
+                "Your institution retains full ownership of all data entered into BrightPath, including student records, academic data, financial records, and communications",
                 "BrightPath does not claim any intellectual property rights over your institution's data",
                 "You grant BrightPath a limited licence to process, store, and transmit your data solely for the purpose of providing the Service",
                 "BrightPath may generate anonymised, aggregated statistics from usage patterns (not individual records) to improve the Service; such aggregated data cannot be used to identify any individual or institution",
@@ -412,7 +412,7 @@ export default function Terms() {
           <Box sx={{ textAlign: "center", pb: 2 }}>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
               These Terms of Service apply to all BrightPath services including the
-              SchoolHub web portal (app.brightpath.school), native mobile applications, and
+              BrightPath web portal (app.brightpath.school), native mobile applications, and
               the marketing website (brightpath.school).
             </Typography>
             <Typography variant="body2" color="text.secondary">

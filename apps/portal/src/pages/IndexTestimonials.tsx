@@ -8,7 +8,7 @@ const testimonials = [
   {
     name: "Dr. Amina Okafor",
     role: "Principal, Lagos International School",
-    content: "SchoolHub transformed how we manage our 800+ students. The offline capability is a game-changer for our region.",
+    content: "BrightPath transformed how we manage our 800+ students. The offline capability is a game-changer for our region.",
     rating: 5
   },
   {
@@ -34,7 +34,7 @@ export const IndexTestimonials = () => {
             Trusted by schools across Africa
           </Box>
           <Box component="p" sx={{ fontSize: '1.125rem', color: 'text.secondary' }}>
-            See what educators are saying about SchoolHub
+            See what educators are saying about BrightPath
           </Box>
         </Box>
         <Box sx={{ display: 'grid', gap: 4, maxWidth: '72rem', mx: 'auto', gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>

@@ -60,7 +60,15 @@ export default function ContactPage() {
 
       <Box sx={{ mt: 4, pt: 4, borderTop: 1, borderColor: 'divider' }}>
         <Typography variant="body2" color="text.secondary">
-          Email: support@brightpath.school | Phone: +254 700 000 000
+          Reach us at{' '}
+          <Typography
+            component="a"
+            href="mailto:support@brightpath.school"
+            variant="body2"
+            sx={{ color: 'primary.main', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
+          >
+            support@brightpath.school
+          </Typography>
         </Typography>
       </Box>
     </Container>

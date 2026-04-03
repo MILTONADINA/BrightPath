@@ -13,7 +13,7 @@ import Box from "@mui/material/Box";
 export default function Security() {
   return (
     <Box sx={{ minHeight: '100vh' }}>
-      <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '56rem', mx: 'auto', px: 3, py: 5 }}>
+      <Box sx={{ px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 }, maxWidth: '56rem', mx: 'auto' }}>
         <Button
           variant="ghost"
           sx={{ mb: { sm: 3 }, minHeight: { sm: '44px' } }}
@@ -25,8 +25,8 @@ export default function Security() {
           </Link>
         </Button>
 
-        <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 4 } ,  display: 'flex', flexDirection: 'column', gap: 5 }}>
-          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } ,  textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 5, sm: 4 } }}>
+          <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: { xs: 2.5, sm: 2 } }}>
             <Box component="h1" sx={{ fontSize: { sm: '2.25rem' }, fontWeight: 700 }}>Security Overview</Box>
             <Box component="p" sx={{ fontSize: { sm: '1.25rem' }, color: 'text.secondary' }}>
               How we protect your data and ensure platform security
@@ -42,13 +42,13 @@ export default function Security() {
             </CardHeader>
             <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Box component="p" sx={{ color: 'text.secondary' }}>
-                At SchoolHub, security is not an afterthought—it's built into every layer of our platform.
+                At BrightPath, security is not an afterthought—it's built into every layer of our platform.
                 We employ industry-leading security practices to protect your sensitive educational data.
               </Box>
             </CardContent>
           </Card>
 
-          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
+          <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
             <Card>
               <CardHeader>
                 <LockIcon sx={{ height: 32, width: 32, mb: 1, color: 'primary.main' }} />
@@ -107,7 +107,7 @@ export default function Security() {
               <CardTitle>Security Features</CardTitle>
             </CardHeader>
             <CardContent>
-              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
                 <div>
                   <Box component="h3" sx={{ fontWeight: 600, mb: 1.5 }}>Infrastructure Security</Box>
                   <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
@@ -169,7 +169,7 @@ export default function Security() {
             </CardHeader>
             <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                SchoolHub adheres to international security standards and educational data protection regulations:
+                BrightPath adheres to international security standards and educational data protection regulations:
               </Box>
               <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                 <Box component="li" sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
@@ -228,11 +228,11 @@ export default function Security() {
             <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 If you discover a security vulnerability, please report it responsibly. We appreciate the security community's efforts
-                to help keep SchoolHub secure.
+                to help keep BrightPath secure.
               </Box>
               <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'action.hover' }}>
                 <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>Contact our security team:</Box>
-                <Box component="p" sx={{ fontSize: '0.875rem' }}>security@schoolhub.example.com</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>security@brightpath.school</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
                   Please include detailed steps to reproduce the issue. We aim to respond within 24 hours.
                 </Box>

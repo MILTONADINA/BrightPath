@@ -54,7 +54,7 @@ export default function OnboardingWelcome() {
     <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default', p: 2 }}>
       <Box sx={{ width: '100%', maxWidth: '56rem' }}>
         <Box sx={{ textAlign: 'center', mb: 4 }}>
-          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, mb: 1 }}>Welcome to SchoolHub{fullName ? `, ${fullName}` : ""}!</Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, mb: 1 }}>Welcome to BrightPath{fullName ? `, ${fullName}` : ""}!</Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>Let's get you set up</Box>
         </Box>
 

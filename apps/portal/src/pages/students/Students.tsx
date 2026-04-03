@@ -75,8 +75,8 @@ const Students = () => {
   if (!isLoading && studentsCount === 0 && !error) {
     return (
       <DashboardLayout>
-        <Box sx={{ pb: { md: 3 } ,  display: 'flex', flexDirection: 'column', gap: 3, pb: 10 }}>
-          <Box sx={{ flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, pb: { xs: 10, md: 3 } }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: 2 }}>
             <div>
               <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Students</Box>
               <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary' }}>
@@ -102,7 +102,7 @@ const Students = () => {
 
   return (
     <DashboardLayout>
-      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 }, pb: { md: 3 } ,  display: 'flex', flexDirection: 'column', gap: 2, pb: 10 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 }, pb: { xs: 10, md: 3 } }}>
         {/* Quota Warning */}
         <QuotaWarningBanner
           featureKey="max_students"
@@ -111,7 +111,7 @@ const Students = () => {
         />
 
         {/* Header */}
-        <Box sx={{ flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: 2 }}>
           <div>
             <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Students</Box>
             <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary' }}>
@@ -151,7 +151,7 @@ const Students = () => {
         )}
 
         {/* Search and Filters */}
-        <Box sx={{ flexDirection: { sm: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5 }}>
           <Box sx={{ position: 'relative', flex: 1 }}>
             <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
             <Input
@@ -180,7 +180,7 @@ const Students = () => {
 
         {/* Filters Panel */}
         {showFilters && (
-          <Box className="bg-muted/30 animate-accordion-down" sx={{ flexDirection: { sm: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 1.5, p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
+          <Box className="bg-muted/30 animate-accordion-down" sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
             <Select value={classFilter} onValueChange={setClassFilter}>
               <SelectTrigger sx={{ width: { sm: '200px' }, minHeight: '44px' }}>
                 <SelectValue placeholder="Filter by class" />

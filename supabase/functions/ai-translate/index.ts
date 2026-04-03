@@ -204,7 +204,7 @@ serve(async (req) => {
     );
   } catch (error) {
     console.error("AI translate error:", error);
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: "Internal server error" }), {
       status: 500,
       headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
     });

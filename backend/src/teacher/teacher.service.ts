@@ -498,31 +498,38 @@ export class TeacherService {
       throw new NotFoundException('Assessment missing required fields');
     }
 
-    for (const g of grades) {
-      await this.prisma.grades.upsert({
-        where: {
-          student_id_subject_id_assessment_id_term_id: {
-            student_id: g.student_id,
-            subject_id: assessment.subject_id,
-            assessment_id: assessmentId,
-            term_id: assessment.term_id,
+    // Batch upsert grades in a single transaction instead of N individual upserts
+    const subjectId = assessment.subject_id!;
+    const termId = assessment.term_id!;
+    const classSectionId = assessment.class_section_id!;
+
+    await this.prisma.$transaction(
+      grades.map((g) =>
+        this.prisma.grades.upsert({
+          where: {
+            student_id_subject_id_assessment_id_term_id: {
+              student_id: g.student_id,
+              subject_id: subjectId,
+              assessment_id: assessmentId,
+              term_id: termId,
+            },
           },
-        },
-        update: { marks_obtained: g.marks, letter_grade: g.grade },
-        create: {
-          student_id: g.student_id,
-          assessment_id: assessmentId,
-          tenant_id: assessment.tenant_id,
-          subject_id: assessment.subject_id,
-          term_id: assessment.term_id,
-          class_section_id: assessment.class_section_id,
-          marks_obtained: g.marks,
-          max_marks: assessment.max_marks,
-          letter_grade: g.grade,
-          entered_by: enteredBy,
-        },
-      });
-    }
+          update: { marks_obtained: g.marks, letter_grade: g.grade },
+          create: {
+            student_id: g.student_id,
+            assessment_id: assessmentId,
+            tenant_id: assessment.tenant_id,
+            subject_id: subjectId,
+            term_id: termId,
+            class_section_id: classSectionId,
+            marks_obtained: g.marks,
+            max_marks: assessment.max_marks,
+            letter_grade: g.grade,
+            entered_by: enteredBy,
+          },
+        }),
+      ),
+    );
     return { success: true };
   }
 
@@ -536,11 +543,29 @@ export class TeacherService {
 
   async getAnalyticsPerformance(userId: string, tenantId: string) {
     const classes = await this.getMyClasses(userId, tenantId);
+    if (classes.length === 0) return [];
+
+    const classIds = classes.map((c) => c.class_id);
+
+    // Single query to fetch all grades for all the teacher's classes
+    const allGrades = await this.prisma.grades.findMany({
+      where: {
+        class_section_id: { in: classIds },
+        tenant_id: tenantId,
+      },
+    });
+
+    // Group grades by class_id + subject_id in memory
+    const gradesByKey = new Map<string, typeof allGrades>();
+    for (const g of allGrades) {
+      const key = `${g.class_section_id}|${g.subject_id}`;
+      if (!gradesByKey.has(key)) gradesByKey.set(key, []);
+      gradesByKey.get(key)!.push(g);
+    }
+
     const results: Array<{ class_id: string; average_score: number; pass_rate: number }> = [];
     for (const c of classes) {
-      const grades = await this.prisma.grades.findMany({
-        where: { class_section_id: c.class_id, subject_id: c.subject_id, tenant_id: tenantId },
-      });
+      const grades = gradesByKey.get(`${c.class_id}|${c.subject_id}`) ?? [];
       const total = grades.length;
       const avgScore =
         total > 0
@@ -562,11 +587,7 @@ export class TeacherService {
         pass_rate: passRate,
       });
     }
-    return results as {
-      class_id: string;
-      average_score: number;
-      pass_rate: number;
-    }[];
+    return results;
   }
 
   async getAssignmentStats(userId: string, tenantId: string) {

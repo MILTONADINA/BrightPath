@@ -83,7 +83,7 @@ serve(async (req: Request) => {
         success: false,
         configured: true,
         message: "Stripe connection failed",
-        error: error.message,
+        error: "Connection test failed",
       }),
       {
         status: 200,

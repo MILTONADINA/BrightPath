@@ -10,7 +10,7 @@ export class DisciplinaryService {
   async createIncident(data: Prisma.behavior_incidentsUncheckedCreateInput) {
     return this.prisma.behavior_incidents.create({
       data,
-      include: { students: true },
+      include: { students: { select: { id: true, first_name: true, last_name: true, admission_number: true } } },
     });
   }
 
@@ -40,7 +40,7 @@ export class DisciplinaryService {
     return this.prisma.behavior_incidents.findMany({
       where,
       include: {
-        students: true,
+        students: { select: { id: true, first_name: true, last_name: true, admission_number: true } },
         discipline_actions: true,
       },
       orderBy: { incident_date: 'desc' },
@@ -52,7 +52,7 @@ export class DisciplinaryService {
     const incident = await this.prisma.behavior_incidents.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
-        students: true,
+        students: { select: { id: true, first_name: true, last_name: true, admission_number: true } },
         discipline_actions: true,
         disciplinary_hearings: true,
         disciplinary_sanctions: true,
@@ -147,7 +147,7 @@ export class DisciplinaryService {
     return this.prisma.disciplinary_hearings.findMany({
       where,
       include: {
-        behavior_incidents: { include: { students: true } },
+        behavior_incidents: { include: { students: { select: { id: true, first_name: true, last_name: true, admission_number: true } } } },
       },
       orderBy: { hearing_date: 'asc' },
       take: 100,
@@ -227,7 +227,7 @@ export class DisciplinaryService {
     return this.prisma.disciplinary_sanctions.findMany({
       where,
       include: {
-        students: true,
+        students: { select: { id: true, first_name: true, last_name: true, admission_number: true } },
         behavior_incidents: true,
       },
       orderBy: { start_date: 'desc' },
@@ -297,7 +297,7 @@ export class DisciplinaryService {
 
     return this.prisma.counseling_sessions.findMany({
       where,
-      include: { students: true },
+      include: { students: { select: { id: true, first_name: true, last_name: true, admission_number: true } } },
       orderBy: { session_date: 'desc' },
       take: 100,
     });
@@ -405,7 +405,7 @@ export class DisciplinaryService {
       }),
       this.prisma.behavior_incidents.findMany({
         where: { tenant_id: tenantId },
-        include: { students: true },
+        include: { students: { select: { id: true, first_name: true, last_name: true, admission_number: true } } },
         orderBy: { incident_date: 'desc' },
         take: 5,
       }),

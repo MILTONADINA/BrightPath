@@ -7,10 +7,17 @@ interface CacheEntry<T> {
 }
 
 class Cache {
+  private static instance: Cache | null = null;
   private cache: Map<string, CacheEntry<unknown>> = new Map();
   private cleanupInterval: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
+    // Idempotency guard: prevent multiple intervals from singleton re-creation
+    if (Cache.instance) {
+      return Cache.instance;
+    }
+    Cache.instance = this;
+
     // Run cleanup every 5 minutes
     this.cleanupInterval = setInterval(() => this.cleanup(), 5 * 60 * 1000);
   }

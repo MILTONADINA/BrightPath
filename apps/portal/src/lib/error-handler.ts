@@ -313,7 +313,12 @@ function isExtensionSource(source: string | undefined | null): boolean {
 /**
  * Global error handler for unhandled errors
  */
+let globalErrorHandlersSetUp = false;
 export function setupGlobalErrorHandlers(): void {
+  // Idempotency guard: only register listeners once
+  if (globalErrorHandlersSetUp) return;
+  globalErrorHandlersSetUp = true;
+
   // Handle unhandled promise rejections
   window.addEventListener(
     "unhandledrejection",

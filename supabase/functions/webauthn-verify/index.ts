@@ -138,7 +138,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("WebAuthn verify error:", error);
     return new Response(
-      JSON.stringify({ error: "Verification failed", details: error.message }),
+      JSON.stringify({ error: "Verification failed" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

@@ -88,34 +88,70 @@ export class AttendanceService {
     data: Prisma.attendance_entriesUncheckedCreateInput[],
     tenantId: string,
   ) {
-    // Process entries sequentially within a transaction
-    return this.prisma.$transaction(async (tx) => {
-      const results: attendance_entries[] = [];
-      for (const entry of data) {
-        const existing = await tx.attendance_entries.findFirst({
-          where: {
-            attendance_record_id: entry.attendance_record_id,
-            student_id: entry.student_id,
-            tenant_id: tenantId,
-          },
-        });
+    if (data.length === 0) return [];
 
+    return this.prisma.$transaction(async (tx) => {
+      // Batch-fetch all existing entries in a single query
+      const studentIds = data.map((e) => e.student_id);
+      const recordIds = [...new Set(data.map((e) => e.attendance_record_id))];
+
+      const existingEntries = await tx.attendance_entries.findMany({
+        where: {
+          attendance_record_id: { in: recordIds },
+          student_id: { in: studentIds },
+          tenant_id: tenantId,
+        },
+      });
+
+      // Build a lookup map keyed by "recordId|studentId"
+      const existingMap = new Map(
+        existingEntries.map((e) => [`${e.attendance_record_id}|${e.student_id}`, e]),
+      );
+
+      // Partition into updates vs creates
+      const toUpdate: { id: string; status: string | undefined; notes: string | undefined | null; arrival_time: unknown }[] = [];
+      const toCreate: Prisma.attendance_entriesUncheckedCreateInput[] = [];
+
+      for (const entry of data) {
+        const key = `${entry.attendance_record_id}|${entry.student_id}`;
+        const existing = existingMap.get(key);
         if (existing) {
-          const updated = await tx.attendance_entries.update({
-            where: { id: existing.id },
-            data: {
-              status: entry.status,
-              notes: entry.notes,
-              arrival_time: entry.arrival_time,
-            },
+          toUpdate.push({
+            id: existing.id,
+            status: entry.status as string | undefined,
+            notes: entry.notes as string | undefined | null,
+            arrival_time: entry.arrival_time,
           });
-          results.push(updated);
         } else {
-          const created = await tx.attendance_entries.create({ data: { ...entry, tenant_id: tenantId } });
-          results.push(created);
+          toCreate.push({ ...entry, tenant_id: tenantId });
         }
       }
-      return results;
+
+      // Batch update existing entries
+      if (toUpdate.length > 0) {
+        await Promise.all(
+          toUpdate.map((u) =>
+            tx.attendance_entries.update({
+              where: { id: u.id },
+              data: { status: u.status, notes: u.notes as string | undefined, arrival_time: u.arrival_time as string | undefined },
+            }),
+          ),
+        );
+      }
+
+      // Batch create new entries
+      if (toCreate.length > 0) {
+        await tx.attendance_entries.createMany({ data: toCreate });
+      }
+
+      // Return all entries for the given records
+      return tx.attendance_entries.findMany({
+        where: {
+          attendance_record_id: { in: recordIds },
+          student_id: { in: studentIds },
+          tenant_id: tenantId,
+        },
+      });
     });
   }
 
@@ -162,7 +198,7 @@ export class AttendanceService {
           classes: true,
           attendance_entries: {
             include: {
-              students: true,
+              students: { select: { id: true, first_name: true, last_name: true, admission_number: true } },
             },
           },
         },

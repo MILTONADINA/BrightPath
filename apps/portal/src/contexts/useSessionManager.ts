@@ -99,7 +99,7 @@ export function useSessionManager({
 
   // CRITICAL FIX: Safety timeout to prevent infinite loading state
   // If isLoading stays true for more than 8 seconds, force resolve it
-  const useSafetyTimeout = useCallback(
+  const createSafetyTimeout = useCallback(
     (isLoading: boolean) => {
       if (!isLoading) return undefined;
 
@@ -113,5 +113,5 @@ export function useSessionManager({
     [setIsLoading]
   );
 
-  return { useSafetyTimeout };
+  return { createSafetyTimeout };
 }

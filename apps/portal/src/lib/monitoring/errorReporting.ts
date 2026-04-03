@@ -205,7 +205,12 @@ export const errorReporter = new ErrorReporter();
 errorReporter.initialize();
 
 // Global error handlers
+let globalErrorReportingSetUp = false;
 export function setupGlobalErrorReporting(): void {
+  // Idempotency guard: only register listeners once
+  if (globalErrorReportingSetUp) return;
+  globalErrorReportingSetUp = true;
+
   // Unhandled promise rejections
   window.addEventListener("unhandledrejection", (event) => {
     const error =

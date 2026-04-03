@@ -102,7 +102,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("Bank OAuth error:", error);
     return new Response(
-      JSON.stringify({ error: "Connection failed", details: error.message }),
+      JSON.stringify({ error: "Connection failed" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

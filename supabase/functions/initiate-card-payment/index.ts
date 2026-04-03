@@ -48,6 +48,32 @@ serve(async (req: Request) => {
       );
     }
 
+    // --- Verify JWT token ---
+    const supabaseUrlAuth = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKeyAuth = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabaseClient = createClient(supabaseUrlAuth, supabaseKeyAuth);
+
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabaseClient.auth.getUser(token);
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Get user's tenant_id from profile
+    const { data: userProfile } = await supabaseClient
+      .from('profiles')
+      .select('tenant_id')
+      .eq('id', user.id)
+      .single();
+
+    const userTenantId = userProfile?.tenant_id;
+
     const body: CardPaymentRequest = await req.json();
     const {
       amount,
@@ -86,6 +112,7 @@ serve(async (req: Request) => {
         payment_method: "card",
         transaction_reference: mockTxRef,
         status: "pending",
+        tenant_id: userTenantId,
         metadata: { simulation: true, email },
       });
 
@@ -145,6 +172,7 @@ serve(async (req: Request) => {
       payment_method: "card",
       transaction_reference: txRef,
       status: "pending",
+      tenant_id: userTenantId,
       metadata: { email, flutterwave_link: data.data.link },
     });
 
@@ -164,7 +192,6 @@ serve(async (req: Request) => {
     return new Response(
       JSON.stringify({
         error: "Payment initiation failed",
-        details: error.message,
       }),
       {
         status: 500,

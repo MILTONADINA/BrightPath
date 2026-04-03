@@ -376,31 +376,42 @@ export class EnrollmentsService {
     academicYearId: string,
     tenantId: string,
   ) {
-    // Wrap in transaction so partial failures roll back entirely
+    // Use createMany for batch insert inside a transaction
     return this.prisma.$transaction(async (tx) => {
-      const results = {
-        enrolled: [] as { id: string }[],
-        failed: [] as string[],
+      const enrollmentData = studentIds.map((studentId) => ({
+        student_id: studentId,
+        class_section_id: classSectionId,
+        grade_level_id: gradeLevelId,
+        academic_year_id: academicYearId,
+        tenant_id: tenantId,
+        enrollment_date: new Date(),
+        status: 'enrolled',
+      }));
+
+      const batchResult = await tx.student_enrollments.createMany({
+        data: enrollmentData,
+        skipDuplicates: true,
+      });
+
+      // Fetch the created enrollments to return their IDs
+      const created = await tx.student_enrollments.findMany({
+        where: {
+          student_id: { in: studentIds },
+          class_section_id: classSectionId,
+          academic_year_id: academicYearId,
+          tenant_id: tenantId,
+          status: 'enrolled',
+        },
+        select: { id: true, student_id: true },
+      });
+
+      const createdStudentIds = new Set(created.map((e) => e.student_id));
+      const failed = studentIds.filter((id) => !createdStudentIds.has(id));
+
+      return {
+        enrolled: created.map((e) => ({ id: e.id })),
+        failed,
       };
-      for (const studentId of studentIds) {
-        try {
-          const enrollment = await tx.student_enrollments.create({
-            data: {
-              student_id: studentId,
-              class_section_id: classSectionId,
-              grade_level_id: gradeLevelId,
-              academic_year_id: academicYearId,
-              tenant_id: tenantId,
-              enrollment_date: new Date(),
-              status: 'enrolled',
-            },
-          });
-          results.enrolled.push(enrollment);
-        } catch {
-          results.failed.push(studentId);
-        }
-      }
-      return results;
     });
   }
 
@@ -414,37 +425,58 @@ export class EnrollmentsService {
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: { class_section_id: fromClassSectionId, status: 'enrolled', tenant_id: tenantId },
     });
-    // Wrap the entire promotion loop in a transaction for atomicity
+
+    if (enrollments.length === 0) return { promoted: 0, failed: 0 };
+
     return this.prisma.$transaction(async (tx) => {
-      let promoted = 0;
-      let failed = 0;
-      for (const e of enrollments) {
-        try {
-          await tx.student_enrollments.update({
+      const oldIds = enrollments.map((e) => e.id);
+
+      // 1. Batch-complete all old enrollments
+      await tx.student_enrollments.updateMany({
+        where: { id: { in: oldIds } },
+        data: { status: 'completed' },
+      });
+
+      // 2. Batch-create all new enrollments
+      await tx.student_enrollments.createMany({
+        data: enrollments.map((e) => ({
+          student_id: e.student_id,
+          class_section_id: toClassSectionId,
+          grade_level_id: toGradeLevelId,
+          academic_year_id: academicYearId,
+          tenant_id: e.tenant_id,
+          enrollment_date: new Date(),
+          status: 'enrolled',
+        })),
+      });
+
+      // 3. Fetch the newly created enrollments to get their IDs
+      const newEnrollments = await tx.student_enrollments.findMany({
+        where: {
+          class_section_id: toClassSectionId,
+          academic_year_id: academicYearId,
+          tenant_id: tenantId,
+          status: 'enrolled',
+          student_id: { in: enrollments.map((e) => e.student_id) },
+        },
+        select: { id: true, student_id: true },
+      });
+
+      const newEnrollmentMap = new Map(newEnrollments.map((ne) => [ne.student_id, ne.id]));
+
+      // 4. Batch-update promoted_to on old enrollments
+      await Promise.all(
+        enrollments.map((e) => {
+          const newId = newEnrollmentMap.get(e.student_id);
+          if (!newId) return Promise.resolve();
+          return tx.student_enrollments.update({
             where: { id: e.id },
-            data: { status: 'completed', promoted_to: undefined },
+            data: { promoted_to: newId },
           });
-          const newEnrollment = await tx.student_enrollments.create({
-            data: {
-              student_id: e.student_id,
-              class_section_id: toClassSectionId,
-              grade_level_id: toGradeLevelId,
-              academic_year_id: academicYearId,
-              tenant_id: e.tenant_id,
-              enrollment_date: new Date(),
-              status: 'enrolled',
-            },
-          });
-          await tx.student_enrollments.update({
-            where: { id: e.id },
-            data: { promoted_to: newEnrollment.id },
-          });
-          promoted++;
-        } catch {
-          failed++;
-        }
-      }
-      return { promoted, failed };
+        }),
+      );
+
+      return { promoted: newEnrollments.length, failed: enrollments.length - newEnrollments.length };
     });
   }
 
@@ -455,54 +487,91 @@ export class EnrollmentsService {
     toGradeLevelId: string,
     academicYearId: string,
   ) {
-    const results: {
-      enrollmentId: string;
-      success: boolean;
-      newEnrollmentId?: string;
-      error?: string;
-    }[] = [];
-    for (const id of enrollmentIds) {
-      try {
-        const existing = await this.prisma.student_enrollments.findFirst({
-          where: { id, tenant_id: tenantId },
-        });
-        if (!existing) {
-          results.push({
-            enrollmentId: id,
-            success: false,
-            error: 'Not found',
+    if (enrollmentIds.length === 0) return [];
+
+    return this.prisma.$transaction(async (tx) => {
+      // 1. Batch-fetch all existing enrollments in one query
+      const existingEnrollments = await tx.student_enrollments.findMany({
+        where: { id: { in: enrollmentIds }, tenant_id: tenantId },
+      });
+
+      const existingMap = new Map(existingEnrollments.map((e) => [e.id, e]));
+      const results: {
+        enrollmentId: string;
+        success: boolean;
+        newEnrollmentId?: string;
+        error?: string;
+      }[] = [];
+
+      // Identify not-found IDs
+      const notFoundIds = enrollmentIds.filter((id) => !existingMap.has(id));
+      for (const id of notFoundIds) {
+        results.push({ enrollmentId: id, success: false, error: 'Not found' });
+      }
+
+      const validEnrollments = existingEnrollments;
+      if (validEnrollments.length === 0) return results;
+
+      const validIds = validEnrollments.map((e) => e.id);
+
+      // 2. Batch-create new enrollments
+      await tx.student_enrollments.createMany({
+        data: validEnrollments.map((e) => ({
+          student_id: e.student_id,
+          class_section_id: toClassSectionId,
+          grade_level_id: toGradeLevelId,
+          academic_year_id: academicYearId,
+          tenant_id: e.tenant_id,
+          enrollment_date: new Date(),
+          status: 'enrolled',
+        })),
+      });
+
+      // 3. Fetch the newly created enrollments to get their IDs
+      const newEnrollments = await tx.student_enrollments.findMany({
+        where: {
+          class_section_id: toClassSectionId,
+          academic_year_id: academicYearId,
+          tenant_id: tenantId,
+          status: 'enrolled',
+          student_id: { in: validEnrollments.map((e) => e.student_id) },
+        },
+        select: { id: true, student_id: true },
+      });
+
+      const newEnrollmentByStudent = new Map(newEnrollments.map((ne) => [ne.student_id, ne.id]));
+
+      // 4. Batch-complete old enrollments
+      await tx.student_enrollments.updateMany({
+        where: { id: { in: validIds } },
+        data: { status: 'completed' },
+      });
+
+      // 5. Set promoted_to on each old enrollment
+      await Promise.all(
+        validEnrollments.map((e) => {
+          const newId = newEnrollmentByStudent.get(e.student_id);
+          if (!newId) return Promise.resolve();
+          return tx.student_enrollments.update({
+            where: { id: e.id },
+            data: { promoted_to: newId },
           });
-          continue;
-        }
-        const newEnrollment = await this.prisma.student_enrollments.create({
-          data: {
-            student_id: existing.student_id,
-            class_section_id: toClassSectionId,
-            grade_level_id: toGradeLevelId,
-            academic_year_id: academicYearId,
-            tenant_id: existing.tenant_id,
-            enrollment_date: new Date(),
-            status: 'enrolled',
-          },
-        });
-        await this.prisma.student_enrollments.update({
-          where: { id },
-          data: { status: 'completed', promoted_to: newEnrollment.id },
-        });
+        }),
+      );
+
+      // Build results for valid enrollments
+      for (const e of validEnrollments) {
+        const newId = newEnrollmentByStudent.get(e.student_id);
         results.push({
-          enrollmentId: id,
-          success: true,
-          newEnrollmentId: newEnrollment.id,
-        });
-      } catch (err) {
-        results.push({
-          enrollmentId: id,
-          success: false,
-          error: err instanceof Error ? err.message : 'Unknown error',
+          enrollmentId: e.id,
+          success: !!newId,
+          newEnrollmentId: newId,
+          error: newId ? undefined : 'Failed to create new enrollment',
         });
       }
-    }
-    return results;
+
+      return results;
+    });
   }
 
   async batchWithdraw(tenantId: string, enrollmentIds: string[], reason: string) {

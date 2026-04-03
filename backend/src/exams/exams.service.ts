@@ -322,6 +322,7 @@ export class ExamsService {
     const assessments = await this.prisma.assessments.findMany({
       where: { tenant_id: tenantId, term_id: termId },
       select: { id: true, name: true, type: true },
+      take: 5000,
     });
 
     if (assessments.length === 0) return [];
@@ -340,12 +341,14 @@ export class ExamsService {
         class_sections: { select: { id: true, name: true } },
         subjects: { select: { id: true, name: true } },
       },
+      take: 50000,
     });
 
     // Get enrollments
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: { tenant_id: tenantId, status: 'active' },
       select: { student_id: true, class_section_id: true },
+      take: 5000,
     });
 
     // Build completion data

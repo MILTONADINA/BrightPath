@@ -87,7 +87,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("GDPR export error:", error);
     return new Response(
-      JSON.stringify({ error: "Export failed", details: error.message }),
+      JSON.stringify({ error: "Export failed" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

@@ -28,6 +28,29 @@ serve(async (req: Request) => {
   }
 
   try {
+    // --- Rate limiting via Supabase: check recent OTP requests from this IP ---
+    const clientIp = req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "unknown";
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const rateLimitClient = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Allow max 5 OTP requests per IP per 15 minutes
+    const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+    const { count } = await rateLimitClient
+      .from("email_otps")
+      .select("*", { count: "exact", head: true })
+      .gte("created_at", fifteenMinutesAgo);
+
+    if (count !== null && count >= 5) {
+      return new Response(
+        JSON.stringify({ error: "Too many requests. Please try again later." }),
+        {
+          status: 429,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
     const { email } = await req.json();
 
     if (!email) {
@@ -72,7 +95,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("Send OTP error:", error);
     return new Response(
-      JSON.stringify({ error: "Failed to send OTP", details: error.message }),
+      JSON.stringify({ error: "Failed to send OTP" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

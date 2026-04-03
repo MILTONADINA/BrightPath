@@ -271,10 +271,10 @@ serve(async (req: Request) => {
         results.success.push(userRecord.email);
 
       } catch (error: unknown) {
-        const errorMessage = error instanceof Error ? error.message : "Unknown error";
+        console.error(`Failed to create user ${userRecord.email}:`, error);
         results.errors.push({
           email: userRecord.email || "unknown",
-          error: errorMessage,
+          error: "User creation failed",
         });
       }
     }
@@ -298,12 +298,10 @@ serve(async (req: Request) => {
     );
 
   } catch (error: unknown) {
-    const errorDetails = error instanceof Error ? error.message : String(error);
     console.error("Bulk user creation error:", error);
     return new Response(
       JSON.stringify({
         error: "Bulk user creation failed",
-        details: errorDetails,
       }),
       {
         status: 500,

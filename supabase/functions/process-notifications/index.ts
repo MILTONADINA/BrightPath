@@ -147,7 +147,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("Process notifications error:", error);
     return new Response(
-      JSON.stringify({ error: "Processing failed", details: error.message }),
+      JSON.stringify({ error: "Processing failed" }),
       {
         status: 500,
         headers: { ...extendedCorsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

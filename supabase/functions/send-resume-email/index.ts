@@ -33,6 +33,18 @@ serve(async (req: Request) => {
   }
 
   try {
+    // --- Auth check: require API key ---
+    const apiKey = req.headers.get("apikey");
+    if (!apiKey) {
+      return new Response(
+        JSON.stringify({ error: "Missing API key" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
     const body: ResumeEmailRequest = await req.json();
     const { email, resume_token, signup_step } = body;
 
@@ -112,7 +124,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("Resume email error:", error);
     return new Response(
-      JSON.stringify({ error: "Failed to send email", details: error.message }),
+      JSON.stringify({ error: "Failed to send email" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

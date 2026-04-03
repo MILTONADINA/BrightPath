@@ -95,7 +95,6 @@ serve(async (req: Request) => {
     return new Response(
       JSON.stringify({
         error: "Deletion request failed",
-        details: error.message,
       }),
       {
         status: 500,

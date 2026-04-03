@@ -194,7 +194,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("Validation error:", error);
     return new Response(
-      JSON.stringify({ error: "Validation failed", details: error.message }),
+      JSON.stringify({ error: "Validation failed" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

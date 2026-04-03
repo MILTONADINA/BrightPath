@@ -36,6 +36,15 @@ serve(async (req: Request) => {
   }
 
   try {
+    // --- Cron secret check ---
+    const cronSecret = req.headers.get('X-Cron-Secret');
+    if (cronSecret !== Deno.env.get('CRON_SECRET')) {
+      return new Response('Unauthorized', {
+        status: 401,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
@@ -176,7 +185,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("Process fee reminders error:", error);
     return new Response(
-      JSON.stringify({ error: "Processing failed", details: error.message }),
+      JSON.stringify({ error: "Processing failed" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

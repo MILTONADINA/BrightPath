@@ -92,7 +92,7 @@ serve(async (req: Request) => {
   } catch (error) {
     console.error("WhatsApp test error:", error);
     return new Response(
-      JSON.stringify({ success: false, error: error.message }),
+      JSON.stringify({ success: false, error: "Connection test failed" }),
       {
         status: 500,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

@@ -29,8 +29,14 @@ interface OfflineDB extends DBSchema {
 class OfflineQueueManager {
   private db: IDBPDatabase<OfflineDB> | null = null;
   private processing = false;
+  private initialized = false;
+  private onlineHandler: (() => void) | null = null;
+  private cleanupIntervalId: ReturnType<typeof setInterval> | null = null;
 
   async init() {
+    // Guard against double-initialization
+    if (this.initialized) return;
+
     this.db = await openDB<OfflineDB>('offline-queue', 1, {
       upgrade(db) {
         // Store for pending requests
@@ -45,14 +51,32 @@ class OfflineQueueManager {
     });
 
     // Listen for online event
-    window.addEventListener('online', () => {
+    this.onlineHandler = () => {
       this.processQueue();
-    });
+    };
+    window.addEventListener('online', this.onlineHandler);
+
+    this.initialized = true;
 
     // Process queue on init if online
     if (navigator.onLine) {
       this.processQueue();
     }
+  }
+
+  /**
+   * Cleanup resources (event listeners, intervals)
+   */
+  destroy() {
+    if (this.onlineHandler) {
+      window.removeEventListener('online', this.onlineHandler);
+      this.onlineHandler = null;
+    }
+    if (this.cleanupIntervalId) {
+      clearInterval(this.cleanupIntervalId);
+      this.cleanupIntervalId = null;
+    }
+    this.initialized = false;
   }
 
   /**
@@ -184,6 +208,14 @@ class OfflineQueueManager {
   }
 
   /**
+   * Start periodic cache cleanup (every hour)
+   */
+  startCacheCleanup() {
+    if (this.cleanupIntervalId) return; // Already running
+    this.cleanupIntervalId = setInterval(() => this.cleanupCache(), 60 * 60 * 1000);
+  }
+
+  /**
    * Clear expired cache entries
    */
   async cleanupCache(): Promise<void> {
@@ -206,7 +238,7 @@ export const offlineQueue = new OfflineQueueManager();
 // Auto-initialize
 if (typeof window !== 'undefined') {
   offlineQueue.init();
-  
+
   // Cleanup cache every hour
-  setInterval(() => offlineQueue.cleanupCache(), 60 * 60 * 1000);
+  offlineQueue.startCacheCleanup();
 }

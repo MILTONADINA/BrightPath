@@ -41,6 +41,18 @@ serve(async (req) => {
   }
 
   try {
+    // --- Auth check: require authorization header ---
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Unauthorized" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
     const body: EmailRequest = await req.json();
 
     // Get AWS credentials from environment
@@ -107,7 +119,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: false,
-        error: error instanceof Error ? error.message : "Failed to send email",
+        error: "Failed to send email",
       }),
       {
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

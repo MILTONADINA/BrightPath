@@ -66,10 +66,11 @@ export class AdminController {
   async cleanupTestData(
     @CurrentUser() user: { userId: string; tenantId?: string },
   ) {
-    if (process.env.NODE_ENV === 'production') {
+    const env = process.env.NODE_ENV;
+    if (env !== 'development' && env !== 'test') {
       return {
         success: false,
-        error: 'Test data cleanup is not available in production',
+        error: 'Test data cleanup is only available in development and test environments',
       };
     }
 

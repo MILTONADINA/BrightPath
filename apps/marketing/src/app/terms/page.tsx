@@ -49,7 +49,7 @@ export default function TermsPage() {
           <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
             These Terms of Service (&quot;Terms&quot;) constitute a legally binding agreement
             between you and BrightPath Education Technologies Ltd (&quot;BrightPath&quot;, &quot;we&quot;,
-            &quot;us&quot;, or &quot;our&quot;) governing your access to and use of the SchoolHub platform,
+            &quot;us&quot;, or &quot;our&quot;) governing your access to and use of the BrightPath platform,
             including the web portal, native mobile applications, APIs, and related
             services (collectively, the &quot;Service&quot;).
           </Typography>
@@ -64,7 +64,7 @@ export default function TermsPage() {
         {/* 1. Service Description */}
         <SectionHeading>1. Service Description</SectionHeading>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          SchoolHub is a multi-tenant Software-as-a-Service (SaaS) platform for
+          BrightPath is a multi-tenant Software-as-a-Service (SaaS) platform for
           education management. The Service provides:
         </Typography>
         <Bullets items={[
@@ -164,7 +164,7 @@ export default function TermsPage() {
         {/* 5. Data Ownership */}
         <SectionHeading>5. Data Ownership</SectionHeading>
         <Bullets items={[
-          'Your institution retains full ownership of all data entered into SchoolHub',
+          'Your institution retains full ownership of all data entered into BrightPath',
           'BrightPath does not claim any intellectual property rights over your data',
           'You grant BrightPath a limited licence to process, store, and transmit your data solely for providing the Service',
           'BrightPath may generate anonymised, aggregated statistics to improve the Service; such data cannot identify any individual or institution',
@@ -269,14 +269,14 @@ export default function TermsPage() {
         <Divider sx={{ my: 3 }} />
 
         <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mb: 1 }}>
-          These Terms apply to all BrightPath services including the SchoolHub web
+          These Terms apply to all BrightPath services including the BrightPath web
           portal, native mobile applications, and this marketing website.
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
           See also:{' '}
-          <Box component={Link} href="/privacy" sx={{ color: 'primary.main', textDecoration: 'underline' }}>
+          <Link href="/privacy" style={{ color: 'inherit', textDecoration: 'underline' }}>
             Privacy Policy
-          </Box>
+          </Link>
         </Typography>
       </Box>
     </Container>

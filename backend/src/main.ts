@@ -84,8 +84,7 @@ async function bootstrap() {
       forbidNonWhitelisted: true,
       transform: true,
       exceptionFactory: (errors) => {
-        // Log validation errors for debugging
-        logger.error(`Validation errors: ${JSON.stringify(errors, null, 2)}`);
+        logger.error(`Validation failed for ${errors.length} fields`);
         return new BadRequestException({
           message: 'Validation failed',
           errors: errors.map((e) => ({

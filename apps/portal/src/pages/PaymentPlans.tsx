@@ -42,15 +42,15 @@ export default function PaymentPlans() {
   };
 
   return (
-    <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
-      <Box sx={{ mb: { sm: 3 } ,  mb: 4 }}>
+    <Box sx={{ px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 }, maxWidth: '80rem', mx: 'auto' }}>
+      <Box sx={{ mb: { xs: 4, sm: 3 } }}>
         <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Payment Plans</Box>
         <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
           Manage student installment payment schedules
         </Box>
       </Box>
 
-      <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
+      <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
         {/* Summary Cards */}
         <Card>
           <CardHeader sx={{ pb: { sm: 1.5 } }}>
@@ -60,7 +60,7 @@ export default function PaymentPlans() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ gap: { sm: 1 }, fontSize: { sm: '0.875rem' } ,  display: 'flex', alignItems: 'center', gap: 1.5, fontSize: '1.125rem', color: 'text.secondary' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, fontSize: { xs: '1.125rem', sm: '0.875rem' }, color: 'text.secondary' }}>
               <TrendingUpIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
               <span>In progress</span>
             </Box>
@@ -75,7 +75,7 @@ export default function PaymentPlans() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ gap: { sm: 1 }, fontSize: { sm: '0.875rem' } ,  display: 'flex', alignItems: 'center', gap: 1.5, fontSize: '1.125rem', color: 'text.secondary' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, fontSize: { xs: '1.125rem', sm: '0.875rem' }, color: 'text.secondary' }}>
               <CheckCircleIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
               <span>Fully paid</span>
             </Box>
@@ -92,7 +92,7 @@ export default function PaymentPlans() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ gap: { sm: 1 }, fontSize: { sm: '0.875rem' } ,  display: 'flex', alignItems: 'center', gap: 1.5, fontSize: '1.125rem', color: 'text.secondary' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, fontSize: { xs: '1.125rem', sm: '0.875rem' }, color: 'text.secondary' }}>
               <AttachMoneyIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
               <span>All plans</span>
             </Box>
@@ -101,13 +101,13 @@ export default function PaymentPlans() {
       </Box>
 
       {/* Payment Plans List */}
-      <Box sx={{ mt: { sm: 4 }, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } ,  mt: 5, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ mt: { xs: 5, sm: 4 }, display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2 } }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Box component="h2" sx={{ fontSize: { sm: '1.5rem' }, fontWeight: 600 }}>All Payment Plans</Box>
         </Box>
 
         {isLoading ? (
-          <Box sx={{ py: { sm: 6 }, fontSize: { sm: '1rem' } ,  textAlign: 'center', py: 8, fontSize: '1.25rem', color: 'text.secondary' }}>Loading...</Box>
+          <Box sx={{ textAlign: 'center', py: { xs: 8, sm: 6 }, fontSize: { xs: '1.25rem', sm: '1rem' }, color: 'text.secondary' }}>Loading...</Box>
         ) : plans.length === 0 ? (
           <Card>
             <CardContent>
@@ -123,11 +123,11 @@ export default function PaymentPlans() {
             </CardContent>
           </Card>
         ) : (
-          <Box sx={{ gap: { sm: 2 } ,  display: 'grid', gap: 3 }}>
+          <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2 } }}>
             {plans.map((plan) => (
               <Card key={plan.id}>
                 <CardHeader>
-                  <Box sx={{ gap: { sm: 1 } ,  display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: { xs: 2, sm: 1 } }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <CardTitle sx={{ fontSize: { sm: '1.125rem' } }}>
                         Payment Plan #{plan.id.slice(0, 8)}
@@ -142,7 +142,7 @@ export default function PaymentPlans() {
                   </Box>
                 </CardHeader>
                 <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
-                  <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' }, gap: { sm: 2 } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 3 }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: { xs: 3, sm: 2 } }}>
                     <div>
                       <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Total Amount</Box>
                       <Box component="p" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600 }}>
@@ -169,8 +169,8 @@ export default function PaymentPlans() {
                     </div>
                   </Box>
 
-                  <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                    <Box sx={{ fontSize: { sm: '0.875rem' } ,  display: 'flex', justifyContent: 'space-between', fontSize: '1rem' }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: { xs: '1rem', sm: '0.875rem' } }}>
                       <Box component="span" sx={{ color: 'text.secondary' }}>Progress</Box>
                       <Box component="span" sx={{ fontWeight: 500 }}>{calculateProgress(plan).toFixed(0)}%</Box>
                     </Box>

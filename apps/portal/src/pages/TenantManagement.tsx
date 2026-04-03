@@ -121,8 +121,8 @@ export default function TenantManagement() {
 
   return (
     <DashboardLayout>
-      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <Box sx={{ flexDirection: { sm: 'row' }, gap: { sm: 2 } ,  display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2.5 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 4, sm: 3 } }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: 'flex-start', justifyContent: 'space-between', gap: { xs: 2.5, sm: 2 } }}>
           <Box sx={{ flex: 1 }}>
             <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Tenant Management</Box>
             <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>Manage all tenants and their configurations</Box>
@@ -232,7 +232,7 @@ export default function TenantManagement() {
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <Box sx={{ py: { sm: 6 } ,  display: 'flex', justifyContent: 'center', py: 8 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: { xs: 8, sm: 6 } }}>
                 <CircularProgress sx={{ height: { sm: 32 }, width: { sm: 32 }, animation: 'spin 1s linear infinite', color: 'text.secondary' }} />
               </Box>
             ) : (
@@ -271,7 +271,7 @@ export default function TenantManagement() {
                         {new Date(tenant.created_at).toLocaleDateString()}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
-                        <Box sx={{ gap: { sm: 1 } ,  display: 'flex', justifyContent: 'flex-end', gap: 1.5 }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { xs: 1.5, sm: 1 } }}>
                           <Button
                             variant="ghost"
                             size="sm"

@@ -36,7 +36,7 @@ const Staff = () => {
   }, [searchParams, setSearchParams, canManageStaff]);
 
   return (
-    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
         <div>
           <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Staff Management</Box>
@@ -46,7 +46,7 @@ const Staff = () => {
         </div>
 
         {/* Statistics Cards */}
-        <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' } }}>
           <Button
             variant="ghost"
             className={`h-auto p-0 rounded-lg border bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm transition-all hover:shadow-lg hover:scale-[1.02] ${
@@ -55,8 +55,8 @@ const Staff = () => {
             onClick={() => setSelectedFilter("all")}
             aria-label="Filter by all staff members"
           >
-            <Box sx={{ p: { sm: 3 } ,  width: '100%', p: 4 }}>
-              <Box sx={{ gap: { sm: 1 }, pb: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5, pb: 1.5 }}>
+            <Box sx={{ width: '100%', p: { xs: 4, sm: 3 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, pb: { xs: 1.5, sm: 1 } }}>
                 <PeopleIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'primary.main' }} aria-hidden="true" />
                 <Box component="span" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Total Staff</Box>
               </Box>
@@ -71,8 +71,8 @@ const Staff = () => {
             onClick={() => setSelectedFilter("teacher")}
             aria-label="Filter by teachers only"
           >
-            <Box sx={{ p: { sm: 3 } ,  width: '100%', p: 4 }}>
-              <Box sx={{ gap: { sm: 1 }, pb: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5, pb: 1.5 }}>
+            <Box sx={{ width: '100%', p: { xs: 4, sm: 3 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, pb: { xs: 1.5, sm: 1 } }}>
                 <HowToRegIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'success.main' }} aria-hidden="true" />
                 <Box component="span" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Teachers</Box>
               </Box>
@@ -87,8 +87,8 @@ const Staff = () => {
             onClick={() => setSelectedFilter("admin")}
             aria-label="Filter by administrative staff"
           >
-            <Box sx={{ p: { sm: 3 } ,  width: '100%', p: 4 }}>
-              <Box sx={{ gap: { sm: 1 }, pb: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5, pb: 1.5 }}>
+            <Box sx={{ width: '100%', p: { xs: 4, sm: 3 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, pb: { xs: 1.5, sm: 1 } }}>
                 <BusinessIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'warning.main' }} aria-hidden="true" />
                 <Box component="span" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Admin</Box>
               </Box>
@@ -103,8 +103,8 @@ const Staff = () => {
             onClick={() => setSelectedFilter("support")}
             aria-label="Filter by support staff"
           >
-            <Box sx={{ p: { sm: 3 } ,  width: '100%', p: 4 }}>
-              <Box sx={{ gap: { sm: 1 }, pb: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5, pb: 1.5 }}>
+            <Box sx={{ width: '100%', p: { xs: 4, sm: 3 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, pb: { xs: 1.5, sm: 1 } }}>
                 <MenuBookIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'primary.main' }} aria-hidden="true" />
                 <Box component="span" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>Support</Box>
               </Box>

@@ -74,7 +74,7 @@ export default function StudentFees() {
   ) || 0;
 
   return (
-    <Box sx={{ px: { sm: 2 }, py: { sm: 4 }, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  maxWidth: 'lg', mx: 'auto', px: 3, py: 5, display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <Box sx={{ px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 }, display: 'flex', flexDirection: 'column', gap: { xs: 4, sm: 3 }, maxWidth: 'lg', mx: 'auto' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>My Fees</Box>
@@ -83,14 +83,14 @@ export default function StudentFees() {
       </Box>
 
       {/* Stats Overview */}
-      <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
+      <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2 }, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { sm: 1 } }}>
             <CardTitle sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>Total Paid</CardTitle>
             <AttachMoneyIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: { sm: '1.5rem' } ,  fontSize: '2.25rem', fontWeight: 700, color: 'success.main' }}>
+            <Box sx={{ fontSize: { xs: '2.25rem', sm: '1.5rem' }, fontWeight: 700, color: 'success.main' }}>
               {formatCurrency(totalPaid, "KES")}
             </Box>
           </CardContent>
@@ -101,7 +101,7 @@ export default function StudentFees() {
             <ErrorIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: { sm: '1.5rem' } ,  fontSize: '2.25rem', fontWeight: 700, color: 'warning.main' }}>
+            <Box sx={{ fontSize: { xs: '2.25rem', sm: '1.5rem' }, fontWeight: 700, color: 'warning.main' }}>
               {formatCurrency(totalOwed, "KES")}
             </Box>
           </CardContent>
@@ -112,7 +112,7 @@ export default function StudentFees() {
             <ReceiptIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: { sm: '1.5rem' } ,  fontSize: '2.25rem', fontWeight: 700 }}>{invoices?.length || 0}</Box>
+            <Box sx={{ fontSize: { xs: '2.25rem', sm: '1.5rem' }, fontWeight: 700 }}>{invoices?.length || 0}</Box>
           </CardContent>
         </Card>
       </Box>
@@ -125,17 +125,17 @@ export default function StudentFees() {
         </CardHeader>
         <CardContent>
           {!invoices || invoices.length === 0 ? (
-            <Box sx={{ py: { sm: 6 }, fontSize: { sm: '1rem' } ,  textAlign: 'center', py: 8, fontSize: '1.25rem', color: 'text.secondary' }}>
+            <Box sx={{ textAlign: 'center', py: { xs: 8, sm: 6 }, fontSize: { xs: '1.25rem', sm: '1rem' }, color: 'text.secondary' }}>
               No invoices found
             </Box>
           ) : (
-            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } ,  display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2 } }}>
               {invoices.map((invoice) => {
                 const balance = Number(invoice.total_amount) - Number(invoice.paid_amount || 0);
                 return (
                   <Box
-                    key={invoice.id} sx={{ p: { sm: 2 }, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } ,  border: 1, borderColor: 'divider', borderRadius: '8px', p: 3, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-                    <Box sx={{ gap: { sm: 1 } ,  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+                    key={invoice.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: { xs: 3, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2.5, sm: 1.5 } }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { xs: 2, sm: 1 } }}>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Box component="h3" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600 }}>{invoice.invoice_number}</Box>
                         <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mt: 0.5 }}>
@@ -147,7 +147,7 @@ export default function StudentFees() {
                       </Badge>
                     </Box>
 
-                    <Box sx={{ gap: { sm: 2 }, fontSize: { sm: '0.875rem' } ,  display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 3, fontSize: '1rem' }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: { xs: 3, sm: 2 }, fontSize: { xs: '1rem', sm: '0.875rem' } }}>
                       <div>
                         <Box component="p" sx={{ color: 'text.secondary' }}>Total Amount</Box>
                         <Box component="p" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600, mt: 0.5 }}>
@@ -169,10 +169,10 @@ export default function StudentFees() {
                     </Box>
 
                     {/* Invoice Items */}
-                    <Box sx={{ pt: { sm: 1.5 }, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  borderTop: 1, borderColor: 'divider', pt: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                    <Box sx={{ borderTop: 1, borderColor: 'divider', pt: { xs: 2.5, sm: 1.5 }, display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
                       <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>Items:</Box>
                       {invoice.invoice_items?.map((item, idx) => (
-                        <Box key={idx} sx={{ fontSize: { sm: '0.875rem' } ,  display: 'flex', justifyContent: 'space-between', fontSize: '1rem' }}>
+                        <Box key={idx} sx={{ display: 'flex', justifyContent: 'space-between', fontSize: { xs: '1rem', sm: '0.875rem' } }}>
                           <Box component="span" sx={{ color: 'text.secondary' }}>{item.description}</Box>
                           <span>{formatCurrency(Number(item.amount), "KES")}</span>
                         </Box>
@@ -181,13 +181,13 @@ export default function StudentFees() {
 
                     {/* Payment History */}
                     {invoice.payments && invoice.payments.length > 0 && (
-                      <Box sx={{ pt: { sm: 1.5 }, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  borderTop: 1, borderColor: 'divider', pt: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                      <Box sx={{ borderTop: 1, borderColor: 'divider', pt: { xs: 2.5, sm: 1.5 }, display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
                         <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>
                           <CreditCardIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                           Payment History:
                         </Box>
                         {invoice.payments.map((payment) => (
-                          <Box key={payment.id} sx={{ fontSize: { sm: '0.875rem' } ,  display: 'flex', justifyContent: 'space-between', fontSize: '1rem' }}>
+                          <Box key={payment.id} sx={{ display: 'flex', justifyContent: 'space-between', fontSize: { xs: '1rem', sm: '0.875rem' } }}>
                             <div>
                               <Box component="span" sx={{ color: 'text.secondary' }}>
                                 {new Date(payment.paid_at).toLocaleDateString()} • {payment.method}
@@ -206,7 +206,7 @@ export default function StudentFees() {
 
                     {/* Payment Actions */}
                     {balance > 0 && (
-                      <Box sx={{ pt: { sm: 1.5 } ,  borderTop: 1, borderColor: 'divider', pt: 2.5 }}>
+                      <Box sx={{ borderTop: 1, borderColor: 'divider', pt: { xs: 2.5, sm: 1.5 } }}>
                         <Button
                           sx={{ width: '100%', minHeight: { sm: '44px' } }}
                           onClick={() => {

@@ -117,7 +117,7 @@ export default function ResetPassword() {
     <Box sx={{ p: { sm: 2 }, minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <Card sx={{ width: '100%', maxWidth: 'md' }}>
         <CardHeader sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 }, textAlign: 'center' }}>
-          <Box sx={{ width: { sm: 48, xs: '64px' }, height: { sm: 48, xs: '64px' }, mb: { sm: 1, xs: 1.5 }, mx: 'auto', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.light' }}>
+          <Box sx={{ width: { xs: '64px', sm: 48 }, height: { xs: '64px', sm: 48 }, mb: { xs: 1.5, sm: 1 }, mx: 'auto', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.light' }}>
             <SchoolIcon sx={{ height: { sm: 24 }, width: { sm: 24 }, color: 'primary.main' }} />
           </Box>
           <CardTitle sx={{ fontSize: { sm: '1.5rem' } }}>Reset Your Password</CardTitle>
@@ -128,7 +128,7 @@ export default function ResetPassword() {
 
         <CardContent>
           <Box component="form" onSubmit={handleResetPassword} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
-            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
               <PasswordInput
                 id="new-password"
                 placeholder="Enter new password"
@@ -138,7 +138,7 @@ export default function ResetPassword() {
                 showStrength={true}
                 label="New Password"
               />
-              <Box sx={{ fontSize: { sm: '0.75rem' }, display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.5 } ,  fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: 1, color: 'text.secondary' }}>
+              <Box sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 0.5 }, color: 'text.secondary' }}>
                 <Box component="p" sx={{ fontWeight: 500 }}>Password must contain:</Box>
                 <Box component="ul" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.25 }, ml: 2, listStyleType: 'disc' }}>
                   <li>At least 10 characters</li>
@@ -150,7 +150,7 @@ export default function ResetPassword() {
               </Box>
             </Box>
 
-            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 } }}>
               <Label htmlFor="confirm-password" sx={{ fontSize: { sm: '0.875rem' } }}>Confirm Password</Label>
               <Input
                 id="confirm-password"

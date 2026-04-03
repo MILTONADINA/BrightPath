@@ -25,7 +25,7 @@ export const IndexCTA = ({ pricingRef }: IndexCTAProps) => {
           <Box sx={{ mx: 'auto', maxWidth: '48rem', textAlign: 'center' }}>
             <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, px: 2, py: 1, borderRadius: '9999px', color: 'primary.main', fontSize: '0.875rem', fontWeight: 500, mb: 3, bgcolor: 'primary.50' }}>
               <TrendingUp sx={{ height: 16, width: 16 }} />
-              Join 500+ schools already using SchoolHub
+              Join 500+ schools already using BrightPath
             </Box>
             <Box component="h2" sx={{ mb: 3, fontSize: { xs: '2.25rem', md: '3rem', lg: '3.75rem' }, fontWeight: 700, letterSpacing: '-0.025em' }}>
               Ready to transform your school?
@@ -68,7 +68,7 @@ export const IndexCTA = ({ pricingRef }: IndexCTAProps) => {
                 <Box sx={{ display: 'flex', height: '28px', width: '28px', alignItems: 'center', justifyContent: 'center', borderRadius: '6px', bgcolor: 'text.primary' }}>
                   <GraduationCap sx={{ height: 16, width: 16, color: 'background.default' }} />
                 </Box>
-                <Box component="span" sx={{ fontWeight: 600 }}>SchoolHub</Box>
+                <Box component="span" sx={{ fontWeight: 600 }}>BrightPath</Box>
               </Box>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', lineHeight: 1.6 }}>
                 Modern school management for Africa
@@ -100,7 +100,7 @@ export const IndexCTA = ({ pricingRef }: IndexCTAProps) => {
             </Box>
           </Box>
           <Box sx={{ mt: 8, borderTop: 1, borderColor: 'divider', pt: 4, fontSize: '0.875rem', color: 'text.secondary', textAlign: 'center', maxWidth: '72rem', mx: 'auto' }}>
-            © 2025 SchoolHub. All rights reserved.
+            © 2025 BrightPath. All rights reserved.
           </Box>
         </Box>
       </Box>

@@ -73,16 +73,16 @@ const Students = () => {
   ];
 
   return (
-    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 4 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 4, sm: 3 } }}>
         {/* Header */}
-        <Box sx={{ gap: { sm: 2 }, flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' }, gap: { xs: 3, sm: 2 } }}>
           <div>
             <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Student Management</Box>
             <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
               Manage student records, enrollments, and information
             </Box>
           </div>
-          <Box sx={{ gap: { sm: 1 } ,  display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: { xs: 2, sm: 1 } }}>
             <FeatureGate featureKey="bulk_operations">
               <Button
                 variant="outline"
@@ -134,7 +134,7 @@ const Students = () => {
         </Box>
 
         {/* Stats */}
-        <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2.5, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+        <Box sx={{ display: 'grid', gap: { xs: 2.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' } }}>
           {statsData.map((stat, index) => (
             <Card key={index}>
               <CardHeader sx={{ pb: { sm: 1.5 } }}>
@@ -150,7 +150,7 @@ const Students = () => {
         {/* Search and Filters */}
         <Card>
           <CardHeader>
-            <Box sx={{ gap: { sm: 2 }, flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' }, gap: { xs: 2.5, sm: 2 } }}>
               <Box sx={{ position: 'relative', flex: 1 }}>
                 <SearchIcon sx={{ position: 'absolute', left: { sm: 12 }, top: '50%', transform: 'translateY(-50%)', height: { sm: 16 }, width: { sm: 16 }, color: 'text.secondary' }} />
                 <Input
@@ -174,11 +174,11 @@ const Students = () => {
             {isLoading ? (
               <StudentsTableSkeleton count={10} />
             ) : error ? (
-              <Box sx={{ py: { sm: 4 } ,  textAlign: 'center', py: 8 }}>
+              <Box sx={{ textAlign: 'center', py: { xs: 8, sm: 4 } }}>
                 <Box component="p" sx={{ color: 'error.main', fontSize: { sm: '1rem' } }}>Error loading students: {error.message}</Box>
               </Box>
             ) : !students || students.length === 0 ? (
-              <Box sx={{ py: { sm: 4 } ,  textAlign: 'center', py: 8 }}>
+              <Box sx={{ textAlign: 'center', py: { xs: 8, sm: 4 } }}>
                 <Box component="p" sx={{ color: 'text.secondary', fontSize: { sm: '1rem' } }}>No students found.</Box>
                 <Button variant="link" onClick={() => setIsAddDialogOpen(true)} sx={{ fontSize: { sm: '1rem' }, minHeight: { sm: 'unset', xs: '48px' } }}>
                   Add your first student

@@ -40,15 +40,15 @@ export default function PlanSelection() {
   const currency = profile?.tenant_id ? "KES" : "USD";
 
   return (
-    <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
-      <Box sx={{ mb: { sm: 4 } ,  textAlign: 'center', mb: 5 }}>
+    <Box sx={{ px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 }, maxWidth: '80rem', mx: 'auto' }}>
+      <Box sx={{ textAlign: 'center', mb: { xs: 5, sm: 4 } }}>
         <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, mb: { sm: 1 } }}>Choose Your Plan</Box>
         <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mb: { sm: 3 } }}>
           Select the plan that best fits your school's needs
         </Box>
 
         {/* Billing Toggle */}
-        <Box sx={{ gap: { sm: 1 }, p: { sm: 0.5 } ,  display: 'inline-flex', alignItems: 'center', gap: 1.5, p: 1, bgcolor: 'action.hover', borderRadius: '8px' }}>
+        <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 }, p: { xs: 1, sm: 0.5 }, bgcolor: 'action.hover', borderRadius: '8px' }}>
           <Button
             variant={billingCycle === "monthly" ? "default" : "ghost"}
             size="sm"
@@ -71,7 +71,7 @@ export default function PlanSelection() {
         </Box>
       </Box>
 
-      <Box sx={{ gap: { sm: 3 }, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 4 }}>
+      <Box sx={{ display: 'grid', gap: { xs: 4, sm: 3 }, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>
         {plans?.map((plan) => {
           const price =
             billingCycle === "monthly" ? plan.monthly_price : plan.yearly_price / 12;
@@ -95,12 +95,12 @@ export default function PlanSelection() {
               <CardHeader sx={{ textAlign: 'center' }}>
                 <CardTitle sx={{ fontSize: { sm: '1.125rem' } }}>{plan.name}</CardTitle>
                 <CardDescription sx={{ fontSize: { sm: '0.75rem' }, mt: { sm: 0.5 } }}>{plan.description}</CardDescription>
-                <Box sx={{ mt: { sm: 2 } ,  mt: 3 }}>
-                  <Box sx={{ fontSize: { sm: '1.875rem' } ,  fontSize: '3rem', fontWeight: 700 }}>
+                <Box sx={{ mt: { xs: 3, sm: 2 } }}>
+                  <Box sx={{ fontSize: { xs: '3rem', sm: '1.875rem' }, fontWeight: 700 }}>
                     {plan.tier === "free" ? "Free" : formatCurrency(price, currency)}
                   </Box>
                   {plan.tier !== "free" && (
-                    <Box sx={{ fontSize: { sm: '0.75rem' }, mt: { sm: 0.5 } ,  fontSize: '1rem', color: 'text.secondary', mt: 1 }}>
+                    <Box sx={{ fontSize: { xs: '1rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
                       per month{billingCycle === "yearly" && ", billed annually"}
                     </Box>
                   )}
@@ -109,12 +109,12 @@ export default function PlanSelection() {
 
               <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
                 {/* Features */}
-                <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 }, minHeight: { sm: '200px' } ,  display: 'flex', flexDirection: 'column', gap: 1.5, minHeight: '240px' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 1 }, minHeight: { xs: '240px', sm: '200px' } }}>
                   {(plan.plan_entitlements || [])
                     .filter((e) => e.is_enabled)
                     .slice(0, 6)
                     .map((entitlement) => (
-                      <Box key={entitlement.id} sx={{ gap: { sm: 1 }, fontSize: { sm: '0.875rem' } ,  display: 'flex', alignItems: 'flex-start', gap: 1.5, fontSize: '1rem' }}>
+                      <Box key={entitlement.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: { xs: 1.5, sm: 1 }, fontSize: { xs: '1rem', sm: '0.875rem' } }}>
                         <CheckIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, color: 'primary.main', mt: { sm: 0.25 }, flexShrink: 0 }} />
                         <Box component="span" sx={{ color: 'text.secondary' }}>
                           {entitlement.feature_key.replace(/_/g, " ")}
@@ -141,7 +141,7 @@ export default function PlanSelection() {
         })}
       </Box>
 
-      <Box sx={{ mt: { sm: 6 } ,  mt: 8, textAlign: 'center' }}>
+      <Box sx={{ mt: { xs: 8, sm: 6 }, textAlign: 'center' }}>
         <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
           Need a custom plan or managing multiple schools?
         </Box>

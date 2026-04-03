@@ -34,12 +34,12 @@ function SchoolAdminSignup() {
 
   return (
     <Box sx={{ p: { sm: 3, xs: 2 }, display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center' }}>
-      <Box sx={{ top: { sm: 16 }, right: { sm: 16 } ,  position: 'absolute', top: 1, right: 1 }}>
+      <Box sx={{ position: 'absolute', top: { xs: 1, sm: 16 }, right: { xs: 1, sm: 16 } }}>
         {import.meta.env.DEV && <CleanupTestUsers />}
       </Box>
       <Card sx={{ width: '100%', maxWidth: 'md', boxShadow: 3 }}>
         <CardHeader sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, textAlign: 'center', px: { sm: 3 }, pt: { sm: 4 } }}>
-          <Box sx={{ mb: { sm: 2 } ,  display: 'flex', justifyContent: 'center', mb: 1.5 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <SchoolIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'primary.main' }} />
           </Box>
           <CardTitle sx={{ fontSize: { sm: '1.5rem' }, fontWeight: 700 }}>
@@ -51,17 +51,17 @@ function SchoolAdminSignup() {
         </CardHeader>
         <CardContent sx={{ px: { sm: 3 }, pb: { sm: 4 } }}>
           {!setupType ? (
-            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2.5 } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 2.5 } }}>
               <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', textAlign: 'center', mb: { sm: 3 } }}>
                 Choose how you want to set up your account
               </Box>
 
-              <Box sx={{ gap: { sm: 2 } ,  display: 'grid', gap: 1.5 }}>
+              <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 } }}>
                 <Card
                   onClick={() => setSetupType("standalone")}
                 >
                   <CardContent sx={{ p: { sm: 3 } }}>
-                    <Box sx={{ gap: { sm: 2 }, display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { xs: 1.5, sm: 2 } }}>
                       <Box sx={{ p: { sm: 1.5, xs: 1 }, borderRadius: '8px', flexShrink: 0, bgcolor: 'primary.light' }}>
                         <ApartmentIcon sx={{ height: { sm: 24 }, width: { sm: 24 }, color: 'primary.main' }} />
                       </Box>
@@ -82,7 +82,7 @@ function SchoolAdminSignup() {
                   onClick={() => setSetupType("group")}
                 >
                   <CardContent sx={{ p: { sm: 3 } }}>
-                    <Box sx={{ gap: { sm: 2 }, display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { xs: 1.5, sm: 2 } }}>
                       <Box sx={{ p: { sm: 1.5, xs: 1 }, borderRadius: '8px', flexShrink: 0, bgcolor: 'primary.light' }}>
                         <BusinessIcon sx={{ height: { sm: 24 }, width: { sm: 24 }, color: 'primary.main' }} />
                       </Box>
@@ -100,7 +100,7 @@ function SchoolAdminSignup() {
                 </Card>
               </Box>
 
-              <Box sx={{ mt: { sm: 3 } ,  mt: 2, textAlign: 'center' }}>
+              <Box sx={{ mt: { xs: 2, sm: 3 }, textAlign: 'center' }}>
                 <Button
                   type="button"
                   variant="link"
@@ -113,7 +113,7 @@ function SchoolAdminSignup() {
             </Box>
           ) : (
             <>
-              <Box sx={{ flexDirection: { sm: 'row' }, alignItems: { sm: 'center' } ,  mb: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
+              <Box sx={{ mb: 2, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', gap: 1 }}>
                 <Button
                   type="button"
                   variant="ghost"
@@ -130,8 +130,8 @@ function SchoolAdminSignup() {
                 </Box>
               </Box>
 
-              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                <Box sx={{ gap: { sm: 1.5 } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 2 } }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 } }}>
                   <Button
                     type="button"
                     variant="outline"
@@ -152,7 +152,7 @@ function SchoolAdminSignup() {
                   </Button>
                 </Box>
 
-                <Box sx={{ gap: { sm: 1.5 } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 } }}>
                   <Button
                     type="button"
                     variant="outline"

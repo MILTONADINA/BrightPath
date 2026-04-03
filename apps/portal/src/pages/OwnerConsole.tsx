@@ -23,7 +23,7 @@ export default function OwnerConsole() {
 
   return (
     <DashboardLayout>
-      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 4, sm: 3 } }}>
         <div>
           <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700, letterSpacing: '-0.025em' }}>Organization Owner Console</Box>
           <Box component="p" sx={{ color: 'text.secondary', fontSize: { md: '1.125rem' }, mt: { md: 1 } }}>
@@ -47,14 +47,14 @@ export default function OwnerConsole() {
         </Card>
 
         {/* Quick Stats */}
-        <Box sx={{ gap: { md: 2 }, gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 3, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+        <Box sx={{ display: 'grid', gap: { xs: 3, md: 2 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' } }}>
           <Card>
             <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 } }}>
               <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>Organizations</CardTitle>
               <BusinessIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: { md: '1.5rem' } ,  fontSize: '2.25rem', fontWeight: 700 }}>24</Box>
+              <Box sx={{ fontSize: { xs: '2.25rem', md: '1.5rem' }, fontWeight: 700 }}>24</Box>
               <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>+3 this month</Box>
             </CardContent>
           </Card>
@@ -65,7 +65,7 @@ export default function OwnerConsole() {
               <DescriptionIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: { md: '1.5rem' } ,  fontSize: '2.25rem', fontWeight: 700 }}>18</Box>
+              <Box sx={{ fontSize: { xs: '2.25rem', md: '1.5rem' }, fontWeight: 700 }}>18</Box>
               <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>5 templates available</Box>
             </CardContent>
           </Card>
@@ -76,7 +76,7 @@ export default function OwnerConsole() {
               <AttachMoneyIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: { md: '1.5rem' } ,  fontSize: '2.25rem', fontWeight: 700 }}>KES 1.2M</Box>
+              <Box sx={{ fontSize: { xs: '2.25rem', md: '1.5rem' }, fontWeight: 700 }}>KES 1.2M</Box>
               <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>+12% from last month</Box>
             </CardContent>
           </Card>
@@ -87,7 +87,7 @@ export default function OwnerConsole() {
               <TimelineIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: { md: '1.5rem' } ,  fontSize: '2.25rem', fontWeight: 700 }}>7</Box>
+              <Box sx={{ fontSize: { xs: '2.25rem', md: '1.5rem' }, fontWeight: 700 }}>7</Box>
               <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>Require attention</Box>
             </CardContent>
           </Card>

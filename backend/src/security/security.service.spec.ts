@@ -74,11 +74,17 @@ describe('SecurityService', () => {
   });
 
   describe('executeTerminateSession', () => {
-    it('should terminate session by id', async () => {
+    it('should terminate session by id with user verification', async () => {
+      prisma.user_sessions.findFirst.mockResolvedValue({ id: 's1', user_id: 'u1' });
       prisma.user_sessions.update.mockResolvedValue({ id: 's1', is_active: false });
 
-      await service.executeTerminateSession('s1');
+      await service.executeTerminateSession('s1', 'u1');
 
+      expect(prisma.user_sessions.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 's1', user_id: 'u1' },
+        }),
+      );
       expect(prisma.user_sessions.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 's1' },

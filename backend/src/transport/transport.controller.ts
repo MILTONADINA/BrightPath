@@ -309,8 +309,10 @@ export class TransportController {
   reorderStops(
     @Param('routeId', ParseUUIDPipe) routeId: string,
     @Body() data: ReorderStopsDto,
+    @Req() req: Request,
   ) {
-    return this.transportService.reorderRouteStops(routeId, data.stops);
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.transportService.reorderRouteStops(routeId, data.stops, tenantId);
   }
 
   // ========== STUDENT ASSIGNMENTS ==========

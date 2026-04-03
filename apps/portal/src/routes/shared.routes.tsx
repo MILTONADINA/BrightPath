@@ -44,7 +44,6 @@ const AdvancedScheduling = lazyWithRetry(() => import("@/pages/scheduling/Advanc
 
 // Communication
 const AnnouncementsPage = lazyWithRetry(() => import("@/pages/communication/AnnouncementsPage"), "AnnouncementsPage");
-const _CommunicationsHub = lazyWithRetry(() => import("@/pages/communication/CommunicationsHub"), "CommunicationsHub");
 const SMSBroadcast = lazyWithRetry(() => import("@/pages/communication/SMSBroadcast"), "SMSBroadcast");
 
 // Messaging
@@ -52,7 +51,6 @@ const InboxMessages = lazyWithRetry(() => import("@/pages/messaging/InboxMessage
 const BroadcastLogsDashboard = lazyWithRetry(() => import("@/pages/messaging/BroadcastLogsDashboard"), "BroadcastLogsDashboard");
 const CommunicationTemplatesManager = lazyWithRetry(() => import("@/pages/messaging/CommunicationTemplatesManager"), "CommunicationTemplatesManager");
 const SMSMessagingCenter = lazyWithRetry(() => import("@/pages/messaging/SMSMessagingCenter"), "SMSMessagingCenter");
-const _SMSMessagingPage = lazyWithRetry(() => import("@/pages/messaging/SMSMessagingPage"), "SMSMessagingPage");
 const WhatsAppMessagingPage = lazyWithRetry(() => import("@/pages/messaging/WhatsAppMessagingPage"), "WhatsAppMessagingPage");
 const DeliveryTrackingPage = lazyWithRetry(() => import("@/pages/messaging/DeliveryTrackingPage"), "DeliveryTrackingPage");
 const MessagingChannelsPage = lazyWithRetry(() => import("@/pages/messaging/MessagingChannelsPage"), "MessagingChannelsPage");

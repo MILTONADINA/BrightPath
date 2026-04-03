@@ -350,7 +350,13 @@ export class BoardingService {
   async updateMessBill(
     id: string,
     data: Prisma.mess_billsUncheckedUpdateInput,
+    tenantId: string,
   ) {
+    if (!tenantId) throw new NotFoundException('Tenant context required');
+    const existing = await this.prisma.mess_bills.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!existing) throw new NotFoundException('Mess bill not found');
     return this.prisma.mess_bills.update({
       where: { id },
       data: { ...data, updated_at: new Date() },

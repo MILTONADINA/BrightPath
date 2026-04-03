@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -72,15 +72,12 @@ export class GdprService {
     });
   }
 
-  async updateConsent(consentId: string, granted: boolean, tenantId?: string) {
+  async updateConsent(consentId: string, granted: boolean, tenantId: string) {
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
     // Use tenant-scoped lookup to prevent cross-tenant access
-    const consent = tenantId
-      ? await this.prisma.tenant_settings.findFirst({
-          where: { id: consentId, tenant_id: tenantId },
-        })
-      : await this.prisma.tenant_settings.findUnique({
-          where: { id: consentId },
-        });
+    const consent = await this.prisma.tenant_settings.findFirst({
+      where: { id: consentId, tenant_id: tenantId },
+    });
 
     if (!consent) {
       throw new NotFoundException(`Consent ${consentId} not found`);

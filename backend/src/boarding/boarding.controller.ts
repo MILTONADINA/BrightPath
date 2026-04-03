@@ -356,8 +356,10 @@ export class BoardingController {
   updateMessBill(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateMessBillDto,
+    @Req() req: Request,
   ) {
-    return this.boardingService.updateMessBill(id, data as unknown as Prisma.mess_billsUncheckedUpdateInput); // DTO→Prisma type bridge
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.boardingService.updateMessBill(id, data as unknown as Prisma.mess_billsUncheckedUpdateInput, tenantId); // DTO→Prisma type bridge
   }
 
   // ========== STATS ==========

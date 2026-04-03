@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -124,13 +124,14 @@ export class ItSupportService {
     };
   }
 
-  async updateTicketStatus(ticketId: string, status: string) {
-    const ticket = await this.prisma.tenant_settings.findUnique({
-      where: { id: ticketId },
+  async updateTicketStatus(ticketId: string, status: string, tenantId: string) {
+    if (!tenantId) throw new ForbiddenException('Tenant context required');
+    const ticket = await this.prisma.tenant_settings.findFirst({
+      where: { id: ticketId, tenant_id: tenantId },
     });
 
     if (!ticket) {
-      return { error: 'Ticket not found' };
+      throw new NotFoundException('Ticket not found');
     }
 
     const currentData = ticket.settings as Record<string, unknown>;

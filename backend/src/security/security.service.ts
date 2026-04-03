@@ -25,15 +25,14 @@ export class SecurityService {
     });
   }
 
-  async executeTerminateSession(sessionId: string, userId?: string) {
-    // If userId is provided, verify the session belongs to the user
-    if (userId) {
-      const session = await this.prisma.user_sessions.findFirst({
-        where: { id: sessionId, user_id: userId },
-      });
-      if (!session) {
-        throw new NotFoundException('Session not found or does not belong to user');
-      }
+  async executeTerminateSession(sessionId: string, userId: string) {
+    if (!userId) throw new ForbiddenException('User context required');
+    // Verify the session belongs to the user
+    const session = await this.prisma.user_sessions.findFirst({
+      where: { id: sessionId, user_id: userId },
+    });
+    if (!session) {
+      throw new NotFoundException('Session not found or does not belong to user');
     }
     return this.prisma.user_sessions.update({
       where: { id: sessionId },
@@ -166,15 +165,14 @@ export class SecurityService {
     });
   }
 
-  async removeTrustedDevice(deviceId: string, userId?: string) {
-    // If userId is provided, verify the device belongs to the user
-    if (userId) {
-      const device = await this.prisma.trusted_devices.findFirst({
-        where: { id: deviceId, user_id: userId },
-      });
-      if (!device) {
-        throw new NotFoundException('Device not found or does not belong to user');
-      }
+  async removeTrustedDevice(deviceId: string, userId: string) {
+    if (!userId) throw new ForbiddenException('User context required');
+    // Verify the device belongs to the user
+    const device = await this.prisma.trusted_devices.findFirst({
+      where: { id: deviceId, user_id: userId },
+    });
+    if (!device) {
+      throw new NotFoundException('Device not found or does not belong to user');
     }
     return this.prisma.trusted_devices.delete({
       where: { id: deviceId },

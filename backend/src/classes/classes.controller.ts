@@ -26,6 +26,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateClassDto } from './dto/create-class.dto';
 import { UpdateClassDto, CreateGradeLevelDto, UpdateGradeLevelDto } from './dto/update-class.dto';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 @ApiTags('Classes')
 @ApiBearerAuth('supabase-jwt')
@@ -59,12 +60,15 @@ export class ClassesController {
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   findAll(
     @Req() req: Request,
+    @Query() pagination: PaginationQueryDto,
     @Query('academic_year_id') academicYearId?: string,
     @Query('class_teacher_id') teacherId?: string,
   ) {
     return this.classesService.findAll(req.user!.sub, {
       academicYearId,
       teacherId,
+      page: pagination.page ?? 1,
+      limit: pagination.limit ?? 25,
     });
   }
 

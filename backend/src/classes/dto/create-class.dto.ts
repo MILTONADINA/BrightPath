@@ -12,7 +12,7 @@ export class CreateClassDto {
   @ApiProperty({ description: 'Class name' })
   @IsNotEmpty()
   @IsString()
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({ description: 'Class code' })
   @IsOptional()
@@ -22,17 +22,17 @@ export class CreateClassDto {
   @ApiProperty({ description: 'Organization identifier', format: 'uuid' })
   @IsNotEmpty()
   @IsUUID()
-  organization_id: string;
+  organization_id!: string;
 
   @ApiProperty({ description: 'Academic year identifier', format: 'uuid' })
   @IsNotEmpty()
   @IsUUID()
-  academic_year_id: string;
+  academic_year_id!: string;
 
   @ApiProperty({ description: 'Grade level identifier', format: 'uuid' })
   @IsNotEmpty()
   @IsUUID()
-  grade_level_id: string;
+  grade_level_id!: string;
 
   @ApiPropertyOptional({ description: 'Class teacher identifier', format: 'uuid' })
   @IsOptional()

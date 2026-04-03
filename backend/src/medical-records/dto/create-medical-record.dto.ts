@@ -31,11 +31,11 @@ export enum Genotype {
 export class ImmunizationRecord {
   @ApiProperty({ description: 'Vaccine name', example: 'BCG' })
   @IsString()
-  vaccine: string;
+  vaccine!: string;
 
   @ApiProperty({ description: 'Date administered', example: '2025-01-15' })
   @IsString()
-  date: string;
+  date!: string;
 
   @ApiPropertyOptional({ description: 'Number of doses', example: 2 })
   @IsOptional()
@@ -45,11 +45,11 @@ export class ImmunizationRecord {
 export class CreateMedicalRecordDto {
   @ApiProperty({ description: 'Tenant UUID', example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' })
   @IsUUID()
-  tenant_id: string;
+  tenant_id!: string;
 
   @ApiProperty({ description: 'Student UUID', example: 'b1c2d3e4-f5a6-7890-abcd-ef1234567890' })
   @IsUUID()
-  student_id: string;
+  student_id!: string;
 
   @ApiPropertyOptional({ description: 'Blood group', enum: BloodGroup, example: BloodGroup.O_POSITIVE })
   @IsEnum(BloodGroup)

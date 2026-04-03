@@ -9,5 +9,5 @@ export class UpdateReadReceiptDto {
     example: 'c3d4e5f6-a7b8-9012-cdef-123456789012',
   })
   @IsUUID()
-  lastReadMessageId: string;
+  lastReadMessageId!: string;
 }

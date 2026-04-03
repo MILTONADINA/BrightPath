@@ -6,6 +6,8 @@ interface EnrollmentFilters {
   classSectionId?: string;
   academicYearId?: string;
   status?: string;
+  page?: number;
+  limit?: number;
 }
 
 @Injectable()
@@ -34,6 +36,8 @@ export class EnrollmentsService {
   // ============================================
 
   async findAll(tenantId: string, filters?: EnrollmentFilters) {
+    const page = filters?.page ?? 1;
+    const limit = filters?.limit ?? 25;
     const where: {
       tenant_id: string;
       class_section_id?: string;
@@ -45,28 +49,43 @@ export class EnrollmentsService {
     if (filters?.academicYearId)
       where.academic_year_id = filters.academicYearId;
     if (filters?.status) where.status = filters.status;
-    return this.prisma.student_enrollments.findMany({
-      where,
-      include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
+
+    const [data, total] = await Promise.all([
+      this.prisma.student_enrollments.findMany({
+        where,
+        include: {
+          students: {
+            select: {
+              id: true,
+              first_name: true,
+              last_name: true,
+              admission_number: true,
+            },
+          },
+          class_sections: {
+            select: {
+              id: true,
+              name: true,
+              grade_levels: { select: { id: true, name: true } },
+            },
           },
         },
-        class_sections: {
-          select: {
-            id: true,
-            name: true,
-            grade_levels: { select: { id: true, name: true } },
-          },
-        },
+        orderBy: { created_at: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.student_enrollments.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        hasMore: page * limit < total,
       },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+    };
   }
 
   async findByStudent(tenantId: string, studentId: string) {

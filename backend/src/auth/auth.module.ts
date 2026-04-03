@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js';
 import { RolesController } from './roles.controller';
 import { AuthController } from './auth.controller';
 import { PrismaService } from '../prisma/prisma.service';
+import { SecurityService } from '../security/security.service';
 
 @Global()
 @Module({
@@ -13,6 +14,7 @@ import { PrismaService } from '../prisma/prisma.service';
   providers: [
     SupabaseStrategy,
     PrismaService,
+    SecurityService,
     {
       provide: 'SUPABASE_CLIENT',
       useFactory: () => {

@@ -7,6 +7,7 @@ export const metadata: Metadata = {
 };
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
+import DevicesIcon from '@mui/icons-material/Devices';
 
 const plans = [
   {
@@ -186,6 +187,24 @@ export default function PricingPage() {
               <Typography variant="body1" color="text.secondary">{faq.a}</Typography>
             </Box>
           ))}
+        </Container>
+      </Box>
+
+      {/* Platform Availability */}
+      <Box sx={{ py: { xs: 5, md: 7 }, textAlign: 'center' }}>
+        <Container maxWidth="sm">
+          <DevicesIcon sx={{ fontSize: 40, color: 'primary.main', mb: 1.5 }} />
+          <Typography variant="h5" sx={{ fontWeight: 700, mb: 1.5 }}>
+            Works on Every Platform
+          </Typography>
+          <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
+            BrightPath runs on web, Android, iOS, Windows, and macOS — so your team can work from any device, anywhere.
+          </Typography>
+          <Box sx={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 1.5, mt: 3 }}>
+            {['Web', 'Android', 'iOS', 'Windows', 'macOS'].map((platform) => (
+              <Chip key={platform} label={platform} variant="outlined" />
+            ))}
+          </Box>
         </Container>
       </Box>
     </Box>

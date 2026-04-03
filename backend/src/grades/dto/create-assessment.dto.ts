@@ -5,11 +5,11 @@ export class CreateAssessmentDto {
   @ApiPropertyOptional({ description: 'Tenant ID (usually derived from JWT)', format: 'uuid' })
   @IsUUID()
   @IsOptional()
-  tenant_id: string;
+  tenant_id!: string;
 
   @ApiProperty({ description: 'Assessment name', example: 'Mid-Term Exam' })
   @IsString()
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({ description: 'Assessment type', example: 'exam', enum: ['cat', 'exam', 'quiz', 'assignment', 'project'] })
   @IsString()

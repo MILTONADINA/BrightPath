@@ -37,6 +37,8 @@ export class ClassesService {
     query?: {
       academicYearId?: string;
       teacherId?: string;
+      page?: number;
+      limit?: number;
     },
   ) {
     const user = await this.prisma.profiles.findUnique({
@@ -45,6 +47,8 @@ export class ClassesService {
     });
     if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
 
+    const page = query?.page ?? 1;
+    const limit = query?.limit ?? 25;
     const { academicYearId, teacherId } = query || {};
     const where: Prisma.classesWhereInput = {
       tenant_id: user.tenant_id,
@@ -53,15 +57,29 @@ export class ClassesService {
     if (academicYearId) where.academic_year_id = academicYearId;
     if (teacherId) where.class_teacher_id = teacherId;
 
-    return this.prisma.classes.findMany({
-      where,
-      take: 100,
-      include: {
-        grade_levels: true,
-        academic_years: true,
-        staff: true, // Class Teacher
+    const [data, total] = await Promise.all([
+      this.prisma.classes.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        include: {
+          grade_levels: true,
+          academic_years: true,
+          staff: true, // Class Teacher
+        },
+      }),
+      this.prisma.classes.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        hasMore: page * limit < total,
       },
-    });
+    };
   }
 
   async getTimetable(classId: string, tenantId: string) {

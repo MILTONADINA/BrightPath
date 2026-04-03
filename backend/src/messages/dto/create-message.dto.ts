@@ -22,7 +22,7 @@ export class CreateMessageDto {
     example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890',
   })
   @IsUUID()
-  conversationId: string;
+  conversationId!: string;
 
   @ApiProperty({
     description: 'Message content (text body)',
@@ -32,7 +32,7 @@ export class CreateMessageDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(10000)
-  content: string;
+  content!: string;
 
   @ApiPropertyOptional({
     description: 'Content type of the message',
@@ -60,7 +60,7 @@ export class CreateMessageDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  clientMessageId: string;
+  clientMessageId!: string;
 
   @ApiPropertyOptional({
     description: 'ID of the message being replied to',

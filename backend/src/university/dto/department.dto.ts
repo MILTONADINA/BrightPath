@@ -14,7 +14,7 @@ export class CreateDepartmentDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  name: string;
+  name!: string;
 
   @ApiProperty({ description: 'Department code (uppercase letters and numbers only)', maxLength: 20 })
   @IsString()
@@ -23,12 +23,12 @@ export class CreateDepartmentDto {
   @Matches(/^[A-Z0-9]+$/, {
     message: 'Code must contain only uppercase letters and numbers',
   })
-  code: string;
+  code!: string;
 
   @ApiProperty({ description: 'Faculty identifier', format: 'uuid' })
   @IsUUID()
   @IsNotEmpty()
-  faculty_id: string;
+  faculty_id!: string;
 
   @ApiPropertyOptional({ description: 'Department description', maxLength: 1000 })
   @IsOptional()
@@ -84,34 +84,34 @@ export class UpdateDepartmentDto {
 
 export class DepartmentResponseDto {
   @ApiProperty({ description: 'Department identifier' })
-  id: string;
+  id!: string;
 
   @ApiProperty({ description: 'Tenant identifier' })
-  tenant_id: string;
+  tenant_id!: string;
 
   @ApiProperty({ description: 'Faculty identifier' })
-  faculty_id: string;
+  faculty_id!: string;
 
   @ApiProperty({ description: 'Department name' })
-  name: string;
+  name!: string;
 
   @ApiProperty({ description: 'Department code' })
-  code: string;
+  code!: string;
 
   @ApiPropertyOptional({ description: 'Department description', nullable: true })
-  description: string | null;
+  description!: string | null;
 
   @ApiPropertyOptional({ description: 'Department chair identifier', nullable: true })
-  chair_id: string | null;
+  chair_id!: string | null;
 
   @ApiProperty({ description: 'Whether the department is active' })
-  is_active: boolean;
+  is_active!: boolean;
 
   @ApiPropertyOptional({ description: 'Creation timestamp', nullable: true })
-  created_at: Date | null;
+  created_at!: Date | null;
 
   @ApiPropertyOptional({ description: 'Last update timestamp', nullable: true })
-  updated_at: Date | null;
+  updated_at!: Date | null;
 
   @ApiPropertyOptional({ description: 'Faculty details', nullable: true })
   faculty?: { name: string } | null;

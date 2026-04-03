@@ -1,4 +1,6 @@
 import { Box, Typography, Button, Container, Grid, Card, CardContent, Avatar } from '@mui/material';
+import SmartphoneIcon from '@mui/icons-material/Smartphone';
+import QrCode2Icon from '@mui/icons-material/QrCode2';
 import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import AssessmentIcon from '@mui/icons-material/Assessment';
 import PaymentsIcon from '@mui/icons-material/Payments';
@@ -165,6 +167,61 @@ export default function HomePage() {
           ))}
         </Grid>
       </Container>
+
+      {/* Download the App */}
+      <Box sx={{ py: { xs: 6, md: 10 }, textAlign: 'center' }}>
+        <Container maxWidth="md">
+          <SmartphoneIcon sx={{ fontSize: 48, color: 'primary.main', mb: 2 }} />
+          <Typography variant="h3" sx={{ fontWeight: 700, mb: 2 }}>
+            Download the App
+          </Typography>
+          <Typography variant="body1" color="text.secondary" sx={{ mb: 4, maxWidth: 520, mx: 'auto' }}>
+            Get BrightPath on your phone for attendance, grades, and payments on the go.
+          </Typography>
+          <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap', mb: 4 }}>
+            <Button
+              variant="contained"
+              size="large"
+              /* TODO: Replace with actual Play Store listing URL once published */
+              href="#"
+              sx={{
+                bgcolor: '#000',
+                color: '#fff',
+                px: 3,
+                py: 1.5,
+                borderRadius: 2,
+                textTransform: 'none',
+                fontSize: '1rem',
+                '&:hover': { bgcolor: '#222' },
+              }}
+            >
+              Available on Google Play
+            </Button>
+            <Button
+              variant="outlined"
+              size="large"
+              disabled
+              sx={{
+                px: 3,
+                py: 1.5,
+                borderRadius: 2,
+                textTransform: 'none',
+                fontSize: '1rem',
+                borderColor: 'grey.400',
+                color: 'text.secondary',
+              }}
+            >
+              Coming Soon on App Store
+            </Button>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, color: 'text.secondary' }}>
+            <QrCode2Icon sx={{ fontSize: 20 }} />
+            <Typography variant="body2">
+              Scan the QR code on our Play Store listing to download instantly
+            </Typography>
+          </Box>
+        </Container>
+      </Box>
 
       {/* CTA */}
       <Box sx={{ bgcolor: 'grey.50', py: { xs: 6, md: 10 }, textAlign: 'center' }}>

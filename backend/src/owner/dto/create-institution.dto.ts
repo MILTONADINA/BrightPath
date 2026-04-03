@@ -4,7 +4,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class CreateInstitutionDto {
   @ApiProperty({ description: 'Institution name' })
   @IsString()
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({ description: 'URL-friendly slug for the institution' })
   @IsOptional()
@@ -13,11 +13,11 @@ export class CreateInstitutionDto {
 
   @ApiProperty({ description: 'Admin email address' })
   @IsEmail()
-  admin_email: string;
+  admin_email!: string;
 
   @ApiProperty({ description: 'Admin full name' })
   @IsString()
-  admin_name: string;
+  admin_name!: string;
 
   @ApiPropertyOptional({ description: 'Subscription plan ID' })
   @IsOptional()

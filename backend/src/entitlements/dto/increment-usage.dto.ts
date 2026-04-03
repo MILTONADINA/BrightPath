@@ -4,7 +4,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class IncrementUsageDto {
   @ApiProperty({ description: 'Usage counter key to increment' })
   @IsString()
-  counterKey: string;
+  counterKey!: string;
 
   @ApiPropertyOptional({ description: 'Amount to increment by (defaults to 1)', minimum: 1 })
   @IsOptional()

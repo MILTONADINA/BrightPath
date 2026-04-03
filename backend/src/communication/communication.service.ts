@@ -15,8 +15,8 @@ export class CommunicationService {
   ) {}
 
   // Messages
-  async getMessages(tenantId: string, userId: string, _query?: unknown) {
-    return this.messagesService.findAll(userId, tenantId);
+  async getMessages(tenantId: string, userId: string, _query?: unknown, page = 1, limit = 25) {
+    return this.messagesService.findAll(userId, tenantId, page, limit);
   }
 
   async sendMessage(data: {
@@ -94,14 +94,14 @@ export class CommunicationService {
   }
 
   // Announcements
-  async getAnnouncements(tenantId: string, _query?: unknown) {
+  async getAnnouncements(tenantId: string, _query?: unknown, page = 1, limit = 25) {
     // Get user from tenantId - this is a simplified approach
     // In production, you'd get userId from the request
     const user = await this.prisma.profiles.findFirst({
       where: { tenant_id: tenantId },
     });
-    if (!user) return [];
-    return this.announcementsService.findAll(user.id);
+    if (!user) return { data: [], meta: { total: 0, page, limit, hasMore: false } };
+    return this.announcementsService.findAll(user.id, page, limit);
   }
 
   async createAnnouncement(data: {

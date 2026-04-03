@@ -20,7 +20,7 @@ export class CreateTimetableDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({ description: 'Academic year ID', format: 'uuid' })
   @IsOptional()
@@ -93,7 +93,7 @@ export class TimetableQueryDto {
 export class CreateTimetableEntryDto {
   @ApiProperty({ description: 'Timetable ID', format: 'uuid' })
   @IsUUID()
-  timetable_id: string;
+  timetable_id!: string;
 
   @ApiPropertyOptional({ description: 'Class section ID', format: 'uuid' })
   @IsOptional()
@@ -112,17 +112,17 @@ export class CreateTimetableEntryDto {
 
   @ApiProperty({ description: 'Day of week', enum: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] })
   @IsEnum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'])
-  day_of_week: string;
+  day_of_week!: string;
 
   @ApiProperty({ description: 'Start time (HH:MM)', example: '08:00' })
   @IsString()
   @Matches(/^\d{2}:\d{2}$/, { message: 'Start time must be in HH:MM format' })
-  start_time: string;
+  start_time!: string;
 
   @ApiProperty({ description: 'End time (HH:MM)', example: '08:40' })
   @IsString()
   @Matches(/^\d{2}:\d{2}$/, { message: 'End time must be in HH:MM format' })
-  end_time: string;
+  end_time!: string;
 
   @ApiPropertyOptional({ description: 'Room/venue name' })
   @IsOptional()
@@ -202,17 +202,17 @@ export class CheckConflictDto {
   @ApiProperty({ description: 'Day of week', example: 'monday' })
   @IsString()
   @IsNotEmpty()
-  dayOfWeek: string;
+  dayOfWeek!: string;
 
   @ApiProperty({ description: 'Start time (HH:MM)', example: '08:00' })
   @IsString()
   @Matches(/^\d{2}:\d{2}$/)
-  startTime: string;
+  startTime!: string;
 
   @ApiProperty({ description: 'End time (HH:MM)', example: '08:40' })
   @IsString()
   @Matches(/^\d{2}:\d{2}$/)
-  endTime: string;
+  endTime!: string;
 
   @ApiPropertyOptional({ description: 'Exclude this entry from conflict check (for updates)', format: 'uuid' })
   @IsOptional()
@@ -223,22 +223,22 @@ export class CheckConflictDto {
 export class CheckSlotConflictsDto {
   @ApiProperty({ description: 'Class section ID', format: 'uuid' })
   @IsUUID()
-  class_section_id: string;
+  class_section_id!: string;
 
   @ApiProperty({ description: 'Day of week', example: 'monday' })
   @IsString()
   @IsNotEmpty()
-  day_of_week: string;
+  day_of_week!: string;
 
   @ApiProperty({ description: 'Start time (HH:MM)', example: '08:00' })
   @IsString()
   @Matches(/^\d{2}:\d{2}$/)
-  start_time: string;
+  start_time!: string;
 
   @ApiProperty({ description: 'End time (HH:MM)', example: '08:40' })
   @IsString()
   @Matches(/^\d{2}:\d{2}$/)
-  end_time: string;
+  end_time!: string;
 
   @ApiPropertyOptional({ description: 'Teacher ID', format: 'uuid' })
   @IsOptional()
@@ -254,29 +254,29 @@ export class CheckSlotConflictsDto {
 export class AvailableSlotsQueryDto {
   @ApiProperty({ description: 'Class ID', format: 'uuid' })
   @IsUUID()
-  classId: string;
+  classId!: string;
 
   @ApiProperty({ description: 'Teacher ID', format: 'uuid' })
   @IsUUID()
-  teacherId: string;
+  teacherId!: string;
 
   @ApiProperty({ description: 'Day of week', example: 'monday' })
   @IsString()
-  dayOfWeek: string;
+  dayOfWeek!: string;
 }
 
 export class AssignTeacherDto {
   @ApiProperty({ description: 'Teacher user ID', format: 'uuid' })
   @IsUUID()
-  userId: string;
+  userId!: string;
 
   @ApiProperty({ description: 'Subject ID', format: 'uuid' })
   @IsUUID()
-  subjectId: string;
+  subjectId!: string;
 
   @ApiProperty({ description: 'Class ID', format: 'uuid' })
   @IsUUID()
-  classId: string;
+  classId!: string;
 
   @ApiPropertyOptional({ description: 'Timetable ID (if targeting specific timetable)', format: 'uuid' })
   @IsOptional()

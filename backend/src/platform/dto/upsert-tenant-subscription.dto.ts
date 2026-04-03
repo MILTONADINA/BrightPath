@@ -4,7 +4,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class UpsertTenantSubscriptionDto {
   @ApiProperty({ description: 'Subscription plan ID' })
   @IsString()
-  plan_id: string;
+  plan_id!: string;
 
   @ApiPropertyOptional({ description: 'Subscription status' })
   @IsOptional()

@@ -1,6 +1,8 @@
-import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
+import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { UpdateGradeDto } from './dto/update-grade.dto';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
@@ -58,9 +60,7 @@ export class GradesService {
       select: { max_marks: true },
     });
     if (assessment && createDto.marks_obtained > assessment.max_marks) {
-      throw new BadRequestException(
-        `Marks obtained (${createDto.marks_obtained}) cannot exceed assessment max marks (${assessment.max_marks})`,
-      );
+      throw new DomainException(ErrorCode.GRADE_OUT_OF_RANGE, `Marks obtained (${createDto.marks_obtained}) cannot exceed assessment max marks (${assessment.max_marks})`, { marksObtained: createDto.marks_obtained, maxMarks: assessment.max_marks });
     }
 
     // Auto-calculate letter grade if not explicitly provided
@@ -109,9 +109,7 @@ export class GradesService {
     for (const grade of grades) {
       const maxMarks = maxMap.get(grade.assessment_id);
       if (maxMarks !== undefined && grade.marks_obtained > maxMarks) {
-        throw new BadRequestException(
-          `Marks obtained (${grade.marks_obtained}) exceeds assessment max (${maxMarks}) for student ${grade.student_id}`,
-        );
+        throw new DomainException(ErrorCode.GRADE_OUT_OF_RANGE, `Marks obtained (${grade.marks_obtained}) exceeds assessment max (${maxMarks}) for student ${grade.student_id}`, { marksObtained: grade.marks_obtained, maxMarks, studentId: grade.student_id });
       }
     }
 
@@ -171,8 +169,12 @@ export class GradesService {
       classId?: string;
       termId?: string;
       assessmentId?: string;
+      page?: number;
+      limit?: number;
     },
   ) {
+    const page = filters?.page ?? 1;
+    const limit = filters?.limit ?? 25;
     const where: Prisma.gradesWhereInput = { tenant_id: tenantId };
 
     if (filters?.studentId) where.student_id = filters.studentId;
@@ -181,28 +183,42 @@ export class GradesService {
     if (filters?.termId) where.term_id = filters.termId;
     if (filters?.assessmentId) where.assessment_id = filters.assessmentId;
 
-    return this.prisma.grades.findMany({
-      where,
-      include: {
-        students: {
-          select: {
-            id: true,
-            admission_number: true,
-            first_name: true,
-            last_name: true,
+    const [data, total] = await Promise.all([
+      this.prisma.grades.findMany({
+        where,
+        include: {
+          students: {
+            select: {
+              id: true,
+              admission_number: true,
+              first_name: true,
+              last_name: true,
+            },
+          },
+          subjects: {
+            select: {
+              id: true,
+              name: true,
+              code: true,
+            },
           },
         },
-        subjects: {
-          select: {
-            id: true,
-            name: true,
-            code: true,
-          },
-        },
+        orderBy: [{ entered_at: 'desc' }, { created_at: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.grades.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        hasMore: page * limit < total,
       },
-      orderBy: [{ entered_at: 'desc' }, { created_at: 'desc' }],
-      take: 100,
-    });
+    };
   }
 
   async findByStudent(studentId: string, tenantId: string, termId?: string) {
@@ -276,7 +292,7 @@ export class GradesService {
     });
 
     if (!grade) {
-      throw new NotFoundException(`Grade with ID ${id} not found`);
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, `Grade with ID ${id} not found`, { gradeId: id });
     }
 
     return this.prisma.grades.update({
@@ -298,7 +314,7 @@ export class GradesService {
     });
 
     if (!grade) {
-      throw new NotFoundException(`Grade with ID ${id} not found`);
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, `Grade with ID ${id} not found`, { gradeId: id });
     }
 
     return this.prisma.grades.update({
@@ -331,7 +347,7 @@ export class GradesService {
     });
 
     if (!grade) {
-      throw new NotFoundException(`Grade with ID ${id} not found`);
+      throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, `Grade with ID ${id} not found`, { gradeId: id });
     }
 
     // Hard delete since schema doesn't have deleted_at
@@ -575,7 +591,7 @@ export class GradesService {
     const assessment = await this.prisma.assessments.findFirst({
       where: { id, tenant_id: tenantId },
     });
-    if (!assessment) throw new NotFoundException(`Assessment ${id} not found`);
+    if (!assessment) throw new DomainException(ErrorCode.GRADE_ASSESSMENT_NOT_FOUND, `Assessment ${id} not found`, { assessmentId: id });
     return assessment;
   }
 
@@ -751,7 +767,7 @@ export class GradesService {
     const gradeRanges = await this.loadGradeRanges(tenantId);
     let imported = 0;
     let errors = 0;
-    const errorList = [];
+    const errorList: Array<{ row: number; message: string }> = [];
 
     for (const g of grades) {
       try {
@@ -776,7 +792,7 @@ export class GradesService {
       } catch (e: unknown) {
         errors++;
         const message = e instanceof Error ? e.message : 'Unknown error';
-        (errorList as Array<{ row: number; message: string }>).push({ row: imported + errors, message });
+        errorList.push({ row: imported + errors, message });
       }
     }
     return {
@@ -811,7 +827,7 @@ export class GradesService {
       },
     });
 
-    if (!student) throw new NotFoundException('Student not found');
+    if (!student) throw new DomainException(ErrorCode.STUDENT_NOT_FOUND, 'Student not found', { studentId });
 
     // 2. Fetch Term Details (tenant-scoped)
     const term = await this.prisma.terms.findFirst({
@@ -918,7 +934,7 @@ export class GradesService {
       },
     });
 
-    if (!student) throw new NotFoundException('Student not found');
+    if (!student) throw new DomainException(ErrorCode.STUDENT_NOT_FOUND, 'Student not found', { studentId });
 
     const grades = await this.prisma.grades.findMany({
       where: { student_id: studentId, tenant_id: tenantId },

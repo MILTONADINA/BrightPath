@@ -1,10 +1,16 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCKOUT_WINDOW_MINUTES = 15;
+const AUTO_UNLOCK_MINUTES = 30;
+
 @Injectable()
 export class SecurityService {
+  private readonly logger = new Logger(SecurityService.name);
+
   constructor(private prisma: PrismaService) {}
 
   // ============================================
@@ -235,5 +241,129 @@ export class SecurityService {
     });
 
     return true;
+  }
+
+  // ============================================
+  // Account Lockout
+  // ============================================
+
+  /**
+   * Record a login attempt (success or failure).
+   */
+  async recordLoginAttempt(userId: string, ip: string, success: boolean): Promise<void> {
+    try {
+      await this.prisma.login_attempts.create({
+        data: {
+          user_id: userId,
+          ip_address: ip,
+          success,
+        },
+      });
+    } catch (error) {
+      this.logger.error('recordLoginAttempt failed', (error as Error)?.message || error);
+    }
+  }
+
+  /**
+   * Check failed attempts in the lockout window and lock account if threshold exceeded.
+   * Returns { locked: true } if the account is now locked (or was already locked).
+   */
+  async checkAndLockAccount(userId: string, ip: string): Promise<{ locked: boolean }> {
+    try {
+      // Check if account is currently locked (and not yet eligible for auto-unlock)
+      const profile = await this.prisma.profiles.findUnique({
+        where: { id: userId },
+        select: { status: true, updated_at: true },
+      });
+
+      if (profile?.status === 'locked') {
+        // Auto-unlock after AUTO_UNLOCK_MINUTES (use updated_at as lock timestamp)
+        if (profile.updated_at) {
+          const lockedAt = new Date(profile.updated_at);
+          const unlockAt = new Date(lockedAt.getTime() + AUTO_UNLOCK_MINUTES * 60 * 1000);
+          if (new Date() >= unlockAt) {
+            // Auto-unlock
+            await this.prisma.profiles.update({
+              where: { id: userId },
+              data: { status: 'active', updated_at: new Date() },
+            });
+            this.logger.log(`Account auto-unlocked after ${AUTO_UNLOCK_MINUTES}min: userId=${userId}`);
+            return { locked: false };
+          }
+        }
+        return { locked: true };
+      }
+
+      // Count failed attempts in the lockout window
+      const windowStart = new Date(Date.now() - LOCKOUT_WINDOW_MINUTES * 60 * 1000);
+      const failedAttempts = await this.prisma.login_attempts.count({
+        where: {
+          user_id: userId,
+          success: false,
+          created_at: { gte: windowStart },
+        },
+      });
+
+      if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
+        // Lock the account
+        await this.prisma.profiles.update({
+          where: { id: userId },
+          data: { status: 'locked', updated_at: new Date() },
+        });
+
+        // Log security event — fetch tenant_id from profile
+        const lockedProfile = await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        });
+        await this.logSecurityEvent({
+          tenant_id: lockedProfile?.tenant_id || '00000000-0000-0000-0000-000000000000',
+          user_id: userId,
+          event_type: 'account_locked',
+          description: `Account locked after ${failedAttempts} failed login attempts from IP ${ip}`,
+          severity: 'high',
+          ip_address: ip,
+        });
+
+        this.logger.warn(`Account locked: userId=${userId}, failedAttempts=${failedAttempts}, ip=${ip}`);
+        return { locked: true };
+      }
+
+      return { locked: false };
+    } catch (error) {
+      this.logger.error('checkAndLockAccount failed', (error as Error)?.message || error);
+      return { locked: false };
+    }
+  }
+
+  /**
+   * Admin manual unlock — resets account status to active.
+   */
+  async adminUnlockAccount(userId: string, adminId: string): Promise<{ success: boolean }> {
+    try {
+      await this.prisma.profiles.update({
+        where: { id: userId },
+        data: { status: 'active', updated_at: new Date() },
+      });
+
+      // Fetch tenant_id for audit event
+      const unlockProfile = await this.prisma.profiles.findUnique({
+        where: { id: userId },
+        select: { tenant_id: true },
+      });
+      await this.logSecurityEvent({
+        tenant_id: unlockProfile?.tenant_id || '00000000-0000-0000-0000-000000000000',
+        user_id: userId,
+        event_type: 'account_unlocked',
+        description: `Account manually unlocked by admin ${adminId}`,
+        severity: 'medium',
+      });
+
+      this.logger.log(`Account manually unlocked: userId=${userId}, by admin=${adminId}`);
+      return { success: true };
+    } catch (error) {
+      this.logger.error('adminUnlockAccount failed', (error as Error)?.message || error);
+      return { success: false };
+    }
   }
 }

@@ -1,5 +1,7 @@
-import { Injectable, ForbiddenException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
 
 export interface InvoiceItemDto {
@@ -23,7 +25,7 @@ export class InvoicesService {
     });
 
     if (!user?.tenant_id) {
-      throw new ForbiddenException('User does not have a tenant assigned');
+      throw new DomainException(ErrorCode.TENANT_NOT_FOUND, 'User does not have a tenant assigned');
     }
 
     const { items, academic_year_id, student_id, ...invoiceData } = data;
@@ -130,7 +132,7 @@ export class InvoicesService {
     });
 
     if (!user?.tenant_id) {
-      throw new ForbiddenException('User does not have a tenant assigned');
+      throw new DomainException(ErrorCode.TENANT_NOT_FOUND, 'User does not have a tenant assigned');
     }
 
     return this.prisma.invoices.update({

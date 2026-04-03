@@ -619,6 +619,17 @@ function Auth() {
             </p>
             <p>Contact your IT department if you need access.</p>
           </Box>
+
+          <Box sx={{ mt: 2, textAlign: 'center' }}>
+            <Button
+              type="button"
+              variant="link"
+              sx={{ fontSize: '0.75rem', color: 'text.disabled', p: 0, height: 'auto', minHeight: '36px', '&:hover': { color: 'text.secondary' } }}
+              onClick={() => navigate("/resume-signup")}
+            >
+              Started signing up? Resume your registration
+            </Button>
+          </Box>
         </CardContent>
       </Card>
     </Box>

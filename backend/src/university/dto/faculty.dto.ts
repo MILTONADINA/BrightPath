@@ -17,7 +17,7 @@ export class CreateFacultyDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  faculty_name: string;
+  faculty_name!: string;
 
   @ApiProperty({ description: 'Faculty code (uppercase letters and numbers only)', maxLength: 50 })
   @IsString()
@@ -26,7 +26,7 @@ export class CreateFacultyDto {
   @Matches(/^[A-Z0-9]+$/, {
     message: 'Code must contain only uppercase letters and numbers',
   })
-  faculty_code: string;
+  faculty_code!: string;
 
   @ApiPropertyOptional({ description: 'Dean identifier', format: 'uuid' })
   @IsUUID()
@@ -87,13 +87,13 @@ export class UpdateFacultyDto {
 
 export class FacultyResponseDto {
   @ApiProperty({ description: 'Faculty identifier' })
-  id: string;
+  id!: string;
 
   @ApiProperty({ description: 'Faculty name' })
-  name: string;
+  name!: string;
 
   @ApiProperty({ description: 'Faculty code' })
-  code: string;
+  code!: string;
 
   @ApiPropertyOptional({ description: 'Dean identifier', nullable: true })
   dean_id?: string | null;
@@ -111,11 +111,11 @@ export class FacultyResponseDto {
   established_year?: number | null;
 
   @ApiProperty({ description: 'Whether the faculty is active' })
-  is_active: boolean;
+  is_active!: boolean;
 
   @ApiProperty({ description: 'Creation timestamp' })
-  created_at: Date;
+  created_at!: Date;
 
   @ApiProperty({ description: 'Last update timestamp' })
-  updated_at: Date;
+  updated_at!: Date;
 }

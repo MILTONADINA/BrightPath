@@ -4,7 +4,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class TestConnectionDto {
   @ApiProperty({ description: 'Integration provider to test' })
   @IsString()
-  provider: string;
+  provider!: string;
 
   @ApiPropertyOptional({ description: 'Optional credentials to test against (if not yet saved)' })
   @IsOptional()

@@ -12,7 +12,7 @@ export class CreateUserDto {
   @ApiProperty({ description: 'User email address' })
   @IsEmail()
   @IsNotEmpty()
-  email: string;
+  email!: string;
 
   @ApiPropertyOptional({ description: 'Full name', maxLength: 255 })
   @IsOptional()

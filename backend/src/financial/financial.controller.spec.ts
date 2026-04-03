@@ -3,6 +3,7 @@ import { FinancialController } from './financial.controller';
 import { FinancialService } from './financial.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
 describe('FinancialController', () => {
   let controller: FinancialController;
@@ -31,6 +32,8 @@ describe('FinancialController', () => {
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
+      .overrideGuard(ParentChildGuard)
+      .useValue({ canActivate: jest.fn().mockReturnValue(true) })
       .compile();
 
     controller = module.get<FinancialController>(FinancialController);

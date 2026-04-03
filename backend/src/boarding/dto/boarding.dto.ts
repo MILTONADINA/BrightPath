@@ -18,13 +18,13 @@ import {
 export class CreateDormitoryDto {
   @ApiProperty({ description: 'Organization ID', format: 'uuid' })
   @IsUUID()
-  organization_id: string;
+  organization_id!: string;
 
   @ApiProperty({ description: 'Dormitory name', example: 'Eagle Hall', maxLength: 255 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({ description: 'Dormitory code', maxLength: 50 })
   @IsOptional()
@@ -46,7 +46,7 @@ export class CreateDormitoryDto {
   @ApiProperty({ description: 'Total capacity', example: 100 })
   @IsInt()
   @Min(1)
-  capacity: number;
+  capacity!: number;
 
   @ApiPropertyOptional({ description: 'Current occupancy count', default: 0 })
   @IsOptional()
@@ -151,13 +151,13 @@ export class UpdateDormitoryDto {
 export class CreateRoomDto {
   @ApiProperty({ description: 'Dormitory ID', format: 'uuid' })
   @IsUUID()
-  dormitory_id: string;
+  dormitory_id!: string;
 
   @ApiProperty({ description: 'Room number', example: 'A101', maxLength: 50 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
-  room_number: string;
+  room_number!: string;
 
   @ApiPropertyOptional({ description: 'Room type', example: 'single', maxLength: 50 })
   @IsOptional()
@@ -173,7 +173,7 @@ export class CreateRoomDto {
   @ApiProperty({ description: 'Room capacity', example: 4 })
   @IsInt()
   @Min(1)
-  capacity: number;
+  capacity!: number;
 
   @ApiPropertyOptional({ description: 'Current occupancy', default: 0 })
   @IsOptional()
@@ -270,26 +270,26 @@ export class UpdateRoomDto {
 export class AllocateBedDto {
   @ApiProperty({ description: 'Student ID', format: 'uuid' })
   @IsUUID()
-  studentId: string;
+  studentId!: string;
 
   @ApiProperty({ description: 'Room ID', format: 'uuid' })
   @IsUUID()
-  roomId: string;
+  roomId!: string;
 
   @ApiProperty({ description: 'Bed number/label', example: 'B2' })
   @IsString()
   @IsNotEmpty()
-  bedNumber: string;
+  bedNumber!: string;
 
   @ApiProperty({ description: 'Start date of allocation', example: '2026-01-15' })
   @IsDateString()
-  startDate: string;
+  startDate!: string;
 }
 
 export class EndAllocationDto {
   @ApiProperty({ description: 'End date of allocation', example: '2026-06-30' })
   @IsDateString()
-  endDate: string;
+  endDate!: string;
 }
 
 // ============ EXEAT REQUESTS ============
@@ -297,24 +297,24 @@ export class EndAllocationDto {
 export class CreateExeatRequestDto {
   @ApiProperty({ description: 'Student ID', format: 'uuid' })
   @IsUUID()
-  student_id: string;
+  student_id!: string;
 
   @ApiProperty({ description: 'User who requested the exeat', format: 'uuid' })
   @IsUUID()
-  requested_by: string;
+  requested_by!: string;
 
   @ApiProperty({ description: 'Leave start date/time', example: '2026-03-25T08:00:00Z' })
   @IsDateString()
-  leave_start: string;
+  leave_start!: string;
 
   @ApiProperty({ description: 'Leave end date/time', example: '2026-03-27T18:00:00Z' })
   @IsDateString()
-  leave_end: string;
+  leave_end!: string;
 
   @ApiProperty({ description: 'Reason for leave request' })
   @IsString()
   @IsNotEmpty()
-  reason: string;
+  reason!: string;
 
   @ApiPropertyOptional({ description: 'Destination', maxLength: 255 })
   @IsOptional()
@@ -356,7 +356,7 @@ export class RejectExeatDto {
   @ApiProperty({ description: 'Reason for rejection' })
   @IsString()
   @IsNotEmpty()
-  reason: string;
+  reason!: string;
 }
 
 // ============ MESS BILLS ============
@@ -364,15 +364,15 @@ export class RejectExeatDto {
 export class CreateMessBillDto {
   @ApiProperty({ description: 'Hostel allocation ID', format: 'uuid' })
   @IsUUID()
-  hostel_allocation_id: string;
+  hostel_allocation_id!: string;
 
   @ApiProperty({ description: 'Billing period start date', example: '2026-01-01' })
   @IsDateString()
-  billing_period_start: string;
+  billing_period_start!: string;
 
   @ApiProperty({ description: 'Billing period end date', example: '2026-03-31' })
   @IsDateString()
-  billing_period_end: string;
+  billing_period_end!: string;
 
   @ApiPropertyOptional({ description: 'Meal plan type', example: 'full', maxLength: 50 })
   @IsOptional()
@@ -382,7 +382,7 @@ export class CreateMessBillDto {
 
   @ApiProperty({ description: 'Total bill amount', example: 15000.0 })
   @IsNumber()
-  total_amount: number;
+  total_amount!: number;
 
   @ApiPropertyOptional({ description: 'Amount already paid', default: 0 })
   @IsOptional()

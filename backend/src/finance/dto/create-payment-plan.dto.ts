@@ -11,29 +11,29 @@ import {
 export class CreatePaymentPlanDto {
   @ApiProperty({ description: 'Student ID' })
   @IsUUID('4')
-  studentId: string;
+  studentId!: string;
 
   @ApiProperty({ description: 'Total amount for the plan', minimum: 0 })
   @IsNumber()
   @Min(0)
-  totalAmount: number;
+  totalAmount!: number;
 
   @ApiProperty({ description: 'Number of installments', minimum: 1 })
   @IsNumber()
   @Min(1)
-  installmentsCount: number;
+  installmentsCount!: number;
 
   @ApiProperty({ description: 'Payment frequency (e.g. monthly, weekly, termly)' })
   @IsString()
   @MaxLength(50)
-  frequency: string;
+  frequency!: string;
 
   @ApiProperty({ description: 'Start date of the plan' })
   @IsDateString()
-  startDate: string;
+  startDate!: string;
 
   @ApiProperty({ description: 'Currency code (e.g. KES, USD, NGN)' })
   @IsString()
   @MaxLength(10)
-  currency: string;
+  currency!: string;
 }

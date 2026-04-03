@@ -21,7 +21,7 @@ const SecurityPage = lazyWithRetry(() => import("@/pages/Security"), "SecurityPa
 const Contact = lazyWithRetry(() => import("@/pages/Contact"), "Contact");
 const AcceptInvitation = lazyWithRetry(() => import("@/pages/AcceptInvitation"), "AcceptInvitation");
 const SchoolAdminSignup = lazyWithRetry(() => import("@/pages/SchoolAdminSignup"), "SchoolAdminSignup");
-const NewSignupFlow = lazyWithRetry(() => import("@/pages/NewSignupFlow"), "NewSignupFlow");
+// NewSignupFlow removed — /signup now redirects to /school-admin/signup
 const ResumeSignup = lazyWithRetry(() => import("@/pages/ResumeSignup"), "ResumeSignup");
 const ResetPassword = lazyWithRetry(() => import("@/pages/ResetPassword"), "ResetPassword");
 const AuthCallback = lazyWithRetry(() => import("@/pages/AuthCallback"), "AuthCallback");
@@ -65,26 +65,8 @@ export function getPublicRoutes({ publicLayout: PublicPageLayout, protectedLayou
         </PublicPageLayout>
       ),
     },
-    {
-      path: "/signup",
-      element: (
-        <PublicPageLayout>
-          <Suspense fallback={<LoadingSpinner />}>
-            <NewSignupFlow />
-          </Suspense>
-        </PublicPageLayout>
-      ),
-    },
-    {
-      path: "/verify-email",
-      element: (
-        <PublicPageLayout>
-          <Suspense fallback={<LoadingSpinner />}>
-            <NewSignupFlow />
-          </Suspense>
-        </PublicPageLayout>
-      ),
-    },
+    { path: "/signup", element: <Navigate to="/school-admin/signup" replace /> },
+    { path: "/verify-email", element: <Navigate to="/school-admin/signup" replace /> },
     { path: "/signin", element: <Navigate to="/auth" replace /> },
     {
       path: "/contact",

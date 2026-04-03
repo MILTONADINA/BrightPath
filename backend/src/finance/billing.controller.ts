@@ -80,7 +80,7 @@ export class BillingController {
       `;
       return { current_value: result?.[0]?.current_value ?? 0 };
     } catch (error) {
-      this.logger.error('getCurrentUsage failed', error?.message || error);
+      this.logger.error('getCurrentUsage failed', (error as Error)?.message || error);
       return { current_value: 0 };
     }
   }
@@ -115,7 +115,7 @@ export class BillingController {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('incrementUsage failed', error?.message || error);
+      this.logger.error('incrementUsage failed', (error as Error)?.message || error);
       return { success: true, note: 'Usage tracking not configured' };
     }
   }
@@ -149,7 +149,7 @@ export class BillingController {
       `;
       return counters;
     } catch (error) {
-      this.logger.error('getUsageSummary failed', error?.message || error);
+      this.logger.error('getUsageSummary failed', (error as Error)?.message || error);
       return [];
     }
   }
@@ -209,7 +209,7 @@ export class BillingController {
         reason: `Quota exceeded for ${data.operation}. Limit: ${limit} per month.`,
       };
     } catch (error) {
-      this.logger.error('checkRateLimit failed', error?.message || error);
+      this.logger.error('checkRateLimit failed', (error as Error)?.message || error);
       return { allowed: true, limit };
     }
   }
@@ -282,7 +282,7 @@ export class BillingController {
 
       return { current, limit, percent_used: percentUsed, unlimited: !limit };
     } catch (error) {
-      this.logger.error('getUsageStats failed', error?.message || error);
+      this.logger.error('getUsageStats failed', (error as Error)?.message || error);
       return { current: 0, limit, percent_used: 0, unlimited: !limit };
     }
   }

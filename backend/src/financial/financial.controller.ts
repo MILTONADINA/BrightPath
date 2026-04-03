@@ -17,6 +17,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
   IsNotEmpty,
   IsString,
@@ -30,10 +31,10 @@ import {
 // ============================================================================
 
 class CreateFeeStructureDto {
-  @IsNotEmpty() @IsString() name: string;
+  @IsNotEmpty() @IsString() name!: string;
   @IsOptional() @IsUUID() academic_year_id?: string;
   @IsOptional() @IsUUID() grade_level_id?: string;
-  @IsNotEmpty() @IsNumber() amount: number;
+  @IsNotEmpty() @IsNumber() amount!: number;
   @IsOptional() @IsString() fee_type?: string;
   @IsOptional() @IsString() description?: string;
 }
@@ -48,8 +49,8 @@ class UpdateFeeStructureDto {
 }
 
 class CreateInvoiceDto {
-  @IsNotEmpty() @IsUUID() student_id: string;
-  @IsNotEmpty() @IsNumber() amount: number;
+  @IsNotEmpty() @IsUUID() student_id!: string;
+  @IsNotEmpty() @IsNumber() amount!: number;
   @IsOptional() @IsString() due_date?: string;
   @IsOptional() @IsString() description?: string;
   @IsOptional() @IsUUID() fee_structure_id?: string;
@@ -62,17 +63,17 @@ class UpdateInvoiceDto {
 }
 
 class RecordPaymentDto {
-  @IsNotEmpty() @IsUUID() invoice_id: string;
-  @IsNotEmpty() @IsNumber() amount: number;
-  @IsNotEmpty() @IsString() payment_method: string;
+  @IsNotEmpty() @IsUUID() invoice_id!: string;
+  @IsNotEmpty() @IsNumber() amount!: number;
+  @IsNotEmpty() @IsString() payment_method!: string;
   @IsOptional() @IsString() transaction_reference?: string;
   @IsOptional() @IsString() notes?: string;
 }
 
 class InitiateMpesaPaymentDto {
-  @IsNotEmpty() @IsUUID() invoice_id: string;
-  @IsNotEmpty() @IsString() phone_number: string;
-  @IsNotEmpty() @IsNumber() amount: number;
+  @IsNotEmpty() @IsUUID() invoice_id!: string;
+  @IsNotEmpty() @IsString() phone_number!: string;
+  @IsNotEmpty() @IsNumber() amount!: number;
 }
 
 @ApiTags('Financial')
@@ -165,6 +166,7 @@ export class FinancialController {
   @Get('invoices')
   @ApiOperation({ summary: 'List all invoices' })
   @Roles('admin', 'bursar', 'principal', 'parent')
+  @UseGuards(ParentChildGuard)
   findAllInvoices(
     @Request() req: AuthenticatedRequest,
     @Query('studentId') studentId?: string,

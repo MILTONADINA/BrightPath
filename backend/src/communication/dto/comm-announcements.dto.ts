@@ -44,13 +44,13 @@ export class CommCreateAnnouncementDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  title: string;
+  title!: string;
 
   @ApiProperty({ description: 'Announcement content/body' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(10000)
-  content: string;
+  content!: string;
 
   @ApiPropertyOptional({ description: 'Target audience', enum: ['all', 'students', 'parents', 'teachers'], default: 'all' })
   @IsOptional()

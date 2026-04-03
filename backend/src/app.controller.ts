@@ -5,11 +5,11 @@ import { IsString, IsEmail, IsNotEmpty, MaxLength, IsOptional } from 'class-vali
 import { AppService } from './app.service';
 
 class ContactDto {
-  @IsString() @IsNotEmpty() name: string;
-  @IsEmail() email: string;
+  @IsString() @IsNotEmpty() name!: string;
+  @IsEmail() email!: string;
   @IsString() @IsOptional() schoolName?: string;
   @IsString() @IsOptional() country?: string;
-  @IsString() @IsNotEmpty() @MaxLength(1000) message: string;
+  @IsString() @IsNotEmpty() @MaxLength(1000) message!: string;
 }
 
 /**

@@ -4,13 +4,53 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { EncryptionService } from '../common/encryption.service';
 import { CreateMedicalRecordDto } from './dto/create-medical-record.dto';
 import { UpdateMedicalRecordDto } from './dto/update-medical-record.dto';
 import { Prisma } from '@prisma/client';
 
+/** Fields that must be encrypted at rest for PII/medical compliance */
+const ENCRYPTED_FIELDS = [
+  'blood_group',
+  'known_allergies',
+  'current_medications',
+  'insurance_policy_number',
+  'genotype',
+] as const;
+
 @Injectable()
 export class MedicalRecordsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private encryption: EncryptionService,
+  ) {}
+
+  /** Encrypt sensitive fields before writing to DB */
+  private encryptRecord<T extends Record<string, any>>(data: T): T {
+    const result = { ...data } as Record<string, any>;
+    for (const field of ENCRYPTED_FIELDS) {
+      if (result[field] !== undefined && result[field] !== null && result[field] !== '') {
+        result[field] = this.encryption.encrypt(String(result[field]));
+      }
+    }
+    return result as T;
+  }
+
+  /** Decrypt sensitive fields after reading from DB */
+  private decryptRecord<T extends Record<string, any>>(record: T): T {
+    if (!record) return record;
+    const result = { ...record } as Record<string, any>;
+    for (const field of ENCRYPTED_FIELDS) {
+      if (result[field] !== undefined && result[field] !== null && result[field] !== '') {
+        try {
+          result[field] = this.encryption.decrypt(String(result[field]));
+        } catch {
+          // If decryption fails, field may not be encrypted (legacy data) — leave as-is
+        }
+      }
+    }
+    return result as T;
+  }
 
   async create(createDto: CreateMedicalRecordDto) {
     // Check if medical record already exists for this student
@@ -48,13 +88,16 @@ export class MedicalRecordsService {
       updated_at: new Date(),
     };
 
+    // Encrypt sensitive fields before persisting
+    const encryptedData = this.encryptRecord(prismaData);
+
     return this.prisma.student_medical_records.create({
-      data: prismaData,
+      data: encryptedData,
     });
   }
 
   async findAll(tenantId: string) {
-    return this.prisma.student_medical_records.findMany({
+    const records = await this.prisma.student_medical_records.findMany({
       where: { tenant_id: tenantId },
       include: {
         students: {
@@ -71,6 +114,7 @@ export class MedicalRecordsService {
       },
       take: 100,
     });
+    return records.map((r) => this.decryptRecord(r));
   }
 
   async findByStudent(studentId: string, tenantId: string) {
@@ -90,7 +134,7 @@ export class MedicalRecordsService {
       );
     }
 
-    return record;
+    return this.decryptRecord(record);
   }
 
   async update(
@@ -144,9 +188,12 @@ export class MedicalRecordsService {
         updateDto.special_dietary_requirements;
     }
 
+    // Encrypt sensitive fields before persisting
+    const encryptedData = this.encryptRecord(updateData as Record<string, any>);
+
     return this.prisma.student_medical_records.update({
       where: { student_id: studentId },
-      data: updateData,
+      data: encryptedData,
     });
   }
 
@@ -189,6 +236,6 @@ export class MedicalRecordsService {
       );
     }
 
-    return record;
+    return this.decryptRecord(record);
   }
 }

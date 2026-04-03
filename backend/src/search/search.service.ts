@@ -17,7 +17,7 @@ export interface SearchResult {
 @Injectable()
 export class SearchService implements OnModuleInit {
   private readonly logger = new Logger(SearchService.name);
-  private client: MeiliSearch;
+  private client!: MeiliSearch;
 
   // Index names
   readonly INDEXES = {

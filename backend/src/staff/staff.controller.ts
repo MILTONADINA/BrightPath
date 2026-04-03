@@ -27,6 +27,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 @ApiTags('Staff')
 @ApiBearerAuth('supabase-jwt')
@@ -72,24 +73,20 @@ export class StaffController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden – insufficient role' })
   findAll(
-    @Query()
-    query: {
-      page?: string;
-      limit?: string;
-      isTeachingStaff?: string;
-      search?: string;
-    },
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
+    @Query() pagination: PaginationQueryDto,
+    @Query('isTeachingStaff') isTeachingStaff?: string,
+    @Query('search') search?: string,
   ) {
     return this.staffService.findAll({
-      ...query,
+      search,
       tenantId: req.user?.tenant_id ?? '',
-      page: query.page ? parseInt(query.page) : 1,
-      limit: query.limit ? parseInt(query.limit) : 50,
+      page: pagination.page ?? 1,
+      limit: pagination.limit ?? 25,
       isTeachingStaff:
-        query.isTeachingStaff === 'true'
+        isTeachingStaff === 'true'
           ? true
-          : query.isTeachingStaff === 'false'
+          : isTeachingStaff === 'false'
             ? false
             : undefined,
     });

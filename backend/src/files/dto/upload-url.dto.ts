@@ -85,7 +85,7 @@ export class RequestUploadUrlDto {
     message:
       'Filename must contain only alphanumeric characters, spaces, hyphens, underscores, and dots',
   })
-  filename: string;
+  filename!: string;
 
   @ApiProperty({
     description: 'MIME type of the file',
@@ -97,7 +97,7 @@ export class RequestUploadUrlDto {
   @Matches(/^[a-z]+\/[a-z0-9\-+.]+$/, {
     message: 'Invalid MIME type format',
   })
-  mimeType: string;
+  mimeType!: string;
 
   @ApiProperty({
     description: 'File size in bytes',
@@ -108,7 +108,7 @@ export class RequestUploadUrlDto {
   @IsInt()
   @Min(1)
   @Max(50 * 1024 * 1024) // absolute max across all categories
-  fileSize: number;
+  fileSize!: number;
 
   @ApiProperty({
     description: 'Upload category determining size/type constraints',
@@ -116,7 +116,7 @@ export class RequestUploadUrlDto {
     example: FileCategory.AVATAR,
   })
   @IsEnum(FileCategory)
-  category: FileCategory;
+  category!: FileCategory;
 }
 
 /**
@@ -127,18 +127,18 @@ export class UploadUrlResponseDto {
     description: 'Presigned URL the client should PUT the file to',
     example: 'https://xyz.supabase.co/storage/v1/object/upload/sign/...',
   })
-  uploadUrl: string;
+  uploadUrl!: string;
 
   @ApiProperty({
     description:
       'Storage path of the file (use this when confirming the upload)',
     example: 'tenant-123/avatar/2026/abc-def.jpg',
   })
-  path: string;
+  path!: string;
 
   @ApiProperty({
     description: 'Seconds until the presigned URL expires',
     example: 600,
   })
-  expiresIn: number;
+  expiresIn!: number;
 }

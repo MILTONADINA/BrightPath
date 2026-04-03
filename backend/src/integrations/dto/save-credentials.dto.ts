@@ -4,13 +4,13 @@ import { ApiProperty } from '@nestjs/swagger';
 export class SaveCredentialsDto {
   @ApiProperty({ description: 'Integration type (e.g. payment, sms, email)' })
   @IsString()
-  type: string;
+  type!: string;
 
   @ApiProperty({ description: 'Integration provider (e.g. mpesa, twilio, sendgrid)' })
   @IsString()
-  provider: string;
+  provider!: string;
 
   @ApiProperty({ description: 'Provider-specific credentials object' })
   @IsObject()
-  credentials: Record<string, unknown>;
+  credentials!: Record<string, unknown>;
 }

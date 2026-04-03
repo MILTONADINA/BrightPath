@@ -17,21 +17,21 @@ import {
 export class CreateAcademicYearDto {
   @ApiProperty({ description: 'Tenant ID', format: 'uuid' })
   @IsUUID()
-  tenant_id: string;
+  tenant_id!: string;
 
   @ApiProperty({ description: 'Academic year name', example: '2026-2027', maxLength: 100 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  name: string;
+  name!: string;
 
   @ApiProperty({ description: 'Start date', example: '2026-01-15' })
   @IsDateString()
-  start_date: string;
+  start_date!: string;
 
   @ApiProperty({ description: 'End date', example: '2026-12-10' })
   @IsDateString()
-  end_date: string;
+  end_date!: string;
 
   @ApiPropertyOptional({ description: 'Whether this is the current academic year', default: false })
   @IsOptional()
@@ -42,7 +42,7 @@ export class CreateAcademicYearDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
-  status: string;
+  status!: string;
 }
 
 export class UpdateAcademicYearDto {
@@ -79,30 +79,30 @@ export class UpdateAcademicYearDto {
 export class CreateTermDto {
   @ApiProperty({ description: 'Tenant ID', format: 'uuid' })
   @IsUUID()
-  tenant_id: string;
+  tenant_id!: string;
 
   @ApiProperty({ description: 'Academic year ID', format: 'uuid' })
   @IsUUID()
-  academic_year_id: string;
+  academic_year_id!: string;
 
   @ApiProperty({ description: 'Term name', example: 'Term 1', maxLength: 100 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  name: string;
+  name!: string;
 
   @ApiProperty({ description: 'Term number', example: 1 })
   @IsInt()
   @Min(1)
-  number: number;
+  number!: number;
 
   @ApiProperty({ description: 'Start date', example: '2026-01-15' })
   @IsDateString()
-  start_date: string;
+  start_date!: string;
 
   @ApiProperty({ description: 'End date', example: '2026-04-10' })
   @IsDateString()
-  end_date: string;
+  end_date!: string;
 
   @ApiPropertyOptional({ description: 'Whether this is the current term', default: false })
   @IsOptional()
@@ -151,23 +151,23 @@ export class CreateGradeLevelDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  name: string;
+  name!: string;
 
   @ApiProperty({ description: 'Grade level code', example: 'G1', maxLength: 20 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(20)
-  code: string;
+  code!: string;
 
   @ApiProperty({ description: 'Numeric level', example: 1 })
   @IsInt()
-  level: number;
+  level!: number;
 
   @ApiProperty({ description: 'Education level', example: 'primary', maxLength: 50 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
-  education_level: string;
+  education_level!: string;
 
   @ApiPropertyOptional({ description: 'Whether the grade level is active', default: true })
   @IsOptional()
@@ -222,19 +222,19 @@ export class CreateProgramDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
-  program_code: string;
+  program_code!: string;
 
   @ApiProperty({ description: 'Program name', example: 'BSc Computer Science', maxLength: 255 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  program_name: string;
+  program_name!: string;
 
   @ApiProperty({ description: 'Program type', example: 'undergraduate', maxLength: 50 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
-  program_type: string;
+  program_type!: string;
 
   @ApiPropertyOptional({ description: 'Faculty', maxLength: 255 })
   @IsOptional()
@@ -250,7 +250,7 @@ export class CreateProgramDto {
 
   @ApiProperty({ description: 'Duration in years', example: 4.0 })
   @IsNumber()
-  duration_years: number;
+  duration_years!: number;
 
   @ApiPropertyOptional({ description: 'Total required credit hours' })
   @IsOptional()
@@ -342,13 +342,13 @@ export class CreateCourseDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
-  course_code: string;
+  course_code!: string;
 
   @ApiProperty({ description: 'Course name', example: 'Introduction to Computer Science', maxLength: 255 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  course_name: string;
+  course_name!: string;
 
   @ApiPropertyOptional({ description: 'Course description' })
   @IsOptional()
@@ -358,7 +358,7 @@ export class CreateCourseDto {
   @ApiProperty({ description: 'Credit hours', example: 3 })
   @IsInt()
   @Min(0)
-  credit_hours: number;
+  credit_hours!: number;
 
   @ApiPropertyOptional({ description: 'Theory hours', default: 0 })
   @IsOptional()
@@ -374,7 +374,7 @@ export class CreateCourseDto {
 
   @ApiProperty({ description: 'Course level', example: 1 })
   @IsInt()
-  level: number;
+  level!: number;
 
   @ApiPropertyOptional({ description: 'Whether the course is an elective', default: false })
   @IsOptional()

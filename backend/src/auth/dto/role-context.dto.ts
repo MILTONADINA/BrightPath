@@ -11,13 +11,13 @@ export class CreateRoleContextDto {
   @ApiProperty({ description: 'User ID', format: 'uuid' })
   @IsUUID()
   @IsNotEmpty()
-  user_id: string;
+  user_id!: string;
 
   @ApiProperty({ description: 'Role name', example: 'teacher', maxLength: 100 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  role: string;
+  role!: string;
 
   @ApiPropertyOptional({ description: 'Tenant ID', format: 'uuid' })
   @IsOptional()

@@ -1,0 +1,32 @@
+# Playwright E2E Test Runner
+# Usage: docker build -f Dockerfile.e2e -t brightpath-e2e . && docker run brightpath-e2e
+FROM mcr.microsoft.com/playwright:v1.52.0-noble
+
+WORKDIR /app
+
+# Copy monorepo root config
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY .npmrc* ./
+
+# Copy portal package
+COPY apps/portal/package.json apps/portal/
+COPY apps/portal/playwright.config.ts apps/portal/
+COPY apps/portal/tsconfig*.json apps/portal/
+COPY apps/portal/vite.config.ts apps/portal/
+COPY apps/portal/index.html apps/portal/
+
+# Copy portal source + tests
+COPY apps/portal/src/ apps/portal/src/
+COPY apps/portal/public/ apps/portal/public/
+COPY apps/portal/e2e/ apps/portal/e2e/
+
+# Install deps
+RUN npm install -g pnpm@9 && pnpm install --frozen-lockfile --filter @brightpath/portal...
+
+# Install Playwright browsers (already in base image, but ensure)
+RUN cd apps/portal && npx playwright install --with-deps chromium
+
+WORKDIR /app/apps/portal
+
+# Default: run all E2E tests headless
+CMD ["npx", "playwright", "test", "--reporter=list"]

@@ -47,13 +47,13 @@ export default function PrivacyPage() {
         <Paper variant="outlined" sx={{ p: { xs: 3, md: 4 }, mb: 2 }}>
           <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
             BrightPath Education Technologies Ltd (&quot;BrightPath&quot;, &quot;we&quot;, &quot;us&quot;, or
-            &quot;our&quot;) operates the SchoolHub platform, a multi-tenant Software-as-a-Service
+            &quot;our&quot;) operates the BrightPath platform, a multi-tenant Software-as-a-Service
             (SaaS) solution for education management across Africa. This Privacy Policy
             explains how we collect, process, store, and protect personal information
             when you use our web portal, native mobile applications, and related services.
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            By using SchoolHub, you acknowledge that you have read and understood this
+            By using BrightPath, you acknowledge that you have read and understood this
             Privacy Policy. If you are an institution administrator, you are responsible
             for ensuring that staff, parents, and students within your institution are
             informed of these practices.
@@ -94,7 +94,7 @@ export default function PrivacyPage() {
           We process personal data for the following purposes:
         </Typography>
         <Bullets items={[
-          'Providing and maintaining the SchoolHub platform and its features',
+          'Providing and maintaining the BrightPath platform and its features',
           'Processing fee payments and generating financial reports for institutions',
           'Facilitating communication between schools, parents, and staff',
           'Generating academic reports, transcripts, and analytics',
@@ -112,7 +112,7 @@ export default function PrivacyPage() {
         {/* 3. Data Storage */}
         <SectionHeading>3. Data Storage and Tenant Isolation</SectionHeading>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          SchoolHub operates as a multi-tenant platform. Each institution&apos;s data is
+          BrightPath operates as a multi-tenant platform. Each institution&apos;s data is
           logically isolated through:
         </Typography>
         <Bullets items={[
@@ -290,7 +290,7 @@ export default function PrivacyPage() {
         <Divider sx={{ my: 3 }} />
 
         <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
-          This Privacy Policy applies to all BrightPath services including the SchoolHub
+          This Privacy Policy applies to all BrightPath services including the BrightPath
           web portal, native mobile applications, and this marketing website.
         </Typography>
       </Box>

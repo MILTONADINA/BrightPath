@@ -48,13 +48,12 @@ export class HealthController {
   @ApiResponse({ status: 200, description: 'All services healthy' })
   @ApiResponse({ status: 503, description: 'One or more services degraded' })
   async getDetailedHealth() {
-    const checks: Record<string, { status: 'up' | 'down'; latencyMs?: number }> = {};
+    const checks: Record<string, { status: 'up' | 'down' }> = {};
 
     // Database check
     try {
-      const dbStart = Date.now();
       await this.prisma.$queryRaw`SELECT 1`;
-      checks.database = { status: 'up', latencyMs: Date.now() - dbStart };
+      checks.database = { status: 'up' };
     } catch {
       checks.database = { status: 'down' };
     }
@@ -67,10 +66,10 @@ export class HealthController {
     }
 
     const allUp = Object.values(checks).every((c) => c.status === 'up');
+    const allDown = Object.values(checks).every((c) => c.status === 'down');
 
     return {
-      status: allUp ? 'healthy' : 'degraded',
-      timestamp: new Date().toISOString(),
+      status: allDown ? 'unhealthy' : allUp ? 'healthy' : 'degraded',
       version: process.env.npm_package_version || 'unknown',
       uptime: Math.floor(process.uptime()),
       checks,

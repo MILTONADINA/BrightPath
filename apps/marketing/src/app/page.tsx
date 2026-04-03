@@ -16,7 +16,7 @@ export default function HomePage() {
             <Button variant="contained" size="large" sx={{ bgcolor: 'white', color: 'primary.main', '&:hover': { bgcolor: 'grey.100' } }} href="https://bright-path-ten.vercel.app/auth">
               Start Free Trial
             </Button>
-            <Button variant="outlined" size="large" sx={{ borderColor: 'white', color: 'white' }} href="#pricing">
+            <Button variant="outlined" size="large" sx={{ borderColor: 'white', color: 'white' }} href="/pricing">
               See Pricing
             </Button>
           </Box>
@@ -60,14 +60,7 @@ export default function HomePage() {
         </Container>
       </Box>
 
-      {/* Footer */}
-      <Box sx={{ borderTop: 1, borderColor: 'divider', py: 4, textAlign: 'center' }}>
-        <Container>
-          <Typography variant="body2" color="text.secondary">
-            Built for African education. &copy; {new Date().getFullYear()} BrightPath.
-          </Typography>
-        </Container>
-      </Box>
+      {/* Footer is in layout.tsx */}
     </Box>
   );
 }

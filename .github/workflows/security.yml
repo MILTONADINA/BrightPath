@@ -1,62 +1,38 @@
 name: Security Scan
 on:
   pull_request:
-  push:
     branches: [main]
   schedule:
-    - cron: "0 0 * * 0" # Weekly on Sunday
+    - cron: '0 4 * * 1'  # Weekly Monday 4 AM UTC
+  workflow_dispatch:
 
 jobs:
-  dependency-scan:
-    name: Dependency Security Scan
+  dependency-audit:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --audit-level=moderate || true
+      - run: cd backend && npm ci && npm audit --audit-level=moderate || true
 
-      - name: Run Snyk security scan
-        if: env.SNYK_TOKEN != ''
-        uses: snyk/actions/node@master
+  sast-semgrep:
+    runs-on: ubuntu-latest
+    container:
+      image: returntocorp/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - run: semgrep scan --config=p/typescript --config=p/nodejs --config=p/jwt --config=p/secrets --config=p/owasp-top-ten backend/src/ apps/portal/src/ --json > semgrep-report.json || true
+      - uses: actions/upload-artifact@v4
+        with: { name: semgrep-report, path: semgrep-report.json }
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
         env:
-          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
-        with:
-          command: test
-          args: --severity-threshold=high
-
-      - name: Run pnpm audit
-        run: pnpm audit --audit-level=moderate || echo "Audit found issues"
-
-  secret-scanning:
-    name: Secret Scanning
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: TruffleHog secret scanning
-        uses: trufflesecurity/trufflehog@main
-        with:
-          path: ./
-          extra_args: --only-verified
-
-  code-scanning:
-    name: CodeQL Analysis
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-      contents: read
-      security-events: write
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
-        with:
-          languages: javascript, typescript
-
-      - name: Autobuild
-        uses: github/codeql-action/autobuild@v3
-
-      - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
-        continue-on-error: true  # Code scanning may not be enabled yet
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

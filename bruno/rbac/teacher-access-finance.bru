@@ -1,0 +1,16 @@
+meta {
+  name: Teacher Cannot Access Finance (expect 403)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/finance/invoices
+  headers {
+    Authorization: Bearer {{teacherToken}}
+  }
+}
+
+assert {
+  res.status: in [401, 403]
+}

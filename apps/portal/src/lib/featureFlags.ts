@@ -20,7 +20,13 @@ type FeatureFlagKey =
   | "offline_packs"
   // Phase 3
   | "analytics_kpis"
-  | "multilingual_packs";
+  | "multilingual_packs"
+  // SG-10 feature flags
+  | "realtime-messaging"
+  | "advanced-analytics"
+  | "bulk-sms"
+  | "mobile-money-payments"
+  | "parent-portal";
 
 interface FeatureFlag {
   key: string;
@@ -40,7 +46,7 @@ class FeatureFlagsService {
    */
   async isEnabled(key: FeatureFlagKey): Promise<boolean> {
     // Env var override takes precedence (for emergency rollback)
-    const envKey = `VITE_FF_${key.toUpperCase()}`;
+    const envKey = `VITE_FF_${key.toUpperCase().replace(/-/g, "_")}`;
     const envValue = import.meta.env[envKey];
     if (envValue !== undefined) {
       return envValue === "true" || envValue === true;
@@ -52,11 +58,11 @@ class FeatureFlagsService {
       return cached.value;
     }
 
-    // Fetch from backend API
+    // Fetch all flags from the SG-10 feature-flags endpoint (tenant-aware)
     try {
-      const { data } = await backendApi.get<{ is_enabled: boolean }>(`/platform/feature-flags/${key}`);
-
-      const enabled = data?.is_enabled ?? false;
+      const allFlags = await this.getAll();
+      const flag = allFlags.find((f) => f.key === key);
+      const enabled = flag?.value ?? false;
 
       // Update cache
       this.cache.set(key, {
@@ -74,37 +80,57 @@ class FeatureFlagsService {
 
   /**
    * Get all feature flags (for admin UI)
+   * Uses the SG-10 /feature-flags endpoint which returns tenant-aware results.
    */
   async getAll(): Promise<FeatureFlag[]> {
     try {
       const { data } = await backendApi.get<Array<{
+        key: string;
         name: string;
-        is_enabled: boolean;
-        conditions: Record<string, unknown> | null;
         description: string | null;
-        updated_at: string | null;
-      }>>("/platform/feature-flags");
+        default_enabled: boolean;
+        enabled: boolean;
+        has_override: boolean;
+      }>>("/feature-flags");
 
       return (data || []).map((flag) => ({
-        key: flag.name,
-        value: flag.is_enabled ?? false,
-        conditions: flag.conditions || undefined,
+        key: flag.key,
+        value: flag.enabled,
         description: flag.description || undefined,
-        updated_at: flag.updated_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
       }));
     } catch (error) {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error("Error fetching feature flags:", error);
-      return [];
+      // Fallback to legacy endpoint if new one is not available
+      try {
+        const { data } = await backendApi.get<Array<{
+          name: string;
+          is_enabled: boolean;
+          conditions: Record<string, unknown> | null;
+          description: string | null;
+          updated_at: string | null;
+        }>>("/platform/feature-flags");
+
+        return (data || []).map((flag) => ({
+          key: flag.name,
+          value: flag.is_enabled ?? false,
+          conditions: flag.conditions || undefined,
+          description: flag.description || undefined,
+          updated_at: flag.updated_at || new Date().toISOString(),
+        }));
+      } catch (fallbackError) {
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Error fetching feature flags:", error);
+        return [];
+      }
     }
   }
 
   /**
-   * Toggle a feature flag (platform admin only)
+   * Toggle a feature flag global default (platform admin only)
    */
   async toggle(key: FeatureFlagKey, value: boolean): Promise<void> {
     try {
-      await backendApi.patch(`/platform/feature-flags/${key}`, { is_enabled: value });
+      await backendApi.patch(`/feature-flags/${key}`, { default_enabled: value });
 
       // Invalidate cache
       this.cache.delete(key);

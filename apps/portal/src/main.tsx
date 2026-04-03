@@ -116,6 +116,11 @@ import("./lib/monitoring/sentry").then(({ initSentry }) => initSentry()).catch((
   // Sentry init failure must never crash the app
 });
 
+// Initialize PostHog analytics (no-op if VITE_POSTHOG_KEY is not set)
+import("./lib/posthog").then(({ initPostHog }) => initPostHog()).catch(() => {
+  // PostHog init failure must never crash the app
+});
+
 // Initialize Core Web Vitals monitoring
 if (import.meta.env.PROD || import.meta.env.VITE_ENABLE_WEB_VITALS === "true") {
   import("./lib/web-vitals-reporting").then(({ initWebVitals }) => {

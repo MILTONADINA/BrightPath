@@ -81,6 +81,7 @@ import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { EventsModule } from './events/events.module';
+import { FeatureFlagsModule } from './feature-flags/feature-flags.module';
 
 @Module({
   imports: [
@@ -185,6 +186,8 @@ import { EventsModule } from './events/events.module';
     SubscriptionModule,
     // Real-time SSE event streaming (SG-18)
     EventsModule,
+    // Feature flags system (SG-10)
+    FeatureFlagsModule,
   ],
   controllers: [AppController],
   providers: [

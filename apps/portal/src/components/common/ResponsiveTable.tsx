@@ -109,8 +109,9 @@ export function ResponsiveTable<T extends Record<string, unknown>>({
   return (
     <Table>
       {caption && (
-        <caption
-          style={{
+        <Box
+          component="caption"
+          sx={{
             position: "absolute",
             width: 1,
             height: 1,
@@ -123,7 +124,7 @@ export function ResponsiveTable<T extends Record<string, unknown>>({
           }}
         >
           {caption}
-        </caption>
+        </Box>
       )}
       <TableHeader>
         <TableRow>

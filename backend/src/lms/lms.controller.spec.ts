@@ -1,0 +1,62 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { LmsController } from './lms.controller';
+import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+
+describe('LmsController', () => {
+  let controller: LmsController;
+  let prisma: any;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [LmsController],
+      providers: [
+        {
+          provide: PrismaService,
+          useValue: {
+            course_materials: { findMany: jest.fn() },
+          },
+        },
+      ],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get<LmsController>(LmsController);
+    prisma = module.get(PrismaService);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  describe('getMaterialsDetailed', () => {
+    it('should return materials for a tenant', async () => {
+      const mockMaterial = {
+        id: 'm1', title: 'Intro', material_type: 'document',
+        file_url: null, description: null, course_id: null,
+        visibility: 'public', display_order: 0,
+        created_at: new Date(), updated_at: new Date(),
+      };
+      prisma.course_materials.findMany.mockResolvedValue([mockMaterial]);
+
+      const req: any = { tenantId: 't1' };
+      const result = await controller.getMaterialsDetailed(req);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].title).toBe('Intro');
+    });
+
+    it('should return empty array when no tenantId', async () => {
+      const req: any = { tenantId: undefined };
+      const result = await controller.getMaterialsDetailed(req);
+      expect(result).toEqual([]);
+    });
+  });
+});

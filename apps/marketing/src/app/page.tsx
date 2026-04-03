@@ -182,8 +182,7 @@ export default function HomePage() {
             <Button
               variant="contained"
               size="large"
-              /* TODO: Replace with actual Play Store listing URL once published */
-              href="#"
+              href="https://play.google.com/store/apps/details?id=school.brightpath.brightpath"
               sx={{
                 bgcolor: '#000',
                 color: '#fff',

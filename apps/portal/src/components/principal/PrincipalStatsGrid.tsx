@@ -1,0 +1,110 @@
+/**
+ * Principal Dashboard stats grid - key metric cards
+ * Extracted from PrincipalDashboard page
+ */
+
+import Box from "@mui/material/Box";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import ErrorIcon from "@mui/icons-material/Error";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+
+interface PrincipalStatsGridProps {
+  totalStudents: number;
+  totalStaff: number;
+  feeCollectionRate: number;
+  attendanceRate: number;
+  attendancePresent: number;
+  attendanceAbsent: number;
+  pendingCount: number;
+  onNavigate: (path: string) => void;
+}
+
+export function PrincipalStatsGrid({
+  totalStudents,
+  totalStaff,
+  feeCollectionRate,
+  attendanceRate,
+  attendancePresent,
+  attendanceAbsent,
+  pendingCount,
+  onNavigate,
+}: PrincipalStatsGridProps) {
+  const cardSx = { cursor: 'pointer', transition: 'color 150ms, background-color 150ms' };
+
+  return (
+    <Box sx={{ gridTemplateColumns: { lg: 'repeat(5, 1fr)' }, display: 'grid', gap: 2 }}>
+      <Card className="hover:bg-accent/50" sx={cardSx} onClick={() => onNavigate("/students")}>
+        <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Students</CardTitle>
+          <PeopleIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+        </CardHeader>
+        <CardContent>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalStudents}</Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Enrolled this year</Box>
+        </CardContent>
+      </Card>
+
+      <Card className="hover:bg-accent/50" sx={cardSx} onClick={() => onNavigate("/staff")}>
+        <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Staff</CardTitle>
+          <SchoolIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
+        </CardHeader>
+        <CardContent>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalStaff}</Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Active employees</Box>
+        </CardContent>
+      </Card>
+
+      <Card className="hover:bg-accent/50" sx={cardSx} onClick={() => onNavigate("/finance/dashboard")}>
+        <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Fee Collection</CardTitle>
+          <AttachMoneyIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
+        </CardHeader>
+        <CardContent>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{feeCollectionRate.toFixed(0)}%</Box>
+          <Progress value={feeCollectionRate} sx={{ mt: 1, height: 8 }} />
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>This term</Box>
+        </CardContent>
+      </Card>
+
+      <Card className="hover:bg-accent/50" sx={cardSx} onClick={() => onNavigate("/attendance-management")}>
+        <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Today's Attendance</CardTitle>
+          <TrendingUpIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
+        </CardHeader>
+        <CardContent>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{attendanceRate.toFixed(0)}%</Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
+            {attendancePresent} present, {attendanceAbsent} absent
+          </Box>
+        </CardContent>
+      </Card>
+
+      <Card className="hover:bg-accent/50" sx={cardSx} onClick={() => onNavigate("/principal/approvals")}>
+        <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Pending Actions</CardTitle>
+          <ErrorIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
+        </CardHeader>
+        <CardContent>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{pendingCount}</Box>
+          {pendingCount > 0 && (
+            <Badge variant="destructive" sx={{ mt: 1 }}>Needs attention</Badge>
+          )}
+          {pendingCount === 0 && (
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>All clear</Box>
+          )}
+        </CardContent>
+      </Card>
+    </Box>
+  );
+}

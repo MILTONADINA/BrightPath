@@ -267,10 +267,10 @@ export class TvetController {
   }
 
   // ========== TRADES ==========
-  @Get('trades') @ApiOperation({ summary: 'List trades' })
+  @Get('trades') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER) @ApiOperation({ summary: 'List trades' })
   getTrades(@Req() req: Request) { return this.tvetService.getTrades(req.user?.tenant_id ?? ''); }
 
-  @Get('trades/:id') @ApiOperation({ summary: 'Get trade by ID' }) @ApiParam({ name: 'id', format: 'uuid' })
+  @Get('trades/:id') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER) @ApiOperation({ summary: 'Get trade by ID' }) @ApiParam({ name: 'id', format: 'uuid' })
   getTradeById(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.tvetService.getTradeById(id, req.user?.tenant_id ?? '');
   }
@@ -294,10 +294,10 @@ export class TvetController {
   }
 
   // ========== INDUSTRY PARTNERS ==========
-  @Get('partners') @ApiOperation({ summary: 'List industry partners' })
+  @Get('partners') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER) @ApiOperation({ summary: 'List industry partners' })
   getPartners(@Req() req: Request) { return this.tvetService.getPartners(req.user?.tenant_id ?? ''); }
 
-  @Get('partners/:id') @ApiOperation({ summary: 'Get partner by ID' }) @ApiParam({ name: 'id', format: 'uuid' })
+  @Get('partners/:id') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER) @ApiOperation({ summary: 'Get partner by ID' }) @ApiParam({ name: 'id', format: 'uuid' })
   getPartnerById(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     return this.tvetService.getPartnerById(id, req.user?.tenant_id ?? '');
   }

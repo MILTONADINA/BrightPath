@@ -28,6 +28,7 @@ import request = require('supertest');
 import { RealTimeMessagesController } from './messages.controller';
 import { MessagesService } from './messages.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { DomainException } from '../common/errors/domain.exception';
@@ -104,6 +105,8 @@ describe('Messages contract integration', () => {
     })
       .overrideGuard(SupabaseGuard)
       .useValue(authGuardStub)
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
       .compile();
 
     app = module.createNestApplication();

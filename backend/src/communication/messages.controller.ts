@@ -14,6 +14,8 @@ import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiResponse } from '@ne
 import { CreateMessageDto } from './dto/create-message.dto';
 import { MessagesService } from './messages.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 
 interface AuthenticatedRequest {
   user: {
@@ -25,7 +27,8 @@ interface AuthenticatedRequest {
 @ApiTags('Messages')
 @ApiBearerAuth('supabase-jwt')
 @Controller('communication/messages')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, RolesGuard)
+@SkipRoles() // Any authenticated user can send/read their own messages
 export class MessagesController {
   constructor(private readonly messagesService: MessagesService) {}
 

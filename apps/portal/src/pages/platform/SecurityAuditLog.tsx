@@ -63,28 +63,17 @@ export default function SecurityAuditLog() {
   const data = useMemo(() => {
     if (!auditLogs) return null;
 
-    // Map to security events
-    const events: SecurityEvent[] = (auditLogs as unknown[]).map((log: Record<string, unknown>, i) => ({
+    // Map real audit logs to security events — no hardcoded/simulated data
+    const allEvents: SecurityEvent[] = (auditLogs as unknown[]).map((log: Record<string, unknown>, i) => ({
       id: (log.id as string) || `sec-${i}`,
       event_type: mapEventType(log.action as string),
       severity: mapSeverity(log.action as string),
-      user_email: "user@example.com",
-      ip_address: `102.89.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`,
-      location: "Nairobi, Kenya",
+      user_email: (log.user_email as string) || undefined,
+      ip_address: (log.ip_address as string) || "unknown",
+      location: (log.location as string) || undefined,
       details: `${log.action} on ${(log.resource_type as string) || "resource"}`,
       created_at: log.created_at as string,
     }));
-
-    // Add some simulated security events
-    const simulatedEvents: SecurityEvent[] = [
-      { id: "sec-1", event_type: "login_failed", severity: "warning", user_email: "unknown@attacker.com", ip_address: "192.168.1.100", location: "Unknown", details: "5 failed login attempts in 10 minutes", created_at: new Date(Date.now() - 30 * 60 * 1000).toISOString() },
-      { id: "sec-2", event_type: "blocked_ip", severity: "critical", ip_address: "45.33.32.156", location: "Russia", details: "IP blocked due to brute force attempt", created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() },
-      { id: "sec-3", event_type: "role_change", severity: "warning", user_email: "admin@school.edu", ip_address: "102.89.45.12", location: "Nairobi, Kenya", details: "User role changed to platform_admin", created_at: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString() },
-      { id: "sec-4", event_type: "api_key_created", severity: "info", user_email: "dev@school.edu", ip_address: "102.89.45.12", location: "Nairobi, Kenya", details: "New API key created with full access", created_at: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString() },
-      { id: "sec-5", event_type: "suspicious_activity", severity: "critical", user_email: "admin@school2.edu", ip_address: "185.220.101.42", location: "Unknown VPN", details: "Login from unusual location after password change", created_at: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString() },
-    ];
-
-    const allEvents = [...simulatedEvents, ...events].slice(0, 100);
 
     const criticalCount = allEvents.filter(e => e.severity === "critical").length;
     const warningCount = allEvents.filter(e => e.severity === "warning").length;

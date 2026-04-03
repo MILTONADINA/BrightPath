@@ -12,6 +12,7 @@ import { OnboardingService } from './onboarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { AuthenticatedRequest } from '../types/express';
 import { Public } from '../auth/public.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -47,6 +48,7 @@ export class OnboardingController {
   @ApiResponse({ status: 200, description: 'Get incomplete onboarding state' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('incomplete-state')
+  @SkipRoles() // Any authenticated user can check their onboarding state
   @ApiOperation({ summary: 'Get incomplete onboarding state for the current user' })
   async getIncompleteState(@CurrentUser() user: AuthenticatedUser) {
     return await this.onboardingService.getIncompleteState(user.sub);
@@ -57,6 +59,7 @@ export class OnboardingController {
    * Used by onboarding wizard to check current progress.
    */
   @Get('state')
+  @SkipRoles() // Any authenticated user can check their onboarding state
   @ApiOperation({ summary: 'Get onboarding state for the current user' })
   async getOnboardingState(@CurrentUser() user: AuthenticatedUser) {
     return await this.onboardingService.getOnboardingState(user.sub);
@@ -67,6 +70,7 @@ export class OnboardingController {
    * Alias for 'state' — used by EndUserOnboarding page.
    */
   @Get('status')
+  @SkipRoles() // Any authenticated user can check their onboarding status
   @ApiOperation({ summary: 'Get onboarding status for the current user' })
   async getOnboardingStatus(@CurrentUser() user: AuthenticatedUser) {
     return await this.onboardingService.getOnboardingState(user.sub);
@@ -127,6 +131,7 @@ export class OnboardingController {
    * Calls the accept_user_invitation RPC server-side.
    */
   @Post('invitation/accept')
+  @SkipRoles() // Any authenticated user can accept an invitation directed at them
   @ApiOperation({ summary: 'Accept an invitation' })
   async acceptInvitation(
     @CurrentUser() user: AuthenticatedUser,
@@ -150,6 +155,7 @@ export class OnboardingController {
    * Used by frontend to poll tenant setup completion.
    */
   @Get('profile-status')
+  @SkipRoles() // Any authenticated user can check their profile status
   @ApiOperation({ summary: 'Check current user profile tenant assignment' })
   async getProfileStatus(@CurrentUser() user: AuthenticatedUser) {
     try {

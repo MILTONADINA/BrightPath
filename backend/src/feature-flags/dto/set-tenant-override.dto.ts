@@ -14,5 +14,5 @@ export class SetTenantOverrideDto {
     example: true,
   })
   @IsBoolean()
-  enabled: boolean;
+  enabled!: boolean;
 }

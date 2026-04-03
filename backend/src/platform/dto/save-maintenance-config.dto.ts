@@ -4,7 +4,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class SaveMaintenanceConfigDto {
   @ApiProperty({ description: 'Whether maintenance mode is enabled' })
   @IsBoolean()
-  enabled: boolean;
+  enabled!: boolean;
 
   @ApiPropertyOptional({ description: 'Message to display during maintenance' })
   @IsOptional()

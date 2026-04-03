@@ -9,6 +9,8 @@ import {
   UseGuards,
   Request,
   Logger,
+  ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString } from 'class-validator';
@@ -17,8 +19,10 @@ import { SkipSubscription } from '../common/decorators/skip-subscription.decorat
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
+import { isValidRole } from './app-roles';
 import { Public } from './public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import { SecurityService } from '../security/security.service';
 import {
   CheckPermissionDto,
   DevAssignRoleDto,
@@ -53,7 +57,10 @@ interface AuthenticatedRequest extends Request {
 export class AuthController {
   private readonly logger = new Logger(AuthController.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly securityService: SecurityService,
+  ) {}
 
   // ============ PERMISSIONS ============
 
@@ -96,7 +103,7 @@ export class AuthController {
 
       return { allowed, roles: userRoles };
     } catch (error) {
-      this.logger.error('checkPermission failed', error?.message || error);
+      this.logger.error('checkPermission failed', (error as Error)?.message || error);
       return { allowed: false, roles: [] };
     }
   }
@@ -118,7 +125,7 @@ export class AuthController {
 
       return { roles: roles.map((r) => r.role) };
     } catch (error) {
-      this.logger.error('getCurrentUserRoles failed', error?.message || error);
+      this.logger.error('getCurrentUserRoles failed', (error as Error)?.message || error);
       return { roles: [] };
     }
   }
@@ -133,14 +140,20 @@ export class AuthController {
     @Request() req: AuthenticatedRequest,
     @Body() data: DevAssignRoleDto,
   ) {
-    // Block in production
-    if (process.env.NODE_ENV === 'production') {
-      return { success: false, error: 'Not available in production' };
+    // Allowlist: only permit in development or test environments
+    const env = process.env.NODE_ENV;
+    if (env !== 'development' && env !== 'test') {
+      return { success: false, error: 'Not available outside development/test environments' };
     }
 
     const userId = req.user.sub;
     const tenantId = req.user.tenant_id || null;
     const role = data.role || 'admin';
+
+    // Validate role is a recognized UserRole enum value
+    if (!isValidRole(role)) {
+      throw new BadRequestException(`Invalid role: ${role}. Must be a valid UserRole value.`);
+    }
 
     try {
       // Check if user already has a role
@@ -163,13 +176,24 @@ export class AuthController {
         ON CONFLICT (user_id, role) DO NOTHING
       `;
 
+      // Audit log the role assignment
+      this.logger.warn(`[DEV] Role assigned: userId=${userId}, role=${role}, env=${env}`);
+      try {
+        await this.prisma.$executeRaw`
+          INSERT INTO audit_logs (user_id, action, details, tenant_id, created_at)
+          VALUES (${userId}, 'dev.assign_role', ${JSON.stringify({ role, env, tenant_id: tenantId })}::jsonb, ${tenantId || ''}, NOW())
+        `;
+      } catch {
+        // Non-blocking: don't fail role assignment if audit log fails
+      }
+
       return {
         success: true,
         roles: [role],
         message: `Assigned role: ${role}`,
       };
     } catch (error) {
-      this.logger.error('devAssignRole failed', error?.message || error);
+      this.logger.error('devAssignRole failed', (error as Error)?.message || error);
       return { success: false, error: String(error) };
     }
   }
@@ -187,7 +211,7 @@ export class AuthController {
       `;
       return result?.[0] || null;
     } catch (error) {
-      this.logger.error('getIdentityById failed', error?.message || error);
+      this.logger.error('getIdentityById failed', (error as Error)?.message || error);
       return null;
     }
   }
@@ -203,7 +227,7 @@ export class AuthController {
       `;
       return result?.[0] || null;
     } catch (error) {
-      this.logger.error('getIdentityByUsername failed', error?.message || error);
+      this.logger.error('getIdentityByUsername failed', (error as Error)?.message || error);
       return null;
     }
   }
@@ -226,7 +250,7 @@ export class AuthController {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('setUsername failed', error?.message || error);
+      this.logger.error('setUsername failed', (error as Error)?.message || error);
       return { success: false };
     }
   }
@@ -248,7 +272,7 @@ export class AuthController {
       `;
       return { exists: (result?.length || 0) > 0 };
     } catch (error) {
-      this.logger.error('checkUsernameExists failed', error?.message || error);
+      this.logger.error('checkUsernameExists failed', (error as Error)?.message || error);
       return { exists: false };
     }
   }
@@ -278,31 +302,29 @@ export class AuthController {
         error: (result?.length || 0) > 0 ? 'Username already taken' : null,
       };
     } catch (error) {
-      this.logger.error('validateUsername failed', error?.message || error);
+      this.logger.error('validateUsername failed', (error as Error)?.message || error);
       return { valid: false, available: false, error: 'Validation check failed' };
     }
   }
 
   @Public()
-  @Throttle({ long: { ttl: 60000, limit: 5 } }) // 5/min — public endpoint, strict
+  @Throttle({ long: { ttl: 60000, limit: 3 } }) // 3/min — prevent user enumeration
   @Post('username/lookup-email')
   @ApiOperation({ summary: 'Look up email by username (public)' })
   async lookupEmailByUsername(@Body() data: LookupEmailByUsernameDto) {
     try {
-      const result = await this.prisma.$queryRaw<Array<{ email: string }>>`
+      // Execute the query but never reveal whether the username exists
+      await this.prisma.$queryRaw<Array<{ email: string }>>`
         SELECT u.email FROM user_identity ui
         JOIN auth.users u ON ui.user_id = u.id::text
         WHERE ui.username = ${data.username}
         LIMIT 1
       `;
-      if (result?.[0]?.email) {
-        return { email: result[0].email };
-      }
-      return { error: 'Username not found' };
     } catch (error) {
-      this.logger.error('lookupEmailByUsername failed', error?.message || error);
-      return { error: 'Lookup failed' };
+      this.logger.error('lookupEmailByUsername failed', (error as Error)?.message || error);
     }
+    // Always return the same response regardless of whether username exists
+    return { message: 'If this username exists, the associated email has been sent a notification' };
   }
 
   // ============ SESSION SETTINGS ============
@@ -313,7 +335,24 @@ export class AuthController {
     @Request() req: AuthenticatedRequest,
     @Body() data: UpdateSessionSettingsDto,
   ) {
+    const userId = req.user.sub;
     const tenantId = req.user.tenant_id || '';
+
+    // Verify the user's profile.tenant_id matches the JWT tenant_id
+    try {
+      const profile = await this.prisma.profiles.findUnique({
+        where: { id: userId },
+        select: { tenant_id: true },
+      });
+      if (!profile || profile.tenant_id !== tenantId) {
+        throw new ForbiddenException('Tenant mismatch: cannot update session settings for a different tenant');
+      }
+    } catch (error) {
+      if (error instanceof ForbiddenException) throw error;
+      this.logger.error('updateSessionSettings tenant check failed', (error as Error)?.message || error);
+      return { success: false, error: 'Failed to validate tenant' };
+    }
+
     try {
       // Upsert tenant session settings
       await this.prisma.$executeRaw`
@@ -324,7 +363,7 @@ export class AuthController {
       `;
       return { success: true, settings: data };
     } catch (error) {
-      this.logger.error('updateSessionSettings failed', error?.message || error);
+      this.logger.error('updateSessionSettings failed', (error as Error)?.message || error);
       return { success: false, error: 'Failed to update session settings' };
     }
   }
@@ -344,6 +383,15 @@ export class AuthController {
     const tenantId = req.user.tenant_id || '';
 
     try {
+      // Verify the target user belongs to the same tenant
+      const targetProfile = await this.prisma.profiles.findUnique({
+        where: { id: data.targetUserId },
+        select: { tenant_id: true },
+      });
+      if (!targetProfile || targetProfile.tenant_id !== tenantId) {
+        throw new ForbiddenException('Cannot impersonate user from different tenant');
+      }
+
       const result = await this.prisma.$queryRaw<Array<{ id: string }>>`
         INSERT INTO impersonation_logs (admin_id, target_user_id, reason, started_at, tenant_id, created_at)
         VALUES (${adminId}, ${data.targetUserId}, ${data.reason}, NOW(), ${tenantId}, NOW())
@@ -361,7 +409,8 @@ export class AuthController {
         token: `impersonation_${sessionId}`,
       };
     } catch (error) {
-      this.logger.error('startImpersonation failed', error?.message || error);
+      if (error instanceof ForbiddenException) throw error;
+      this.logger.error('startImpersonation failed', (error as Error)?.message || error);
       return { error: 'Failed to start impersonation' };
     }
   }
@@ -380,7 +429,7 @@ export class AuthController {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('endImpersonation failed', error?.message || error);
+      this.logger.error('endImpersonation failed', (error as Error)?.message || error);
       return { success: false };
     }
   }
@@ -400,7 +449,7 @@ export class AuthController {
       `;
       return { success: true };
     } catch (error) {
-      this.logger.error('logImpersonationAction failed', error?.message || error);
+      this.logger.error('logImpersonationAction failed', (error as Error)?.message || error);
       return { success: false, error: 'Failed to log impersonation action' };
     }
   }

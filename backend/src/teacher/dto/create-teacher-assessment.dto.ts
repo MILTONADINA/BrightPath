@@ -5,19 +5,19 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class CreateTeacherAssessmentDto {
   @ApiProperty({ description: 'Assessment title' })
   @IsString()
-  title: string;
+  title!: string;
 
   @ApiProperty({ description: 'Assessment type (e.g. quiz, exam, cat)' })
   @IsString()
-  type: string;
+  type!: string;
 
   @ApiProperty({ description: 'Class ID this assessment belongs to' })
   @IsString()
-  class_id: string;
+  class_id!: string;
 
   @ApiProperty({ description: 'Subject ID this assessment belongs to' })
   @IsString()
-  subject_id: string;
+  subject_id!: string;
 
   @ApiPropertyOptional({ description: 'Assessment date (ISO 8601)' })
   @IsOptional()

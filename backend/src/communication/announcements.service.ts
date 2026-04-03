@@ -22,7 +22,7 @@ export class AnnouncementsService {
     });
   }
 
-  async findAll(userId: string, targetAudience?: string) {
+  async findAll(userId: string, page = 1, limit = 25, targetAudience?: string) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
@@ -34,14 +34,28 @@ export class AnnouncementsService {
       ...(targetAudience ? { target_audience: targetAudience } : {}),
     };
 
-    return this.prisma.announcements.findMany({
-      where,
-      take: 100,
-      orderBy: { created_at: 'desc' },
-      include: {
-        users: { select: { first_name: true, last_name: true } },
+    const [data, total] = await Promise.all([
+      this.prisma.announcements.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { created_at: 'desc' },
+        include: {
+          users: { select: { first_name: true, last_name: true } },
+        },
+      }),
+      this.prisma.announcements.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        hasMore: page * limit < total,
       },
-    });
+    };
   }
 
   async findOne(id: string, tenantId: string) {

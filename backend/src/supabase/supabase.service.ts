@@ -9,7 +9,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 @Injectable()
 export class SupabaseService implements OnModuleInit {
   private readonly logger = new Logger(SupabaseService.name);
-  private client: SupabaseClient;
+  private client!: SupabaseClient;
 
   constructor(private readonly configService: ConfigService) {}
 

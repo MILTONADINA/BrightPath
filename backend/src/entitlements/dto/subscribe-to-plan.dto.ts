@@ -4,7 +4,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class SubscribeToPlanDto {
   @ApiProperty({ description: 'Plan identifier', format: 'uuid' })
   @IsUUID()
-  planId: string;
+  planId!: string;
 
   @ApiPropertyOptional({ description: 'Whether to start a trial period', default: true })
   @IsOptional()

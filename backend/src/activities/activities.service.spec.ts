@@ -95,10 +95,12 @@ describe('ActivitiesService', () => {
       mockPrismaService.extra_curricular_activities.findMany.mockResolvedValue(
         mockActivities,
       );
+      mockPrismaService.extra_curricular_activities.count.mockResolvedValue(2);
 
       const result = await service.findAllActivities('tenant-1');
 
-      expect(result).toHaveLength(2);
+      expect(result.data).toHaveLength(2);
+      expect(result.meta.total).toBe(2);
       expect(
         mockPrismaService.extra_curricular_activities.findMany,
       ).toHaveBeenCalled();

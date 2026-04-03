@@ -28,6 +28,7 @@ import {
   NotifyGradeReleaseDto,
 } from './dto/notifications.dto';
 import { RegisterDeviceTokenDto, UnregisterDeviceTokenDto } from './dto/device-token.dto';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 interface AuthenticatedUser {
   sub: string;
@@ -76,9 +77,10 @@ export class NotificationController {
   async getNotifications(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: NotificationsQueryDto,
+    @Query() pagination: PaginationQueryDto,
   ) {
     return this.notificationService.getUserNotifications(user.sub, user.tenant_id ?? '', {
-      limit: query.limit,
+      limit: pagination.limit ?? query.limit ?? 25,
       unreadOnly: query.unreadOnly === 'true',
     });
   }

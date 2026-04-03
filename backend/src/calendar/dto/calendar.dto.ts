@@ -22,7 +22,7 @@ export class CreateCalendarEventDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  title: string;
+  title!: string;
 
   @ApiPropertyOptional({ description: 'Event description' })
   @IsOptional()
@@ -32,11 +32,11 @@ export class CreateCalendarEventDto {
 
   @ApiProperty({ description: 'Start date/time', example: '2026-03-25T09:00:00Z' })
   @IsDateString()
-  startDate: string;
+  startDate!: string;
 
   @ApiProperty({ description: 'End date/time', example: '2026-03-25T10:00:00Z' })
   @IsDateString()
-  endDate: string;
+  endDate!: string;
 
   @ApiPropertyOptional({
     description: 'Event type',
@@ -136,30 +136,30 @@ export class AcademicYearTermDto {
   @ApiProperty({ description: 'Term name', example: 'Term 1' })
   @IsString()
   @IsNotEmpty()
-  name: string;
+  name!: string;
 
   @ApiProperty({ description: 'Term start date', example: '2026-01-15' })
   @IsDateString()
-  startDate: string;
+  startDate!: string;
 
   @ApiProperty({ description: 'Term end date', example: '2026-04-10' })
   @IsDateString()
-  endDate: string;
+  endDate!: string;
 }
 
 export class CreateAcademicYearCalendarDto {
   @ApiProperty({ description: 'Academic year name', example: '2026-2027' })
   @IsString()
   @IsNotEmpty()
-  name: string;
+  name!: string;
 
   @ApiProperty({ description: 'Academic year start date', example: '2026-01-15' })
   @IsDateString()
-  startDate: string;
+  startDate!: string;
 
   @ApiProperty({ description: 'Academic year end date', example: '2026-12-10' })
   @IsDateString()
-  endDate: string;
+  endDate!: string;
 
   @ApiPropertyOptional({ description: 'Terms within the academic year', type: [AcademicYearTermDto] })
   @IsOptional()
@@ -174,16 +174,16 @@ export class CreateAcademicYearCalendarDto {
 export class CheckConflictsDto {
   @ApiProperty({ description: 'Check start date/time', example: '2026-03-25T09:00:00Z' })
   @IsDateString()
-  startDate: string;
+  startDate!: string;
 
   @ApiProperty({ description: 'Check end date/time', example: '2026-03-25T10:00:00Z' })
   @IsDateString()
-  endDate: string;
+  endDate!: string;
 
   @ApiProperty({ description: 'User/attendee IDs to check for conflicts', type: [String] })
   @IsArray()
   @IsUUID('4', { each: true })
-  attendees: string[];
+  attendees!: string[];
 }
 
 // ============ EXPORT ============
@@ -191,9 +191,9 @@ export class CheckConflictsDto {
 export class ExportCalendarQueryDto {
   @ApiProperty({ description: 'Export start date', example: '2026-01-01' })
   @IsDateString()
-  startDate: string;
+  startDate!: string;
 
   @ApiProperty({ description: 'Export end date', example: '2026-12-31' })
   @IsDateString()
-  endDate: string;
+  endDate!: string;
 }

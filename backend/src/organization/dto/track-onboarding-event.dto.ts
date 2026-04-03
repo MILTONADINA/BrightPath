@@ -6,13 +6,13 @@ export class TrackOnboardingEventDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  eventType: string;
+  eventType!: string;
 
   @ApiProperty({ description: 'Name of the onboarding step', maxLength: 100, example: 'school_info' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  stepName: string;
+  stepName!: string;
 
   @ApiPropertyOptional({ description: 'Additional metadata for the event', example: { duration_ms: 3200 } })
   @IsOptional()

@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class MessageSenderDto {
   @ApiProperty({ description: 'User ID of the sender' })
-  id: string;
+  id!: string;
 
   @ApiPropertyOptional({ description: 'Display name of the sender' })
   displayName?: string;
@@ -10,19 +10,19 @@ export class MessageSenderDto {
 
 export class MessageResponseDto {
   @ApiProperty({ description: 'Message ID' })
-  id: string;
+  id!: string;
 
   @ApiProperty({ description: 'Conversation ID' })
-  conversationId: string;
+  conversationId!: string;
 
   @ApiProperty({ description: 'Sender information', type: MessageSenderDto })
-  sender: MessageSenderDto;
+  sender!: MessageSenderDto;
 
   @ApiProperty({ description: 'Message content' })
-  content: string;
+  content!: string;
 
   @ApiProperty({ description: 'Content type (text, image, file, system)' })
-  contentType: string;
+  contentType!: string;
 
   @ApiPropertyOptional({ description: 'Attachment URL if present' })
   attachmentUrl?: string | null;
@@ -34,10 +34,10 @@ export class MessageResponseDto {
   replyToId?: string | null;
 
   @ApiProperty({ description: 'Whether the message has been edited' })
-  isEdited: boolean;
+  isEdited!: boolean;
 
   @ApiProperty({ description: 'Message creation timestamp' })
-  createdAt: string;
+  createdAt!: string;
 
   @ApiPropertyOptional({ description: 'Message last update timestamp' })
   updatedAt?: string;
@@ -45,16 +45,16 @@ export class MessageResponseDto {
 
 export class ConversationResponseDto {
   @ApiProperty({ description: 'Conversation ID' })
-  id: string;
+  id!: string;
 
   @ApiProperty({ description: 'Conversation type (direct or group)' })
-  type: string;
+  type!: string;
 
   @ApiPropertyOptional({ description: 'Conversation title (for group conversations)' })
   title?: string | null;
 
   @ApiProperty({ description: 'List of participant user IDs' })
-  participants: ConversationParticipantDto[];
+  participants!: ConversationParticipantDto[];
 
   @ApiPropertyOptional({ description: 'Last message in the conversation' })
   lastMessage?: MessageResponseDto | null;
@@ -63,33 +63,33 @@ export class ConversationResponseDto {
   lastMessageAt?: string | null;
 
   @ApiProperty({ description: 'Number of unread messages for the requesting user' })
-  unreadCount: number;
+  unreadCount!: number;
 
   @ApiProperty({ description: 'Conversation creation timestamp' })
-  createdAt: string;
+  createdAt!: string;
 }
 
 export class ConversationParticipantDto {
   @ApiProperty({ description: 'User ID' })
-  userId: string;
+  userId!: string;
 
   @ApiPropertyOptional({ description: 'Display name' })
   displayName?: string;
 
   @ApiProperty({ description: 'Role in conversation (member, admin)' })
-  role: string;
+  role!: string;
 
   @ApiProperty({ description: 'When the user joined' })
-  joinedAt: string;
+  joinedAt!: string;
 }
 
 export class PaginatedMessagesResponseDto {
   @ApiProperty({ description: 'List of messages', type: [MessageResponseDto] })
-  data: MessageResponseDto[];
+  data!: MessageResponseDto[];
 
   @ApiPropertyOptional({ description: 'Cursor for next page (ID of oldest message returned)' })
   nextCursor?: string | null;
 
   @ApiProperty({ description: 'Whether there are more messages' })
-  hasMore: boolean;
+  hasMore!: boolean;
 }

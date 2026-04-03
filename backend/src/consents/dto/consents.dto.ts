@@ -11,7 +11,7 @@ export class GrantConsentDto {
   @ApiProperty({ description: 'Consent type (e.g. analytics, marketing, data_processing)' })
   @IsString()
   @MaxLength(255)
-  type: string;
+  type!: string;
 
   @ApiPropertyOptional({ description: 'Consent version', default: '1.0' })
   @IsOptional()
@@ -24,17 +24,17 @@ export class RevokeConsentDto {
   @ApiProperty({ description: 'Consent type to revoke' })
   @IsString()
   @MaxLength(255)
-  type: string;
+  type!: string;
 }
 
 export class BatchCheckConsentsDto {
   @ApiProperty({ description: 'List of user IDs to check', type: [String] })
   @IsArray()
   @IsUUID('4', { each: true })
-  userIds: string[];
+  userIds!: string[];
 
   @ApiProperty({ description: 'Consent type to check' })
   @IsString()
   @MaxLength(255)
-  type: string;
+  type!: string;
 }

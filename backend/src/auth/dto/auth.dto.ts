@@ -20,7 +20,7 @@ export class CheckPermissionDto {
   @ApiProperty({ description: 'Action to check permission for' })
   @IsString()
   @MaxLength(255)
-  action: string;
+  action!: string;
 
   @ApiPropertyOptional({ description: 'Entity type for the permission check' })
   @IsOptional()
@@ -52,7 +52,7 @@ export class SetUsernameDto {
   @ApiProperty({ description: 'Username to set' })
   @IsString()
   @MaxLength(255)
-  username: string;
+  username!: string;
 }
 
 export class ValidateUsernameDto {
@@ -62,14 +62,14 @@ export class ValidateUsernameDto {
     message: 'Username must be 3-20 characters, alphanumeric or underscore',
   })
   @MaxLength(20)
-  username: string;
+  username!: string;
 }
 
 export class LookupEmailByUsernameDto {
   @ApiProperty({ description: 'Username to look up' })
   @IsString()
   @MaxLength(255)
-  username: string;
+  username!: string;
 }
 
 export class UpdateSessionSettingsDto {
@@ -96,19 +96,19 @@ export class UpdateSessionSettingsDto {
 export class StartImpersonationDto {
   @ApiProperty({ description: 'ID of the user to impersonate' })
   @IsUUID('4')
-  targetUserId: string;
+  targetUserId!: string;
 
   @ApiProperty({ description: 'Reason for impersonation' })
   @IsString()
   @MaxLength(2000)
-  reason: string;
+  reason!: string;
 }
 
 export class LogImpersonationActionDto {
   @ApiProperty({ description: 'Action performed during impersonation' })
   @IsString()
   @MaxLength(255)
-  action: string;
+  action!: string;
 
   @ApiPropertyOptional({ description: 'Additional details about the action' })
   @IsOptional()

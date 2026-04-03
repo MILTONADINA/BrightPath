@@ -21,7 +21,7 @@ export class ConfirmUploadDto {
   })
   @IsString()
   @MaxLength(512)
-  path: string;
+  path!: string;
 
   @ApiProperty({
     description: 'File category (must match the original upload request)',
@@ -29,7 +29,7 @@ export class ConfirmUploadDto {
     example: FileCategory.AVATAR,
   })
   @IsEnum(FileCategory)
-  category: FileCategory;
+  category!: FileCategory;
 
   @ApiPropertyOptional({
     description:

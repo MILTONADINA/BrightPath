@@ -12,26 +12,26 @@ import {
 export class CreateIncidentDto {
   @ApiProperty({ description: 'Student ID involved', format: 'uuid' })
   @IsUUID()
-  student_id: string;
+  student_id!: string;
 
   @ApiProperty({ description: 'Type of incident', example: 'fighting' })
   @IsString()
   @IsNotEmpty()
-  incident_type: string;
+  incident_type!: string;
 
   @ApiProperty({ description: 'Incident description' })
   @IsString()
   @IsNotEmpty()
-  description: string;
+  description!: string;
 
   @ApiProperty({ description: 'Severity level', example: 'major' })
   @IsString()
   @IsNotEmpty()
-  severity: string;
+  severity!: string;
 
   @ApiProperty({ description: 'Date of the incident' })
   @IsDateString()
-  incident_date: string;
+  incident_date!: string;
 
   @ApiPropertyOptional({ description: 'Incident status', example: 'reported' })
   @IsOptional()
@@ -81,16 +81,16 @@ export class UpdateIncidentDto {
 export class CreateActionDto {
   @ApiProperty({ description: 'Related incident ID', format: 'uuid' })
   @IsUUID()
-  incident_id: string;
+  incident_id!: string;
 
   @ApiProperty({ description: 'Type of action', example: 'detention' })
   @IsString()
   @IsNotEmpty()
-  action_type: string;
+  action_type!: string;
 
   @ApiProperty({ description: 'Action date' })
   @IsDateString()
-  action_date: string;
+  action_date!: string;
 
   @ApiPropertyOptional({ description: 'Duration in days' })
   @IsOptional()
@@ -136,16 +136,16 @@ export class CompleteActionDto {
 export class CreateHearingDto {
   @ApiProperty({ description: 'Related incident ID', format: 'uuid' })
   @IsUUID()
-  incident_id: string;
+  incident_id!: string;
 
   @ApiProperty({ description: 'Hearing date' })
   @IsDateString()
-  hearing_date: string;
+  hearing_date!: string;
 
   @ApiProperty({ description: 'Decision status', example: 'pending' })
   @IsString()
   @IsNotEmpty()
-  decision: string;
+  decision!: string;
 
   @ApiProperty({ description: 'Panel members (JSON array)', example: ['Principal', 'HOD'] })
   panel_members: any;
@@ -201,12 +201,12 @@ export class RecordHearingOutcomeDto {
   @ApiProperty({ description: 'Decision made at hearing', example: 'suspension' })
   @IsString()
   @IsNotEmpty()
-  decision: string;
+  decision!: string;
 
   @ApiProperty({ description: 'Notes on the decision' })
   @IsString()
   @IsNotEmpty()
-  notes: string;
+  notes!: string;
 
   @ApiPropertyOptional({ description: 'Sanction recommended' })
   @IsOptional()
@@ -219,20 +219,20 @@ export class RecordHearingOutcomeDto {
 export class CreateSanctionDto {
   @ApiProperty({ description: 'Related incident ID', format: 'uuid' })
   @IsUUID()
-  incident_id: string;
+  incident_id!: string;
 
   @ApiProperty({ description: 'Student ID', format: 'uuid' })
   @IsUUID()
-  student_id: string;
+  student_id!: string;
 
   @ApiProperty({ description: 'Type of sanction', example: 'suspension' })
   @IsString()
   @IsNotEmpty()
-  sanction_type: string;
+  sanction_type!: string;
 
   @ApiProperty({ description: 'Start date of sanction' })
   @IsDateString()
-  start_date: string;
+  start_date!: string;
 
   @ApiPropertyOptional({ description: 'Sanction status', example: 'active' })
   @IsOptional()
@@ -303,16 +303,16 @@ export class CompleteSanctionDto {
 export class CreateCounselingSessionDto {
   @ApiProperty({ description: 'Student ID', format: 'uuid' })
   @IsUUID()
-  student_id: string;
+  student_id!: string;
 
   @ApiProperty({ description: 'Reason for counseling session' })
   @IsString()
   @IsNotEmpty()
-  reason: string;
+  reason!: string;
 
   @ApiProperty({ description: 'Session date' })
   @IsDateString()
-  session_date: string;
+  session_date!: string;
 
   @ApiPropertyOptional({ description: 'Session type', example: 'individual' })
   @IsOptional()

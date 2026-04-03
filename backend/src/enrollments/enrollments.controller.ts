@@ -22,6 +22,7 @@ import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 import { BatchWithdrawEnrollmentDto } from './dto/batch-withdraw-enrollment.dto';
 import { WithdrawEnrollmentDto } from './dto/withdraw-enrollment.dto';
@@ -49,6 +50,7 @@ export class EnrollmentsController {
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   async findAll(
     @Req() req: Request,
+    @Query() pagination: PaginationQueryDto,
     @Query('classSectionId') classSectionId?: string,
     @Query('academicYearId') academicYearId?: string,
     @Query('status') status?: string,
@@ -58,6 +60,8 @@ export class EnrollmentsController {
       classSectionId,
       academicYearId,
       status,
+      page: pagination.page ?? 1,
+      limit: pagination.limit ?? 25,
     });
   }
 

@@ -11,7 +11,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class SmsRecipientDto {
   @ApiProperty({ description: 'Recipient phone number' })
   @IsString()
-  phone: string;
+  phone!: string;
 
   @ApiPropertyOptional({ description: 'Recipient name' })
   @IsString()
@@ -24,11 +24,11 @@ export class SendSmsDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => SmsRecipientDto)
-  recipients: SmsRecipientDto[];
+  recipients!: SmsRecipientDto[];
 
   @ApiProperty({ description: 'SMS message content' })
   @IsString()
-  message: string;
+  message!: string;
 
   @ApiPropertyOptional({ description: 'Sender ID for the SMS' })
   @IsString()
@@ -39,11 +39,11 @@ export class SendSmsDto {
 export class SendBulkSmsDto {
   @ApiProperty({ description: 'Type of recipient group', enum: ['all_parents', 'class', 'grade_level', 'custom'] })
   @IsEnum(['all_parents', 'class', 'grade_level', 'custom'])
-  recipientType: 'all_parents' | 'class' | 'grade_level' | 'custom';
+  recipientType!: 'all_parents' | 'class' | 'grade_level' | 'custom';
 
   @ApiProperty({ description: 'SMS message content' })
   @IsString()
-  message: string;
+  message!: string;
 
   @ApiPropertyOptional({ description: 'Filter identifiers for the recipient group', type: [String] })
   @IsArray()

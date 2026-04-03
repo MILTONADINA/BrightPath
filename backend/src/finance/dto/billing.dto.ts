@@ -16,37 +16,37 @@ export class IncrementUsageDto {
   @ApiProperty({ description: 'Feature key to increment', example: 'bulk_import' })
   @IsNotEmpty()
   @IsString()
-  featureKey: string;
+  featureKey!: string;
 
   @ApiProperty({ description: 'Amount to increment by', example: 1, minimum: 1 })
   @IsNotEmpty()
   @IsNumber()
   @Min(1)
-  increment: number;
+  increment!: number;
 }
 
 export class CheckRateLimitDto {
   @ApiProperty({ description: 'Operation to check', example: 'bulk_import' })
   @IsNotEmpty()
   @IsString()
-  operation: string;
+  operation!: string;
 
   @ApiProperty({ description: 'Number of operations to check against limit', example: 1, minimum: 1 })
   @IsNotEmpty()
   @IsNumber()
   @Min(1)
-  count: number;
+  count!: number;
 }
 
 export class RecordUsageDto {
   @ApiProperty({ description: 'Operation to record', example: 'export' })
   @IsNotEmpty()
   @IsString()
-  operation: string;
+  operation!: string;
 
   @ApiProperty({ description: 'Number of operations to record', example: 1, minimum: 1 })
   @IsNotEmpty()
   @IsNumber()
   @Min(1)
-  count: number;
+  count!: number;
 }

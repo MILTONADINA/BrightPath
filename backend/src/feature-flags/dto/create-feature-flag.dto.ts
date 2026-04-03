@@ -11,7 +11,7 @@ export class CreateFeatureFlagDto {
   @Matches(/^[a-z0-9]+(-[a-z0-9]+)*$/, {
     message: 'key must be kebab-case (e.g. my-feature)',
   })
-  key: string;
+  key!: string;
 
   @ApiProperty({
     description: 'Human-readable name',
@@ -19,7 +19,7 @@ export class CreateFeatureFlagDto {
   })
   @IsString()
   @MaxLength(100)
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({
     description: 'Description of what this flag controls',

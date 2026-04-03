@@ -21,20 +21,20 @@ export class CreateVehicleDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
-  vehicle_registration: string;
+  vehicle_registration!: string;
 
   @ApiProperty({ description: 'Vehicle type', example: 'bus' })
   @IsString()
   @IsNotEmpty()
-  vehicle_type: string;
+  vehicle_type!: string;
 
   @ApiProperty({ description: 'Seating capacity', example: 30 })
   @IsInt()
-  capacity: number;
+  capacity!: number;
 
   @ApiProperty({ description: 'Organization ID', format: 'uuid' })
   @IsUUID()
-  organization_id: string;
+  organization_id!: string;
 
   @ApiPropertyOptional({ description: 'Vehicle make', example: 'Toyota' })
   @IsOptional()
@@ -146,30 +146,30 @@ export class CreateDriverDto {
   @ApiProperty({ description: 'Driver first name', example: 'John' })
   @IsString()
   @IsNotEmpty()
-  first_name: string;
+  first_name!: string;
 
   @ApiProperty({ description: 'Driver last name', example: 'Doe' })
   @IsString()
   @IsNotEmpty()
-  last_name: string;
+  last_name!: string;
 
   @ApiProperty({ description: 'Phone number', example: '+254712345678' })
   @IsString()
   @IsNotEmpty()
-  phone: string;
+  phone!: string;
 
   @ApiProperty({ description: 'License number' })
   @IsString()
   @IsNotEmpty()
-  license_number: string;
+  license_number!: string;
 
   @ApiProperty({ description: 'License expiry date' })
   @IsDateString()
-  license_expiry: string;
+  license_expiry!: string;
 
   @ApiProperty({ description: 'Organization ID', format: 'uuid' })
   @IsUUID()
-  organization_id: string;
+  organization_id!: string;
 
   @ApiPropertyOptional({ description: 'Staff ID', format: 'uuid' })
   @IsOptional()
@@ -239,7 +239,7 @@ export class UpdateDriverDto {
 export class AssignDriverToVehicleDto {
   @ApiProperty({ description: 'Vehicle ID to assign', format: 'uuid' })
   @IsUUID()
-  vehicleId: string;
+  vehicleId!: string;
 }
 
 // ============ ROUTES ============
@@ -249,11 +249,11 @@ export class CreateRouteDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  route_name: string;
+  route_name!: string;
 
   @ApiProperty({ description: 'Organization ID', format: 'uuid' })
   @IsUUID()
-  organization_id: string;
+  organization_id!: string;
 
   @ApiPropertyOptional({ description: 'Vehicle registration for this route' })
   @IsOptional()
@@ -350,11 +350,11 @@ export class CreateRouteStopDto {
   @ApiProperty({ description: 'Stop name', example: 'Westlands Junction' })
   @IsString()
   @IsNotEmpty()
-  stop_name: string;
+  stop_name!: string;
 
   @ApiProperty({ description: 'Stop order / sequence number', example: 1 })
   @IsInt()
-  stop_order: number;
+  stop_order!: number;
 
   @ApiPropertyOptional({ description: 'Pickup time' })
   @IsOptional()
@@ -402,11 +402,11 @@ export class UpdateRouteStopDto {
 export class StopOrderItemDto {
   @ApiProperty({ description: 'Stop ID', format: 'uuid' })
   @IsUUID()
-  stopId: string;
+  stopId!: string;
 
   @ApiProperty({ description: 'New order', example: 1 })
   @IsInt()
-  order: number;
+  order!: number;
 }
 
 export class ReorderStopsDto {
@@ -414,7 +414,7 @@ export class ReorderStopsDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => StopOrderItemDto)
-  stops: StopOrderItemDto[];
+  stops!: StopOrderItemDto[];
 }
 
 // ============ STUDENT ASSIGNMENTS ============
@@ -422,11 +422,11 @@ export class ReorderStopsDto {
 export class AssignStudentDto {
   @ApiProperty({ description: 'Student ID', format: 'uuid' })
   @IsUUID()
-  studentId: string;
+  studentId!: string;
 
   @ApiProperty({ description: 'Route ID', format: 'uuid' })
   @IsUUID()
-  routeId: string;
+  routeId!: string;
 
   @ApiPropertyOptional({ description: 'Stop ID', format: 'uuid' })
   @IsOptional()

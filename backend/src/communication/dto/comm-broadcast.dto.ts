@@ -6,12 +6,12 @@ export class CommCreateBroadcastDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(5000)
-  message: string;
+  message!: string;
 
   @ApiProperty({ description: 'Recipient type (role or group)', example: 'parents' })
   @IsString()
   @IsNotEmpty()
-  recipient_type: string;
+  recipient_type!: string;
 
   @ApiPropertyOptional({ description: 'Filter to specific IDs within the recipient type', type: [String] })
   @IsOptional()

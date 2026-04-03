@@ -33,7 +33,7 @@ export class SuggestMessageDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(2000)
-  context: string;
+  context!: string;
 
   @ApiProperty({
     description: 'Recipient type',
@@ -41,7 +41,7 @@ export class SuggestMessageDto {
   })
   @IsString()
   @IsIn(['parent', 'student', 'staff'])
-  recipientType: 'parent' | 'student' | 'staff';
+  recipientType!: 'parent' | 'student' | 'staff';
 
   @ApiProperty({
     description: 'Message type',
@@ -49,7 +49,7 @@ export class SuggestMessageDto {
   })
   @IsString()
   @IsIn(['announcement', 'reminder', 'notification', 'feedback'])
-  messageType: 'announcement' | 'reminder' | 'notification' | 'feedback';
+  messageType!: 'announcement' | 'reminder' | 'notification' | 'feedback';
 }
 
 export class GenerateHomeworkDto {
@@ -57,19 +57,19 @@ export class GenerateHomeworkDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  subject: string;
+  subject!: string;
 
   @ApiProperty({ description: 'Topic name', maxLength: 255 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  topic: string;
+  topic!: string;
 
   @ApiProperty({ description: 'Grade level', maxLength: 50 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
-  gradeLevel: string;
+  gradeLevel!: string;
 
   @ApiProperty({
     description: 'Difficulty level',
@@ -77,7 +77,7 @@ export class GenerateHomeworkDto {
   })
   @IsString()
   @IsIn(['easy', 'medium', 'hard'])
-  difficulty: 'easy' | 'medium' | 'hard';
+  difficulty!: 'easy' | 'medium' | 'hard';
 
   @ApiPropertyOptional({ description: 'Number of questions', minimum: 1, maximum: 50 })
   @IsOptional()
@@ -92,15 +92,15 @@ export class TranslateTextDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(5000)
-  text: string;
+  text!: string;
 
   @ApiProperty({ description: 'Source language', enum: ['en', 'fr', 'sw'] })
   @IsString()
   @IsIn(['en', 'fr', 'sw'])
-  from: 'en' | 'fr' | 'sw';
+  from!: 'en' | 'fr' | 'sw';
 
   @ApiProperty({ description: 'Target language', enum: ['en', 'fr', 'sw'] })
   @IsString()
   @IsIn(['en', 'fr', 'sw'])
-  to: 'en' | 'fr' | 'sw';
+  to!: 'en' | 'fr' | 'sw';
 }

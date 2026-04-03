@@ -4,15 +4,15 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class CreateCounselingSessionDto {
   @ApiProperty({ description: 'Student ID' })
   @IsString()
-  student_id: string;
+  student_id!: string;
 
   @ApiProperty({ description: 'Counselor user ID' })
   @IsString()
-  counselor_id: string;
+  counselor_id!: string;
 
   @ApiProperty({ description: 'Session date (ISO 8601)' })
   @IsString()
-  session_date: string;
+  session_date!: string;
 
   @ApiPropertyOptional({ description: 'Type of counseling session' })
   @IsOptional()
@@ -21,7 +21,7 @@ export class CreateCounselingSessionDto {
 
   @ApiProperty({ description: 'Reason for the session' })
   @IsString()
-  reason: string;
+  reason!: string;
 
   @ApiPropertyOptional({ description: 'Additional notes' })
   @IsOptional()

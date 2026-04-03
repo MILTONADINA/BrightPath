@@ -15,19 +15,19 @@ import {
 class BulkEnrollmentItemDto {
   @ApiProperty({ description: 'Student ID' })
   @IsUUID('4')
-  student_id: string;
+  student_id!: string;
 
   @ApiProperty({ description: 'Class section ID' })
   @IsUUID('4')
-  class_section_id: string;
+  class_section_id!: string;
 
   @ApiProperty({ description: 'Grade level ID' })
   @IsUUID('4')
-  grade_level_id: string;
+  grade_level_id!: string;
 
   @ApiProperty({ description: 'Academic year ID' })
   @IsUUID('4')
-  academic_year_id: string;
+  academic_year_id!: string;
 }
 
 export class BulkEnrollDto {
@@ -36,7 +36,7 @@ export class BulkEnrollDto {
   @ArrayMinSize(1)
   @ValidateNested({ each: true })
   @Type(() => BulkEnrollmentItemDto)
-  enrollments: BulkEnrollmentItemDto[];
+  enrollments!: BulkEnrollmentItemDto[];
 }
 
 export class BulkEnrollStudentsDto {
@@ -44,37 +44,37 @@ export class BulkEnrollStudentsDto {
   @IsArray()
   @ArrayMinSize(1)
   @IsUUID('4', { each: true })
-  studentIds: string[];
+  studentIds!: string[];
 
   @ApiProperty({ description: 'Class section ID' })
   @IsUUID('4')
-  classSectionId: string;
+  classSectionId!: string;
 
   @ApiProperty({ description: 'Grade level ID' })
   @IsUUID('4')
-  gradeLevelId: string;
+  gradeLevelId!: string;
 
   @ApiProperty({ description: 'Academic year ID' })
   @IsUUID('4')
-  academicYearId: string;
+  academicYearId!: string;
 }
 
 export class PromoteEnrollmentsDto {
   @ApiProperty({ description: 'Source class section ID' })
   @IsUUID('4')
-  fromClassSectionId: string;
+  fromClassSectionId!: string;
 
   @ApiProperty({ description: 'Target class section ID' })
   @IsUUID('4')
-  toClassSectionId: string;
+  toClassSectionId!: string;
 
   @ApiProperty({ description: 'Target grade level ID' })
   @IsUUID('4')
-  toGradeLevelId: string;
+  toGradeLevelId!: string;
 
   @ApiProperty({ description: 'Academic year ID' })
   @IsUUID('4')
-  academicYearId: string;
+  academicYearId!: string;
 }
 
 export class BatchPromoteDto {
@@ -82,19 +82,19 @@ export class BatchPromoteDto {
   @IsArray()
   @ArrayMinSize(1)
   @IsUUID('4', { each: true })
-  enrollmentIds: string[];
+  enrollmentIds!: string[];
 
   @ApiProperty({ description: 'Target class section ID' })
   @IsUUID('4')
-  toClassSectionId: string;
+  toClassSectionId!: string;
 
   @ApiProperty({ description: 'Target grade level ID' })
   @IsUUID('4')
-  toGradeLevelId: string;
+  toGradeLevelId!: string;
 
   @ApiProperty({ description: 'Academic year ID' })
   @IsUUID('4')
-  academicYearId: string;
+  academicYearId!: string;
 }
 
 export class UpdateEnrollmentDto {

@@ -19,7 +19,7 @@ export class CreateAssetCategoryDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  category_name: string;
+  category_name!: string;
 
   @ApiPropertyOptional({ description: 'Category description' })
   @IsOptional()
@@ -47,7 +47,7 @@ export class CreateAssetDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  asset_name: string;
+  asset_name!: string;
 
   @ApiPropertyOptional({ description: 'Asset description' })
   @IsOptional()
@@ -184,7 +184,7 @@ export class AssignAssetDto {
   @ApiProperty({ description: 'User ID to assign asset to', format: 'uuid' })
   @IsString()
   @IsNotEmpty()
-  assigned_to: string;
+  assigned_to!: string;
 
   @ApiPropertyOptional({ description: 'Assignment notes' })
   @IsOptional()
@@ -197,12 +197,12 @@ export class AssignAssetDto {
 export class AssetTransferItemDto {
   @ApiProperty({ description: 'Asset ID', format: 'uuid' })
   @IsUUID()
-  asset_id: string;
+  asset_id!: string;
 
   @ApiProperty({ description: 'Recipient user ID' })
   @IsString()
   @IsNotEmpty()
-  to_user: string;
+  to_user!: string;
 
   @ApiPropertyOptional({ description: 'New location' })
   @IsOptional()
@@ -215,7 +215,7 @@ export class TransferAssetsDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => AssetTransferItemDto)
-  transfers: AssetTransferItemDto[];
+  transfers!: AssetTransferItemDto[];
 }
 
 // ============ QUERY ============

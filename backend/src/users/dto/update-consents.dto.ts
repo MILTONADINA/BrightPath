@@ -39,7 +39,7 @@ export class ConsentPreferencesDto {
 
 export class UpdateConsentsDto {
   @ApiProperty({ description: 'Consent preferences object', type: ConsentPreferencesDto })
-  consents: ConsentPreferencesDto;
+  consents!: ConsentPreferencesDto;
 }
 
 export class UpdateAccessibilityPreferencesDto {

@@ -13,7 +13,7 @@ export class CreatePlanTemplateDto {
   @ApiProperty({ description: 'Plan template name' })
   @IsString()
   @MaxLength(255)
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({ description: 'Template version', default: 1 })
   @IsOptional()

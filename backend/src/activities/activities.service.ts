@@ -24,6 +24,8 @@ export class ActivitiesService {
       status?: string;
       search?: string;
     },
+    page = 1,
+    limit = 25,
   ) {
     const where: Prisma.extra_curricular_activitiesWhereInput = {
       tenant_id: tenantId,
@@ -39,19 +41,33 @@ export class ActivitiesService {
       ];
     }
 
-    return this.prisma.extra_curricular_activities.findMany({
-      where,
-      include: {
-        _count: {
-          select: {
-            activity_participation: { where: { status: 'active' } },
-            activity_sessions: true,
+    const [data, total] = await Promise.all([
+      this.prisma.extra_curricular_activities.findMany({
+        where,
+        include: {
+          _count: {
+            select: {
+              activity_participation: { where: { status: 'active' } },
+              activity_sessions: true,
+            },
           },
         },
+        orderBy: { activity_name: 'asc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.extra_curricular_activities.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        hasMore: page * limit < total,
       },
-      orderBy: { activity_name: 'asc' },
-      take: 100,
-    });
+    };
   }
 
   async findActivityById(id: string, tenantId: string) {

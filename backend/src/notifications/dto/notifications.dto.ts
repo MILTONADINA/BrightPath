@@ -33,23 +33,23 @@ export class NotificationsQueryDto {
 export class BulkNotificationItemDto {
   @ApiProperty({ description: 'Tenant ID', format: 'uuid' })
   @IsUUID()
-  tenant_id: string;
+  tenant_id!: string;
 
   @ApiProperty({ description: 'Recipient user ID', format: 'uuid' })
   @IsUUID()
-  user_id: string;
+  user_id!: string;
 
   @ApiProperty({ description: 'Notification title', example: 'New grade posted' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  title: string;
+  title!: string;
 
   @ApiProperty({ description: 'Notification message body' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(1000)
-  message: string;
+  message!: string;
 
   @ApiPropertyOptional({ description: 'Notification type', enum: ['info', 'warning', 'error', 'success'], default: 'info' })
   @IsOptional()
@@ -68,27 +68,27 @@ export class CreateBulkNotificationsDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => BulkNotificationItemDto)
-  notifications: BulkNotificationItemDto[];
+  notifications!: BulkNotificationItemDto[];
 }
 
 // DTO for grade release fan-out notification
 export class NotifyGradeReleaseDto {
   @ApiProperty({ description: 'Assessment ID', format: 'uuid' })
   @IsUUID()
-  assessmentId: string;
+  assessmentId!: string;
 
   @ApiProperty({ description: 'Assessment name', example: 'Mid-Term Exam' })
   @IsString()
   @IsNotEmpty()
-  assessmentName: string;
+  assessmentName!: string;
 
   @ApiProperty({ description: 'Course/subject name', example: 'Mathematics' })
   @IsString()
   @IsNotEmpty()
-  courseName: string;
+  courseName!: string;
 
   @ApiProperty({ description: 'Class name', example: 'Form 3A' })
   @IsString()
   @IsNotEmpty()
-  className: string;
+  className!: string;
 }

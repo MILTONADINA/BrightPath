@@ -4,7 +4,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class CreateTicketDto {
   @ApiProperty({ description: 'Ticket title' })
   @IsString()
-  title: string;
+  title!: string;
 
   @ApiPropertyOptional({ description: 'Ticket description' })
   @IsOptional()
@@ -13,7 +13,7 @@ export class CreateTicketDto {
 
   @ApiProperty({ description: 'Ticket category' })
   @IsString()
-  category: string;
+  category!: string;
 
   @ApiProperty({
     description: 'Ticket priority level',
@@ -21,7 +21,7 @@ export class CreateTicketDto {
   })
   @IsString()
   @IsIn(['low', 'normal', 'high', 'critical'])
-  priority: 'low' | 'normal' | 'high' | 'critical';
+  priority!: 'low' | 'normal' | 'high' | 'critical';
 
   @ApiPropertyOptional({ description: 'User ID of the requester (defaults to authenticated user)' })
   @IsOptional()

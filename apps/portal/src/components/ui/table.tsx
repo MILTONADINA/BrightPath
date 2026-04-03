@@ -12,17 +12,38 @@ import Typography from "@mui/material/Typography";
 
 export type TableProps = React.ComponentPropsWithoutRef<typeof MuiTable> & {
   className?: string;
+  /** Accessible caption for screen readers (rendered visually hidden) */
+  caption?: string;
 };
 
 const Table = React.forwardRef<HTMLTableElement, TableProps>(
-  ({ className, sx, ...props }, ref) => (
+  ({ className, sx, caption, children, ...props }, ref) => (
     <Box sx={{ position: "relative", width: "100%", overflow: "auto" }}>
       <MuiTable
         ref={ref}
         className={className}
         sx={{ width: "100%", captionSide: "bottom", fontSize: "0.875rem", ...sx }}
         {...props}
-      />
+      >
+        {caption && (
+          <caption
+            style={{
+              position: "absolute",
+              width: 1,
+              height: 1,
+              padding: 0,
+              margin: -1,
+              overflow: "hidden",
+              clip: "rect(0,0,0,0)",
+              whiteSpace: "nowrap",
+              border: 0,
+            }}
+          >
+            {caption}
+          </caption>
+        )}
+        {children}
+      </MuiTable>
     </Box>
   ),
 );

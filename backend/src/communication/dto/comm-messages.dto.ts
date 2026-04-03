@@ -42,19 +42,19 @@ export class CommMessagesQueryDto {
 export class CommCreateMessageDto {
   @ApiProperty({ description: 'Recipient user ID', format: 'uuid' })
   @IsUUID()
-  recipient_id: string;
+  recipient_id!: string;
 
   @ApiProperty({ description: 'Message subject', example: 'Regarding your child\'s attendance' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  subject: string;
+  subject!: string;
 
   @ApiProperty({ description: 'Message body text' })
   @IsString()
   @IsNotEmpty()
   @MaxLength(5000)
-  body: string;
+  body!: string;
 
   @ApiPropertyOptional({ description: 'Message priority', enum: ['low', 'normal', 'high'], default: 'normal' })
   @IsOptional()

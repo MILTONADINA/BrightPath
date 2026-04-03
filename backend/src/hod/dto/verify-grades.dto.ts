@@ -5,5 +5,5 @@ export class VerifyGradesDto {
   @ApiProperty({ description: 'List of grade IDs to verify', type: [String] })
   @IsArray()
   @IsString({ each: true })
-  gradeIds: string[];
+  gradeIds!: string[];
 }

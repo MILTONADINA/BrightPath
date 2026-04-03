@@ -46,6 +46,7 @@ import {
   UpdateSportsEventDto,
   SportsEventsQueryDto,
 } from './dto/activities.dto';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
@@ -73,9 +74,9 @@ export class ActivitiesController {
   @ApiOperation({ summary: 'List activities with optional filters' })
   @ApiResponse({ status: 200, description: 'Activity list' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  findAllActivities(@Req() req: Request, @Query() query: ActivitiesQueryDto) {
+  findAllActivities(@Req() req: Request, @Query() query: ActivitiesQueryDto, @Query() pagination: PaginationQueryDto) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.findAllActivities(tenantId, query);
+    return this.activitiesService.findAllActivities(tenantId, query, pagination.page ?? 1, pagination.limit ?? 25);
   }
 
   @Get(':id')

@@ -1,0 +1,102 @@
+import { EncryptionService } from './encryption.service';
+
+describe('EncryptionService', () => {
+  let service: EncryptionService;
+  const originalEnv = process.env.ENCRYPTION_KEY;
+
+  beforeAll(() => {
+    process.env.ENCRYPTION_KEY = 'test-encryption-key-that-is-at-least-32-chars-long!!';
+    service = new EncryptionService();
+  });
+
+  afterAll(() => {
+    process.env.ENCRYPTION_KEY = originalEnv;
+  });
+
+  describe('constructor', () => {
+    it('should throw if ENCRYPTION_KEY is missing', () => {
+      const saved = process.env.ENCRYPTION_KEY;
+      process.env.ENCRYPTION_KEY = '';
+      expect(() => new EncryptionService()).toThrow('ENCRYPTION_KEY must be at least 32 characters');
+      process.env.ENCRYPTION_KEY = saved;
+    });
+
+    it('should throw if ENCRYPTION_KEY is too short', () => {
+      const saved = process.env.ENCRYPTION_KEY;
+      process.env.ENCRYPTION_KEY = 'short';
+      expect(() => new EncryptionService()).toThrow('ENCRYPTION_KEY must be at least 32 characters');
+      process.env.ENCRYPTION_KEY = saved;
+    });
+  });
+
+  describe('encrypt / decrypt', () => {
+    it('should encrypt and decrypt a string back to the original', () => {
+      const plaintext = 'O-positive blood group';
+      const encrypted = service.encrypt(plaintext);
+      expect(encrypted).not.toBe(plaintext);
+      const decrypted = service.decrypt(encrypted);
+      expect(decrypted).toBe(plaintext);
+    });
+
+    it('should produce different ciphertext for the same plaintext (random IV)', () => {
+      const plaintext = 'same input';
+      const encrypted1 = service.encrypt(plaintext);
+      const encrypted2 = service.encrypt(plaintext);
+      expect(encrypted1).not.toBe(encrypted2);
+    });
+
+    it('should handle empty string', () => {
+      const plaintext = '';
+      const encrypted = service.encrypt(plaintext);
+      const decrypted = service.decrypt(encrypted);
+      expect(decrypted).toBe(plaintext);
+    });
+
+    it('should handle unicode characters', () => {
+      const plaintext = 'Patient: Amharic ተማሪ, Arabic طالب';
+      const encrypted = service.encrypt(plaintext);
+      const decrypted = service.decrypt(encrypted);
+      expect(decrypted).toBe(plaintext);
+    });
+
+    it('should handle long text', () => {
+      const plaintext = 'A'.repeat(10000);
+      const encrypted = service.encrypt(plaintext);
+      const decrypted = service.decrypt(encrypted);
+      expect(decrypted).toBe(plaintext);
+    });
+
+    it('should throw on tampered ciphertext', () => {
+      const encrypted = service.encrypt('sensitive data');
+      // Tamper with the ciphertext
+      const tampered = encrypted.slice(0, -4) + 'XXXX';
+      expect(() => service.decrypt(tampered)).toThrow();
+    });
+  });
+
+  describe('encryptIfPresent / decryptIfPresent', () => {
+    it('should return null for null input', () => {
+      expect(service.encryptIfPresent(null)).toBeNull();
+      expect(service.decryptIfPresent(null)).toBeNull();
+    });
+
+    it('should return null for undefined input', () => {
+      expect(service.encryptIfPresent(undefined)).toBeNull();
+      expect(service.decryptIfPresent(undefined)).toBeNull();
+    });
+
+    it('should return null for empty string', () => {
+      expect(service.encryptIfPresent('')).toBeNull();
+      expect(service.decryptIfPresent('')).toBeNull();
+    });
+
+    it('should encrypt and decrypt non-empty values', () => {
+      const value = 'Penicillin allergy';
+      const encrypted = service.encryptIfPresent(value);
+      expect(encrypted).not.toBeNull();
+      expect(encrypted).not.toBe(value);
+      const decrypted = service.decryptIfPresent(encrypted);
+      expect(decrypted).toBe(value);
+    });
+  });
+});

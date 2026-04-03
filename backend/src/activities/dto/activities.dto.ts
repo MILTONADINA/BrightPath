@@ -22,7 +22,7 @@ export class CreateActivityDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({ description: 'Activity description' })
   @IsOptional()
@@ -110,7 +110,7 @@ export class ActivitiesQueryDto {
 export class EnrollStudentDto {
   @ApiProperty({ description: 'Student ID to enroll', format: 'uuid' })
   @IsUUID()
-  studentId: string;
+  studentId!: string;
 
   @ApiPropertyOptional({ description: 'Role within the activity', example: 'member' })
   @IsOptional()
@@ -152,7 +152,7 @@ export class ParticipationQueryDto {
 export class CreateSessionDto {
   @ApiProperty({ description: 'Session date', example: '2026-03-25' })
   @IsDateString()
-  session_date: string;
+  session_date!: string;
 
   @ApiPropertyOptional({ description: 'Start time', example: '14:00' })
   @IsOptional()
@@ -206,17 +206,17 @@ export class CancelSessionDto {
   @ApiProperty({ description: 'Reason for cancellation' })
   @IsString()
   @IsNotEmpty()
-  reason: string;
+  reason!: string;
 }
 
 export class SessionAttendeeDto {
   @ApiProperty({ description: 'Student ID', format: 'uuid' })
   @IsUUID()
-  studentId: string;
+  studentId!: string;
 
   @ApiProperty({ description: 'Whether student was present' })
   @IsBoolean()
-  present: boolean;
+  present!: boolean;
 }
 
 export class RecordSessionAttendanceDto {
@@ -224,7 +224,7 @@ export class RecordSessionAttendanceDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => SessionAttendeeDto)
-  attendees: SessionAttendeeDto[];
+  attendees!: SessionAttendeeDto[];
 }
 
 export class SessionsQueryDto {
@@ -256,7 +256,7 @@ export class CreateHouseDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({ description: 'House color', example: '#FF0000' })
   @IsOptional()
@@ -294,15 +294,15 @@ export class UpdateHouseDto {
 export class AssignStudentToHouseDto {
   @ApiProperty({ description: 'Student ID', format: 'uuid' })
   @IsUUID()
-  studentId: string;
+  studentId!: string;
 
   @ApiProperty({ description: 'House ID', format: 'uuid' })
   @IsUUID()
-  houseId: string;
+  houseId!: string;
 
   @ApiProperty({ description: 'Academic year ID', format: 'uuid' })
   @IsUUID()
-  academicYearId: string;
+  academicYearId!: string;
 }
 
 // ============ HOUSE POINTS ============
@@ -316,12 +316,12 @@ export class AwardHousePointsDto {
   @ApiProperty({ description: 'Points to award', example: 10, minimum: 1 })
   @IsNumber()
   @Min(1)
-  points: number;
+  points!: number;
 
   @ApiProperty({ description: 'Reason for awarding points' })
   @IsString()
   @IsNotEmpty()
-  reason: string;
+  reason!: string;
 
   @ApiPropertyOptional({ description: 'Category (academic, sports, discipline, etc.)' })
   @IsOptional()
@@ -335,12 +335,12 @@ export class CreateSportsTeamDto {
   @ApiProperty({ description: 'Team name', example: 'U16 Football' })
   @IsString()
   @IsNotEmpty()
-  name: string;
+  name!: string;
 
   @ApiProperty({ description: 'Sport', example: 'Football' })
   @IsString()
   @IsNotEmpty()
-  sport: string;
+  sport!: string;
 
   @ApiPropertyOptional({ description: 'Category (e.g., U14, U16, Open)' })
   @IsOptional()
@@ -357,12 +357,12 @@ export class CreateSportsEventDto {
   @ApiProperty({ description: 'Event name', example: 'Inter-School Tournament' })
   @IsString()
   @IsNotEmpty()
-  name: string;
+  name!: string;
 
   @ApiProperty({ description: 'Sport', example: 'Football' })
   @IsString()
   @IsNotEmpty()
-  sport: string;
+  sport!: string;
 
   @ApiPropertyOptional({ description: 'Opponent team/school name' })
   @IsOptional()
@@ -376,7 +376,7 @@ export class CreateSportsEventDto {
 
   @ApiProperty({ description: 'Event date', example: '2026-04-15' })
   @IsDateString()
-  event_date: string;
+  event_date!: string;
 
   @ApiPropertyOptional({ description: 'Additional notes' })
   @IsOptional()

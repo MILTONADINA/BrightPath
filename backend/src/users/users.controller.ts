@@ -26,6 +26,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { CreateUserDto, UpdateUserDto } from './dto/create-user.dto';
 import { UpdateConsentsDto, UpdateAccessibilityPreferencesDto } from './dto/update-consents.dto';
+import { PasswordPolicy } from '../auth/password-policy';
 
 interface AuthenticatedUser {
   sub: string;
@@ -191,8 +192,22 @@ export class UsersController {
   )
   @ApiOperation({ summary: 'Acknowledge password change' })
   @ApiResponse({ status: 201, description: 'Password change acknowledged' })
+  @ApiResponse({ status: 400, description: 'Password does not meet policy requirements' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  markPasswordChanged(@CurrentUser() _user: AuthenticatedUser) {
+  markPasswordChanged(
+    @CurrentUser() _user: AuthenticatedUser,
+    @Body() body: { newPassword?: string },
+  ) {
+    // If a new password is provided, validate against the password policy
+    if (body?.newPassword) {
+      const result = PasswordPolicy.validate(body.newPassword);
+      if (!result.valid) {
+        throw new BadRequestException({
+          message: 'Password does not meet policy requirements',
+          errors: result.errors,
+        });
+      }
+    }
     return { success: true };
   }
 

@@ -31,6 +31,7 @@ import { UpdateFeeStructureDto } from './finance/dto/update-fee-structure.dto';
 import { UpdateInvoiceDto } from './finance/dto/update-invoice.dto';
 import { ReconcilePaymentDto } from './finance/dto/reconcile-payment.dto';
 import { CreatePaymentPlanDto } from './finance/dto/create-payment-plan.dto';
+import { PaginationQueryDto } from './common/dto/pagination.dto';
 import * as ExcelJS from 'exceljs';
 import { Response } from 'express';
 
@@ -172,8 +173,10 @@ export class FinanceController {
 
   @Get('fee-structures')
   @ApiOperation({ summary: 'List all fee structures' })
+  @Roles(UserRole.ADMIN, UserRole.FINANCE)
   findAllFeeStructures(
     @Request() req: AuthenticatedRequest,
+    @Query() pagination: PaginationQueryDto,
     @Query('academic_year_id') academicYearId?: string,
     @Query('grade_level_id') gradeLevelId?: string,
   ) {
@@ -182,6 +185,7 @@ export class FinanceController {
 
   @Get('fee-structures/:id')
   @ApiOperation({ summary: 'Get a fee structure by ID' })
+  @Roles(UserRole.ADMIN, UserRole.FINANCE)
   findOneFeeStructure(
     @Request() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -226,6 +230,7 @@ export class FinanceController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   findAllInvoices(
     @Request() req: AuthenticatedRequest,
+    @Query() pagination: PaginationQueryDto,
     @Query('student_id') studentId?: string,
     @Query('status') status?: string,
   ) {
@@ -316,6 +321,7 @@ export class FinanceController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   findAllPayments(
     @Request() req: AuthenticatedRequest,
+    @Query() pagination: PaginationQueryDto,
     @Query('student_id') studentId?: string,
     @Query('status') status?: string,
     @Query('method') method?: string,

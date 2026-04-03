@@ -21,7 +21,7 @@ export class CreateExamSessionDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({ description: 'Academic year ID', format: 'uuid' })
   @IsOptional()
@@ -82,7 +82,7 @@ export class UpdateExamSessionDto {
 export class CreateExamTimetableEntryDto {
   @ApiProperty({ description: 'Exam session ID', format: 'uuid' })
   @IsUUID()
-  exam_session_id: string;
+  exam_session_id!: string;
 
   @ApiPropertyOptional({ description: 'Subject ID', format: 'uuid' })
   @IsOptional()
@@ -121,39 +121,39 @@ export class RoomDto {
   @ApiProperty({ description: 'Room name', example: 'Hall A' })
   @IsString()
   @IsNotEmpty()
-  name: string;
+  name!: string;
 
   @ApiProperty({ description: 'Room capacity', example: 40 })
   @IsInt()
   @Min(1)
-  capacity: number;
+  capacity!: number;
 
   @ApiProperty({ description: 'Number of rows', example: 8 })
   @IsInt()
   @Min(1)
-  rows: number;
+  rows!: number;
 
   @ApiProperty({ description: 'Number of columns', example: 5 })
   @IsInt()
   @Min(1)
-  columns: number;
+  columns!: number;
 }
 
 export class GenerateSeatingDto {
   @ApiProperty({ description: 'Exam timetable entry ID', format: 'uuid' })
   @IsUUID()
-  exam_timetable_entry_id: string;
+  exam_timetable_entry_id!: string;
 
   @ApiProperty({ description: 'Student IDs to seat', type: [String] })
   @IsArray()
   @IsUUID('4', { each: true })
-  student_ids: string[];
+  student_ids!: string[];
 
   @ApiProperty({ description: 'Rooms to allocate students to', type: [RoomDto] })
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => RoomDto)
-  rooms: RoomDto[];
+  rooms!: RoomDto[];
 }
 
 // ============ INVIGILATORS ============
@@ -161,16 +161,16 @@ export class GenerateSeatingDto {
 export class AssignInvigilatorDto {
   @ApiProperty({ description: 'Exam timetable entry ID', format: 'uuid' })
   @IsUUID()
-  exam_timetable_entry_id: string;
+  exam_timetable_entry_id!: string;
 
   @ApiProperty({ description: 'Staff member ID', format: 'uuid' })
   @IsUUID()
-  staff_id: string;
+  staff_id!: string;
 
   @ApiProperty({ description: 'Room assignment', example: 'Hall A' })
   @IsString()
   @IsNotEmpty()
-  room: string;
+  room!: string;
 
   @ApiPropertyOptional({ description: 'Role (chief, assistant, relief)', example: 'chief' })
   @IsOptional()
@@ -188,7 +188,7 @@ export class AssignInvigilatorDto {
 export class GeneratePdfReportDto {
   @ApiProperty({ description: 'Term ID', format: 'uuid' })
   @IsUUID()
-  term_id: string;
+  term_id!: string;
 
   @ApiPropertyOptional({ description: 'Class ID (optional filter)', format: 'uuid' })
   @IsOptional()
@@ -213,7 +213,7 @@ export class ExamSessionsQueryDto {
 export class ExamReportStatsQueryDto {
   @ApiProperty({ description: 'Term ID', format: 'uuid' })
   @IsUUID()
-  term_id: string;
+  term_id!: string;
 
   @ApiPropertyOptional({ description: 'Class ID filter', format: 'uuid' })
   @IsOptional()
@@ -229,19 +229,19 @@ export class ExamReportStatsQueryDto {
 export class CompletenessQueryDto {
   @ApiProperty({ description: 'Term ID', format: 'uuid' })
   @IsUUID()
-  term_id: string;
+  term_id!: string;
 }
 
 export class MissingGradesQueryDto {
   @ApiProperty({ description: 'Assessment ID', format: 'uuid' })
   @IsUUID()
-  assessment_id: string;
+  assessment_id!: string;
 
   @ApiProperty({ description: 'Subject ID', format: 'uuid' })
   @IsUUID()
-  subject_id: string;
+  subject_id!: string;
 
   @ApiProperty({ description: 'Class section ID', format: 'uuid' })
   @IsUUID()
-  class_section_id: string;
+  class_section_id!: string;
 }

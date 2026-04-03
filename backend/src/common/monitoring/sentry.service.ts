@@ -54,7 +54,7 @@ export class SentryService implements OnModuleInit {
         integrations: [
           SentryNode.httpIntegration({ tracing: true }),
         ],
-        beforeSend(event) {
+        beforeSend(event: { user?: { ip_address?: string; email?: string } }) {
           // Strip PII: remove IP addresses from user context
           if (event.user) {
             delete event.user.ip_address;
@@ -88,7 +88,7 @@ export class SentryService implements OnModuleInit {
 
     try {
       if (extras && Object.keys(extras).length > 0) {
-        this.sentry.withScope((scope) => {
+        this.sentry.withScope((scope: { setExtras: (extras: Record<string, unknown>) => void }) => {
           scope.setExtras(extras);
           this.sentry!.captureException(exception);
         });

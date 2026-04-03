@@ -4,11 +4,11 @@ import { IsUUID, IsDateString, IsArray, IsEnum, ArrayMinSize } from 'class-valid
 export class BulkMarkAttendanceDto {
   @ApiProperty({ description: 'Class ID', format: 'uuid' })
   @IsUUID()
-  classId: string;
+  classId!: string;
 
   @ApiProperty({ description: 'Attendance date', example: '2026-03-20' })
   @IsDateString()
-  date: string;
+  date!: string;
 
   @ApiProperty({
     description: 'Array of student IDs to mark',
@@ -18,12 +18,12 @@ export class BulkMarkAttendanceDto {
   @IsArray()
   @ArrayMinSize(1)
   @IsUUID('4', { each: true })
-  studentIds: string[];
+  studentIds!: string[];
 
   @ApiProperty({
     description: 'Status to assign to all listed students',
     enum: ['present', 'absent', 'late', 'excused'],
   })
   @IsEnum(['present', 'absent', 'late', 'excused'])
-  status: string;
+  status!: string;
 }

@@ -4,18 +4,18 @@ import { IsString, IsUUID, IsOptional, IsEnum } from 'class-validator';
 export class UpsertAttendanceEntryDto {
   @ApiProperty({ description: 'Attendance record ID', format: 'uuid' })
   @IsUUID()
-  attendance_record_id: string;
+  attendance_record_id!: string;
 
   @ApiProperty({ description: 'Student ID', format: 'uuid' })
   @IsUUID()
-  student_id: string;
+  student_id!: string;
 
   @ApiProperty({
     description: 'Attendance status',
     enum: ['present', 'absent', 'late', 'excused', 'half_day'],
   })
   @IsEnum(['present', 'absent', 'late', 'excused', 'half_day'])
-  status: string;
+  status!: string;
 
   @ApiPropertyOptional({ description: 'Notes or reason for absence' })
   @IsOptional()

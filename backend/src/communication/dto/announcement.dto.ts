@@ -12,12 +12,12 @@ export class CreateAnnouncementDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  title: string;
+  title!: string;
 
   @ApiProperty({ description: 'Announcement content' })
   @IsString()
   @IsNotEmpty()
-  content: string;
+  content!: string;
 
   @ApiPropertyOptional({
     description: 'Target audience',

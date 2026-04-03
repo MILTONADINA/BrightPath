@@ -18,13 +18,13 @@ import {
 export class CreateBookDto {
   @ApiProperty({ description: 'Organization ID', format: 'uuid' })
   @IsUUID()
-  organization_id: string;
+  organization_id!: string;
 
   @ApiProperty({ description: 'Book title', example: 'Introduction to Algorithms', maxLength: 500 })
   @IsString()
   @IsNotEmpty()
   @MaxLength(500)
-  title: string;
+  title!: string;
 
   @ApiPropertyOptional({ description: 'Author name', maxLength: 255 })
   @IsOptional()
@@ -59,7 +59,7 @@ export class CreateBookDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
-  category: string;
+  category!: string;
 
   @ApiPropertyOptional({ description: 'Subject area', maxLength: 255 })
   @IsOptional()
@@ -232,19 +232,19 @@ export class UpdateBookDto {
 export class BorrowBookDto {
   @ApiProperty({ description: 'Book ID', format: 'uuid' })
   @IsUUID()
-  bookId: string;
+  bookId!: string;
 
   @ApiProperty({ description: 'Borrower user ID', format: 'uuid' })
   @IsUUID()
-  borrowerId: string;
+  borrowerId!: string;
 
   @ApiProperty({ description: 'Borrower type', enum: ['student', 'staff'] })
   @IsEnum(['student', 'staff'])
-  borrowerType: 'student' | 'staff';
+  borrowerType!: 'student' | 'staff';
 
   @ApiProperty({ description: 'Due date for return', example: '2026-04-15' })
   @IsDateString()
-  dueDate: string;
+  dueDate!: string;
 }
 
 // ============ RESERVATIONS ============
@@ -252,11 +252,11 @@ export class BorrowBookDto {
 export class CreateReservationDto {
   @ApiProperty({ description: 'Book ID to reserve', format: 'uuid' })
   @IsUUID()
-  bookId: string;
+  bookId!: string;
 
   @ApiProperty({ description: 'Student ID making the reservation', format: 'uuid' })
   @IsUUID()
-  studentId: string;
+  studentId!: string;
 }
 
 // ============ FINES ============
@@ -265,5 +265,5 @@ export class WaiveFineDto {
   @ApiProperty({ description: 'Reason for waiving the fine' })
   @IsString()
   @IsNotEmpty()
-  reason: string;
+  reason!: string;
 }

@@ -9,5 +9,5 @@ export enum ConsentResponseEnum {
 export class RespondToConsentDto {
   @ApiProperty({ description: 'Consent response', enum: ConsentResponseEnum })
   @IsEnum(ConsentResponseEnum)
-  response: 'approved' | 'denied';
+  response!: 'approved' | 'denied';
 }

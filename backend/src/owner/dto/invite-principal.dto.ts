@@ -4,9 +4,9 @@ import { ApiProperty } from '@nestjs/swagger';
 export class InvitePrincipalDto {
   @ApiProperty({ description: 'Email address of the principal to invite' })
   @IsEmail()
-  email: string;
+  email!: string;
 
   @ApiProperty({ description: 'Full name of the principal to invite' })
   @IsString()
-  name: string;
+  name!: string;
 }

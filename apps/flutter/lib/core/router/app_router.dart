@@ -17,6 +17,22 @@ import '../../features/payments/domain/payment_model.dart';
 
 export '../responsive/desktop_shell.dart' show AppShell;
 
+/// Routes that require specific roles. If the user lacks the required role
+/// they are redirected to /home. Routes not listed here are accessible to any
+/// authenticated user.
+const _roleGuards = <String, List<String>>{
+  '/attendance': ['teacher', 'admin', 'principal'],
+  '/attendance/mark': ['teacher', 'admin', 'principal'],
+  '/payments': ['parent', 'student'],
+};
+
+/// Returns true when [location] matches or is a child of [pattern].
+bool _matchesRoute(String location, String pattern) {
+  if (location == pattern) return true;
+  // Match sub-routes, e.g. /payments/fees/123 matches '/payments'
+  return location.startsWith('$pattern/');
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);
 
@@ -28,6 +44,19 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       if (!isLoggedIn && !isLoginRoute) return '/login';
       if (isLoggedIn && isLoginRoute) return '/home';
+
+      // Role-based guards — only enforce for authenticated users
+      if (isLoggedIn) {
+        final location = state.matchedLocation;
+        for (final entry in _roleGuards.entries) {
+          if (_matchesRoute(location, entry.key)) {
+            final hasRole =
+                authState.roles.any((r) => entry.value.contains(r));
+            if (!hasRole) return '/home';
+          }
+        }
+      }
+
       return null;
     },
     routes: [

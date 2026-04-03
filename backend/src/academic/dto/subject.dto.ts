@@ -13,7 +13,7 @@ export class CreateSubjectDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(255)
-  name: string;
+  name!: string;
 
   @ApiPropertyOptional({ description: 'Subject code', example: 'MATH101', maxLength: 50 })
   @IsOptional()

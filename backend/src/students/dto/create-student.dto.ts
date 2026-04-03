@@ -31,7 +31,7 @@ export class CreateStudentDto {
   // === Personal Information ===
   @ApiProperty({ description: 'Student first name', example: 'John' })
   @IsString()
-  first_name: string;
+  first_name!: string;
 
   @ApiPropertyOptional({ description: 'Student middle name', example: 'Ochieng' })
   @IsString()
@@ -40,7 +40,7 @@ export class CreateStudentDto {
 
   @ApiProperty({ description: 'Student last name', example: 'Doe' })
   @IsString()
-  last_name: string;
+  last_name!: string;
 
   @ApiPropertyOptional({ description: 'Preferred / nickname', example: 'Johnny' })
   @IsString()
@@ -49,15 +49,15 @@ export class CreateStudentDto {
 
   @ApiProperty({ description: 'Unique admission number', example: 'ADM-2025-001' })
   @IsString()
-  admission_number: string;
+  admission_number!: string;
 
   @ApiProperty({ description: 'Date of birth (ISO 8601)', example: '2010-03-15' })
   @IsDateString()
-  date_of_birth: string;
+  date_of_birth!: string;
 
   @ApiProperty({ description: 'Gender', example: 'male' })
   @IsString()
-  gender: string;
+  gender!: string;
 
   @ApiPropertyOptional({ description: 'Nationality', example: 'Kenyan' })
   @IsString()
@@ -86,7 +86,7 @@ export class CreateStudentDto {
 
   @ApiProperty({ description: 'Enrollment date (ISO 8601)', example: '2025-01-10' })
   @IsDateString()
-  enrollment_date: string;
+  enrollment_date!: string;
 
   // === Guardian Information (Structured) ===
   @ApiPropertyOptional({ description: 'Guardian title', example: 'Mr' })
@@ -204,9 +204,9 @@ export class CreateStudentDto {
   // === Tenant context (injected from controller) ===
   @ApiProperty({ description: 'Tenant UUID', example: 'e5f6a7b8-c9d0-1234-efab-345678901234' })
   @IsUUID()
-  tenant_id: string;
+  tenant_id!: string;
 
   @ApiProperty({ description: 'Organization UUID', example: 'f6a7b8c9-d0e1-2345-fabc-456789012345' })
   @IsUUID()
-  organization_id: string;
+  organization_id!: string;
 }

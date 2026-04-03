@@ -60,15 +60,15 @@ export class InitiateMpesaPaymentDto {
   @ApiProperty({ description: 'Invoice UUID to pay', example: 'c1d2e3f4-a5b6-7890-abcd-ef1234567890' })
   @IsNotEmpty()
   @IsUUID()
-  invoice_id: string;
+  invoice_id!: string;
 
   @ApiProperty({ description: 'M-Pesa phone number', example: '+254712345678' })
   @IsNotEmpty()
   @IsString()
-  phone_number: string;
+  phone_number!: string;
 
   @ApiProperty({ description: 'Payment amount', example: 5000 })
   @IsNotEmpty()
   @IsNumber()
-  amount: number;
+  amount!: number;
 }

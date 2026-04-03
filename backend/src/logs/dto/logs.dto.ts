@@ -11,7 +11,7 @@ export class LogErrorDto {
   @ApiProperty({ description: 'Error message' })
   @IsString()
   @MaxLength(2000)
-  message: string;
+  message!: string;
 
   @ApiPropertyOptional({ description: 'Stack trace' })
   @IsOptional()
@@ -35,7 +35,7 @@ export class LogDebugDto {
   @ApiProperty({ description: 'Debug message' })
   @IsString()
   @MaxLength(2000)
-  message: string;
+  message!: string;
 
   @ApiPropertyOptional({ description: 'Log level', enum: ['debug', 'info', 'warn'] })
   @IsOptional()

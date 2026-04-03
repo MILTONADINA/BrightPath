@@ -12,7 +12,7 @@ export class GradingSystemDto {
   @ApiProperty({ description: 'Type of grading system', enum: GradingSystemType })
   @IsEnum(GradingSystemType)
   @IsNotEmpty()
-  system_type: GradingSystemType;
+  system_type!: GradingSystemType;
 
   @ApiPropertyOptional({ description: 'Whether this system is active', default: true })
   @IsBoolean()
@@ -30,5 +30,5 @@ export class SetupGradingSystemsDto {
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => GradingSystemDto)
-  grading_systems: GradingSystemDto[];
+  grading_systems!: GradingSystemDto[];
 }

@@ -4,7 +4,6 @@
  * Matches specification: Tenant management, subscription/billing, usage analytics, system configuration, support/logs
  */
 
-import { useState } from "react";
 import Box from "@mui/material/Box";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -19,7 +18,6 @@ import SearchIcon from "@mui/icons-material/Search";
 import SettingsIcon from "@mui/icons-material/Settings";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,62 +29,15 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
-import {
-  fetchPlatformDashboardMetrics,
-  fetchPlatformDashboardTenants,
-  fetchPlatformPaymentIssues,
-  type PlatformDashboardTenant,
-} from "@/lib/api/platform";
-
-interface TenantRow {
-  id: string;
-  name: string | null;
-  type: string;
-  subscription_plan: string | null;
-  student_count: number;
-  status: string;
-  created_date: string;
-}
+import { usePlatformDashboardData, type TenantRow } from "@/hooks/usePlatformDashboardData";
 
 export default function PlatformDashboard() {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState("");
-
-  const { data: platformMetrics, isLoading: metricsLoading, error: metricsError } = useQuery({
-    queryKey: ["platform-metrics"],
-    queryFn: () => fetchPlatformDashboardMetrics(),
-  });
-
-  const { data: tenantsList, isLoading: tenantsLoading, error: tenantsError } = useQuery({
-    queryKey: ["platform-tenants-list", searchQuery],
-    queryFn: async (): Promise<TenantRow[]> => {
-      const tenants = await fetchPlatformDashboardTenants(searchQuery || undefined);
-      return tenants.map((t: PlatformDashboardTenant) => ({
-        id: t.id,
-        name: t.name,
-        type: t.type,
-        subscription_plan: t.subscription_plan,
-        student_count: t.student_count,
-        status: t.status,
-        created_date: t.created_date,
-      }));
-    },
-  });
-
-  const { data: paymentIssues } = useQuery({
-    queryKey: ["platform-payment-issues"],
-    queryFn: () => fetchPlatformPaymentIssues(),
-  });
-
-  const { data: quotaBreaches } = useQuery({
-    queryKey: ["platform-quota-breaches"],
-    queryFn: async () => {
-      return [];
-    },
-  });
-
-  const isLoading = metricsLoading || tenantsLoading;
-  const criticalError = metricsError || tenantsError;
+  const {
+    searchQuery, setSearchQuery,
+    platformMetrics, tenantsList, paymentIssues, quotaBreaches,
+    isLoading, criticalError,
+  } = usePlatformDashboardData();
 
   if (isLoading) {
     return (
@@ -98,105 +49,63 @@ export default function PlatformDashboard() {
 
   if (criticalError) {
     return (
-      <ErrorState
-        error={criticalError}
-        title="Failed to load dashboard"
+      <ErrorState error={criticalError} title="Failed to load dashboard"
         message="We couldn't load the platform dashboard data. Please try again."
-        retry={() => window.location.reload()}
-      />
+        retry={() => window.location.reload()} />
     );
   }
 
   const tenantColumns = [
+    { accessorKey: "name", header: "Tenant Name" },
+    { accessorKey: "type", header: "Type" },
     {
-      accessorKey: "name",
-      header: "Tenant Name",
-    },
-    {
-      accessorKey: "type",
-      header: "Type",
-    },
-    {
-      accessorKey: "subscription_plan",
-      header: "Subscription Plan",
+      accessorKey: "subscription_plan", header: "Subscription Plan",
       cell: ({ row }: { row: { original: TenantRow } }) => (
         <Badge variant="outline">{row.original.subscription_plan || "Free"}</Badge>
       ),
     },
     {
-      accessorKey: "student_count",
-      header: "Students",
+      accessorKey: "student_count", header: "Students",
       cell: ({ row }: { row: { original: TenantRow } }) => (
         <Box component="span" sx={{ fontWeight: 500 }}>{row.original.student_count}</Box>
       ),
     },
     {
-      accessorKey: "status",
-      header: "Status",
+      accessorKey: "status", header: "Status",
       cell: ({ row }: { row: { original: TenantRow } }) => {
         const status = row.original.status;
         return (
-          <Badge
-            variant={
-              status === "Active" ? "default" : status === "Suspended" ? "destructive" : "secondary"
-            }
-          >
+          <Badge variant={status === "Active" ? "default" : status === "Suspended" ? "destructive" : "secondary"}>
             {status === "Active" ? (
-              <>
-                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-                Active
-              </>
+              <><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Active</>
             ) : status === "Suspended" ? (
-              <>
-                <ErrorIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-                Suspended
-              </>
-            ) : (
-              status
-            )}
+              <><ErrorIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Suspended</>
+            ) : (status)}
           </Badge>
         );
       },
     },
     {
-      accessorKey: "created_date",
-      header: "Created",
+      accessorKey: "created_date", header: "Created",
       cell: ({ row }: { row: { original: TenantRow } }) =>
         format(new Date(row.original.created_date), "MMM d, yyyy"),
     },
     {
-      id: "actions",
-      header: "Actions",
+      id: "actions", header: "Actions",
       cell: ({ row }: { row: { original: TenantRow } }) => (
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate(`/platform/tenants/${row.original.id}`)}
-          >
+          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}`)}>
             <VisibilityIcon sx={{ height: 16, width: 16 }} />
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate(`/platform/tenants/${row.original.id}?action=impersonate`)}
-          >
+          <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}?action=impersonate`)}>
             <ManageAccountsIcon sx={{ height: 16, width: 16 }} />
           </Button>
           {row.original.status === "Active" ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate(`/platform/tenants/${row.original.id}?action=suspend`)}
-            >
+            <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}?action=suspend`)}>
               Suspend
             </Button>
           ) : (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate(`/platform/tenants/${row.original.id}?action=reactivate`)}
-            >
+            <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${row.original.id}?action=reactivate`)}>
               Reactivate
             </Button>
           )}
@@ -205,61 +114,31 @@ export default function PlatformDashboard() {
     },
   ];
 
+  const metricCards = [
+    { title: "Total Tenants", value: platformMetrics?.totalTenants || 0, sub: "Active schools/networks", icon: BusinessIcon, color: "primary.main" },
+    { title: "Total Active Users", value: platformMetrics?.totalActiveUsers || 0, sub: "Across all tenants", icon: PeopleIcon, color: "secondary.main" },
+    { title: "Total Students", value: platformMetrics?.totalStudentsManaged || 0, sub: "Managed across platform", icon: PeopleIcon, color: "primary.main" },
+    { title: "Revenue (This Month)", value: formatCurrency(platformMetrics?.revenueThisMonth || 0), sub: "Monthly recurring revenue", icon: AttachMoneyIcon, color: "success.main" },
+  ];
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <PageHeader
-        title="Platform Admin Dashboard"
-        description="Monitor tenants, subscriptions, and platform health"
-      />
+      <PageHeader title="Platform Admin Dashboard" description="Monitor tenants, subscriptions, and platform health" />
 
       {/* Top Metrics */}
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)', lg: 'repeat(5, 1fr)' } }}>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Total Tenants</CardTitle>
-            <BusinessIcon sx={{ height: 20, width: 20, color: "primary.main" }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{platformMetrics?.totalTenants || 0}</Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Active schools/networks</Box>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Total Active Users</CardTitle>
-            <PeopleIcon sx={{ height: 20, width: 20, color: "secondary.main" }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{platformMetrics?.totalActiveUsers || 0}</Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Across all tenants</Box>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Total Students</CardTitle>
-            <PeopleIcon sx={{ height: 20, width: 20, color: "primary.main" }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{platformMetrics?.totalStudentsManaged || 0}</Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Managed across platform</Box>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Revenue (This Month)</CardTitle>
-            <AttachMoneyIcon sx={{ height: 20, width: 20, color: "success.main" }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {formatCurrency(platformMetrics?.revenueThisMonth || 0)}
-            </Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Monthly recurring revenue</Box>
-          </CardContent>
-        </Card>
-
+        {metricCards.map((m) => (
+          <Card key={m.title}>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+              <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>{m.title}</CardTitle>
+              <m.icon sx={{ height: 20, width: 20, color: m.color }} />
+            </CardHeader>
+            <CardContent>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{m.value}</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>{m.sub}</Box>
+            </CardContent>
+          </Card>
+        ))}
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
             <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>System Health</CardTitle>
@@ -267,9 +146,7 @@ export default function PlatformDashboard() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>100%</Box>
-            <Badge variant="outline" className="bg-green-500/10 text-green-500" sx={{ mt: 0.5 }}>
-              Operational
-            </Badge>
+            <Badge variant="outline" className="bg-green-500/10 text-green-500" sx={{ mt: 0.5 }}>Operational</Badge>
           </CardContent>
         </Card>
       </Box>
@@ -288,24 +165,13 @@ export default function PlatformDashboard() {
           </Box>
         </CardHeader>
         <CardContent>
-          <Box sx={{ mb: 2 }}>
-            <Box sx={{ position: 'relative' }}>
-              <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
-              <Input
-                placeholder="Search tenants..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                sx={{ pl: '40px' }}
-              />
-            </Box>
+          <Box sx={{ mb: 2, position: 'relative' }}>
+            <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
+            <Input placeholder="Search tenants..." value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)} sx={{ pl: '40px' }} />
           </Box>
-
           {tenantsList && tenantsList.length > 0 ? (
-            <DataTable
-              columns={tenantColumns}
-              data={tenantsList.slice(0, 10)}
-              searchKey="name"
-            />
+            <DataTable columns={tenantColumns} data={tenantsList.slice(0, 10)} searchKey="name" />
           ) : (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               <BusinessIcon sx={{ height: 48, width: 48, mx: "auto", mb: 2, opacity: 0.5 }} />
@@ -334,11 +200,7 @@ export default function PlatformDashboard() {
                   {tenantsList?.filter(t => t.status === "Active").length || 0}
                 </Box>
               </Box>
-              <Button
-                variant="outline"
-                sx={{ width: '100%' }}
-                onClick={() => navigate("/platform/billing")}
-              >
+              <Button variant="outline" sx={{ width: '100%' }} onClick={() => navigate("/platform/billing")}>
                 View Billing Overview <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
               </Button>
             </Box>
@@ -361,21 +223,11 @@ export default function PlatformDashboard() {
                   {paymentIssues.tenants.slice(0, 3).map((tenant) => (
                     <Box key={tenant.tenant_id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                       <span>{tenant.tenants?.name || "Unknown"}</span>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => navigate(`/platform/tenants/${tenant.tenant_id}?action=suspend`)}
-                      >
-                        Suspend
-                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => navigate(`/platform/tenants/${tenant.tenant_id}?action=suspend`)}>Suspend</Button>
                     </Box>
                   ))}
                 </Box>
-                <Button
-                  variant="outline"
-                  sx={{ width: '100%', mt: 1 }}
-                  onClick={() => navigate("/platform/billing?filter=issues")}
-                >
+                <Button variant="outline" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/platform/billing?filter=issues")}>
                   View All Payment Issues <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
                 </Button>
               </Box>
@@ -421,11 +273,7 @@ export default function PlatformDashboard() {
               </Box>
             </Box>
           </Box>
-          <Button
-            variant="outline"
-            sx={{ width: '100%', mt: 2 }}
-            onClick={() => navigate("/platform/analytics")}
-          >
+          <Button variant="outline" sx={{ width: '100%', mt: 2 }} onClick={() => navigate("/platform/analytics")}>
             View Detailed Analytics <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
           </Button>
         </CardContent>
@@ -440,38 +288,17 @@ export default function PlatformDashboard() {
           </CardHeader>
           <CardContent>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              <Button
-                variant="outline"
-                sx={{ width: '100%', justifyContent: 'flex-start' }}
-                onClick={() => navigate("/platform-admin/feature-flags")}
-              >
-                <SettingsIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                Feature Flags
-              </Button>
-              <Button
-                variant="outline"
-                sx={{ width: '100%', justifyContent: 'flex-start' }}
-                onClick={() => navigate("/platform-admin/rate-limits")}
-              >
-                <TimelineIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                Rate Limits
-              </Button>
-              <Button
-                variant="outline"
-                sx={{ width: '100%', justifyContent: 'flex-start' }}
-                onClick={() => navigate("/platform-admin/maintenance")}
-              >
-                <ErrorIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                Maintenance Mode
-              </Button>
-              <Button
-                variant="outline"
-                sx={{ width: '100%', justifyContent: 'flex-start' }}
-                onClick={() => navigate("/platform-admin/announcements")}
-              >
-                <DescriptionIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                Global Announcements
-              </Button>
+              {[
+                { icon: SettingsIcon, label: "Feature Flags", path: "/platform-admin/feature-flags" },
+                { icon: TimelineIcon, label: "Rate Limits", path: "/platform-admin/rate-limits" },
+                { icon: ErrorIcon, label: "Maintenance Mode", path: "/platform-admin/maintenance" },
+                { icon: DescriptionIcon, label: "Global Announcements", path: "/platform-admin/announcements" },
+              ].map((item) => (
+                <Button key={item.label} variant="outline" sx={{ width: '100%', justifyContent: 'flex-start' }}
+                  onClick={() => navigate(item.path)}>
+                  <item.icon sx={{ height: 16, width: 16, mr: 1 }} />{item.label}
+                </Button>
+              ))}
             </Box>
           </CardContent>
         </Card>
@@ -483,30 +310,16 @@ export default function PlatformDashboard() {
           </CardHeader>
           <CardContent>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              <Button
-                variant="outline"
-                sx={{ width: '100%', justifyContent: 'flex-start' }}
-                onClick={() => navigate("/platform/support")}
-              >
-                <DescriptionIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                Support Tickets
-              </Button>
-              <Button
-                variant="outline"
-                sx={{ width: '100%', justifyContent: 'flex-start' }}
-                onClick={() => navigate("/platform/audit-logs")}
-              >
-                <BarChartIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                Audit Logs
-              </Button>
-              <Button
-                variant="outline"
-                sx={{ width: '100%', justifyContent: 'flex-start' }}
-                onClick={() => navigate("/platform/errors")}
-              >
-                <ErrorIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                Error Monitoring
-              </Button>
+              {[
+                { icon: DescriptionIcon, label: "Support Tickets", path: "/platform/support" },
+                { icon: BarChartIcon, label: "Audit Logs", path: "/platform/audit-logs" },
+                { icon: ErrorIcon, label: "Error Monitoring", path: "/platform/errors" },
+              ].map((item) => (
+                <Button key={item.label} variant="outline" sx={{ width: '100%', justifyContent: 'flex-start' }}
+                  onClick={() => navigate(item.path)}>
+                  <item.icon sx={{ height: 16, width: 16, mr: 1 }} />{item.label}
+                </Button>
+              ))}
             </Box>
           </CardContent>
         </Card>

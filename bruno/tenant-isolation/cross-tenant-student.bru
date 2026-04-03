@@ -1,0 +1,16 @@
+meta {
+  name: Cross-Tenant Student Access (expect 403/404)
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/students/00000000-0000-0000-0000-000000000000
+  headers {
+    Authorization: Bearer {{tenantAToken}}
+  }
+}
+
+assert {
+  res.status: in [401, 403, 404]
+}

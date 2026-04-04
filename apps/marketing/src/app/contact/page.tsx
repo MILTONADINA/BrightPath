@@ -37,13 +37,13 @@ export default function ContactPage() {
 
   return (
     <Box>
-      {/* Dark hero */}
-      <Box sx={{ bgcolor: '#0A0A0A', color: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
+      {/* Hero — white */}
+      <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
         <Container maxWidth="md">
-          <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.02em' }}>
+          <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.02em', color: '#0A0A0A' }}>
             Contact Us
           </Typography>
-          <Typography variant="h6" sx={{ color: 'rgba(255,255,255,0.5)', fontWeight: 400 }}>
+          <Typography variant="h6" sx={{ color: '#6B7280', fontWeight: 400 }}>
             Have questions about BrightPath? We would love to hear from you.
           </Typography>
         </Container>
@@ -147,7 +147,8 @@ export default function ContactPage() {
           <Grid size={{ xs: 12, md: 5 }}>
             <Box
               sx={{
-                bgcolor: '#0A0A0A',
+                bgcolor: '#FFFFFF',
+                border: '1px solid rgba(0,0,0,0.08)',
                 borderRadius: 3,
                 p: 4,
                 height: '100%',
@@ -156,14 +157,14 @@ export default function ContactPage() {
                 gap: 4,
               }}
             >
-              <Typography variant="h5" sx={{ fontWeight: 700, color: '#FFFFFF', mb: 1 }}>
+              <Typography variant="h5" sx={{ fontWeight: 700, color: '#0A0A0A', mb: 1 }}>
                 Get in touch
               </Typography>
 
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
-                <EmailIcon sx={{ color: '#0066CC', mt: 0.3 }} />
+                <EmailIcon sx={{ color: '#0A0A0A', mt: 0.3 }} />
                 <Box>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#FFFFFF', mb: 0.5 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0A0A0A', mb: 0.5 }}>
                     Email
                   </Typography>
                   <Typography
@@ -171,9 +172,9 @@ export default function ContactPage() {
                     href="mailto:support@brightpath.school"
                     variant="body2"
                     sx={{
-                      color: 'rgba(255,255,255,0.55)',
+                      color: '#6B7280',
                       textDecoration: 'none',
-                      '&:hover': { color: '#FFFFFF' },
+                      '&:hover': { color: '#0A0A0A' },
                     }}
                   >
                     support@brightpath.school
@@ -182,24 +183,24 @@ export default function ContactPage() {
               </Box>
 
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
-                <LocationOnIcon sx={{ color: '#0066CC', mt: 0.3 }} />
+                <LocationOnIcon sx={{ color: '#0A0A0A', mt: 0.3 }} />
                 <Box>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#FFFFFF', mb: 0.5 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0A0A0A', mb: 0.5 }}>
                     Serving
                   </Typography>
-                  <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.55)' }}>
+                  <Typography variant="body2" sx={{ color: '#6B7280' }}>
                     Schools across 54 African countries
                   </Typography>
                 </Box>
               </Box>
 
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
-                <AccessTimeIcon sx={{ color: '#0066CC', mt: 0.3 }} />
+                <AccessTimeIcon sx={{ color: '#0A0A0A', mt: 0.3 }} />
                 <Box>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#FFFFFF', mb: 0.5 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0A0A0A', mb: 0.5 }}>
                     Response time
                   </Typography>
-                  <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.55)' }}>
+                  <Typography variant="body2" sx={{ color: '#6B7280' }}>
                     Within 24 hours on business days
                   </Typography>
                 </Box>

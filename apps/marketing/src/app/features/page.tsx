@@ -18,7 +18,7 @@ const categories = [
   {
     title: 'Academic Management',
     icon: SchoolIcon,
-    color: '#0066CC',
+    color: '#0A0A0A',
     features: [
       { name: 'Attendance Tracking', desc: 'Mark attendance in under 60 seconds for 50 students. Works offline.', for: 'Teachers' },
       { name: 'Grade Management', desc: 'Enter grades, calculate averages, generate report cards automatically.', for: 'Teachers, Admins' },
@@ -30,7 +30,7 @@ const categories = [
   {
     title: 'Communication',
     icon: GroupsIcon,
-    color: '#0066CC',
+    color: '#0A0A0A',
     features: [
       { name: 'Teacher-Parent Messaging', desc: 'Direct messaging between teachers and parents. Push notifications on mobile.', for: 'Teachers, Parents' },
       { name: 'Announcements', desc: 'Broadcast announcements to entire school, specific classes, or individual parents.', for: 'Admins' },
@@ -40,7 +40,7 @@ const categories = [
   {
     title: 'Finance & Payments',
     icon: PaymentsIcon,
-    color: '#0066CC',
+    color: '#0A0A0A',
     features: [
       { name: 'Fee Management', desc: 'Set fee structures, track payments, send reminders. Supports installment plans.', for: 'Finance Officers' },
       { name: 'M-Pesa Integration', desc: 'Parents pay school fees directly via M-Pesa. Automatic reconciliation.', for: 'Parents, Finance' },
@@ -51,7 +51,7 @@ const categories = [
   {
     title: 'Administration',
     icon: SettingsIcon,
-    color: '#0066CC',
+    color: '#0A0A0A',
     features: [
       { name: 'Multi-School Networks', desc: 'Manage multiple schools from one dashboard. Compare performance across branches.', for: 'School Owners' },
       { name: 'Staff Management', desc: 'HR records, leave tracking, performance reviews, payroll preparation.', for: 'HR Managers' },
@@ -71,13 +71,13 @@ const platformFeatures = [
 export default function FeaturesPage() {
   return (
     <Box>
-      {/* Dark hero */}
-      <Box sx={{ bgcolor: '#0A0A0A', color: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
+      {/* Hero — white */}
+      <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
         <Container maxWidth="md">
-          <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.02em' }}>
+          <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.02em', color: '#0A0A0A' }}>
             Features Built for African Schools
           </Typography>
-          <Typography variant="h6" sx={{ color: 'rgba(255,255,255,0.5)', fontWeight: 400 }}>
+          <Typography variant="h6" sx={{ color: '#6B7280', fontWeight: 400 }}>
             From attendance to fee collection, everything your school needs in one platform.
           </Typography>
         </Container>
@@ -102,7 +102,7 @@ export default function FeaturesPage() {
                     '&:hover': { borderColor: 'rgba(0,0,0,0.2)' },
                   }}
                 >
-                  <f.icon sx={{ fontSize: 48, color: '#0066CC', mb: 2 }} />
+                  <f.icon sx={{ fontSize: 48, color: '#0A0A0A', mb: 2 }} />
                   <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, color: '#0A0A0A' }}>{f.title}</Typography>
                   <Typography variant="body2" sx={{ color: '#6B7280', lineHeight: 1.6 }}>{f.desc}</Typography>
                 </Card>
@@ -117,7 +117,7 @@ export default function FeaturesPage() {
         {categories.map((cat, idx) => (
           <Box key={cat.title} sx={{ mb: { xs: 6, md: 8 } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4 }}>
-              <cat.icon sx={{ fontSize: 36, color: '#0066CC' }} />
+              <cat.icon sx={{ fontSize: 36, color: '#0A0A0A' }} />
               <Typography variant="h4" sx={{ fontWeight: 700, color: '#0A0A0A' }}>{cat.title}</Typography>
             </Box>
             <Grid container spacing={3}>
@@ -135,7 +135,7 @@ export default function FeaturesPage() {
                   >
                     <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1, color: '#0A0A0A' }}>{f.name}</Typography>
                     <Typography variant="body2" sx={{ mb: 1, color: '#6B7280', lineHeight: 1.6 }}>{f.desc}</Typography>
-                    <Typography variant="caption" sx={{ color: '#0066CC', fontWeight: 500 }}>For: {f.for}</Typography>
+                    <Typography variant="caption" sx={{ color: '#6B7280', fontWeight: 500 }}>For: {f.for}</Typography>
                   </CardContent>
                 </Grid>
               ))}

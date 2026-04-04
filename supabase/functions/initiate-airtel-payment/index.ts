@@ -85,6 +85,33 @@ serve(async (req: Request) => {
       );
     }
 
+    // --- 2-minute cooldown: prevent duplicate payment initiation ---
+    const supabaseUrlCooldown = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKeyCooldown = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const cooldownClient = createClient(supabaseUrlCooldown, supabaseKeyCooldown);
+
+    const twoMinutesAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const { data: recentPending } = await cooldownClient
+      .from('payments')
+      .select('id, created_at')
+      .eq('invoice_id', invoice_id)
+      .eq('status', 'pending')
+      .gte('created_at', twoMinutesAgo)
+      .limit(1)
+      .maybeSingle();
+
+    if (recentPending) {
+      return new Response(
+        JSON.stringify({
+          error: "A payment for this invoice was initiated recently. Please wait 2 minutes before trying again.",
+        }),
+        {
+          status: 429,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
     // Format phone number for Airtel (remove leading 0, add country code)
     const formattedPhone = formatAirtelPhone(phone_number);
 

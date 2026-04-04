@@ -49,6 +49,36 @@ serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
+    // --- Verify JWT and extract user's tenant_id ---
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: "Unauthorized" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const { data: userProfile } = await supabase
+      .from('profiles')
+      .select('tenant_id')
+      .eq('id', user.id)
+      .single();
+
+    const userTenantId = userProfile?.tenant_id;
+    if (!userTenantId) {
+      return new Response(
+        JSON.stringify({ error: "User has no tenant association" }),
+        {
+          status: 403,
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        }
+      );
+    }
+
     const body: ReminderRequest = await req.json();
     const { invoice_id, channel = "sms", custom_message } = body;
 
@@ -76,6 +106,22 @@ serve(async (req: Request) => {
       .single();
 
     if (invoiceError || !invoice) {
+      return new Response(JSON.stringify({ error: "Invoice not found" }), {
+        status: 404,
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+      });
+    }
+
+    // --- Tenant verification: ensure user's tenant matches the invoice's tenant ---
+    if (invoice.tenant_id !== userTenantId) {
+      console.warn(
+        '[Send Reminder] Tenant mismatch — user tenant:',
+        userTenantId,
+        'invoice tenant:',
+        invoice.tenant_id,
+        'user:',
+        user.id
+      );
       return new Response(JSON.stringify({ error: "Invoice not found" }), {
         status: 404,
         headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },

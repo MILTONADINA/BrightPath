@@ -53,7 +53,7 @@ async function bootstrap() {
   const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, ''); // strip trailing slash
   app.enableCors({
     origin: isProduction
-      ? [frontendUrl].filter(Boolean)
+      ? [frontendUrl, process.env.MARKETING_URL].filter(Boolean)
       : [
           'http://localhost:5173',
           'http://localhost:8080',

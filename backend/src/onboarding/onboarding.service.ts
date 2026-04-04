@@ -90,7 +90,7 @@ export class OnboardingService {
 
     const frontendUrl =
       this.configService.get<string>('FRONTEND_URL') ||
-      'https://app.brightpath.edu';
+      'https://bright-path-ten.vercel.app';
     const invitationUrl = `${frontendUrl}/accept-invitation?token=${token}`;
 
     let notificationSent = false;

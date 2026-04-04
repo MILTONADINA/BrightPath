@@ -271,9 +271,10 @@ const getComponentOverrides = (mode: 'light' | 'dark'): ThemeOptions['components
     styleOverrides: {
       root: {
         '& .MuiOutlinedInput-root': {
-          borderRadius: 4,
+          borderRadius: 8,
+          backgroundColor: '#FFFFFF',
           '&:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: mode === 'dark' ? googlePalette.grey : googlePalette.grey,
+            borderColor: 'rgba(0,0,0,0.3)',
           },
           '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
             borderWidth: 2,

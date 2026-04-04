@@ -339,3 +339,56 @@ Complete audit of Portal codebase: god components, MUI-only compliance, dead cod
 - Portal: 1,240/1,240 tests passing, clean compile
 - 11 dead components removed
 - 4 pages fixed with missing states
+
+## Loop 7 — DIMENSION G: MARKETING WEBSITE FULL AUDIT — 2026-04-04T16:30:00Z
+
+### Baseline at loop start:
+- Files: 8,442
+- Marketing build: 8 static pages
+- Marketing E2E: 12/12 passing
+
+### Scope:
+Complete audit of marketing website: SEO, content, accessibility, design consistency, code quality, Next.js best practices, dead code, form validation.
+
+### Findings (all fixed):
+
+#### HIGH — Contact page missing SEO metadata
+- Added title + description via contact/layout.tsx (page uses 'use client')
+
+#### HIGH — No 404 page
+- Created not-found.tsx with branded MUI design
+
+#### MEDIUM — Privacy/Terms missing description in metadata
+- Added description fields to both metadata exports
+
+#### MEDIUM — No error boundary page
+- Created error.tsx with 'use client', reset button, black/white design
+
+#### MEDIUM — No sitemap or robots.txt
+- Created sitemap.ts (6 routes with priorities)
+- Created robots.ts (allow all, reference sitemap)
+
+#### MEDIUM — Homepage over 300 lines (360)
+- Split into 4 sub-components: HeroSection, FeaturesHighlight, StatsSection, TestimonialsSection
+- page.tsx reduced to 105 lines
+
+#### MEDIUM — Green success alert breaks black/white design
+- Changed contact form success alert from green to black/white palette
+
+#### MEDIUM — Contact form missing client-side validation
+- Added email regex, name min 2 chars, message min 10 chars, whitespace trimming
+
+#### LOW — Duplicate PORTAL_URL constants (3 files)
+- Consolidated to src/lib/constants.ts, imported from 4 consumers
+
+### Verification:
+- Round 1: Build succeeds (10 static pages incl. sitemap + robots), file checks pass
+- Round 2: 12/12 E2E tests on live deployed site
+- Round 3: Live sitemap.xml/robots.txt verified, SEO title confirmed, green alert eliminated
+- Last round = 0 issues
+
+### End state:
+- Marketing: 10 static pages, 12/12 E2E passing
+- SEO: metadata on all pages, sitemap.xml, robots.txt
+- Design: consistent black/white, no green/blue violations
+- Code: all files <300 lines, URLs consolidated, form validated

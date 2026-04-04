@@ -5,7 +5,7 @@ export const metadata: Metadata = {
   title: 'Pricing — BrightPath',
   description: 'Simple, transparent pricing for African schools. Free starter plan, professional at $3/student/year, enterprise for school networks. M-Pesa, MTN MoMo accepted.',
 };
-const PORTAL_URL = process.env.NEXT_PUBLIC_PORTAL_URL || 'https://bright-path-ten.vercel.app';
+import { PORTAL_URL } from '@/lib/constants';
 
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';

@@ -15,6 +15,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import Box from "@mui/material/Box";
+import { SetupChecklist } from "@/components/dashboard/SetupChecklist";
 
 export default function AdminDashboard() {
   const { data: stats, isLoading: statsLoading, error: statsError } = useSchoolStats();
@@ -112,6 +113,9 @@ export default function AdminDashboard() {
           </Card>
         ))}
       </Box>
+
+      {/* Setup Checklist — shown for newly created schools */}
+      <SetupChecklist />
 
       <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(2, 1fr)' } }}>
         <Card>

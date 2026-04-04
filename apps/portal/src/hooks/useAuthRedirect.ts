@@ -79,15 +79,22 @@ export function useAuthRedirect() {
           profile.onboarding_complete === true
         : false;
 
-      if (requiresOnboarding && !isComplete) {
-        prodConsole.log("[Auth] Redirecting to setup-required");
+      const hasTenantId = profile
+        ? "tenant_id" in profile && !!profile.tenant_id
+        : false;
+
+      // If the user has a tenant_id (created during signup), send them to
+      // the admin dashboard even if onboarding_complete is false.
+      // The SetupChecklist on the dashboard guides them through remaining steps.
+      if (requiresOnboarding && !isComplete && !hasTenantId) {
+        prodConsole.log("[Auth] Redirecting to setup-required (no tenant_id)");
         navigate("/setup-required", { replace: true });
         return;
       }
 
-      // Owner redirect
+      // Owner redirect — users with tenant_id go to admin dashboard
       if (hasRole && (hasRole("school_owner") || hasRole("owner"))) {
-        navigate("/owner/dashboard", { replace: true });
+        navigate("/admin/dashboard", { replace: true });
         return;
       }
 

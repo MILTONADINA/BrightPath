@@ -8,55 +8,43 @@ import { getCurrencyForCountry } from "@/lib/constants/countryMappings";
 import { z } from "zod";
 
 export interface SignupFormData {
-  firstName: string;
-  lastName: string;
+  fullName: string;
   email: string;
   password: string;
-  confirmPassword: string;
   schoolName: string;
-  schoolType: string;
+  schoolLevel: string;
   country: string;
 }
 
-export type SetupType = "standalone" | "group" | null;
+export type SetupType = "standalone" | "group";
 
-const createSignupSchema = (setupType: SetupType) => {
-  const baseSchema = z
-    .object({
-      firstName: z
-        .string()
-        .trim()
-        .min(2, "First name must be at least 2 characters"),
-      lastName: z
-        .string()
-        .trim()
-        .min(2, "Last name must be at least 2 characters"),
-      email: z.string().trim().email("Please enter a valid email address"),
-      password: z.string().min(8, "Password must be at least 8 characters"),
-      confirmPassword: z.string().min(8, "Please confirm your password"),
-      schoolName:
-        setupType === "standalone"
-          ? z
-            .string()
-            .trim()
-            .min(2, "School name must be at least 2 characters")
-          : z.string().optional(),
-      schoolType:
-        setupType === "standalone"
-          ? z.string().min(1, "Please select a school type")
-          : z.string().optional(),
-      country:
-        setupType === "standalone"
-          ? z.string().min(1, "Please select a country")
-          : z.string().optional(),
-    })
-    .refine((data) => data.password === data.confirmPassword, {
-      message: "Passwords do not match",
-      path: ["confirmPassword"],
-    });
-
-  return baseSchema;
-};
+const signupSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Full name must be at least 2 characters")
+    .refine(
+      (val) => val.trim().includes(" "),
+      "Please enter your first and last name"
+    ),
+  email: z.string().trim().email("Please enter a valid email address"),
+  password: z
+    .string()
+    .min(12, "Password must be at least 12 characters")
+    .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+    .regex(/[a-z]/, "Password must contain at least one lowercase letter")
+    .regex(/[0-9]/, "Password must contain at least one digit")
+    .regex(
+      /[!@#$%^&*(),.?":{}|<>]/,
+      "Password must contain at least one special character"
+    ),
+  schoolName: z
+    .string()
+    .trim()
+    .min(2, "School/organization name must be at least 2 characters"),
+  country: z.string().min(1, "Please select a country"),
+  schoolLevel: z.string().min(1, "Please select a school level"),
+});
 
 export function useSchoolAdminSignup() {
   const navigate = useNavigate();
@@ -66,10 +54,7 @@ export function useSchoolAdminSignup() {
   const { mutateAsync: initializeTenant } = useInitializeTenant();
   const { mutateAsync: initializeGroupTenant } = useInitializeGroupTenant();
 
-  // Support URL parameter to set setup type (for testing/automation)
-  const [setupType, setSetupType] = useState<SetupType>(
-    null
-  );
+  const [setupType, setSetupType] = useState<SetupType>("standalone");
 
   useEffect(() => {
     const typeParam = searchParams.get("type");
@@ -78,16 +63,12 @@ export function useSchoolAdminSignup() {
     }
   }, [searchParams]);
 
-  // MAJOR-004 FIX: Removed dead currency auto-fill code
-  // Currency is auto-populated in RPC call using getCurrencyForCountry()
   const [formData, setFormData] = useState<SignupFormData>({
-    firstName: "",
-    lastName: "",
+    fullName: "",
     email: "",
     password: "",
-    confirmPassword: "",
     schoolName: "",
-    schoolType: "",
+    schoolLevel: "",
     country: "",
   });
   const [isLoading, setIsLoading] = useState(false);
@@ -95,14 +76,12 @@ export function useSchoolAdminSignup() {
 
   const validateForm = () => {
     try {
-      const schema = createSignupSchema(setupType);
-      schema.parse(formData);
+      signupSchema.parse(formData);
       setErrors({});
       return true;
     } catch (error) {
       if (error instanceof z.ZodError) {
         const fieldErrors: Record<string, string> = {};
-        // Robust check: ensure errors array exists before iterating
         if (Array.isArray(error.errors)) {
           error.errors.forEach((err) => {
             if (err.path[0]) {
@@ -117,10 +96,9 @@ export function useSchoolAdminSignup() {
   };
 
   const handleSocialSignup = async (
-    provider: "google" | "azure" | "facebook" | "twitter"
+    provider: "google" | "azure"
   ) => {
     try {
-      // CRITICAL-004 FIX: Standardize OAuth redirectTo to /auth/callback
       const { error } = await supabase.auth.signInWithOAuth({
         provider: provider,
         options: {
@@ -143,7 +121,7 @@ export function useSchoolAdminSignup() {
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    setErrors({}); // Clear previous errors
+    setErrors({});
 
     try {
       if (!validateForm()) {
@@ -156,29 +134,36 @@ export function useSchoolAdminSignup() {
         return;
       }
 
-      // Combine first and last name
-      const fullName = `${formData.firstName} ${formData.lastName}`.trim();
+      // Split full name into first + last
+      const nameParts = formData.fullName.trim().split(/\s+/);
+      const firstName = nameParts[0];
+      const lastName = nameParts.slice(1).join(" ");
+      const fullName = formData.fullName.trim();
 
-      // Normalize email: lowercase and trim (Supabase requires normalized emails)
+      // Normalize email
       const normalizedEmail = formData.email.trim().toLowerCase();
 
-      // Sign up the user
+      // Auto-derive values
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const locale = navigator.language || "en";
+      const currency = getCurrencyForCountry(formData.country);
+
+      // 1. Sign up with Supabase
       const { data: authData, error: signUpError } = await supabase.auth.signUp(
         {
           email: normalizedEmail,
           password: formData.password,
           options: {
-            emailRedirectTo: `${window.location.origin}/onboarding/school-admin`,
+            emailRedirectTo: `${window.location.origin}/admin/dashboard`,
             data: {
               full_name: fullName,
-              first_name: formData.firstName, // Added for direct access
-              last_name: formData.lastName,   // Added for direct access
-              school_name:
-                setupType === "standalone" ? formData.schoolName : undefined,
+              first_name: firstName,
+              last_name: lastName,
+              school_name: formData.schoolName,
               setup_type: setupType,
-              school_type: formData.schoolType, // Added for direct access
-              country: formData.country,        // Added for direct access
-              role: "owner", // Critical for RLS
+              school_type: formData.schoolLevel,
+              country: formData.country,
+              role: "owner",
             },
           },
         }
@@ -187,7 +172,6 @@ export function useSchoolAdminSignup() {
       if (signUpError) {
         const { prodConsole: debugConsole } = await import("@/lib/production-logger");
         debugConsole.error("Signup error object:", JSON.stringify(signUpError));
-        // Check for common error codes
         let errorMessage = signUpError.message;
         const errorStatus = (signUpError as { status?: number }).status;
 
@@ -195,26 +179,20 @@ export function useSchoolAdminSignup() {
           errorMessage = "Too many sign-up attempts. Please try again later.";
         } else if (errorMessage.includes("already registered") || errorMessage.includes("user already registered")) {
           errorMessage = "This email is already registered. Please try logging in.";
-        } else if (errorMessage.includes("Password should be at least 8 characters")) {
-          errorMessage = "Password must be at least 8 characters.";
         }
         throw new Error(errorMessage);
       }
       if (!authData.user) throw new Error("Failed to create account");
 
-      // Ensure we have a session before calling RPC (RPC requires authentication)
-      // If email confirmation is required, signUp might not return a session immediately
+      // 2. Ensure session
       const getOrCreateSession = async () => {
         const { data } = await supabase.auth.getSession();
         if (!data.session) {
-          // Try to sign in to get a session (works if email confirmation is disabled)
           const { error: loginErr } = await supabase.auth.signInWithPassword({
             email: normalizedEmail,
             password: formData.password,
           });
           if (loginErr) {
-            // If sign-in fails, user might need to confirm email first
-            // In that case, we'll redirect to email verification
             return { session: null, needsEmailConfirmation: true };
           }
           const { data: data2 } = await supabase.auth.getSession();
@@ -225,107 +203,64 @@ export function useSchoolAdminSignup() {
 
       const { session: activeSession, needsEmailConfirmation: _needsEmailConfirmation } =
         await getOrCreateSession();
-      // Note: _needsEmailConfirmation is prefixed with _ to suppress unused variable warning.
-      // It will be used in production when email confirmation is enabled (see commented code below).
 
-      // Email confirmation check
-      // NOTE: Email confirmation is disabled for local development/testing.
-      // In production, uncomment the following to require email verification:
-      // if (needsEmailConfirmation || !activeSession) {
-      //   setTimeout(() => {
-      //     toast({
-      //       title: "Check your email",
-      //       description: "Please confirm your email address to continue. We've sent you a confirmation link.",
-      //     });
-      //   }, 0);
-      //   return;
-      // }
-      // To enable in production:
-      // 1. Set enable_confirmations = true in supabase/config.toml [auth.email] section
-      // 2. Uncomment the check above
-      // 3. Configure SMTP settings for email delivery
-
-      // For testing: If no session, try to sign in anyway (may work if email confirmation is disabled in Supabase)
       if (!activeSession) {
-        // Try one more time to sign in
-        const { error: finalLoginErr } = await supabase.auth.signInWithPassword(
-          {
-            email: normalizedEmail,
-            password: formData.password,
-          }
-        );
+        const { error: finalLoginErr } = await supabase.auth.signInWithPassword({
+          email: normalizedEmail,
+          password: formData.password,
+        });
         if (finalLoginErr) {
-          // If still fails, proceed anyway for testing - user will be created but may need manual confirmation
           const { prodConsole } = await import("@/lib/production-logger");
           prodConsole.warn(
-            "Could not establish session after signup, but proceeding for testing:",
+            "Could not establish session after signup, but proceeding:",
             finalLoginErr
           );
         }
       }
 
-      // Only initialize tenant for standalone schools
-      // Group schools will go through organization setup flow
-      // Only initialize tenant for standalone schools
-      // Group schools will go through organization setup flow
+      // 3. Initialize tenant via backend API
       if (setupType === "standalone") {
         await initializeTenant({
-            p_school_name: formData.schoolName,
-            p_country_code: formData.country || "KE",
-            p_currency: getCurrencyForCountry(formData.country || "KE"), // Auto-populated: supports all 54 African currencies
-            p_school_type: formData.schoolType || "secondary",
-            p_full_name: fullName,
-            p_email: normalizedEmail,
-            p_user_id: authData.user.id,
+          p_school_name: formData.schoolName,
+          p_country_code: formData.country || "KE",
+          p_currency: currency,
+          p_school_type: formData.schoolLevel || "secondary",
+          p_full_name: fullName,
+          p_email: normalizedEmail,
+          p_user_id: authData.user.id,
         });
-
-        // Defer toast to avoid render-phase update warning
-        setTimeout(() => {
-          toast({
-            title: "Success!",
-            description:
-              "Your school has been set up. Completing onboarding...",
-          });
-        }, 0);
       } else {
-        // BLOCKER-003 FIX: Initialize tenant for group signup
-        // MAJOR-005 FIX: schoolName is empty for group flow, use proper fallback
-        const orgName = formData.schoolName || `${formData.firstName} ${formData.lastName}'s Organization`;
-
         await initializeGroupTenant({
-            p_organization_name: orgName,
-            p_country_code: formData.country || "KE",
-            p_currency: getCurrencyForCountry(formData.country || "KE"),
-            p_full_name: fullName,
-            p_email: normalizedEmail,
-            p_user_id: authData.user.id,
+          p_organization_name: formData.schoolName,
+          p_country_code: formData.country || "KE",
+          p_currency: currency,
+          p_full_name: fullName,
+          p_email: normalizedEmail,
+          p_user_id: authData.user.id,
         });
-
-        // For group setup, show success message
-        setTimeout(() => {
-          toast({
-            title: "Account Created!",
-            description: "Now let's set up your organization...",
-          });
-        }, 0);
       }
 
-      // Refresh AuthContext with updated profile and roles from database
-      // This ensures useOnboardingStatus hook has fresh data
+      // 4. Refresh AuthContext
       await refreshUserData();
 
-      // Redirect to onboarding
-      navigate("/onboarding/school-admin");
+      setTimeout(() => {
+        toast({
+          title: "Welcome to BrightPath!",
+          description: "Your school has been created. Let's get you set up.",
+        });
+      }, 0);
+
+      // 5. Navigate directly to admin dashboard (NOT the wizard)
+      navigate("/admin/dashboard");
     } catch (error: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Signup error:", error);
 
-      // Handle "User already registered" error gracefully
       const errorObj = error as { message?: string; status?: number };
       const errorMessage = errorObj.message?.toLowerCase() || "";
       const errorStatus = errorObj.status;
 
-      // If user is already registered, try to sign them in instead
+      // Handle "User already registered" — try auto-login
       if (
         errorMessage.includes("already registered") ||
         errorMessage.includes("user already registered") ||
@@ -340,7 +275,6 @@ export function useSchoolAdminSignup() {
             });
 
           if (loginError) {
-            // Login failed, show error
             setTimeout(() => {
               toast({
                 title: "Account Exists",
@@ -349,24 +283,21 @@ export function useSchoolAdminSignup() {
                 variant: "destructive",
               });
             }, 0);
-            // Redirect to login page
             setTimeout(() => {
               navigate("/auth", { state: { email: normalizedEmail } });
             }, 1500);
             return;
           }
 
-          // Login successful, proceed with onboarding
           if (loginData.user) {
             setTimeout(() => {
               toast({
                 title: "Welcome Back!",
-                description: "Redirecting to complete your setup...",
+                description: "Redirecting to your dashboard...",
               });
             }, 0);
-            // Redirect to onboarding
             setTimeout(() => {
-              navigate("/onboarding/school-admin");
+              navigate("/admin/dashboard");
             }, 1000);
             return;
           }
@@ -402,7 +333,6 @@ export function useSchoolAdminSignup() {
           "Authentication required. Please check your email for a confirmation link and verify your account.";
       }
 
-      // Defer toast to avoid render-phase update warning
       setTimeout(() => {
         toast({
           title: "Signup Failed",

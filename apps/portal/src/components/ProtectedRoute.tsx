@@ -104,13 +104,15 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     return <ChangePasswordPrompt />;
   }
 
-  // CRITICAL FIX: Check for incomplete onboarding FIRST
-  // User may have tenant_id from completing step 0 (org basics)
-  // but still need to complete remaining onboarding steps
-  if (shouldRedirectOnboarding && onboardingRedirectPath) {
+  // Onboarding redirect: only force users into onboarding if they do NOT have
+  // a tenant_id yet. Users who signed up via the single-screen flow already
+  // have a tenant created, so they can go straight to the dashboard.
+  // The guided onboarding wizard remains accessible at /onboarding/school-admin
+  // for users who want it (linked from the SetupChecklist).
+  if (shouldRedirectOnboarding && onboardingRedirectPath && !profile?.tenant_id) {
     // Don't redirect if already on the onboarding path
     if (!location.pathname.startsWith(onboardingRedirectPath)) {
-      prodConsole.info("[ProtectedRoute] Redirecting to incomplete onboarding:", {
+      prodConsole.info("[ProtectedRoute] Redirecting to incomplete onboarding (no tenant_id):", {
         redirectPath: onboardingRedirectPath,
         currentPath: location.pathname
       });

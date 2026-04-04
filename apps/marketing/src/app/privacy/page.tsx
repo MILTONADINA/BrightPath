@@ -1,6 +1,10 @@
 import { Container, Typography, Box, Paper, Divider } from '@mui/material';
 
-export const metadata = { title: 'Privacy Policy — BrightPath' };
+export const metadata = {
+  title: 'Privacy Policy — BrightPath',
+  description:
+    'Learn how BrightPath collects, processes, and protects personal data for schools across Africa. Covers tenant isolation, children\'s data, and African data protection compliance.',
+};
 
 const EFFECTIVE_DATE = '1 April 2026';
 const LAST_UPDATED = '1 April 2026';

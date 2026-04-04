@@ -2,32 +2,57 @@
 
 import { useState, FormEvent } from 'react';
 import { Container, Typography, Box, TextField, Button, Alert, Grid } from '@mui/material';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import EmailIcon from '@mui/icons-material/Email';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
+import { API_URL } from '@/lib/constants';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://brightpath-1-8lx7.onrender.com';
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ContactPage() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const validate = (fields: { name: string; email: string; message: string }) => {
+    const errors: Record<string, string> = {};
+
+    if (fields.name.length < 2) {
+      errors.name = 'Name must be at least 2 characters.';
+    }
+    if (!EMAIL_REGEX.test(fields.email)) {
+      errors.email = 'Please enter a valid email address.';
+    }
+    if (fields.message.length < 10) {
+      errors.message = 'Message must be at least 10 characters.';
+    }
+
+    return errors;
+  };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setStatus('loading');
+    setFieldErrors({});
 
     const form = new FormData(e.currentTarget);
-    const body = {
-      name: form.get('name') as string,
-      email: form.get('email') as string,
-      schoolName: form.get('schoolName') as string,
-      message: form.get('message') as string,
-    };
+    const name = (form.get('name') as string).trim();
+    const email = (form.get('email') as string).trim();
+    const schoolName = (form.get('schoolName') as string).trim();
+    const message = (form.get('message') as string).trim();
+
+    const errors = validate({ name, email, message });
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+
+    setStatus('loading');
 
     try {
       const res = await fetch(`${API_URL}/api/v1/contact`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ name, email, schoolName, message }),
       });
       setStatus(res.ok ? 'success' : 'error');
     } catch {
@@ -57,11 +82,14 @@ export default function ContactPage() {
             {status === 'success' ? (
               <Alert
                 severity="success"
+                icon={<CheckCircleOutlineIcon sx={{ color: '#0A0A0A' }} />}
                 sx={{
                   mb: 2,
                   borderRadius: 2,
-                  bgcolor: 'rgba(0,166,107,0.08)',
-                  border: '1px solid rgba(0,166,107,0.2)',
+                  bgcolor: 'rgba(10, 10, 10, 0.04)',
+                  border: '1px solid rgba(10, 10, 10, 0.12)',
+                  color: 'text.primary',
+                  '& .MuiAlert-message': { color: 'text.primary' },
                 }}
               >
                 Thank you! We will get back to you within 24 hours.
@@ -76,6 +104,8 @@ export default function ContactPage() {
                   label="Name"
                   required
                   fullWidth
+                  error={!!fieldErrors.name}
+                  helperText={fieldErrors.name}
                   sx={{
                     '& .MuiOutlinedInput-root': {
                       borderRadius: 2,
@@ -88,6 +118,8 @@ export default function ContactPage() {
                   type="email"
                   required
                   fullWidth
+                  error={!!fieldErrors.email}
+                  helperText={fieldErrors.email}
                   sx={{
                     '& .MuiOutlinedInput-root': {
                       borderRadius: 2,
@@ -111,6 +143,8 @@ export default function ContactPage() {
                   rows={4}
                   required
                   fullWidth
+                  error={!!fieldErrors.message}
+                  helperText={fieldErrors.message}
                   sx={{
                     '& .MuiOutlinedInput-root': {
                       borderRadius: 2,

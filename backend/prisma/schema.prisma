@@ -292,6 +292,7 @@ model activity_assessments {
   photos             Json?
   assessed_by        String    @db.Uuid
   created_at         DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime? @default(now()) @db.Timestamptz(6)
   profiles           profiles  @relation(fields: [assessed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students           students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants            tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -501,6 +502,7 @@ model alumni_event_registrations {
   alumni_id         String        @db.Uuid
   registration_date DateTime      @default(now()) @db.Timestamptz(6)
   attendance_status String?       @db.VarChar(50)
+  updated_at        DateTime?     @default(now()) @db.Timestamptz(6)
   alumni            alumni        @relation(fields: [alumni_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   alumni_events     alumni_events @relation(fields: [event_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenant_id         String?       @db.Uuid
@@ -871,6 +873,7 @@ model audit_logs {
   status        String        @db.VarChar(50)
   error_message String?
   created_at    DateTime      @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime?     @default(now()) @db.Timestamptz(6)
   tenants       tenants?      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users         public_users? @relation(fields: [user_id], references: [id], onUpdate: NoAction)
 
@@ -968,6 +971,7 @@ model broadcast_logs {
   approved_by                              String?                  @db.Uuid
   sent_at                                  DateTime?                @db.Timestamptz(6)
   created_at                               DateTime?                @default(now()) @db.Timestamptz(6)
+  updated_at                               DateTime?                @default(now()) @db.Timestamptz(6)
   users_broadcast_logs_approved_byTousers  public_users?            @relation("broadcast_logs_approved_byTousers", fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   users_broadcast_logs_initiated_byTousers public_users?            @relation("broadcast_logs_initiated_byTousers", fields: [initiated_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   communication_templates                  communication_templates? @relation(fields: [template_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -1048,6 +1052,7 @@ model career_assessments {
   assessed_by           String?   @db.Uuid
   follow_up_date        DateTime? @db.Date
   created_at            DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime? @default(now()) @db.Timestamptz(6)
   staff                 staff?    @relation(fields: [assessed_by], references: [id], onUpdate: NoAction)
   students              students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants               tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -1073,6 +1078,7 @@ model career_exploration_activities {
   is_completed     Boolean?  @default(false)
   created_by       String?   @db.Uuid
   created_at       DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime? @default(now()) @db.Timestamptz(6)
   profiles         profiles? @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants          tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -1152,6 +1158,7 @@ model class_subjects {
   subject_id       String         @db.Uuid
   teacher_id       String?        @db.Uuid
   created_at       DateTime?      @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?      @default(now()) @db.Timestamptz(6)
   class_sections   class_sections @relation(fields: [class_section_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   subjects         subjects       @relation(fields: [subject_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users            public_users?  @relation(fields: [teacher_id], references: [id], onUpdate: NoAction)
@@ -1223,6 +1230,7 @@ model club_memberships {
   left_date        DateTime?       @db.Date
   is_active        Boolean?        @default(true)
   created_at       DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?       @default(now()) @db.Timestamptz(6)
   academic_years   academic_years? @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   student_clubs    student_clubs   @relation(fields: [club_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   students         students        @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -1360,6 +1368,7 @@ model conversation_participants {
   last_read_at    DateTime?     @db.Timestamptz(6)
   is_muted        Boolean?      @default(false)
   created_at      DateTime?     @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime?     @default(now()) @db.Timestamptz(6)
   conversations   conversations @relation(fields: [conversation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants         tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users           auth_users    @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -1681,6 +1690,7 @@ model department_delegations {
   reason                                           String?
   is_active                                        Boolean?     @default(true)
   created_at                                       DateTime?    @default(now()) @db.Timestamptz(6)
+  updated_at                                       DateTime?    @default(now()) @db.Timestamptz(6)
   users_department_delegations_delegate_idTousers  auth_users   @relation("department_delegations_delegate_idTousers", fields: [delegate_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   users_department_delegations_delegator_idTousers auth_users   @relation("department_delegations_delegator_idTousers", fields: [delegator_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   departments                                      departments? @relation(fields: [department_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -1956,6 +1966,7 @@ model exam_seating {
   column_number           Int?
   special_requirements    String?
   created_at              DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime?              @default(now()) @db.Timestamptz(6)
   exam_timetable_entries  exam_timetable_entries @relation(fields: [exam_timetable_entry_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   students                students               @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                 tenants                @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -2193,6 +2204,7 @@ model feeding_logs {
   reaction_notes    String?
   recorded_by       String?   @db.Uuid
   created_at        DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime? @default(now()) @db.Timestamptz(6)
   staff             staff?    @relation(fields: [recorded_by], references: [id], onUpdate: NoAction)
   students          students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants           tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -2436,6 +2448,7 @@ model house_points {
   awarded_by       String          @db.Uuid
   awarded_date     DateTime        @default(dbgenerated("CURRENT_DATE")) @db.Date
   created_at       DateTime        @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?       @default(now()) @db.Timestamptz(6)
   academic_year_id String?         @db.Uuid
   academic_years   academic_years? @relation(fields: [academic_year_id], references: [id], onUpdate: NoAction)
   users            public_users    @relation(fields: [awarded_by], references: [id], onUpdate: NoAction)
@@ -2582,6 +2595,7 @@ model invigilator_assignments {
   role                    String?                @default("invigilator") @db.VarChar(50)
   notes                   String?
   created_at              DateTime               @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime?              @default(now()) @db.Timestamptz(6)
   exam_timetable_entries  exam_timetable_entries @relation(fields: [exam_timetable_entry_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   staff                   staff                  @relation(fields: [staff_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                 tenants                @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -2658,6 +2672,7 @@ model jss_practical_assessments {
   assessment_date      DateTime               @db.Date
   created_by           String                 @db.Uuid
   created_at           DateTime?              @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime?              @default(now()) @db.Timestamptz(6)
   classes              classes?               @relation(fields: [class_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   profiles             profiles               @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants              tenants                @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -2679,6 +2694,7 @@ model jss_practical_scores {
   teacher_comments          String?
   graded_by                 String                    @db.Uuid
   graded_at                 DateTime?                 @default(now()) @db.Timestamptz(6)
+  updated_at                DateTime?                 @default(now()) @db.Timestamptz(6)
   jss_practical_assessments jss_practical_assessments @relation(fields: [assessment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   profiles                  profiles                  @relation(fields: [graded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students                  students                  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -2704,6 +2720,7 @@ model kcpe_prep_modules {
   is_active             Boolean?                @default(true)
   sequence_order        Int?
   created_at            DateTime?               @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime?               @default(now()) @db.Timestamptz(6)
   tenants               tenants                 @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   kcpe_student_progress kcpe_student_progress[]
 
@@ -2726,6 +2743,7 @@ model kcpe_student_progress {
   last_accessed      DateTime?         @db.Timestamptz(6)
   completed_at       DateTime?         @db.Timestamptz(6)
   created_at         DateTime?         @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime?         @default(now()) @db.Timestamptz(6)
   kcpe_prep_modules  kcpe_prep_modules @relation(fields: [module_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students           students          @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants            tenants           @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3119,6 +3137,7 @@ model nap_logs {
   notes            String?
   recorded_by      String?   @db.Uuid
   created_at       DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime? @default(now()) @db.Timestamptz(6)
   staff            staff?    @relation(fields: [recorded_by], references: [id], onUpdate: NoAction)
   students         students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants          tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3293,6 +3312,7 @@ model parental_consents {
   granted_at   DateTime? @db.Timestamptz(6)
   notes        String?
   created_at   DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime? @default(now()) @db.Timestamptz(6)
   profiles     profiles? @relation(fields: [parent_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students     students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants      tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3312,6 +3332,7 @@ model payment_history {
   performed_by String?   @db.Uuid
   notes        String?
   created_at   DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime? @default(now()) @db.Timestamptz(6)
   payments     payments? @relation(fields: [payment_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   profiles     profiles? @relation(fields: [performed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants      tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3494,6 +3515,7 @@ model prefect_board {
   appointed_by        String?               @db.Uuid
   notes               String?
   created_at          DateTime?             @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime?             @default(now()) @db.Timestamptz(6)
   academic_years      academic_years        @relation(fields: [academic_year_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   profiles            profiles?             @relation(fields: [appointed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students            students              @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3517,6 +3539,7 @@ model prefect_duty_roster {
   location      String?
   notes         String?
   created_at    DateTime?     @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime?     @default(now()) @db.Timestamptz(6)
   prefect_board prefect_board @relation(fields: [prefect_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants       tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -3537,6 +3560,7 @@ model principal_transfer_requests {
   approved_by                                                String?     @db.Uuid
   approved_at                                                DateTime?   @db.Timestamptz(6)
   created_at                                                 DateTime?   @default(now()) @db.Timestamptz(6)
+  updated_at                                                 DateTime?   @default(now()) @db.Timestamptz(6)
   users_principal_transfer_requests_approved_byTousers       auth_users? @relation("principal_transfer_requests_approved_byTousers", fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   users_principal_transfer_requests_from_principal_idTousers auth_users  @relation("principal_transfer_requests_from_principal_idTousers", fields: [from_principal_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                                                    tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3657,6 +3681,7 @@ model reading_levels {
   assessed_by         String?  @db.Uuid
   next_target_level   String?  @db.VarChar(100)
   created_at          DateTime @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime? @default(now()) @db.Timestamptz(6)
   staff               staff?   @relation(fields: [assessed_by], references: [id], onUpdate: NoAction)
   students            students @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants             tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3685,6 +3710,7 @@ model refunds {
   processed_date                    DateTime?      @db.Timestamptz(6)
   created_at                        DateTime       @default(now()) @db.Timestamptz(6)
   updated_at                        DateTime       @default(now()) @db.Timestamptz(6)
+  deleted_at                        DateTime?      @db.Timestamptz(6)
   credit_notes                      credit_notes[]
   users_refunds_approved_byTousers  auth_users?    @relation("refunds_approved_byTousers", fields: [approved_by], references: [id], onUpdate: NoAction)
   payments                          payments       @relation(fields: [payment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3746,6 +3772,7 @@ model route_stops {
   dropoff_time          DateTime?               @db.Time(6)
   location_description  String?
   created_at            DateTime                @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime?               @default(now()) @db.Timestamptz(6)
   tenant_id             String?                 @db.Uuid
   transport_routes      transport_routes        @relation(fields: [route_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants               tenants?                @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -4502,6 +4529,7 @@ model students {
   @@index([created_at(sort: Desc)], map: "idx_students_created_at")
   @@index([first_name, last_name, admission_number], map: "idx_students_search")
   @@index([tenant_id, current_status], map: "idx_students_tenant_status")
+  @@index([current_status], map: "idx_students_status")
   @@schema("public")
 }
 
@@ -5013,10 +5041,11 @@ model toilet_training_logs {
   prompted    Boolean? @default(true)
   notes       String?
   recorded_by String?  @db.Uuid
-  created_at  DateTime @default(now()) @db.Timestamptz(6)
-  staff       staff?   @relation(fields: [recorded_by], references: [id], onUpdate: NoAction)
-  students    students @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  tenants     tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  created_at  DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+  staff       staff?    @relation(fields: [recorded_by], references: [id], onUpdate: NoAction)
+  students    students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants     tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([log_date(sort: Desc)], map: "idx_toilet_training_date")
   @@index([student_id], map: "idx_toilet_training_student")
@@ -5065,6 +5094,7 @@ model transcript_requests {
   processed_by                                  String?     @db.Uuid
   processed_at                                  DateTime?   @db.Timestamptz(6)
   created_at                                    DateTime?   @default(now()) @db.Timestamptz(6)
+  updated_at                                    DateTime?   @default(now()) @db.Timestamptz(6)
   users_transcript_requests_processed_byTousers auth_users? @relation("transcript_requests_processed_byTousers", fields: [processed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   users_transcript_requests_requested_byTousers auth_users  @relation("transcript_requests_requested_byTousers", fields: [requested_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students                                      students    @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -5723,6 +5753,7 @@ model payment_installments {
   discount           Decimal?      @default(0) @db.Decimal(10, 2)
   created_at         DateTime      @default(now()) @db.Timestamptz(6)
   updated_at         DateTime      @default(now()) @db.Timestamptz(6)
+  deleted_at         DateTime?     @db.Timestamptz(6)
   tenant_id          String?       @db.Uuid
   payments           payments?     @relation(fields: [payment_id], references: [id], onUpdate: NoAction)
   payment_plans      payment_plans @relation(fields: [payment_plan_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -5751,6 +5782,7 @@ model payment_plans {
   early_payment_discount Decimal?               @default(0) @db.Decimal(5, 2)
   created_at             DateTime               @default(now()) @db.Timestamptz(6)
   updated_at             DateTime               @default(now()) @db.Timestamptz(6)
+  deleted_at             DateTime?              @db.Timestamptz(6)
   created_by             String?                @db.Uuid
   payment_installments   payment_installments[]
   invoices               invoices?              @relation(fields: [invoice_id], references: [id], onUpdate: NoAction)

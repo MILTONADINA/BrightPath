@@ -35,7 +35,7 @@ export class EmailService {
     this.defaultFrom =
       process.env.MAIL_FROM ||
       process.env.EMAIL_FROM ||
-      'BrightPath <noreply@brightpath.school>';
+      'BrightPath <onboarding@resend.dev>';
     this.initializeResend();
   }
 

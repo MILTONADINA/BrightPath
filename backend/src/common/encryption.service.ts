@@ -29,7 +29,7 @@ export class EncryptionService {
    */
   encrypt(plaintext: string): string {
     const iv = randomBytes(16);
-    const cipher = createCipheriv(this.algorithm, this.key, iv);
+    const cipher = createCipheriv(this.algorithm, this.key, iv, { authTagLength: 16 });
     const encrypted = Buffer.concat([
       cipher.update(plaintext, 'utf8'),
       cipher.final(),
@@ -50,7 +50,7 @@ export class EncryptionService {
     const authTag = combined.subarray(16, 32);
     const encrypted = combined.subarray(32);
 
-    const decipher = createDecipheriv(this.algorithm, this.key, iv);
+    const decipher = createDecipheriv(this.algorithm, this.key, iv, { authTagLength: 16 });
     decipher.setAuthTag(authTag);
     const decrypted = Buffer.concat([
       decipher.update(encrypted),

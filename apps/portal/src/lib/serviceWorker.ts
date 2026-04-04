@@ -1,6 +1,13 @@
 /**
  * Service Worker Registration Utility
- * Registers the PWA service worker for offline support
+ *
+ * NOTE: PWA install/update prompts are DISABLED. BrightPath now ships
+ * native Flutter apps. The service worker is still registered (controlled
+ * by main.tsx + VitePWA) for offline caching of the admin portal, but
+ * this module no longer triggers any user-facing update or install UI.
+ *
+ * The online/offline status helpers are still active — they power the
+ * OfflineIndicator component which remains useful for the web portal.
  */
 
 import { prodConsole } from '@/lib/production-logger';
@@ -29,69 +36,36 @@ function notifyListeners() {
   listeners.forEach((callback) => callback(isOnline));
 }
 
-export function registerServiceWorker(config: ServiceWorkerConfig = {}): void {
-  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
-    prodConsole.log('[SW] Service workers not supported');
-    return;
-  }
+/**
+ * registerServiceWorker — DISABLED (no-op).
+ *
+ * Service worker registration is handled centrally in main.tsx.
+ * This function previously set up update-prompt callbacks; it is now
+ * a no-op to prevent any residual callers from showing PWA prompts.
+ * Online/offline listeners are still wired up below for the OfflineIndicator.
+ */
+export function registerServiceWorker(_config: ServiceWorkerConfig = {}): void {
+  if (typeof window === 'undefined') return;
 
   // Idempotency guard: only register listeners once
   if (swRegistered) return;
   swRegistered = true;
 
-  // Monitor online/offline status
+  // Online/offline status listeners (still needed for OfflineIndicator)
   window.addEventListener('online', () => {
-    prodConsole.log('[SW] App is online');
     isOnline = true;
     notifyListeners();
-    config.onOnline?.();
+    _config.onOnline?.();
   });
 
   window.addEventListener('offline', () => {
-    prodConsole.log('[SW] App is offline');
     isOnline = false;
     notifyListeners();
-    config.onOffline?.();
+    _config.onOffline?.();
   });
 
-  // Register service worker
-  window.addEventListener('load', async () => {
-    try {
-      const registration = await navigator.serviceWorker.register('/sw.js', {
-        scope: '/',
-      });
-
-      prodConsole.log('[SW] Service Worker registered:', registration.scope);
-
-      // Check for updates
-      registration.addEventListener('updatefound', () => {
-        const newWorker = registration.installing;
-        if (newWorker) {
-          newWorker.addEventListener('statechange', () => {
-            if (newWorker.state === 'installed') {
-              if (navigator.serviceWorker.controller) {
-                // New update available
-                prodConsole.log('[SW] New content available, refresh to update');
-                config.onUpdate?.(registration);
-              } else {
-                // Content cached for offline use
-                prodConsole.log('[SW] Content cached for offline use');
-                config.onSuccess?.(registration);
-              }
-            }
-          });
-        }
-      });
-
-      // Handle controller change (when new SW takes over)
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        prodConsole.log('[SW] Controller changed');
-      });
-
-    } catch (error) {
-      prodConsole.error('[SW] Registration failed:', error);
-    }
-  });
+  // No service worker registration or update-prompt wiring here.
+  // main.tsx handles SW registration; UpdateNotification is disabled.
 }
 
 export function unregisterServiceWorker(): Promise<boolean> {

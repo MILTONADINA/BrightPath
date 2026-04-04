@@ -16,8 +16,8 @@ const options: swaggerJsdoc.Options = {
             description: 'School Management System API for African Educational Institutions',
             contact: {
                 name: 'BrightPath Support',
-                email: 'support@brightpath.education',
-                url: 'https://brightpath.education',
+                email: 'support@brightpath.school',
+                url: 'https://brightpath.school',
             },
             license: {
                 name: 'MIT',
@@ -26,11 +26,11 @@ const options: swaggerJsdoc.Options = {
         },
         servers: [
             {
-                url: 'https://api.brightpath.education',
+                url: 'https://api.brightpath.school',
                 description: 'Production server',
             },
             {
-                url: 'https://staging-api.brightpath.education',
+                url: 'https://staging-api.brightpath.school',
                 description: 'Staging server',
             },
             {

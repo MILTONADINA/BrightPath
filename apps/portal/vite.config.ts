@@ -79,10 +79,11 @@ export default defineConfig(({ mode }) => {
   plugins: [
     react(),
     mode === 'development' && componentTagger(),
-    // PWA Plugin - re-enabled for offline-first support
+    // PWA Plugin — kept for offline caching only; install/update prompts DISABLED.
+    // BrightPath ships native Flutter apps; the portal is a web admin tool.
     VitePWA({
-      injectRegister: 'script',
-      registerType: "autoUpdate",
+      injectRegister: false,         // Don't auto-inject SW registration script (main.tsx handles it)
+      registerType: "prompt",        // Don't auto-reload on update; UpdateNotification is disabled anyway
       devOptions: { enabled: false },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

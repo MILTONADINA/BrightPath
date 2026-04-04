@@ -100,7 +100,15 @@ const Select = ({
 
   const registerItem = React.useCallback((item: SelectItem) => {
     setItems((prev) => {
-      if (prev.some((i) => i.value === item.value)) return prev;
+      const existingIndex = prev.findIndex((i) => i.value === item.value);
+      if (existingIndex >= 0) {
+        // Update label/disabled if changed (e.g., async data load)
+        const existing = prev[existingIndex];
+        if (existing.label === item.label && existing.disabled === item.disabled) return prev;
+        const updated = [...prev];
+        updated[existingIndex] = item;
+        return updated;
+      }
       return [...prev, item];
     });
   }, []);
@@ -284,8 +292,7 @@ const SelectItem = React.forwardRef<HTMLLIElement, SelectItemProps>(
 
     React.useEffect(() => {
       registerItem({ value, label: children, disabled });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [value, disabled, registerItem]);
+    }, [value, children, disabled, registerItem]);
 
     return null;
   },

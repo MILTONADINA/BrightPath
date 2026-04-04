@@ -9,7 +9,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useToast } from "@/hooks/useToast";
 import * as offlineApi from "@/lib/api/offline";
 import { useAuth } from "@/contexts/AuthContext";
-import { offlineQueue, type QueuedOperation, type ConflictResolutionStrategy } from "@/lib/offlineQueue";
+import { offlineQueue, type QueuedOperation, type ConflictResolutionStrategy } from "@/lib/offline/offlineQueue";
 import { isOffline } from "@/lib/offlineMode";
 
 export interface QueueOperationOptions {

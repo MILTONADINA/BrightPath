@@ -1,6 +1,6 @@
 import axios, { AxiosRequestConfig } from 'axios';
 import { supabase } from '@/integrations/supabase/client';
-import { offlineStorage } from './offline-storage';
+import { offlineStorage } from './offline/offline-storage';
 
 // Enhanced API client with offline support
 const api = axios.create({

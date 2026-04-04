@@ -771,3 +771,59 @@ Complete performance audit: portal bundle size, lazy loading, N+1 queries, unbou
 - 3 N+1 patterns eliminated
 - 28 unbounded queries bounded
 - ExcelJS code-split out of main bundle
+
+## Loop 15 — DIMENSION O: OFFLINE-FIRST FLUTTER + PWA COMPLETE VERIFICATION — 2026-04-05T06:00:00Z
+
+### Baseline at loop start:
+- Files: 8,606
+- Backend: 742/742 tests, Flutter: 58/58 tests
+
+### Scope:
+Complete audit of offline-first: Flutter Drift DAOs, sync queue deduplication, connectivity verification, PWA service worker, IndexedDB, legacy file cleanup.
+
+### Findings (all fixed):
+
+#### CRITICAL — 4 missing Flutter DAOs (fixed)
+- Created GradesDao, StudentsDao, TimetableDao, MessagesDao
+- All follow AttendanceDao pattern: CRUD + watch streams + tenant-scoped + specialized queries
+- Registered in app_database.dart @DriftDatabase annotation
+
+#### HIGH — Sync queue allows duplicate operations (fixed)
+- Added entityId field to SyncOperation
+- enqueue() now checks for existing pending op with same table+entityId+type
+- Duplicates update in-place instead of adding new entries
+- Updated 3 call sites (file_upload, attendance_save, grade_entry)
+
+#### HIGH — Connectivity only checks network, not internet (fixed)
+- Added _verifyInternetAccess() ping to backend /health endpoint
+- 2-second timeout on HEAD request
+- Reports offline if ping fails despite WiFi connected (captive portals, broken DNS)
+
+#### MEDIUM — 3 legacy PWA offline files alongside canonical /lib/offline/ (fixed)
+- Moved offlineQueue.ts, offline-storage.ts, offlineStorage.ts to /lib/offline/
+- Updated 7 import paths across hooks, components, and tests
+- Deleted original files from /lib/ root
+
+### PASS findings:
+- Flutter: Drift schema complete (5 tables, all with tenantId/syncedAt/locallyModified)
+- Flutter: SyncService with exponential backoff (0s, 30s, 2m, 10m, 30m cap)
+- Flutter: 409 conflict handling (server wins)
+- Flutter: Offline UX — SyncStatusBanner, SyncStatusIndicator, debug overlay
+- Flutter: Form feedback ("saved offline — will sync when connected")
+- PWA: Service Worker with NetworkFirst/CacheFirst/StaleWhileRevalidate
+- PWA: IndexedDB with 7 stores (students, attendance, grades, invoices, messages, syncQueue, metadata)
+- PWA: Background sync for attendance, grades, messages
+- PWA: OfflineIndicator with connection recovery (3 successful pings to restore)
+- PWA: useOfflineSync hook with 4 conflict strategies
+- Backend: /sync/record/:table POST/PATCH/DELETE endpoints with parameterized queries
+
+### Verification:
+- Round 1: File checks — 5 DAOs, dedup code, ping check all confirmed
+- Round 2: Portal clean compile, legacy files deleted
+- Round 3: 58/58 Flutter tests, 742/742 backend tests
+- Last round = 0 issues
+
+### End state:
+- Flutter: 58/58 tests, 5 DAOs, deduplicated queue, verified connectivity
+- Portal: clean compile, consolidated offline files
+- Backend: 742/742 tests

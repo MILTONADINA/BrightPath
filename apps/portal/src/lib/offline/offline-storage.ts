@@ -1,9 +1,8 @@
 // IndexedDB wrapper for offline data caching used by api-offline.ts.
 //
-// NOTE: This is a lightweight caching layer for the Axios API client (api-offline.ts).
-// The canonical offline-first module lives in src/lib/offline/ (indexedDB.ts,
-// sync-service.ts, syncQueue.ts, background-sync.ts, cache-strategy.ts).
-// Prefer those modules for new offline features.
+// Lightweight caching layer for the Axios API client (api-offline.ts).
+// For new offline-first features, prefer indexedDB.ts (OfflineCache) and
+// sync-service.ts (DataSyncService) in this directory.
 const DB_NAME = 'BrightPathDB';
 const DB_VERSION = 1;
 

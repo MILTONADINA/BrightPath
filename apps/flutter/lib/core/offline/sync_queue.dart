@@ -11,6 +11,7 @@ class SyncOperation {
   final String id;
   final SyncOperationType type;
   final String table;
+  final String entityId;
   final Map<String, dynamic> data;
   final int timestamp;
   int retries;
@@ -23,18 +24,49 @@ class SyncOperation {
     required this.id,
     required this.type,
     required this.table,
+    required this.entityId,
     required this.data,
     required this.tenantId,
     this.conflictStrategy = ConflictStrategy.lastWriteWins,
     this.retries = 0,
     this.status = SyncStatus.pending,
     this.lastError,
-  }) : timestamp = DateTime.now().millisecondsSinceEpoch;
+    int? timestamp,
+  }) : timestamp = timestamp ?? DateTime.now().millisecondsSinceEpoch;
+
+  SyncOperation copyWith({
+    String? id,
+    SyncOperationType? type,
+    String? table,
+    String? entityId,
+    Map<String, dynamic>? data,
+    int? timestamp,
+    int? retries,
+    SyncStatus? status,
+    ConflictStrategy? conflictStrategy,
+    String? tenantId,
+    String? lastError,
+  }) {
+    return SyncOperation(
+      id: id ?? this.id,
+      type: type ?? this.type,
+      table: table ?? this.table,
+      entityId: entityId ?? this.entityId,
+      data: data ?? this.data,
+      tenantId: tenantId ?? this.tenantId,
+      conflictStrategy: conflictStrategy ?? this.conflictStrategy,
+      retries: retries ?? this.retries,
+      status: status ?? this.status,
+      lastError: lastError ?? this.lastError,
+      timestamp: timestamp ?? this.timestamp,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'type': type.name,
     'table': table,
+    'entityId': entityId,
     'data': data,
     'timestamp': timestamp,
     'retries': retries,
@@ -48,12 +80,14 @@ class SyncOperation {
     id: json['id'] as String,
     type: SyncOperationType.values.byName(json['type'] as String),
     table: json['table'] as String,
+    entityId: (json['entityId'] as String?) ?? '',
     data: Map<String, dynamic>.from(json['data'] as Map),
     tenantId: json['tenantId'] as String,
     conflictStrategy: ConflictStrategy.values.byName(json['conflictStrategy'] as String),
     retries: (json['retries'] as int?) ?? 0,
     status: SyncStatus.values.byName((json['status'] as String?) ?? 'pending'),
     lastError: json['lastError'] as String?,
+    timestamp: json['timestamp'] as int?,
   );
 }
 
@@ -107,7 +141,23 @@ class SyncQueueManager {
       // Remove oldest completed/failed operations to make room
       _queue.removeWhere((op) => op.status == SyncStatus.failed && op.retries >= maxRetries);
     }
-    _queue.add(operation);
+
+    // Deduplicate: if a pending operation with the same table + entityId + type
+    // already exists, update it in-place instead of adding a duplicate entry.
+    final existingIndex = _queue.indexWhere((op) =>
+      op.table == operation.table &&
+      op.entityId == operation.entityId &&
+      op.type == operation.type &&
+      op.status == SyncStatus.pending);
+
+    if (existingIndex >= 0) {
+      _queue[existingIndex] = operation.copyWith(
+        data: operation.data,
+        timestamp: operation.timestamp,
+      );
+    } else {
+      _queue.add(operation);
+    }
     await _persist();
   }
 

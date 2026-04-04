@@ -18,7 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import type { QueuedOperation } from "@/lib/offlineQueue";
+import type { QueuedOperation } from "@/lib/offline/offlineQueue";
 import { Box } from "@mui/material";
 
 interface ConflictResolutionDialogProps {

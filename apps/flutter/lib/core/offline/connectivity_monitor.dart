@@ -1,16 +1,49 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// Verify actual internet access by pinging the backend health endpoint.
+/// Returns true only if the HEAD request succeeds within 2 seconds.
+Future<bool> _verifyInternetAccess() async {
+  try {
+    final response = await Dio().head(
+      'https://brightpath-1-8lx7.onrender.com/api/v1/health',
+      options: Options(
+        receiveTimeout: const Duration(seconds: 2),
+        sendTimeout: const Duration(seconds: 2),
+      ),
+    );
+    return response.statusCode == 200;
+  } catch (_) {
+    return false;
+  }
+}
+
 /// Connectivity state provider — streams online/offline status
-/// Used by sync service to trigger queue processing
+/// Used by sync service to trigger queue processing.
+///
+/// After connectivity_plus reports a network interface is available, a
+/// lightweight HEAD request verifies actual internet access (handles captive
+/// portals, broken DNS, etc.).
 final connectivityProvider = StreamProvider<bool>((ref) async* {
   // Initial check
   final results = await Connectivity().checkConnectivity();
-  yield !results.contains(ConnectivityResult.none);
+  final hasNetwork = results.any((r) => r != ConnectivityResult.none);
+  if (!hasNetwork) {
+    yield false;
+  } else {
+    yield await _verifyInternetAccess();
+  }
 
   // Listen for changes
   await for (final results in Connectivity().onConnectivityChanged) {
-    yield !results.contains(ConnectivityResult.none);
+    final hasNetwork = results.any((r) => r != ConnectivityResult.none);
+    if (!hasNetwork) {
+      yield false;
+      continue;
+    }
+    // Verify actual internet access with a ping to the backend
+    yield await _verifyInternetAccess();
   }
 });
 

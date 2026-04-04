@@ -7,6 +7,10 @@ import 'package:path_provider/path_provider.dart';
 
 import 'tables.dart';
 import 'daos/attendance_dao.dart';
+import 'daos/grades_dao.dart';
+import 'daos/messages_dao.dart';
+import 'daos/students_dao.dart';
+import 'daos/timetable_dao.dart';
 
 // ---------------------------------------------------------------------------
 // Generated code reference
@@ -37,6 +41,10 @@ part 'app_database.g.dart';
   ],
   daos: [
     AttendanceDao,
+    GradesDao,
+    MessagesDao,
+    StudentsDao,
+    TimetableDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {

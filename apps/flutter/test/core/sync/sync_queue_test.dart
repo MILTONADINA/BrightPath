@@ -16,6 +16,7 @@ SyncOperation _makeOp({
     id: id,
     type: type,
     table: table,
+    entityId: 'entity-$id',
     data: {'key': 'value'},
     tenantId: tenantId,
     retries: retries,

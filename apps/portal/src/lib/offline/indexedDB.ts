@@ -12,12 +12,11 @@
  *   - queue-manager.ts  — HTTP-request-level queue (OfflineQueueManager)
  *   - cache-strategy.ts — Service Worker cache strategy config
  *
- * NOTE: There are additional standalone files in src/lib/ for legacy consumers:
- *   - src/lib/offlineStorage.ts  → used by useOfflineQuery hook (portal PWA layer)
- *   - src/lib/offline-storage.ts → used by api-offline.ts (Axios caching layer)
- *   - src/lib/offlineQueue.ts    → used by useOfflineSync hook and conflict UI
- *   - src/lib/offlineMode.ts     → connectivity state + useIsOnline() React hook
- * Those files are intentionally kept until their consumers are migrated.
+ * Additional modules in this directory for specific consumers:
+ *   - offlineStorage.ts  → used by useOfflineQuery hook (portal PWA layer)
+ *   - offline-storage.ts → used by api-offline.ts (Axios caching layer)
+ *   - offlineQueue.ts    → used by useOfflineSync hook and conflict UI
+ *   - src/lib/offlineMode.ts → connectivity state + useIsOnline() React hook (kept in lib/)
  */
 
 import { openDB, DBSchema, IDBPDatabase } from 'idb';

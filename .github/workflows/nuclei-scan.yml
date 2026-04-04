@@ -35,7 +35,7 @@ jobs:
       - name: Install Nuclei
         if: steps.target.outputs.skip != 'true'
         run: |
-          go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest
+          go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.3.7
           echo "$HOME/go/bin" >> "$GITHUB_PATH"
 
       - name: Update Nuclei templates

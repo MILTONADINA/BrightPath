@@ -1,5 +1,4 @@
 # E2E Test Pipeline — Backend API Integration Tests
-# TODO: Remove continue-on-error when brightpath-test project is created
 name: E2E Tests
 
 on:
@@ -16,7 +15,6 @@ jobs:
   e2e-backend:
     name: Backend E2E Tests
     runs-on: ubuntu-latest
-    continue-on-error: true # TODO: Remove continue-on-error when brightpath-test project is created
 
     services:
       postgres:
@@ -70,17 +68,14 @@ jobs:
       - name: Run Prisma migrations
         working-directory: backend
         run: npx prisma migrate deploy
-        continue-on-error: true # TODO: Remove continue-on-error when brightpath-test project is created
 
       - name: Seed demo data
         working-directory: backend
         run: npx ts-node prisma/seed.ts
-        continue-on-error: true # TODO: Remove continue-on-error when brightpath-test project is created
 
       - name: Run E2E tests
         working-directory: backend
         run: npm run test:e2e -- --forceExit --detectOpenHandles
-        continue-on-error: true # TODO: Remove continue-on-error when brightpath-test project is created
 
       - name: Upload test results
         if: always()

@@ -53,7 +53,7 @@ export class OnboardingService {
     const lowerEmail = email.toLowerCase();
 
     // Check for existing pending invitation
-    const existing = await this.prisma.user_invitations.findFirst({
+    const existing = await this.prisma.user_invitations_v2.findFirst({
       where: {
         email: lowerEmail,
         tenant_id: tenantId,
@@ -70,17 +70,21 @@ export class OnboardingService {
       randomUUID().replace(/-/g, '') + randomUUID().replace(/-/g, '');
     const expiresAt = new Date(Date.now() + expires_in_hours * 60 * 60 * 1000);
 
-    // Create invitation
-    const invitation = await this.prisma.user_invitations.create({
+    // Create invitation in v2 table (matches controller lookup)
+    const username = display_name
+      ? display_name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/^\.+|\.+$/g, '')
+      : lowerEmail.split('@')[0];
+    const invitation = await this.prisma.user_invitations_v2.create({
       data: {
         email: lowerEmail,
         role,
         tenant_id: tenantId,
         invited_by: invitedByUserId,
-        token,
+        invitation_token: token,
+        username: username,
+        display_name: display_name || lowerEmail.split('@')[0],
         expires_at: expiresAt,
         status: 'pending',
-        // Note: metadata, temp_password, channel omitted - table doesn't support these
       },
     });
 

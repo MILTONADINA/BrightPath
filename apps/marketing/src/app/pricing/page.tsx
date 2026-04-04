@@ -5,6 +5,8 @@ export const metadata: Metadata = {
   title: 'Pricing — BrightPath',
   description: 'Simple, transparent pricing for African schools. Free starter plan, professional at $3/student/year, enterprise for school networks. M-Pesa, MTN MoMo accepted.',
 };
+const PORTAL_URL = process.env.NEXT_PUBLIC_PORTAL_URL || 'https://app.brightpath.school';
+
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
 import DevicesIcon from '@mui/icons-material/Devices';
@@ -124,7 +126,7 @@ export default function PricingPage() {
                     variant={plan.highlight ? 'contained' : 'outlined'}
                     fullWidth
                     size="large"
-                    href="https://app.brightpath.school"
+                    href={PORTAL_URL}
                     sx={{ mb: 3 }}
                   >
                     {plan.price === 'Free' ? 'Get Started Free' : 'Start Free Trial'}

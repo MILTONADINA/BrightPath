@@ -16,13 +16,22 @@ export async function initializeTenantForSignup(params: {
   schoolType: string;
   fullName: string;
   email: string;
+  timezone?: string;
 }) {
+  const slug = params.schoolName
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
   const response = await backendApi.post("/organization/initialize", {
     setupType: "standalone",
-    schoolName: params.schoolName,
-    countryCode: params.countryCode,
+    orgName: params.schoolName,
+    slug,
+    countryPresetId: params.countryCode,
     currency: params.currency,
-    schoolType: params.schoolType,
+    timezone: params.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+    locale: "en",
     principalName: params.fullName,
     email: params.email,
   });
@@ -38,12 +47,22 @@ export async function initializeTenantForGroupSignup(params: {
   currency: string;
   fullName: string;
   email: string;
+  timezone?: string;
 }) {
+  const slug = params.organizationName
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
   const response = await backendApi.post("/organization/initialize", {
     setupType: "group",
     orgName: params.organizationName,
-    countryCode: params.countryCode,
+    slug,
+    countryPresetId: params.countryCode,
     currency: params.currency,
+    timezone: params.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+    locale: "en",
     principalName: params.fullName,
     email: params.email,
   });

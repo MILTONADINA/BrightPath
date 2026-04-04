@@ -9,7 +9,7 @@ import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import CloudOffIcon from '@mui/icons-material/CloudOff';
 import FormatQuoteIcon from '@mui/icons-material/FormatQuote';
 
-const PORTAL_URL = process.env.NEXT_PUBLIC_PORTAL_URL || 'https://app.brightpath.school';
+const PORTAL_URL = process.env.NEXT_PUBLIC_PORTAL_URL || 'https://bright-path-ten.vercel.app';
 
 const features = [
   { title: 'Attendance', desc: 'Mark attendance in seconds. Works offline on any Android phone.', icon: EventAvailableIcon },

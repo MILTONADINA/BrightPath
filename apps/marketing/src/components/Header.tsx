@@ -17,7 +17,7 @@ import {
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 
-const PORTAL_URL = process.env.NEXT_PUBLIC_PORTAL_URL || 'https://app.brightpath.school';
+const PORTAL_URL = process.env.NEXT_PUBLIC_PORTAL_URL || 'https://bright-path-ten.vercel.app';
 
 const navLinks = [
   { label: 'Features', href: '/features' },

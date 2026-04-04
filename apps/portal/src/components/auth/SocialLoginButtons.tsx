@@ -1,16 +1,19 @@
 /**
  * Social Login Buttons component
  * Google, Microsoft, Facebook, Twitter OAuth buttons
+ * Pure MUI — no Tailwind, no custom ui/button
  */
 
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
-import { Button } from "@/components/ui/button";
+import MuiButton from "@mui/material/Button";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import Divider from "@mui/material/Divider";
 import { useToast } from "@/hooks/useToast";
 import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { supabase } from "@/integrations/supabase/client";
-import Box from "@mui/material/Box";
 import type { User } from "@supabase/supabase-js";
 
 interface SocialLoginButtonsProps {
@@ -57,83 +60,82 @@ export function SocialLoginButtons({ user }: SocialLoginButtonsProps) {
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, mb: 2 }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
-        <Button
-          type="button"
-          variant="outline"
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mb: 2.5 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+        <MuiButton
+          variant="outlined"
           onClick={() => handleSocialSignup("google")}
-          sx={{ width: '100%', height: 48, fontSize: '1rem' }}
           disabled={socialLoginLoading !== null}
           aria-label="Sign in with Google"
+          sx={{ height: 44, textTransform: "none", fontWeight: 500 }}
+          startIcon={
+            socialLoginLoading === "google" ? (
+              <CircularProgress size={18} />
+            ) : (
+              <Box component="span" sx={{ display: "flex", fontSize: 18 }}><FcGoogle /></Box>
+            )
+          }
         >
-          {socialLoginLoading === "google" ? (
-            <CircularProgress sx={{ mr: 1, height: 20, width: 20, animation: 'spin 1s linear infinite' }} />
-          ) : (
-            <Box component="span" sx={{ mr: '8px', height: 20, width: 20, display: 'inline-flex' }}><FcGoogle /></Box>
-          )}
-          <Box component="span">Google</Box>
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
+          Google
+        </MuiButton>
+        <MuiButton
+          variant="outlined"
           onClick={() => handleSocialSignup("azure")}
-          sx={{ width: '100%', height: 48, fontSize: '1rem' }}
           disabled={socialLoginLoading !== null}
           aria-label="Sign in with Microsoft"
+          sx={{ height: 44, textTransform: "none", fontWeight: 500 }}
+          startIcon={
+            socialLoginLoading === "azure" ? (
+              <CircularProgress size={18} sx={{ color: "#00A4EF" }} />
+            ) : (
+              <Box component="span" sx={{ display: "flex", fontSize: 16, color: "#00A4EF" }}><FaMicrosoft /></Box>
+            )
+          }
         >
-          {socialLoginLoading === "azure" ? (
-            <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite', color: '#00A4EF' }} />
-          ) : (
-            <Box component="span" sx={{ mr: '8px', height: 16, width: 16, display: 'inline-flex', color: '#00A4EF' }}><FaMicrosoft /></Box>
-          )}
-          <Box component="span">Microsoft</Box>
-        </Button>
+          Microsoft
+        </MuiButton>
       </Box>
 
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
-        <Button
-          type="button"
-          variant="outline"
+      <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
+        <MuiButton
+          variant="outlined"
           onClick={() => handleSocialSignup("facebook")}
-          sx={{ width: '100%', height: 48 }}
+          disabled={socialLoginLoading !== null}
           aria-label="Sign in with Facebook"
-          disabled={socialLoginLoading !== null}
+          sx={{ height: 44, textTransform: "none", fontWeight: 500 }}
+          startIcon={
+            socialLoginLoading === "facebook" ? (
+              <CircularProgress size={18} sx={{ color: "#1877F2" }} />
+            ) : (
+              <Box component="span" sx={{ display: "flex", fontSize: 18, color: "#1877F2" }}><FaFacebook /></Box>
+            )
+          }
         >
-          {socialLoginLoading === "facebook" ? (
-            <CircularProgress sx={{ height: 20, width: 20, animation: 'spin 1s linear infinite', color: '#1877F2' }} aria-hidden="true" />
-          ) : (
-            <Box component="span" sx={{ height: 20, width: 20, display: 'inline-flex', color: '#1877F2' }} aria-hidden="true"><FaFacebook /></Box>
-          )}
-          <span className="sr-only">Facebook</span>
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
+          Facebook
+        </MuiButton>
+        <MuiButton
+          variant="outlined"
           onClick={() => handleSocialSignup("twitter")}
-          aria-label="Sign in with Twitter"
-          sx={{ width: '100%', height: 48 }}
           disabled={socialLoginLoading !== null}
+          aria-label="Sign in with X"
+          sx={{ height: 44, textTransform: "none", fontWeight: 500 }}
+          startIcon={
+            socialLoginLoading === "twitter" ? (
+              <CircularProgress size={18} />
+            ) : (
+              <Box component="span" sx={{ display: "flex", fontSize: 18 }}><FaXTwitter /></Box>
+            )
+          }
         >
-          {socialLoginLoading === "twitter" ? (
-            <CircularProgress sx={{ height: 20, width: 20, animation: 'spin 1s linear infinite' }} aria-hidden="true" />
-          ) : (
-            <Box component="span" sx={{ height: 20, width: 20, display: 'inline-flex' }} aria-hidden="true"><FaXTwitter /></Box>
-          )}
-          <span className="sr-only">Twitter</span>
-        </Button>
+          X (Twitter)
+        </MuiButton>
       </Box>
 
-      <Box sx={{ position: 'relative' }}>
-        <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center' }}>
-          <Box component="span" sx={{ width: '100%', borderTop: 1, borderColor: 'divider' }} />
-        </Box>
-        <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-          <Box component="span" sx={{ bgcolor: 'background.default', px: 1, color: 'text.secondary' }}>
-            Or continue with email
-          </Box>
-        </Box>
-      </Box>
+      <Divider>
+        <Typography variant="caption" color="text.secondary" sx={{ textTransform: "uppercase" }}>
+          Or continue with email
+        </Typography>
+      </Divider>
     </Box>
   );
 }

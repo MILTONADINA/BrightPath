@@ -5,7 +5,10 @@
  * Hidden by default, visible on focus (Tab key).
  *
  * WCAG 2.2 Level A requirement for keyboard accessibility.
+ * Uses MUI sx prop — no Tailwind.
  */
+
+import Box from "@mui/material/Box";
 
 interface SkipToContentProps {
   /**
@@ -19,17 +22,11 @@ interface SkipToContentProps {
    * @default "Skip to main content"
    */
   label?: string;
-
-  /**
-   * Additional CSS classes
-   */
-  className?: string;
 }
 
 export function SkipToContent({
   targetId = "main-content",
   label = "Skip to main content",
-  className = "",
 }: SkipToContentProps) {
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -41,34 +38,40 @@ export function SkipToContent({
   };
 
   return (
-    <a
+    <Box
+      component="a"
       href={`#${targetId}`}
       onClick={handleClick}
-      className={`
-        sr-only
-        focus:not-sr-only
-        focus:absolute
-        focus:top-4
-        focus:left-4
-        focus:z-[9999]
-        focus:px-4
-        focus:py-2
-        focus:bg-primary
-        focus:text-primary-foreground
-        focus:rounded-md
-        focus:shadow-lg
-        focus:outline-none
-        focus:ring-2
-        focus:ring-ring
-        focus:ring-offset-2
-        focus:font-medium
-        transition-all
-        duration-200
-        ${className}
-      `.trim()}
+      sx={{
+        position: "absolute",
+        left: "-9999px",
+        top: "auto",
+        width: "1px",
+        height: "1px",
+        overflow: "hidden",
+        "&:focus": {
+          position: "fixed",
+          top: 8,
+          left: 8,
+          width: "auto",
+          height: "auto",
+          overflow: "visible",
+          zIndex: 9999,
+          bgcolor: "background.paper",
+          color: "text.primary",
+          p: 2,
+          borderRadius: 1,
+          boxShadow: 3,
+          fontWeight: 500,
+          fontSize: "0.875rem",
+          textDecoration: "none",
+          outline: "2px solid",
+          outlineColor: "primary.main",
+          outlineOffset: 2,
+        },
+      }}
     >
       {label}
-    </a>
+    </Box>
   );
 }
-

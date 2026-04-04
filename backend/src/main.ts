@@ -132,7 +132,7 @@ async function bootstrap() {
         'supabase-jwt',
       )
       .addServer('http://localhost:3000', 'Local development')
-      .addServer('https://api.brightpath.school', 'Production')
+      .addServer('https://brightpath-1-8lx7.onrender.com', 'Production')
       .build();
 
     const document = SwaggerModule.createDocument(app, swaggerConfig);

@@ -48,7 +48,7 @@ function signTestToken(
   return jwt.sign(
     {
       sub: 'user-test-001',
-      email: 'test@brightpath.school',
+      email: 'test@example.com',
       role: 'authenticated',
       ...payload,
     },

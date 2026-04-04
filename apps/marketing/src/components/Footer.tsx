@@ -60,11 +60,11 @@ export default function Footer() {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Typography
                 component="a"
-                href="mailto:support@brightpath.school"
+                href="mailto:miltonadina@gmail.com"
                 variant="body2"
                 sx={{ color: '#6B7280', textDecoration: 'none', '&:hover': { color: '#0A0A0A' } }}
               >
-                support@brightpath.school
+                miltonadina@gmail.com
               </Typography>
               <Link href="/contact" style={{ textDecoration: 'none' }}>
                 <Typography variant="body2" sx={{ color: '#6B7280', '&:hover': { color: '#0A0A0A' } }}>

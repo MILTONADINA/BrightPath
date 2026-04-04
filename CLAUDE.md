@@ -29,12 +29,12 @@ BrightPath is a **multi-surface SaaS platform** for African education management
 ## Architecture Overview
 
 ```
-apps/marketing/     → Next.js SSR       → brightpath.school
-apps/portal/        → Vite React SPA    → app.brightpath.school (portal + PWA fallback)
+apps/marketing/     → Next.js SSR       → marketing-plum-sigma.vercel.app
+apps/portal/        → Vite React SPA    → bright-path-ten.vercel.app (portal + PWA fallback)
 apps/flutter/       → Flutter native    → App Store / Play Store / Desktop
 packages/shared/    → TypeScript        → shared types, API client, roles, validation, tokens
 packages/dart-sdk/  → Dart             → shared API client, types, roles for Flutter
-backend/            → NestJS            → api.brightpath.school
+backend/            → NestJS            → brightpath-1-8lx7.onrender.com
 supabase/           → PostgreSQL        → DB, Auth, Edge Functions, Migrations
 ```
 

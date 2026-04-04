@@ -5,8 +5,8 @@ import { encode as base64Encode } from "https://deno.land/std@0.220.0/encoding/b
 import JSZip from "https://esm.sh/jszip@3.10.1";
 
 const ALLOWED_ORIGINS = [
-  "https://app.brightpath.school",
-  "https://brightpath.school",
+  "https://bright-path-ten.vercel.app",
+  "https://marketing-plum-sigma.vercel.app",
   "http://localhost:8080",
   "http://localhost:3000",
 ];

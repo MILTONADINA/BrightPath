@@ -18,15 +18,15 @@ export const BASE_URL = __ENV.BASE_URL || 'http://localhost:3000/api/v1';
 // Override with environment variables for CI or staging runs.
 export const TEST_USERS = {
   teacher: {
-    email: __ENV.TEACHER_EMAIL || 'teacher@test.brightpath.school',
+    email: __ENV.TEACHER_EMAIL || 'teacher@test.example.com',
     password: __ENV.TEACHER_PASSWORD || 'Test1234!',
   },
   admin: {
-    email: __ENV.ADMIN_EMAIL || 'admin@test.brightpath.school',
+    email: __ENV.ADMIN_EMAIL || 'admin@test.example.com',
     password: __ENV.ADMIN_PASSWORD || 'Test1234!',
   },
   parent: {
-    email: __ENV.PARENT_EMAIL || 'parent@test.brightpath.school',
+    email: __ENV.PARENT_EMAIL || 'parent@test.example.com',
     password: __ENV.PARENT_PASSWORD || 'Test1234!',
   },
 };

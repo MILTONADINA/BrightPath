@@ -122,14 +122,14 @@
 
 ```
 ┌──────────────────┐     ┌──────────────────┐     ┌──────────────────┐
-│ brightpath.school │     │app.brightpath.   │     │ App Store / APK  │
+│ marketing-plum-sigma.vercel.app │     │app.brightpath.   │     │ App Store / APK  │
 │ (Marketing)      │     │school (Portal+PWA)│     │ (Flutter Native)  │
 │ Vercel SSR       │     │ Vercel SPA       │     │ iOS / Android    │
 └────────┬─────────┘     └────────┬─────────┘     └────────┬─────────┘
          │                        │                         │
          │         ┌──────────────┴──────────────┐          │
          │         │                             │          │
-         └────────►│  api.brightpath.school      │◄─────────┘
+         └────────►│  brightpath-1-8lx7.onrender.com      │◄─────────┘
                    │  NestJS Backend             │
                    │  Docker / Cloud Run         │
                    └──────────────┬──────────────┘
@@ -143,9 +143,9 @@
 
 | Surface | Domain | Deployment | Framework |
 |---------|--------|-----------|-----------|
-| Marketing | `brightpath.school` | Vercel (Next.js SSR/SSG) | Next.js + MUI |
-| Portal + PWA | `app.brightpath.school` | Vercel (Vite SPA) | React 18 + MUI |
-| API | `api.brightpath.school` | Docker / Cloud Run | NestJS |
+| Marketing | `marketing-plum-sigma.vercel.app` | Vercel (Next.js SSR/SSG) | Next.js + MUI |
+| Portal + PWA | `bright-path-ten.vercel.app` | Vercel (Vite SPA) | React 18 + MUI |
+| API | `brightpath-1-8lx7.onrender.com` | Docker / Cloud Run | NestJS |
 | Native Apps | N/A (embedded API URL) | App Store / Play Store | Flutter (Dart) |
 
 ### Future Multi-Region Strategy for Africa
@@ -333,7 +333,7 @@ The BrightPath database is organized into logical groupings:
 - **slug** (String, Unique, Required)
 
   - URL-friendly identifier
-  - Used in subdomains: `{slug}.brightpath.school`
+  - Used in subdomains: `{slug}.marketing-plum-sigma.vercel.app`
   - Example: "st-marys-nairobi"
   - Lowercase, alphanumeric + hyphens only
 
@@ -14765,8 +14765,8 @@ _This section defines the RESTful API architecture, endpoint patterns, request/r
 
 **Base URL:**
 
-- Production: `https://api.brightpath.school/v1`
-- Staging: `https://api-staging.brightpath.school/v1`
+- Production: `https://brightpath-1-8lx7.onrender.com/v1`
+- Staging: `https://brightpath-1-8lx7.onrender.com/v1`
 - Development: `http://localhost:3000/api/v1`
 
 ### Request/Response Format
@@ -15674,7 +15674,7 @@ Response (201):
     "originalFilename": "Jane_Doe_Term1_Report.pdf",
     "mimeType": "application/pdf",
     "size": 245678,  // bytes
-    "url": "https://cdn.brightpath.school/files/file_uuid.pdf",
+    "url": "https://cdn.marketing-plum-sigma.vercel.app/files/file_uuid.pdf",
     "thumbnailUrl": "...",  // For images
     "uploadedAt": "2024-06-15T10:30:00Z"
   },
@@ -16134,7 +16134,7 @@ SELECT * FROM students WHERE name = ?
 - Prevents inline scripts (mitigates XSS)
 - Example CSP:
   ```
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https://cdn.brightpath.school
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https://cdn.marketing-plum-sigma.vercel.app
   ```
 
 ### CSRF Protection

@@ -139,7 +139,7 @@ const Index = () => {
         {/* Footer */}
         <Box sx={{ textAlign: "center" }}>
           <Link
-            href="https://brightpath.school"
+            href="https://marketing-plum-sigma.vercel.app"
             target="_blank"
             rel="noopener noreferrer"
             variant="body2"
@@ -147,7 +147,7 @@ const Index = () => {
             underline="hover"
             sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}
           >
-            Learn more at brightpath.school
+            Learn more at marketing-plum-sigma.vercel.app
             <OpenInNewIcon sx={{ fontSize: 14 }} />
           </Link>
         </Box>

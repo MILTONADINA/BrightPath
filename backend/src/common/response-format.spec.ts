@@ -394,7 +394,7 @@ describe('Response format contract (ResponseInterceptor + HttpExceptionFilter)',
     it('valid payload produces 201 with success envelope (no false positive)', async () => {
       const res = await request(app.getHttpServer())
         .post('/test-contract/validate')
-        .send({ name: 'Alice', email: 'alice@brightpath.school', quantity: 5 })
+        .send({ name: 'Alice', email: 'alice@example.com', quantity: 5 })
         .expect(201);
 
       expect(res.body.success).toBe(true);
@@ -406,7 +406,7 @@ describe('Response format contract (ResponseInterceptor + HttpExceptionFilter)',
         .post('/test-contract/validate')
         .send({
           name: 'Alice',
-          email: 'alice@brightpath.school',
+          email: 'alice@example.com',
           quantity: 5,
           unknownField: 'injected',
         })

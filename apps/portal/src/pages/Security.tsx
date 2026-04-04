@@ -232,7 +232,7 @@ export default function Security() {
               </Box>
               <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'action.hover' }}>
                 <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>Contact our security team:</Box>
-                <Box component="p" sx={{ fontSize: '0.875rem' }}>security@brightpath.school</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>miltonadina@gmail.com</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
                   Please include detailed steps to reproduce the issue. We aim to respond within 24 hours.
                 </Box>

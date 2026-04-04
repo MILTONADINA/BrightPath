@@ -85,8 +85,8 @@ export default function Contact() {
                   <MailIcon sx={{ color: 'primary.main', height: '20px', width: '20px', mt: 0.25 }} />
                   <Box>
                     <Box component="p" sx={{ fontWeight: 600 }}>Email</Box>
-                    <Box component="a" href="mailto:support@brightpath.school" sx={{ color: 'text.secondary' }}>
-                      support@brightpath.school
+                    <Box component="a" href="mailto:miltonadina@gmail.com" sx={{ color: 'text.secondary' }}>
+                      miltonadina@gmail.com
                     </Box>
                   </Box>
                 </Box>

@@ -61,7 +61,7 @@ BrightPath is a **multi-surface SaaS platform** for African education management
 | **Purpose** | Public site: pricing, features, demos, FAQs, contact, lead capture |
 | **Users** | Prospective customers, search engines |
 | **Tech** | Next.js App Router (SSR/SSG) + MUI v7 |
-| **Deployment** | Vercel (`brightpath.school`) |
+| **Deployment** | Vercel (`marketing-plum-sigma.vercel.app`) |
 | **Offline** | Not required |
 | **Location** | `apps/marketing/` |
 
@@ -73,7 +73,7 @@ BrightPath is a **multi-surface SaaS platform** for African education management
 | **Users** | School admins, finance, owners, platform admins, vendors |
 | **Tech** | React 18 + Vite + MUI v7 SPA |
 | **UI** | MUI v7 exclusively |
-| **Deployment** | Vercel (`app.brightpath.school`) |
+| **Deployment** | Vercel (`bright-path-ten.vercel.app`) |
 | **Offline** | Optional (report caching) |
 | **PWA** | Enabled as fallback for operational features |
 | **Location** | `apps/portal/` |
@@ -146,7 +146,7 @@ BrightPath is a **multi-surface SaaS platform** for African education management
 
 ```
 ┌──────────────────┐     ┌──────────────────┐     ┌──────────────────┐
-│ brightpath.school │     │app.brightpath.   │     │ App Store / APK  │
+│ marketing-plum-sigma.vercel.app │     │app.brightpath.   │     │ App Store / APK  │
 │ (Marketing)      │     │school (Portal+PWA)│     │ (Flutter Native) │
 │ Vercel SSR       │     │ Vercel SPA       │     │ iOS / Android    │
 └────────┬─────────┘     └────────┬─────────┘     └────────┬─────────┘
@@ -154,7 +154,7 @@ BrightPath is a **multi-surface SaaS platform** for African education management
          └────────────┬───────────┴─────────────────────────┘
                       │ all surfaces hit same API
            ┌──────────┴──────────┐
-           │ api.brightpath.school│
+           │ brightpath-1-8lx7.onrender.com│
            │ NestJS Backend      │
            │ Docker / Cloud Run  │
            │ OpenAPI Spec        │

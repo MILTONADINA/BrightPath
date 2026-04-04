@@ -168,7 +168,7 @@ class ApiClient {
 
   ApiClient({required AuthService authService}) : _authService = authService {
     _dio = Dio(BaseOptions(
-      baseUrl: AppConfig.apiBaseUrl, // api.brightpath.school
+      baseUrl: AppConfig.apiBaseUrl, // brightpath-1-8lx7.onrender.com
       connectTimeout: Duration(seconds: 15),
       receiveTimeout: Duration(seconds: 15),
       headers: {'X-BrightPath-Surface': 'app-flutter'},

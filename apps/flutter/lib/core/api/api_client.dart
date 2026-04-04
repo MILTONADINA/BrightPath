@@ -12,7 +12,7 @@ import '../security/certificate_pinner.dart';
 /// Never call Supabase directly for business data.
 ///
 /// Certificate pinning (Batch 11.4):
-///   - Release builds: SHA-256 SPKI pins are validated for api.brightpath.school.
+///   - Release builds: SHA-256 SPKI pins are validated for brightpath-1-8lx7.onrender.com.
 ///   - Debug/profile builds: pinning is skipped so local dev servers work.
 class ApiClient {
   late final Dio _dio;

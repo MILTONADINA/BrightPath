@@ -1,7 +1,7 @@
 /**
  * Material UI Theme Configuration
  * Marketing-aligned monochrome design: black primary, white backgrounds
- * Matches brightpath.school marketing site design language
+ * Matches marketing-plum-sigma.vercel.app marketing site design language
  * 
  * RULES:
  * - NO hardcoded hex colors in components - use theme tokens only

@@ -439,10 +439,10 @@ export default function Privacy() {
                 BrightPath Education Technologies Ltd
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Email: privacy@brightpath.school
+                Email: miltonadina@gmail.com
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Web: https://brightpath.school/contact
+                Web: https://marketing-plum-sigma.vercel.app/contact
               </Typography>
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
@@ -454,8 +454,8 @@ export default function Privacy() {
 
           <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", pb: 2 }}>
             This Privacy Policy applies to all BrightPath services including the BrightPath
-            web portal (app.brightpath.school), native mobile applications, and the
-            marketing website (brightpath.school).
+            web portal (bright-path-ten.vercel.app), native mobile applications, and the
+            marketing website (marketing-plum-sigma.vercel.app).
           </Typography>
         </Box>
       </Container>

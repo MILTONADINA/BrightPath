@@ -169,7 +169,7 @@ export default function ContactPage() {
                   </Typography>
                   <Typography
                     component="a"
-                    href="mailto:support@brightpath.school"
+                    href="mailto:miltonadina@gmail.com"
                     variant="body2"
                     sx={{
                       color: '#6B7280',
@@ -177,7 +177,7 @@ export default function ContactPage() {
                       '&:hover': { color: '#0A0A0A' },
                     }}
                   >
-                    support@brightpath.school
+                    miltonadina@gmail.com
                   </Typography>
                 </Box>
               </Box>

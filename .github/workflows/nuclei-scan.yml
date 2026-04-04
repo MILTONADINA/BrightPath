@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       target_url:
-        description: "Target URL to scan (e.g., https://app.brightpath.school)"
+        description: "Target URL to scan (e.g., https://bright-path-ten.vercel.app)"
         required: false
         default: ""
   schedule:

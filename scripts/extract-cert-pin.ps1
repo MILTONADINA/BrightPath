@@ -3,12 +3,12 @@
 # =============================================================================
 #
 # Usage:
-#   .\scripts\extract-cert-pin.ps1 [-Domain api.brightpath.school] [-Port 443]
+#   .\scripts\extract-cert-pin.ps1 [-Domain brightpath-1-8lx7.onrender.com] [-Port 443]
 #
 # Examples:
 #   .\scripts\extract-cert-pin.ps1
-#   .\scripts\extract-cert-pin.ps1 -Domain api.brightpath.school
-#   .\scripts\extract-cert-pin.ps1 -Domain staging.brightpath.school -Port 443
+#   .\scripts\extract-cert-pin.ps1 -Domain brightpath-1-8lx7.onrender.com
+#   .\scripts\extract-cert-pin.ps1 -Domain staging.example.com -Port 443
 #
 # Output:
 #   The SHA-256 SPKI pin in Base64 format (44 characters, ending with '=').
@@ -26,7 +26,7 @@
 # =============================================================================
 
 param(
-    [string]$Domain = "api.brightpath.school",
+    [string]$Domain = "brightpath-1-8lx7.onrender.com",
     [int]$Port = 443
 )
 

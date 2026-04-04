@@ -13,8 +13,8 @@
 | **Package Name** | `school.brightpath.brightpath` |
 | **Category** | Education |
 | **Content Rating** | Everyone |
-| **Contact Email** | support@brightpath.school |
-| **Privacy Policy URL** | https://app.brightpath.school/privacy |
+| **Contact Email** | miltonadina@gmail.com |
+| **Privacy Policy URL** | https://bright-path-ten.vercel.app/privacy |
 
 ---
 

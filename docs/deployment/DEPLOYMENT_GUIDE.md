@@ -27,9 +27,9 @@
 
 | Surface | Repository path | Hosting | Domain |
 |---------|----------------|---------|--------|
-| NestJS backend API | `backend/` | Render (Web Service) | `api.brightpath.school` |
-| React/Vite portal + PWA | `/` (root) | Vercel | `app.brightpath.school` |
-| Next.js marketing site | `apps/marketing/` | Vercel | `brightpath.school` |
+| NestJS backend API | `backend/` | Render (Web Service) | `brightpath-1-8lx7.onrender.com` |
+| React/Vite portal + PWA | `/` (root) | Vercel | `bright-path-ten.vercel.app` |
+| Next.js marketing site | `apps/marketing/` | Vercel | `marketing-plum-sigma.vercel.app` |
 | Database | Supabase (managed) | Supabase cloud | *(internal)* |
 | Redis / queues | Upstash (managed) | Upstash cloud | *(internal)* |
 | Search | Meilisearch cloud | Meilisearch | *(internal)* |
@@ -45,7 +45,7 @@ Before beginning, ensure you have:
 
 - [ ] Render account with billing enabled (starter plan minimum)
 - [ ] Vercel account (free hobby tier is sufficient for both Vercel services)
-- [ ] Domain `brightpath.school` registered and DNS manageable
+- [ ] Domain `marketing-plum-sigma.vercel.app` registered and DNS manageable
 - [ ] Supabase project already provisioned and migrations applied
 - [ ] Upstash Redis database created
 - [ ] Meilisearch Cloud instance created (or self-hosted URL ready)
@@ -76,9 +76,9 @@ All DNS changes are made at your domain registrar or DNS provider (Cloudflare, R
 After DNS propagates, assign domains inside each Vercel project:
 
 ```
-brightpath.school project  → add domain: brightpath.school
-                             add domain: www.brightpath.school
-app.brightpath.school project → add domain: app.brightpath.school
+marketing-plum-sigma.vercel.app project  → add domain: marketing-plum-sigma.vercel.app
+                             add domain: www.marketing-plum-sigma.vercel.app
+bright-path-ten.vercel.app project → add domain: bright-path-ten.vercel.app
 ```
 
 ### 3.3 Render custom domain
@@ -86,7 +86,7 @@ app.brightpath.school project → add domain: app.brightpath.school
 In Render → your web service → Settings → Custom Domains:
 
 ```
-Add domain: api.brightpath.school
+Add domain: brightpath-1-8lx7.onrender.com
 ```
 
 Render will provision a Let's Encrypt certificate automatically within a few minutes.
@@ -129,7 +129,7 @@ DATABASE_URL=...
 SUPABASE_URL=...
 SUPABASE_SERVICE_ROLE_KEY=...
 SUPABASE_JWT_SECRET=...
-FRONTEND_URL=https://app.brightpath.school
+FRONTEND_URL=https://bright-path-ten.vercel.app
 REDIS_ENABLED=true
 REDIS_HOST=...
 REDIS_PORT=6379
@@ -156,7 +156,7 @@ Swagger docs at http://localhost:3000/api/v1/docs
 ### 4.4 Verify the backend is live
 
 ```bash
-curl https://api.brightpath.school/api/v1/health
+curl https://brightpath-1-8lx7.onrender.com/api/v1/health
 # Expected: {"status":"ok","timestamp":"..."}
 ```
 
@@ -187,8 +187,8 @@ In the project → **Settings → Environment Variables**, add:
 | `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` | Required |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | `eyJhbG...` | Supabase anon key |
 | `VITE_SUPABASE_PROJECT_ID` | `abcdefghijk` | Project ref slug |
-| `VITE_API_URL` | `https://api.brightpath.school/api/v1` | Backend base URL |
-| `VITE_BACKEND_URL` | `https://api.brightpath.school` | For health check hook |
+| `VITE_API_URL` | `https://brightpath-1-8lx7.onrender.com/api/v1` | Backend base URL |
+| `VITE_BACKEND_URL` | `https://brightpath-1-8lx7.onrender.com` | For health check hook |
 | `VITE_SENTRY_DSN` | `https://...@sentry.io/...` | Optional but recommended |
 | `VITE_ENV` | `production` | Sentry environment tag |
 | `VITE_APP_VERSION` | `1.0.0` | Shown in Sentry releases |
@@ -210,30 +210,30 @@ openssl rand -base64 32
 | `VITE_MPESA_PASSKEY` | |
 | `VITE_MPESA_SHORTCODE` | |
 | `VITE_MPESA_ENVIRONMENT` | `production` or `sandbox` |
-| `VITE_MPESA_CALLBACK_URL` | `https://api.brightpath.school/webhooks/mpesa` |
+| `VITE_MPESA_CALLBACK_URL` | `https://brightpath-1-8lx7.onrender.com/webhooks/mpesa` |
 | `VITE_MTN_SUBSCRIPTION_KEY` | MTN MoMo API |
 | `VITE_MTN_API_USER` | |
 | `VITE_MTN_API_KEY` | |
 | `VITE_MTN_ENVIRONMENT` | `production` or `sandbox` |
-| `VITE_MTN_CALLBACK_URL` | `https://api.brightpath.school/webhooks/mtn` |
+| `VITE_MTN_CALLBACK_URL` | `https://brightpath-1-8lx7.onrender.com/webhooks/mtn` |
 | `VITE_AIRTEL_CLIENT_ID` | Airtel Money API |
 | `VITE_AIRTEL_CLIENT_SECRET` | |
 | `VITE_AIRTEL_ENVIRONMENT` | `production` or `sandbox` |
-| `VITE_AIRTEL_CALLBACK_URL` | `https://api.brightpath.school/webhooks/airtel` |
+| `VITE_AIRTEL_CALLBACK_URL` | `https://brightpath-1-8lx7.onrender.com/webhooks/airtel` |
 
 ### 5.3 Assign the custom domain
 
 Vercel → your project → **Settings → Domains**:
 
 ```
-Add: app.brightpath.school
+Add: bright-path-ten.vercel.app
 ```
 
 Vercel provisions TLS automatically.
 
 ### 5.4 Verify the portal is live
 
-Open `https://app.brightpath.school` in a browser. Check:
+Open `https://bright-path-ten.vercel.app` in a browser. Check:
 - The login page loads
 - The browser console shows no `VITE_` missing-variable errors
 - The service worker registers (DevTools → Application → Service Workers)
@@ -266,7 +266,7 @@ provides. Add any analytics or CMS keys here as the site grows:
 
 | Variable | Example value | Notes |
 |----------|--------------|-------|
-| `NEXT_PUBLIC_API_URL` | `https://api.brightpath.school/api/v1` | If marketing calls the API |
+| `NEXT_PUBLIC_API_URL` | `https://brightpath-1-8lx7.onrender.com/api/v1` | If marketing calls the API |
 | `NEXT_PUBLIC_SENTRY_DSN` | `https://...@sentry.io/...` | Optional error tracking |
 
 ### 6.3 Assign the custom domain
@@ -274,15 +274,15 @@ provides. Add any analytics or CMS keys here as the site grows:
 Vercel → marketing project → **Settings → Domains**:
 
 ```
-Add: brightpath.school
-Add: www.brightpath.school
+Add: marketing-plum-sigma.vercel.app
+Add: www.marketing-plum-sigma.vercel.app
 ```
 
 ### 6.4 Verify the marketing site
 
-Open `https://brightpath.school`. Confirm:
+Open `https://marketing-plum-sigma.vercel.app`. Confirm:
 - Home page renders correctly with SSR content
-- No broken links to `app.brightpath.school` login
+- No broken links to `bright-path-ten.vercel.app` login
 
 ---
 
@@ -357,26 +357,26 @@ Run through this checklist after every production deploy.
 
 ```bash
 # Health check
-curl https://api.brightpath.school/api/v1/health
+curl https://brightpath-1-8lx7.onrender.com/api/v1/health
 # Expected: {"status":"ok","timestamp":"..."}
 
 # Database connectivity (unauthenticated endpoint)
-curl https://api.brightpath.school/api/v1/health/database/connectivity
+curl https://brightpath-1-8lx7.onrender.com/api/v1/health/database/connectivity
 # Expected: {"connected":true}
 
 # CORS — confirm the portal origin is allowed
-curl -H "Origin: https://app.brightpath.school" \
+curl -H "Origin: https://bright-path-ten.vercel.app" \
      -H "Access-Control-Request-Method: GET" \
      -X OPTIONS \
-     https://api.brightpath.school/api/v1/health -v 2>&1 | grep -i "access-control"
-# Expected: access-control-allow-origin: https://app.brightpath.school
+     https://brightpath-1-8lx7.onrender.com/api/v1/health -v 2>&1 | grep -i "access-control"
+# Expected: access-control-allow-origin: https://bright-path-ten.vercel.app
 
 # Security headers
-curl -I https://api.brightpath.school/api/v1/health | grep -iE "x-frame|hsts|x-content"
+curl -I https://brightpath-1-8lx7.onrender.com/api/v1/health | grep -iE "x-frame|hsts|x-content"
 # Expected: X-Frame-Options: DENY, Strict-Transport-Security, X-Content-Type-Options
 
 # Swagger docs accessible (not auth-gated)
-curl -o /dev/null -s -w "%{http_code}" https://api.brightpath.school/api/v1/docs
+curl -o /dev/null -s -w "%{http_code}" https://brightpath-1-8lx7.onrender.com/api/v1/docs
 # Expected: 200
 ```
 
@@ -384,25 +384,25 @@ curl -o /dev/null -s -w "%{http_code}" https://api.brightpath.school/api/v1/docs
 
 ```bash
 # SPA loads
-curl -o /dev/null -s -w "%{http_code}" https://app.brightpath.school
+curl -o /dev/null -s -w "%{http_code}" https://bright-path-ten.vercel.app
 # Expected: 200
 
 # SPA rewrite works (deep link)
-curl -o /dev/null -s -w "%{http_code}" https://app.brightpath.school/dashboard
+curl -o /dev/null -s -w "%{http_code}" https://bright-path-ten.vercel.app/dashboard
 # Expected: 200 (served index.html, not 404)
 
 # Security headers
-curl -I https://app.brightpath.school | grep -iE "x-frame|hsts|csp"
+curl -I https://bright-path-ten.vercel.app | grep -iE "x-frame|hsts|csp"
 ```
 
 ### 8.3 Marketing Site
 
 ```bash
-curl -o /dev/null -s -w "%{http_code}" https://brightpath.school
+curl -o /dev/null -s -w "%{http_code}" https://marketing-plum-sigma.vercel.app
 # Expected: 200
 
 # www redirect
-curl -o /dev/null -s -w "%{http_code}" -L https://www.brightpath.school
+curl -o /dev/null -s -w "%{http_code}" -L https://www.marketing-plum-sigma.vercel.app
 # Expected: 200
 ```
 
@@ -444,9 +444,9 @@ Add monitors for:
 
 | URL | Check interval | Alert |
 |-----|---------------|-------|
-| `https://api.brightpath.school/api/v1/health` | 1 min | Email + Slack |
-| `https://app.brightpath.school` | 5 min | Email |
-| `https://brightpath.school` | 5 min | Email |
+| `https://brightpath-1-8lx7.onrender.com/api/v1/health` | 1 min | Email + Slack |
+| `https://bright-path-ten.vercel.app` | 5 min | Email |
+| `https://marketing-plum-sigma.vercel.app` | 5 min | Email |
 
 ### 9.4 Log aggregation (optional, Render paid plans)
 
@@ -516,7 +516,7 @@ Use this checklist when setting up a new environment (staging, production).
 | `SUPABASE_URL` | Yes | Supabase → Settings → API → URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Yes | Supabase → Settings → API → service_role key |
 | `SUPABASE_JWT_SECRET` | Yes | Supabase → Settings → API → JWT Secret |
-| `FRONTEND_URL` | Yes | `https://app.brightpath.school` |
+| `FRONTEND_URL` | Yes | `https://bright-path-ten.vercel.app` |
 | `REDIS_ENABLED` | Yes | `true` |
 | `REDIS_HOST` | Yes | Upstash → Database → Endpoint |
 | `REDIS_PORT` | Yes | `6379` |
@@ -529,7 +529,7 @@ Use this checklist when setting up a new environment (staging, production).
 | `SMTP_PORT` | No | `587` |
 | `SMTP_USER` | No | SMTP provider |
 | `SMTP_PASS` | No | SMTP provider |
-| `EMAIL_FROM` | No | `noreply@brightpath.school` |
+| `EMAIL_FROM` | No | `onboarding@resend.dev` |
 | `AFRICASTALKING_API_KEY` | No | Africa's Talking console |
 | `AFRICASTALKING_USERNAME` | No | Africa's Talking console |
 | `SWAGGER_EXPORT` | No | `false` (set `true` only to regenerate openapi.json) |
@@ -545,8 +545,8 @@ Use this checklist when setting up a new environment (staging, production).
 | `VITE_SUPABASE_URL` | Yes | Supabase → Settings → API → URL |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Yes | Supabase → Settings → API → anon key |
 | `VITE_SUPABASE_PROJECT_ID` | Yes | Supabase project ref slug |
-| `VITE_API_URL` | Yes | `https://api.brightpath.school/api/v1` |
-| `VITE_BACKEND_URL` | Yes | `https://api.brightpath.school` |
+| `VITE_API_URL` | Yes | `https://brightpath-1-8lx7.onrender.com/api/v1` |
+| `VITE_BACKEND_URL` | Yes | `https://brightpath-1-8lx7.onrender.com` |
 | `VITE_ENV` | Yes | `production` |
 | `VITE_ENABLE_PWA` | Yes | `true` |
 | `VITE_STORAGE_ENCRYPTION_KEY` | Yes | `openssl rand -base64 32` |
@@ -561,7 +561,7 @@ Use this checklist when setting up a new environment (staging, production).
 
 | Variable | Required | Where to get it |
 |----------|----------|----------------|
-| `NEXT_PUBLIC_API_URL` | No | `https://api.brightpath.school/api/v1` |
+| `NEXT_PUBLIC_API_URL` | No | `https://brightpath-1-8lx7.onrender.com/api/v1` |
 | `NEXT_PUBLIC_SENTRY_DSN` | No | Sentry → Project → DSN |
 
 ### A.4 Flutter Native Apps (build-time configuration)
@@ -571,7 +571,7 @@ build time, not runtime env vars. Key values:
 
 | Define | Required | Example |
 |--------|----------|---------|
-| `API_BASE_URL` | Yes | `https://api.brightpath.school/api/v1` |
+| `API_BASE_URL` | Yes | `https://brightpath-1-8lx7.onrender.com/api/v1` |
 | `SUPABASE_URL` | Yes | `https://<ref>.supabase.co` |
 | `SUPABASE_ANON_KEY` | Yes | Supabase anon key |
 | `SENTRY_DSN` | No | Sentry Flutter project DSN |

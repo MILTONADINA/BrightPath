@@ -10,7 +10,7 @@ test.describe('Fee Payment Flow', () => {
           access_token: 'mock-token-for-e2e',
           refresh_token: 'mock-refresh',
           expires_at: Date.now() + 3600000,
-          user: { id: 'e2e-bursar', email: 'bursar@brightpath.school', role: 'bursar' },
+          user: { id: 'e2e-bursar', email: 'bursar@example.com', role: 'bursar' },
         }));
       });
     });

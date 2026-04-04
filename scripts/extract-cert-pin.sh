@@ -7,9 +7,9 @@
 #   ./scripts/extract-cert-pin.sh [domain]
 #
 # Examples:
-#   ./scripts/extract-cert-pin.sh                        # defaults to api.brightpath.school
-#   ./scripts/extract-cert-pin.sh api.brightpath.school
-#   ./scripts/extract-cert-pin.sh staging.brightpath.school
+#   ./scripts/extract-cert-pin.sh                        # defaults to brightpath-1-8lx7.onrender.com
+#   ./scripts/extract-cert-pin.sh brightpath-1-8lx7.onrender.com
+#   ./scripts/extract-cert-pin.sh staging.example.com
 #
 # Output:
 #   The SHA-256 SPKI pin in Base64 format (44 characters, ending with '=').
@@ -38,7 +38,7 @@
 
 set -euo pipefail
 
-DOMAIN="${1:-api.brightpath.school}"
+DOMAIN="${1:-brightpath-1-8lx7.onrender.com}"
 PORT="${2:-443}"
 
 # Terminal colours (disabled when not a TTY, e.g. CI pipelines)

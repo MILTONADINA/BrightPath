@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { fetchJSSPracticalAssessments, createJSSPracticalAssessment, fetchJSSPracticalScores, type JSSPracticalAssessment, type JSSPracticalScore } from '@/lib/api/institution';
+import { PracticalAssessmentCreateDialog } from './PracticalAssessmentCreateDialog';
 
 import Box from "@mui/material/Box";
 
@@ -228,85 +229,14 @@ const PracticalAssessments: React.FC = () => {
       </Card>
 
       {/* Create Assessment Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent sx={{ maxWidth: 'lg' }}>
-          <DialogHeader>
-            <DialogTitle>Create Practical Assessment</DialogTitle>
-            <DialogDescription>
-              Set up a new hands-on skills assessment for students
-            </DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <div>
-              <Label>Subject</Label>
-              <Select value={newAssessment.subject} onValueChange={(v) => setNewAssessment(prev => ({ ...prev, subject: v }))}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select subject" />
-                </SelectTrigger>
-                <SelectContent>
-                  {practicalSubjects.map(subject => (
-                    <SelectItem key={subject} value={subject}>{subject}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Assessment Name</Label>
-              <Input 
-                placeholder="e.g., Cooking Basic Meals"
-                value={newAssessment.assessment_name}
-                onChange={(e) => setNewAssessment(prev => ({ ...prev, assessment_name: e.target.value }))}
-              />
-            </div>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <div>
-                <Label>Max Score</Label>
-                <Input 
-                  type="number"
-                  value={newAssessment.max_score}
-                  onChange={(e) => setNewAssessment(prev => ({ ...prev, max_score: Number(e.target.value) }))}
-                />
-              </div>
-              <div>
-                <Label>Date</Label>
-                <Input 
-                  type="date"
-                  value={newAssessment.assessment_date}
-                  onChange={(e) => setNewAssessment(prev => ({ ...prev, assessment_date: e.target.value }))}
-                />
-              </div>
-            </Box>
-            <div>
-              <Label>Skills to Assess (comma separated)</Label>
-              <Input 
-                placeholder="e.g., Technique, Safety, Presentation"
-                value={newAssessment.skills_assessed}
-                onChange={(e) => setNewAssessment(prev => ({ ...prev, skills_assessed: e.target.value }))}
-              />
-            </div>
-            <div>
-              <Label>Description</Label>
-              <Textarea 
-                placeholder="Describe the assessment requirements..."
-                rows={3}
-                value={newAssessment.description}
-                onChange={(e) => setNewAssessment(prev => ({ ...prev, description: e.target.value }))}
-              />
-            </div>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              onClick={handleCreate}
-              disabled={!newAssessment.subject || !newAssessment.assessment_name || createMutation.isPending}
-            >
-              {createMutation.isPending ? 'Creating...' : 'Create Assessment'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <PracticalAssessmentCreateDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+        formData={newAssessment}
+        onFormDataChange={setNewAssessment}
+        onSubmit={handleCreate}
+        isPending={createMutation.isPending}
+      />
 
       {/* Scores Dialog */}
       <Dialog open={!!selectedAssessment} onOpenChange={() => setSelectedAssessment(null)}>

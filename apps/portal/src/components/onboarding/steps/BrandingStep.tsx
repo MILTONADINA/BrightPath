@@ -1,8 +1,6 @@
 import { useState, useMemo } from "react";
 import Box from "@mui/material/Box";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
-import PaletteIcon from "@mui/icons-material/Palette";
 import WarningIcon from "@mui/icons-material/Warning";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -17,30 +15,22 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { validateContrast } from "@/lib/accessibility/contrast-validator";
+import { ColorPickerField } from "./ColorPickerField";
+import { BrandingPreview } from "./BrandingPreview";
 
 const brandingSchema = z.object({
-  primaryColor: z
-    .string()
-    .regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
-  secondaryColor: z
-    .string()
-    .regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
-  accentColor: z
-    .string()
-    .regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
+  primaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
+  secondaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
+  accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Must be a valid hex color"),
 });
 
 type BrandingForm = z.infer<typeof brandingSchema>;
 
 export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
   const [isSaving, setIsSaving] = useState(false);
-  const [activeFilled, setActiveFilled] = useState<"primary" | "secondary">(
-    "primary"
-  );
+  const [activeFilled, setActiveFilled] = useState<"primary" | "secondary">("primary");
   const { toast } = useToast();
 
   const {
@@ -52,15 +42,13 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
   } = useForm<BrandingForm>({
     resolver: zodResolver(brandingSchema),
     defaultValues: {
-      // WCAG AA compliant defaults (verified 4.5:1+ contrast on white)
-      primaryColor: "#0066cc",   // 5.57:1 ✅
-      secondaryColor: "#4f46e5", // 6.29:1 ✅ (darker indigo)
-      accentColor: "#db2777",    // 4.60:1 ✅ (darker pink)
+      primaryColor: "#0066cc",
+      secondaryColor: "#4f46e5",
+      accentColor: "#db2777",
     },
     mode: "onChange",
   });
 
-  // Handler for validation errors
   const onInvalid = (formErrors: typeof errors) => {
     const firstError = Object.values(formErrors)[0];
     let errorMessage = "Please fill in all required fields correctly.";
@@ -72,45 +60,26 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
 
   const colors = watch();
 
-  // Validate contrast for primary and secondary colors against white background
   const primaryContrast = useMemo(() => {
-    if (
-      !colors.primaryColor ||
-      !/^#[0-9A-Fa-f]{6}$/.test(colors.primaryColor)
-    ) {
-      return null;
-    }
+    if (!colors.primaryColor || !/^#[0-9A-Fa-f]{6}$/.test(colors.primaryColor)) return null;
     return validateContrast(colors.primaryColor, "#ffffff", "normal");
   }, [colors.primaryColor]);
 
   const secondaryContrast = useMemo(() => {
-    if (
-      !colors.secondaryColor ||
-      !/^#[0-9A-Fa-f]{6}$/.test(colors.secondaryColor)
-    ) {
-      return null;
-    }
+    if (!colors.secondaryColor || !/^#[0-9A-Fa-f]{6}$/.test(colors.secondaryColor)) return null;
     return validateContrast(colors.secondaryColor, "#ffffff", "normal");
   }, [colors.secondaryColor]);
 
   const accentContrast = useMemo(() => {
-    if (!colors.accentColor || !/^#[0-9A-Fa-f]{6}$/.test(colors.accentColor)) {
-      return null;
-    }
+    if (!colors.accentColor || !/^#[0-9A-Fa-f]{6}$/.test(colors.accentColor)) return null;
     return validateContrast(colors.accentColor, "#ffffff", "normal");
   }, [colors.accentColor]);
 
-  // Check if any contrast issues exist
-  const hasContrastIssues =
-    primaryContrast?.isCritical ||
-    secondaryContrast?.isCritical ||
-    accentContrast?.isCritical;
+  const hasContrastIssues = primaryContrast?.isCritical || secondaryContrast?.isCritical || accentContrast?.isCritical;
 
   const onSubmit = async (data: BrandingForm) => {
     setIsSaving(true);
     try {
-      // Save branding metadata to onboarding state via backend API
-      // The backend handles merging metadata
       await updateMyOnboardingState({
         metadata: {
           branding: {
@@ -120,19 +89,12 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
           },
         },
       });
-
-      toast({
-        title: "Success",
-        description: "Branding settings saved successfully",
-      });
-
+      toast({ title: "Success", description: "Branding settings saved successfully" });
       onNext();
     } catch (error: unknown) {
       toast({
         title: "Error",
-        description:
-          (error instanceof Error ? error.message : String(error)) ||
-          "Failed to save branding settings",
+        description: (error instanceof Error ? error.message : String(error)) || "Failed to save branding settings",
         variant: "destructive",
       });
     } finally {
@@ -140,229 +102,65 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
     }
   };
 
+  // Resolve displayed values based on activeFilled toggle
+  const primaryDisplayColor = activeFilled === "primary" ? colors.primaryColor : colors.secondaryColor;
+  const secondaryDisplayColor = activeFilled === "primary" ? colors.secondaryColor : colors.primaryColor;
+  const primaryFieldKey = activeFilled === "primary" ? "primaryColor" : "secondaryColor";
+  const secondaryFieldKey = activeFilled === "primary" ? "secondaryColor" : "primaryColor";
+
   return (
     <Card sx={{ maxWidth: '2xl', mx: 'auto' }}>
       <CardHeader>
         <CardTitle>Customize Your Branding</CardTitle>
-        <CardDescription>
-          Set your school's brand colors to personalize the platform
-        </CardDescription>
+        <CardDescription>Set your school's brand colors to personalize the platform</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit, onInvalid)}>
           <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="primaryColor">Primary Color</Label>
-              <Box sx={{ display: 'flex', gap: 1 }}>
-                <Input
-                  id="primaryColor"
-                  type="color"
-                  value={
-                    activeFilled === "primary"
-                      ? colors.primaryColor
-                      : colors.secondaryColor
-                  }
-                  onChange={(e) => {
-                    const field =
-                      activeFilled === "primary"
-                        ? "primaryColor"
-                        : "secondaryColor";
-                    setValue(field, e.target.value, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-                  }}
-                  sx={{ height: 40, width: 64, cursor: 'pointer' }}
-                />
-                <Input
-                  id="primaryColorText"
-                  type="text"
-                  value={
-                    activeFilled === "primary"
-                      ? colors.primaryColor
-                      : colors.secondaryColor
-                  }
-                  onChange={(e) => {
-                    const field =
-                      activeFilled === "primary"
-                        ? "primaryColor"
-                        : "secondaryColor";
-                    setValue(field, e.target.value, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-                  }}
-                  placeholder="#0066cc"
-                  sx={{ flex: 1, fontFamily: 'monospace', fontSize: '0.875rem' }}
-                  aria-label="Primary color hex value"
-                />
-              </Box>
-              {activeFilled === "primary" && errors.primaryColor && (
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
-                  {errors.primaryColor.message}
-                </Box>
-              )}
-              {activeFilled === "secondary" && errors.secondaryColor && (
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
-                  {errors.secondaryColor.message}
-                </Box>
-              )}
-              {primaryContrast && (
-                <Box sx={{ mt: 0.5 }}>
-                  {primaryContrast.passes ? (
-                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'success.main', display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <CheckCircleIcon sx={{ height: 12, width: 12 }} />
-                      {primaryContrast.message}
-                    </Box>
-                  ) : (
-                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 1, bgcolor: 'warning.light', border: 1, borderColor: 'warning.main', borderRadius: 1 }}>
-                      <WarningIcon sx={{ height: 12, width: 12, color: 'warning.dark', mt: 0.25, flexShrink: 0 }} />
-                      <Box sx={{ fontSize: '0.75rem', color: 'warning.dark' }}>
-                        {primaryContrast.message}
-                        {primaryContrast.suggestion && (
-                          <Box component="span" sx={{ display: 'block', mt: 0.5 }}>
-                            Tip: {primaryContrast.suggestion}
-                          </Box>
-                        )}
-                      </Box>
-                    </Box>
-                  )}
-                </Box>
-              )}
-            </Box>
+            <ColorPickerField
+              id="primaryColor"
+              label="Primary Color"
+              colorValue={primaryDisplayColor}
+              textValue={primaryDisplayColor}
+              onColorChange={(v) => setValue(primaryFieldKey, v, { shouldDirty: true, shouldValidate: true })}
+              onTextChange={(v) => setValue(primaryFieldKey, v, { shouldDirty: true, shouldValidate: true })}
+              placeholder="#0066cc"
+              error={
+                (activeFilled === "primary" ? errors.primaryColor?.message : errors.secondaryColor?.message) ||
+                undefined
+              }
+              contrastResult={primaryContrast}
+              ariaLabel="Primary color hex value"
+            />
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="secondaryColor">Secondary Color</Label>
-              <Box sx={{ display: 'flex', gap: 1 }}>
-                <Input
-                  id="secondaryColor"
-                  type="color"
-                  value={
-                    activeFilled === "primary"
-                      ? colors.secondaryColor
-                      : colors.primaryColor
-                  }
-                  onChange={(e) => {
-                    const field =
-                      activeFilled === "primary"
-                        ? "secondaryColor"
-                        : "primaryColor";
-                    setValue(field, e.target.value, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-                  }}
-                  sx={{ height: 40, width: 64, cursor: 'pointer' }}
-                />
-                <Input
-                  id="secondaryColorText"
-                  type="text"
-                  value={
-                    activeFilled === "primary"
-                      ? colors.secondaryColor
-                      : colors.primaryColor
-                  }
-                  onChange={(e) => {
-                    const field =
-                      activeFilled === "primary"
-                        ? "secondaryColor"
-                        : "primaryColor";
-                    setValue(field, e.target.value, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-                  }}
-                  placeholder="#6366f1"
-                  sx={{ flex: 1, fontFamily: 'monospace', fontSize: '0.875rem' }}
-                  aria-label="Secondary color hex value"
-                />
-              </Box>
-              {activeFilled === "primary" && errors.secondaryColor && (
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
-                  {errors.secondaryColor.message}
-                </Box>
-              )}
-              {activeFilled === "secondary" && errors.primaryColor && (
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
-                  {errors.primaryColor.message}
-                </Box>
-              )}
-              {secondaryContrast && (
-                <Box sx={{ mt: 0.5 }}>
-                  {secondaryContrast.passes ? (
-                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'success.main', display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <CheckCircleIcon sx={{ height: 12, width: 12 }} />
-                      {secondaryContrast.message}
-                    </Box>
-                  ) : (
-                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 1, bgcolor: 'warning.light', border: 1, borderColor: 'warning.main', borderRadius: 1 }}>
-                      <WarningIcon sx={{ height: 12, width: 12, color: 'warning.dark', mt: 0.25, flexShrink: 0 }} />
-                      <Box sx={{ fontSize: '0.75rem', color: 'warning.dark' }}>
-                        {secondaryContrast.message}
-                        {secondaryContrast.suggestion && (
-                          <Box component="span" sx={{ display: 'block', mt: 0.5 }}>
-                            Tip: {secondaryContrast.suggestion}
-                          </Box>
-                        )}
-                      </Box>
-                    </Box>
-                  )}
-                </Box>
-              )}
-            </Box>
+            <ColorPickerField
+              id="secondaryColor"
+              label="Secondary Color"
+              colorValue={secondaryDisplayColor}
+              textValue={secondaryDisplayColor}
+              onColorChange={(v) => setValue(secondaryFieldKey, v, { shouldDirty: true, shouldValidate: true })}
+              onTextChange={(v) => setValue(secondaryFieldKey, v, { shouldDirty: true, shouldValidate: true })}
+              placeholder="#6366f1"
+              error={
+                (activeFilled === "primary" ? errors.secondaryColor?.message : errors.primaryColor?.message) ||
+                undefined
+              }
+              contrastResult={secondaryContrast}
+              ariaLabel="Secondary color hex value"
+            />
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="accentColor">Accent Color</Label>
-              <Box sx={{ display: 'flex', gap: 1 }}>
-                <Input
-                  id="accentColor"
-                  type="color"
-                  value={colors.accentColor}
-                  onChange={(e) =>
-                    setValue("accentColor", e.target.value, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    })
-                  }
-                  sx={{ height: 40, width: 64, cursor: 'pointer' }}
-                />
-                <Input
-                  id="accentColorText"
-                  type="text"
-                  {...register("accentColor")}
-                  placeholder="#ec4899"
-                  sx={{ flex: 1, fontFamily: 'monospace', fontSize: '0.875rem' }}
-                  aria-label="Accent color hex value"
-                />
-              </Box>
-              {errors.accentColor && (
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>
-                  {errors.accentColor.message}
-                </Box>
-              )}
-              {accentContrast && (
-                <Box sx={{ mt: 0.5 }}>
-                  {accentContrast.passes ? (
-                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'success.main', display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <CheckCircleIcon sx={{ height: 12, width: 12 }} />
-                      {accentContrast.message}
-                    </Box>
-                  ) : (
-                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1, p: 1, bgcolor: 'warning.light', border: 1, borderColor: 'warning.main', borderRadius: 1 }}>
-                      <WarningIcon sx={{ height: 12, width: 12, color: 'warning.dark', mt: 0.25, flexShrink: 0 }} />
-                      <Box sx={{ fontSize: '0.75rem', color: 'warning.dark' }}>
-                        {accentContrast.message}
-                        {accentContrast.suggestion && (
-                          <Box component="span" sx={{ display: 'block', mt: 0.5 }}>
-                            Tip: {accentContrast.suggestion}
-                          </Box>
-                        )}
-                      </Box>
-                    </Box>
-                  )}
-                </Box>
-              )}
-            </Box>
+            <ColorPickerField
+              id="accentColor"
+              label="Accent Color"
+              colorValue={colors.accentColor}
+              textValue={colors.accentColor}
+              onColorChange={(v) => setValue("accentColor", v, { shouldDirty: true, shouldValidate: true })}
+              onTextChange={(v) => setValue("accentColor", v, { shouldDirty: true, shouldValidate: true })}
+              placeholder="#ec4899"
+              error={errors.accentColor?.message}
+              contrastResult={accentContrast}
+              ariaLabel="Accent color hex value"
+            />
           </Box>
 
           {hasContrastIssues && (
@@ -378,98 +176,17 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
             </Box>
           )}
 
-          <Card sx={{ mt: 3 }}>
-            <CardHeader>
-              <CardTitle sx={{ fontSize: '1rem', display: 'flex', alignItems: 'center', gap: 1 }}>
-                <PaletteIcon sx={{ height: 16, width: 16 }} />
-                Preview
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' }, mb: 2 }}>
-                <Box
-                  sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: activeFilled === "primary" ? colors.primaryColor : colors.secondaryColor }}
-                >
-                  <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 500 }}>
-                    Primary
-                  </Box>
-                </Box>
-                <Box
-                  sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: activeFilled === "primary" ? colors.secondaryColor : colors.primaryColor }}
-                >
-                  <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 500 }}>
-                    Secondary
-                  </Box>
-                </Box>
-                <Box
-                  sx={{ height: 96, borderRadius: 2, border: 1, borderColor: 'divider', bgcolor: colors.accentColor }}
-                >
-                  <Box sx={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 500 }}>
-                    Accent
-                  </Box>
-                </Box>
-              </Box>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Box sx={{ display: 'flex', gap: 1 }}>
-                  <Button
-                    type="button"
-                    onClick={() => setActiveFilled("primary")}
-                    aria-pressed={activeFilled === "primary"}
-                    variant={activeFilled === "primary" ? undefined : "outline"}
-                    style={
-                      activeFilled === "primary"
-                        ? {
-                            backgroundColor: colors.primaryColor,
-                            borderColor: colors.primaryColor,
-                            color: "#fff",
-                          }
-                        : {
-                            backgroundColor: "transparent",
-                            color: colors.primaryColor,
-                            borderColor: colors.primaryColor,
-                          }
-                    }
-                    title="Click to preview as filled"
-                  >
-                    Primary Button
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => setActiveFilled("secondary")}
-                    aria-pressed={activeFilled === "secondary"}
-                    variant={
-                      activeFilled === "secondary" ? undefined : "outline"
-                    }
-                    style={
-                      activeFilled === "secondary"
-                        ? {
-                            backgroundColor: colors.secondaryColor,
-                            borderColor: colors.secondaryColor,
-                            color: "#fff",
-                          }
-                        : {
-                            backgroundColor: "transparent",
-                            color: colors.secondaryColor,
-                            borderColor: colors.secondaryColor,
-                          }
-                    }
-                    title="Click to preview as filled"
-                  >
-                    Secondary Button
-                  </Button>
-                </Box>
-              </Box>
-            </CardContent>
-          </Card>
+          <BrandingPreview
+            primaryColor={colors.primaryColor}
+            secondaryColor={colors.secondaryColor}
+            accentColor={colors.accentColor}
+            activeFilled={activeFilled}
+            onSetActiveFilled={setActiveFilled}
+          />
 
           <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', pt: 2 }}>
             {onSkip && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onSkip("Using default branding")}
-              >
+              <Button type="button" variant="outline" onClick={() => onSkip("Using default branding")}>
                 Skip for Now
               </Button>
             )}

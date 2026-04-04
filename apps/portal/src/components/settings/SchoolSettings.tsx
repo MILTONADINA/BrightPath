@@ -8,6 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import { CommunicationSettings } from "./CommunicationSettings";
+import { SchoolCommunicationSettingsCard } from "./SchoolCommunicationSettingsCard";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { updateSchool } from "@/lib/api/settings";
@@ -245,60 +247,10 @@ export function SchoolSettings() {
       </Card>
 
       {/* Communication Settings */}
-      <Card>
-        <CardHeader sx={{ p: { md: 3 } }}>
-          <CardTitle sx={{ fontSize: { md: '1.25rem' } }}>Communication Settings</CardTitle>
-        </CardHeader>
-        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, p: { md: 3 } }}>
-          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
-            <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
-                <Label sx={{ fontSize: { md: '1rem' } }}>Enable SMS Notifications</Label>
-                <Box component="p" sx={{ fontSize: { xs: '0.625rem', md: '0.875rem' }, color: 'text.secondary' }}>
-                  Send SMS messages to parents and students
-                </Box>
-              </Box>
-              <Switch
-                checked={settings.enableSMS}
-                onCheckedChange={(checked) => setSettings({ ...settings, enableSMS: checked })}
-                sx={{ touchAction: 'manipulation' }}
-              />
-            </Box>
-            
-            <Separator />
-            
-            <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
-                <Label sx={{ fontSize: { md: '1rem' } }}>Enable Email Notifications</Label>
-                <Box component="p" sx={{ fontSize: { xs: '0.625rem', md: '0.875rem' }, color: 'text.secondary' }}>
-                  Send email notifications
-                </Box>
-              </Box>
-              <Switch
-                checked={settings.enableEmail}
-                onCheckedChange={(checked) => setSettings({ ...settings, enableEmail: checked })}
-                sx={{ touchAction: 'manipulation' }}
-              />
-            </Box>
-            
-            <Separator />
-            
-            <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
-                <Label sx={{ fontSize: { md: '1rem' } }}>Enable WhatsApp Notifications</Label>
-                <Box component="p" sx={{ fontSize: { xs: '0.625rem', md: '0.875rem' }, color: 'text.secondary' }}>
-                  Send WhatsApp messages
-                </Box>
-              </Box>
-              <Switch
-                checked={settings.enableWhatsApp}
-                onCheckedChange={(checked) => setSettings({ ...settings, enableWhatsApp: checked })}
-                sx={{ touchAction: 'manipulation' }}
-              />
-            </Box>
-          </Box>
-        </CardContent>
-      </Card>
+      <SchoolCommunicationSettingsCard
+        settings={settings}
+        onToggle={(key, value) => setSettings({ ...settings, [key]: value })}
+      />
 
       {/* Save Button */}
 

@@ -7,9 +7,8 @@ import { useState, useEffect } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
 import BrandingWatermarkIcon from "@mui/icons-material/BrandingWatermark";
-import PaletteIcon from "@mui/icons-material/Palette";
-
 import LanguageIcon from "@mui/icons-material/Language";
+import { WhiteLabelColorsTab } from "./WhiteLabelColorsTab";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -202,101 +201,7 @@ export default function WhiteLabelSettings() {
 
           {/* Colors */}
           <TabsContent value="colors">
-            <Card>
-              <CardHeader>
-                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <PaletteIcon sx={{ height: 20, width: 20 }} />
-                  Color Scheme
-                </CardTitle>
-                <CardDescription>Customize the platform color palette</CardDescription>
-              </CardHeader>
-              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>Primary Color</Label>
-                    <Box sx={{ display: 'flex', gap: 1 }}>
-                      <Input
-                        type="color"
-                        value={config.primary_color}
-                        onChange={(e) => setConfig({ ...config, primary_color: e.target.value })}
-                        sx={{ width: 48, height: 40, p: 0.5, cursor: 'pointer' }}
-                        aria-label="Primary color picker"
-                      />
-                      <Input
-                        value={config.primary_color}
-                        onChange={(e) => setConfig({ ...config, primary_color: e.target.value })}
-                        sx={{ flex: 1 }}
-                        aria-label="Primary color hex value"
-                      />
-                    </Box>
-                  </Box>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>Secondary Color</Label>
-                    <Box sx={{ display: 'flex', gap: 1 }}>
-                      <Input
-                        type="color"
-                        value={config.secondary_color}
-                        onChange={(e) => setConfig({ ...config, secondary_color: e.target.value })}
-                        sx={{ width: 48, height: 40, p: 0.5, cursor: 'pointer' }}
-                        aria-label="Secondary color picker"
-                      />
-                      <Input
-                        value={config.secondary_color}
-                        onChange={(e) => setConfig({ ...config, secondary_color: e.target.value })}
-                        sx={{ flex: 1 }}
-                        aria-label="Secondary color hex value"
-                      />
-                    </Box>
-                  </Box>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>Accent Color</Label>
-                    <Box sx={{ display: 'flex', gap: 1 }}>
-                      <Input
-                        type="color"
-                        value={config.accent_color}
-                        onChange={(e) => setConfig({ ...config, accent_color: e.target.value })}
-                        sx={{ width: 48, height: 40, p: 0.5, cursor: 'pointer' }}
-                        aria-label="Accent color picker"
-                      />
-                      <Input
-                        value={config.accent_color}
-                        onChange={(e) => setConfig({ ...config, accent_color: e.target.value })}
-                        sx={{ flex: 1 }}
-                        aria-label="Accent color hex value"
-                      />
-                    </Box>
-                  </Box>
-                </Box>
-
-                {/* Preview */}
-                <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>Preview</Box>
-                  <Box sx={{ display: 'flex', gap: 2 }}>
-                    <Box sx={{ width: '80px', height: '80px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, bgcolor: config.primary_color }}>
-                      Primary
-                    </Box>
-                    <Box sx={{ width: '80px', height: '80px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, bgcolor: config.secondary_color }}>
-                      Secondary
-                    </Box>
-                    <Box sx={{ width: '80px', height: '80px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, bgcolor: config.accent_color }}>
-                      Accent
-                    </Box>
-                  </Box>
-                </Box>
-
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label htmlFor="custom-css">Custom CSS (optional)</Label>
-                  <textarea
-                    id="custom-css"
-                    aria-label="Custom CSS"
-                    sx={{ width: '100%', height: 128, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2, fontFamily: 'monospace', fontSize: '0.875rem' }}
-                    placeholder="/* Add custom CSS here */"
-                    value={config.custom_css || ""}
-                    onChange={(e) => setConfig({ ...config, custom_css: e.target.value })}
-                  />
-                </Box>
-              </CardContent>
-            </Card>
+            <WhiteLabelColorsTab config={config} onChange={setConfig} />
           </TabsContent>
 
           {/* Domains */}

@@ -1,5 +1,4 @@
-import { useState, useRef } from "react";
-import UploadIcon from "@mui/icons-material/Upload";
+import { useState } from "react";
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -32,8 +31,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
+import { UploadMaterialFormActions } from "./UploadMaterialFormActions";
 import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -61,7 +60,6 @@ export function UploadMaterialDialog({
   courseId,
 }: UploadMaterialDialogProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const { user, profile } = useAuth();
   const queryClient = useQueryClient();
   const { checkQuota } = useQuotaCheck();
@@ -240,81 +238,14 @@ export function UploadMaterialDialog({
               />
             </Box>
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <FormLabel>File</FormLabel>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() =>
-                    fileInputRef.current?.click()
-                  }
-                >
-                  <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                  {selectedFile ? "Change File" : "Choose File"}
-                </Button>
-                {selectedFile && (
-                  <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    {selectedFile.name}
-                  </Box>
-                )}
-                <Box component="input"
-                  ref={fileInputRef}
-                  type="file"
-                  sx={{ display: 'none' }}
-                  onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                  accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx"
-                  aria-label="Upload course material file"
-                />
-              </Box>
-            </Box>
-
-            <FormField
+            <UploadMaterialFormActions
               control={form.control}
-              name="is_published"
-              render={({ field }) => (
-                <FormItem sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderRadius: 2, border: 1, borderColor: 'divider', p: 2 }}>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
-                    <FormLabel sx={{ fontSize: '1rem' }}>
-                      Publish Immediately
-                    </FormLabel>
-                    <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      Make this material visible to students
-                    </Box>
-                  </Box>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
+              selectedFile={selectedFile}
+              onFileChange={setSelectedFile}
+              isPending={uploadMaterialMutation.isPending}
+              isChecking={isChecking}
+              onCancel={() => onOpenChange(false)}
             />
-
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, pt: 2 }}>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                disabled={
-                  !selectedFile ||
-                  uploadMaterialMutation.isPending ||
-                  isChecking
-                }
-              >
-                {isChecking
-                  ? "Checking quota..."
-                  : uploadMaterialMutation.isPending
-                  ? "Uploading..."
-                  : "Upload Material"}
-              </Button>
-            </Box>
           </Box>
         </Form>
       </DialogContent>

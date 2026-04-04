@@ -21,12 +21,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useInvoices, useFeeProfiles } from "@/hooks/useFees";
-
 import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
+import { InvoiceNotificationOptions } from "./InvoiceNotificationOptions";
 import type { InvoiceItemInput } from "@/hooks/useFees";
-// Define FeeProfile locally or import if exported, use-finance defines FeeStructure but we aliased useFeeProfiles
-// Let's rely on inferred types from useFeeProfiles hook
+
 interface FeeProfile {
   id: string;
   name: string;
@@ -51,36 +50,23 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
     notes: "",
   });
 
-  const [items, setItems] = useState<Array<{ description: string; amount: number; fee_profile_id?: string; id: string }>>([
-    { description: "", amount: 0, id: crypto.randomUUID() },
-  ]);
+  type InvoiceItem = { description: string; amount: number; fee_profile_id?: string; id: string };
+  const [items, setItems] = useState<InvoiceItem[]>([{ description: "", amount: 0, id: crypto.randomUUID() }]);
+  const [sendNotification, setSendNotification] = useState(true);
+  const [sendEmail, setSendEmail] = useState(true);
+  const [sendSMS, setSendSMS] = useState(false);
 
-  const addItem = () => {
-    setItems([...items, { description: "", amount: 0, id: crypto.randomUUID() }]);
-  };
-
-  const removeItem = (index: number) => {
-    setItems(items.filter((_, i) => i !== index));
-  };
-
+  const addItem = () => setItems([...items, { description: "", amount: 0, id: crypto.randomUUID() }]);
+  const removeItem = (index: number) => setItems(items.filter((_, i) => i !== index));
   const updateItem = (index: number, field: string, value: string | number | undefined) => {
     const newItems = [...items];
     newItems[index] = { ...newItems[index], [field]: value };
     setItems(newItems);
   };
-
   const applyFeeProfile = (index: number, profileId: string) => {
     const profile = feeProfiles?.find((p: FeeProfile) => p.id === profileId);
-    if (profile) {
-      updateItem(index, "description", profile.name);
-      updateItem(index, "amount", Number(profile.amount));
-      updateItem(index, "fee_profile_id", profileId);
-    }
+    if (profile) { updateItem(index, "description", profile.name); updateItem(index, "amount", Number(profile.amount)); updateItem(index, "fee_profile_id", profileId); }
   };
-
-  const [sendNotification, setSendNotification] = useState(true);
-  const [sendEmail, setSendEmail] = useState(true);
-  const [sendSMS, setSendSMS] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,17 +91,9 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
       due_date: formData.due_date,
       description: formData.notes,
       items: formattedItems,
-      // Invoice number is generated server-side by the backend/database.
-      // Passing undefined lets the backend assign a sequential, unique number.
       total_amount: totalAmount,
     }, {
-      onSuccess: async (result) => {
-        // result is the created invoice object
-        // Send notifications if requested
-        if (sendNotification && result?.invoice_number) {
-          await handleNotifications(result);
-        }
-
+      onSuccess: async () => {
         // Reset form
         setFormData({
           student_id: "",
@@ -131,7 +109,6 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
       }
     });
   };
-
 
   const currentTerm = terms?.find((t) => t.is_current);
 
@@ -299,51 +276,14 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
             </Box>
 
             {/* Notification Options */}
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, borderTop: 1, borderColor: 'divider', pt: 2 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <input
-                  type="checkbox"
-                  id="send_notification"
-                  checked={sendNotification}
-                  onChange={(e) => setSendNotification(e.target.checked)}
-                  sx={{ height: 16, width: 16, borderRadius: 1, borderColor: 'divider' }}
-                  aria-label="Send Notification to Parent/Guardian"
-                />
-                <Label htmlFor="send_notification" sx={{ fontWeight: 500, cursor: 'pointer' }}>
-                  Send Notification to Parent/Guardian
-                </Label>
-              </Box>
-              {sendNotification && (
-                <Box sx={{ ml: 3, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <input
-                      type="checkbox"
-                      id="send_email"
-                      checked={sendEmail}
-                      onChange={(e) => setSendEmail(e.target.checked)}
-                      sx={{ height: 16, width: 16, borderRadius: 1, borderColor: 'divider' }}
-                      aria-label="Send Email"
-                    />
-                    <Label htmlFor="send_email" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
-                      Send Email
-                    </Label>
-                  </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <input
-                      type="checkbox"
-                      id="send_sms"
-                      checked={sendSMS}
-                      onChange={(e) => setSendSMS(e.target.checked)}
-                      sx={{ height: 16, width: 16, borderRadius: 1, borderColor: 'divider' }}
-                      aria-label="Send SMS"
-                    />
-                    <Label htmlFor="send_sms" sx={{ fontSize: '0.875rem', cursor: 'pointer' }}>
-                      Send SMS
-                    </Label>
-                  </Box>
-                </Box>
-              )}
-            </Box>
+            <InvoiceNotificationOptions
+              sendNotification={sendNotification}
+              onSendNotificationChange={setSendNotification}
+              sendEmail={sendEmail}
+              onSendEmailChange={setSendEmail}
+              sendSMS={sendSMS}
+              onSendSMSChange={setSendSMS}
+            />
           </Box>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

@@ -29,6 +29,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 
+import { AddEnvVariableDialog } from "./AddEnvVariableDialog";
 import Box from "@mui/material/Box";
 
 interface EnvVariable {
@@ -242,70 +243,13 @@ export default function EnvironmentVariablesManager() {
         </Card>
 
         {/* Add Variable Dialog */}
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Add Environment Variable</DialogTitle>
-            </DialogHeader>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label>Key</Label>
-                <Input
-                  value={newVar.key || ""}
-                  onChange={(e) => setNewVar({ ...newVar, key: e.target.value.toUpperCase() })}
-                  placeholder="MY_VARIABLE"
-                  sx={{ fontFamily: 'monospace' }}
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label>Value</Label>
-                <Input
-                  value={newVar.value || ""}
-                  onChange={(e) => setNewVar({ ...newVar, value: e.target.value })}
-                  placeholder="value"
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label>Category</Label>
-                <Select
-                  value={newVar.category}
-                  onValueChange={(v) => setNewVar({ ...newVar, category: v as EnvVariable["category"] })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="general">General</SelectItem>
-                    <SelectItem value="api">API</SelectItem>
-                    <SelectItem value="email">Email</SelectItem>
-                    <SelectItem value="sms">SMS</SelectItem>
-                    <SelectItem value="payment">Payment</SelectItem>
-                    <SelectItem value="storage">Storage</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label>Description (optional)</Label>
-                <Input
-                  value={newVar.description || ""}
-                  onChange={(e) => setNewVar({ ...newVar, description: e.target.value })}
-                  placeholder="What this variable does"
-                />
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Switch
-                  checked={newVar.is_secret || false}
-                  onCheckedChange={(v) => setNewVar({ ...newVar, is_secret: v })}
-                />
-                <Label>Mark as secret</Label>
-              </Box>
-            </Box>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button onClick={handleAdd} disabled={!newVar.key || !newVar.value}>Add Variable</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <AddEnvVariableDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          newVar={newVar}
+          setNewVar={setNewVar}
+          onAdd={handleAdd}
+        />
       </Box>
     </DashboardLayout>
   );

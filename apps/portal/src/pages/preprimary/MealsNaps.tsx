@@ -27,6 +27,7 @@ import {
 } from '@/hooks/useMealsNaps';
 
 import Box from "@mui/material/Box";
+import { NapLogSection } from "./NapLogSection";
 
 const MealsNaps: React.FC = () => {
   const today = format(new Date(), 'yyyy-MM-dd');
@@ -68,14 +69,6 @@ const MealsNaps: React.FC = () => {
     { value: 'some', label: 'Ate Some', icon: ErrorIcon, color: 'bg-yellow-100 text-yellow-700' },
     { value: 'little', label: 'Ate Little', icon: ErrorIcon, color: 'bg-orange-100 text-orange-700' },
     { value: 'none', label: 'Did Not Eat', icon: CloseIcon, color: 'bg-red-100 text-red-700' }
-  ];
-
-  const napQualities = [
-    { value: 'deep_sleep', label: 'Deep Sleep', color: 'bg-green-100' },
-    { value: 'light_sleep', label: 'Light Sleep', color: 'bg-blue-100' },
-    { value: 'restless', label: 'Restless', color: 'bg-yellow-100' },
-    { value: 'refused', label: 'Refused to Sleep', color: 'bg-red-100' },
-    { value: 'woke_crying', label: 'Woke Crying', color: 'bg-orange-100' }
   ];
 
   const getMealStatus = (mealType: string) => {
@@ -230,98 +223,12 @@ const MealsNaps: React.FC = () => {
 
             {/* Naps Tab */}
             <TabsContent value="naps" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {/* Today's Naps */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Today's Naps</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {napLogs?.length ? (
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                      {napLogs.map((nap, _index) => (
-                        <Box key={nap.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, bgcolor: 'purple.50', borderRadius: '8px' }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                            <DarkModeIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
-                            <div>
-                              <Box component="p" sx={{ fontWeight: 500 }}>
-                                {nap.start_time} - {nap.end_time || 'ongoing'}
-                              </Box>
-                              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                                {/* duration calc logic might need update if properties change, but assuming simple display for now */}
-                                {nap.start_time ? 'Recorded' : 'In progress'}
-                              </Box>
-                            </div>
-                          </Box>
-                          <Badge>
-                            {napQualities.find(q => q.value === nap.quality)?.label || nap.quality}
-                          </Badge>
-                        </Box>
-                      ))}
-                    </Box>
-                  ) : (
-                    <Box component="p" sx={{ textAlign: 'center', color: 'text.secondary', py: 2 }}>No naps logged today</Box>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Log New Nap */}
-              <Card>
-                <CardHeader>
-                  <CardTitle>Log Nap</CardTitle>
-                </CardHeader>
-                <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-                    <div>
-                      <Label>Start Time</Label>
-                      <Input
-                        type="time"
-                        value={napForm.nap_start}
-                        onChange={(e) => setNapForm(prev => ({ ...prev, nap_start: e.target.value }))}
-                      />
-                    </div>
-                    <div>
-                      <Label>End Time (optional)</Label>
-                      <Input
-                        type="time"
-                        value={napForm.nap_end}
-                        onChange={(e) => setNapForm(prev => ({ ...prev, nap_end: e.target.value }))}
-                      />
-                    </div>
-                  </Box>
-                  <div>
-                    <Label>Sleep Quality</Label>
-                    <Select 
-                      value={napForm.quality} 
-                      onValueChange={(v) => setNapForm(prev => ({ ...prev, quality: v }))}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="How did they sleep?" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {napQualities.map(quality => (
-                          <SelectItem key={quality.value} value={quality.value}>
-                            {quality.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label>Notes (optional)</Label>
-                    <Textarea
-                      placeholder="Any observations?"
-                      value={napForm.notes}
-                      onChange={(e) => setNapForm(prev => ({ ...prev, notes: e.target.value }))}
-                    />
-                  </div>
-                  <Button 
-                    onClick={() => logNapMutation.mutate(napForm)}
-                    disabled={!napForm.nap_start}
-                  >
-                    Log Nap
-                  </Button>
-                </CardContent>
-              </Card>
+              <NapLogSection
+                napLogs={napLogs}
+                napForm={napForm}
+                setNapForm={setNapForm}
+                onLogNap={() => logNapMutation.mutate(napForm)}
+              />
             </TabsContent>
           </Tabs>
         )}

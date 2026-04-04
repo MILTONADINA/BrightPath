@@ -28,6 +28,7 @@ import {
 import { VirtualizedList } from "@/components/shared/VirtualizedList";
 import { useStudents, useDeleteStudent } from "@/hooks/useStudents";
 import { prodConsole } from "@/lib/production-logger";
+import { StudentActionButtons } from "./StudentActionButtons";
 
 interface StudentsTableProps {
   searchQuery: string;
@@ -264,86 +265,13 @@ export function StudentsTable({
                 </TableCell>
                 <TableCell>{getStatusBadge((student as unknown as { status: string }).status || 'active')}</TableCell>
                 <TableCell sx={{ textAlign: 'right' }}>
-                  <TooltipProvider>
-                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 ,  gap: { md: 0.5 } }}>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            sx={{ height: { lg: 32 }, width: { lg: 32 }, touchAction: 'manipulation', '&:hover': { transform: 'scale(1.05)' } }}
-                            onClick={() => {
-                              try {
-                                navigate(`/students/${student.id}`);
-                              } catch (error) {
-                                prodConsole.error("Navigation error", error);
-                              }
-                            }}
-                            aria-label={`View details`}
-                          >
-                            <VisibilityIcon
-                              sx={{ height: { md: 16 }, width: { md: 16 } }}
-                              aria-hidden="true"
-                            />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <Box component="p" sx={{ fontSize: { sm: '0.875rem' } }}>
-                            View Details (V)
-                          </Box>
-                        </TooltipContent>
-                      </Tooltip>
-
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            sx={{ height: { lg: 32 }, width: { lg: 32 }, touchAction: 'manipulation', '&:hover': { transform: 'scale(1.05)' } }}
-                            onClick={() => {
-                              try {
-                                navigate(`/students/${student.id}/edit`);
-                              } catch (error) {
-                                prodConsole.error("Navigation error", error);
-                              }
-                            }}
-                            aria-label={`Edit`}
-                          >
-                            <EditIcon
-                              sx={{ height: { md: 16 }, width: { md: 16 } }}
-                              aria-hidden="true"
-                            />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <Box component="p" sx={{ fontSize: { sm: '0.875rem' } }}>
-                            Edit Student (E)
-                          </Box>
-                        </TooltipContent>
-                      </Tooltip>
-
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            sx={{ height: { lg: 32 }, width: { lg: 32 }, touchAction: 'manipulation', '&:hover': { transform: 'scale(1.05)' } }}
-                            onClick={() => deleteStudent(student.id)}
-                            disabled={isDeleting}
-                            aria-label={`Delete`}
-                          >
-                            <DeleteIcon
-                              sx={{ height: { md: 16 }, width: { md: 16 } }}
-                              aria-hidden="true"
-                            />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <Box component="p" sx={{ fontSize: { sm: '0.875rem' } }}>Delete Student</Box>
-                        </TooltipContent>
-                      </Tooltip>
-                    </Box>
-                  </TooltipProvider>
+                  <StudentActionButtons
+                    studentId={student.id}
+                    onView={(id) => navigate(`/students/${id}`)}
+                    onEdit={(id) => navigate(`/students/${id}/edit`)}
+                    onDelete={(id) => deleteStudent(id)}
+                    isDeleting={isDeleting}
+                  />
                 </TableCell>
               </TableRow>
             ))}

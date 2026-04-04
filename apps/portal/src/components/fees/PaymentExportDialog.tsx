@@ -20,22 +20,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@mui/material";
-
-const exportSchema = z.object({
-  startDate: z.date().optional(),
-  endDate: z.date().optional(),
-  classId: z.string().optional(),
-  status: z.string().optional(),
-  method: z.string().optional(),
-}).refine((data) => {
-  if (data.startDate && data.endDate) {
-    return data.startDate <= data.endDate;
-  }
-  return true;
-}, {
-  message: "Start date must be before or equal to end date",
-  path: ["endDate"],
-});
+import { exportSchema } from "./paymentExportSchema";
 
 interface PaymentExportDialogProps {
   open: boolean;

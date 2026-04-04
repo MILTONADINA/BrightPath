@@ -24,14 +24,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -46,6 +38,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useWebhooks } from "@/hooks/useWebhooks";
 import { format } from "date-fns";
+import { WebhookCreateDialog } from "./WebhookCreateDialog";
 
 import Box from "@mui/material/Box";
 
@@ -261,74 +254,13 @@ export default function WebhooksManagement() {
       </Card>
 
       {/* Create Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
-          <DialogHeader>
-            <DialogTitle>Add Webhook Endpoint</DialogTitle>
-            <DialogDescription>
-              Configure a new webhook to receive event notifications
-            </DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="name">Endpoint Name *</Label>
-              <Input
-                id="name"
-                placeholder="e.g., SIS Integration"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              />
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="url">Webhook URL *</Label>
-              <Input
-                id="url"
-                type="url"
-                placeholder="https://your-server.com/webhook"
-                value={formData.url}
-                onChange={(e) => setFormData({ ...formData, url: e.target.value })}
-              />
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="secret">Signing Secret</Label>
-              <Input
-                id="secret"
-                type="password"
-                placeholder="Optional secret for signature verification"
-                value={formData.secret}
-                onChange={(e) => setFormData({ ...formData, secret: e.target.value })}
-              />
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label>Events *</Label>
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1, mt: 1 }}>
-                {availableEvents.map((event) => (
-                  <Box key={event.id} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Checkbox
-                      id={event.id}
-                      checked={formData.events.includes(event.id)}
-                      onCheckedChange={() => toggleEvent(event.id)}
-                    />
-                    <Box
-                      component="label"
-                      htmlFor={event.id}
-                      sx={{ lineHeight: 1, fontSize: '0.875rem', fontWeight: 500, '&:disabled': { cursor: 'not-allowed', opacity: 0.7 } }}
-                    >
-                      {event.label}
-                    </Box>
-                  </Box>
-                ))}
-              </Box>
-            </Box>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleCreate}>Add Webhook</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <WebhookCreateDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+        formData={formData}
+        onFormDataChange={setFormData}
+        onSubmit={handleCreate}
+      />
 
       {/* Delete Confirmation */}
       <AlertDialog open={!!deleteWebhookId} onOpenChange={() => setDeleteWebhookId(null)}>

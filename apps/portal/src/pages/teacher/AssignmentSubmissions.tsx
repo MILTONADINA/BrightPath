@@ -46,29 +46,7 @@ import Box from "@mui/material/Box";
 import MuiAlert from "@mui/material/Alert";
 import { useAssignmentSubmissionsData } from "@/hooks/useAssignmentSubmissions";
 import { GradeDialog, ReturnDialog } from "@/components/teacher/SubmissionGradingDialog";
-
-const getStatusBadge = (status: SubmissionStatus, isLate?: boolean) => {
-  switch (status) {
-    case "not_started":
-      return <Badge variant="outline">Not Started</Badge>;
-    case "in_progress":
-      return <Badge variant="secondary">In Progress</Badge>;
-    case "submitted":
-      return isLate ? (
-        <Badge variant="default" sx={{ bgcolor: 'warning.main' }}>Submitted Late</Badge>
-      ) : (
-        <Badge variant="default" sx={{ bgcolor: 'success.main' }}>Submitted</Badge>
-      );
-    case "late":
-      return <Badge variant="default" sx={{ bgcolor: 'warning.main' }}>Submitted Late</Badge>;
-    case "graded":
-      return <Badge variant="default" sx={{ bgcolor: 'primary.main' }}>Graded</Badge>;
-    case "returned":
-      return <Badge variant="secondary">Returned</Badge>;
-    default:
-      return <Badge variant="outline">{status}</Badge>;
-  }
-};
+import { SubmissionsTable } from "./SubmissionsTable";
 
 export default function AssignmentSubmissions() {
   const { assignmentId } = useParams<{ assignmentId: string }>();
@@ -201,111 +179,15 @@ export default function AssignmentSubmissions() {
       </Box>
 
       {/* Submissions Table */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Submissions</CardTitle>
-          <CardDescription>
-            {data.filteredSubmissions?.length || 0} of {data.stats.total} submissions shown
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {data.filteredSubmissions && data.filteredSubmissions.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Submitted</TableHead>
-                  <TableHead>Score</TableHead>
-                  <TableHead>Files</TableHead>
-                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.filteredSubmissions.map((submission) => (
-                  <TableRow key={submission.id}>
-                    <TableCell>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                        <div>
-                          <Box sx={{ fontWeight: 500 }}>
-                            {submission.student?.profile?.full_name || "Unknown"}
-                          </Box>
-                          <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                            {submission.student?.admission_number}
-                          </Box>
-                        </div>
-                      </Box>
-                    </TableCell>
-                    <TableCell>
-                      {getStatusBadge(submission.status, submission.is_late ?? undefined)}
-                    </TableCell>
-                    <TableCell>
-                      {submission.submitted_at
-                        ? format(new Date(submission.submitted_at), "MMM d, h:mm a")
-                        : "-"}
-                    </TableCell>
-                    <TableCell>
-                      {submission.score !== null ? (
-                        <Box component="span" sx={{ fontWeight: 500 }}>
-                          {submission.score}/{data.assignment.total_points}
-                          {submission.grade && ` (${submission.grade})`}
-                        </Box>
-                      ) : (
-                        "-"
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {submission.files && submission.files.length > 0 ? (
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                          <InsertDriveFileIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                          <span>{submission.files.length}</span>
-                        </Box>
-                      ) : (
-                        "-"
-                      )}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() =>
-                            navigate(`/teacher/assignments/${assignmentId}/submissions/${submission.id}`)
-                          }
-                        >
-                          <VisibilityIcon sx={{ height: 16, width: 16 }} />
-                        </Button>
-                        {(submission.status === "submitted" || submission.status === "late") && (
-                          <>
-                            <Button size="sm" variant="outline" onClick={() => data.openGradeDialog(submission)}>
-                              <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                              Grade
-                            </Button>
-                            <Button size="sm" variant="ghost" onClick={() => data.openReturnDialog(submission)}>
-                              <ReplayIcon sx={{ height: 16, width: 16 }} />
-                            </Button>
-                          </>
-                        )}
-                        {submission.status === "graded" && (
-                          <Button size="sm" variant="ghost" onClick={() => data.openGradeDialog(submission)}>
-                            Edit Grade
-                          </Button>
-                        )}
-                      </Box>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <Box sx={{ py: 6, textAlign: 'center' }}>
-              <PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
-              <Box component="p" sx={{ color: 'text.secondary' }}>No submissions found</Box>
-            </Box>
-          )}
-        </CardContent>
-      </Card>
+      <SubmissionsTable
+        submissions={data.filteredSubmissions}
+        totalPoints={data.assignment.total_points}
+        total={data.stats.total}
+        assignmentId={assignmentId || ""}
+        onNavigate={navigate}
+        onGrade={data.openGradeDialog}
+        onReturn={data.openReturnDialog}
+      />
 
       <GradeDialog
         open={data.gradeDialogOpen}

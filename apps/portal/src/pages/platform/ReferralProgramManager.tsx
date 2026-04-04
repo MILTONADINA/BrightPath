@@ -9,7 +9,6 @@ import CircularProgress from "@mui/material/CircularProgress";
 import ShareIcon from "@mui/icons-material/Share";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import PeopleIcon from "@mui/icons-material/People";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import AddIcon from "@mui/icons-material/Add";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -19,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ReferralPartnersTable } from "./ReferralPartnersTable";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
@@ -53,12 +53,6 @@ interface Referral {
   created_at: string;
 }
 
-// Empty defaults — real partner/referral data is fetched from the API
-const DEFAULT_DATA = {
-  partners: [] as Partner[],
-  referrals: [] as Referral[],
-};
-
 export default function ReferralProgramManager() {
   const { toast, } = useToast();
   const [addDialogOpen, setAddDialogOpen] = useState(false);
@@ -69,8 +63,8 @@ export default function ReferralProgramManager() {
   const { data: referrals, } = usePlatformSettingsValue<Referral[]>("referrals");
   const saveMutation = useSavePlatformSettingsArrayItem<Partner>();
 
-  const partnersList = partners || DEFAULT_DATA.partners;
-  const referralsList = referrals || DEFAULT_DATA.referrals;
+  const partnersList = partners || [];
+  const referralsList = referrals || [];
 
   const _handleAddPartner = () => {
     const newPartnerData: Partner = {
@@ -114,14 +108,6 @@ export default function ReferralProgramManager() {
       });
     }
   };
-
-  const _totalPartners = partnersList.length;
-  const _activePartners = partnersList.filter(p => p.is_active).length;
-  const _totalReferrals = referralsList.length;
-  const _pendingReferrals = referralsList.filter(r => r.status === "pending").length;
-  const _totalCommissions = partnersList.reduce((sum, p) => sum + p.total_earned, 0);
-  const _pendingPayouts = partnersList.reduce((sum, p) => sum + p.pending_payout, 0);
-
 
   if (isLoading) {
     return (
@@ -215,57 +201,7 @@ export default function ReferralProgramManager() {
                 <CardTitle>Referral Partners</CardTitle>
               </CardHeader>
               <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Partner</TableHead>
-                      <TableHead>Code</TableHead>
-                      <TableHead>Commission</TableHead>
-                      <TableHead>Conversions</TableHead>
-                      <TableHead>Total Earned</TableHead>
-                      <TableHead>Pending</TableHead>
-                      <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {partnersList.map((partner) => (
-                      <TableRow key={partner.id}>
-                        <TableCell>
-                          <div>
-                            <Box sx={{ fontWeight: 500 }}>{partner.name}</Box>
-                            <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{partner.email}</Box>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline" sx={{ fontFamily: 'monospace' }}>{partner.referral_code}</Badge>
-                        </TableCell>
-                        <TableCell>{partner.commission_rate}%</TableCell>
-                        <TableCell>
-                          {partner.successful_conversions}/{partner.total_referrals}
-                        </TableCell>
-                        <TableCell sx={{ fontWeight: 500 }}>
-                          KES {partner.total_earned.toLocaleString()}
-                        </TableCell>
-                        <TableCell>
-                          <span className={partner.pending_payout > 0 ? "text-yellow-600 font-medium" : ""}>
-                            KES {partner.pending_payout.toLocaleString()}
-                          </span>
-                        </TableCell>
-                        <TableCell sx={{ textAlign: 'right' }}>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handlePayout(partner.id)}
-                            disabled={partner.pending_payout === 0}
-                          >
-                            <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                            Payout
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                <ReferralPartnersTable partners={partnersList} onPayout={handlePayout} />
               </CardContent>
             </Card>
           </TabsContent>

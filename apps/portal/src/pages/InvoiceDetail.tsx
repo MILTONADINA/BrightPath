@@ -24,6 +24,7 @@ import { VoidInvoiceDialog } from "@/components/fees/VoidInvoiceDialog";
 import { SendInvoiceReminder } from "@/components/fees/SendInvoiceReminder";
 import { PaymentHistoryCard } from "@/components/fees/PaymentHistoryCard";
 import Box from "@mui/material/Box";
+import { getInvoiceStatusColor } from "./invoiceStatusUtils";
 
 const InvoiceDetail = () => {
   const { invoiceId } = useParams<{ invoiceId: string }>();
@@ -53,21 +54,6 @@ const InvoiceDetail = () => {
 
   const balance = invoice.total_amount - (invoice.paid_amount || 0);
   const isPaid = invoice.status === "paid";
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "paid":
-        return "default";
-      case "pending":
-        return "secondary";
-      case "overdue":
-        return "destructive";
-      case "cancelled":
-        return "secondary";
-      default:
-        return "secondary";
-    }
-  };
 
   return (
     <DashboardLayout>
@@ -147,7 +133,7 @@ const InvoiceDetail = () => {
             <CardHeader>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <CardTitle>Invoice Details</CardTitle>
-                <Badge variant={getStatusColor(invoice.status)}>
+                <Badge variant={getInvoiceStatusColor(invoice.status)}>
                   {invoice.status.toUpperCase()}
                 </Badge>
               </Box>

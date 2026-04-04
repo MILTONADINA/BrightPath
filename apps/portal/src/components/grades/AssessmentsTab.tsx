@@ -1,12 +1,7 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
-import CancelIcon from "@mui/icons-material/Cancel";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import DeleteIcon from "@mui/icons-material/Delete";
 import DescriptionIcon from "@mui/icons-material/Description";
-import EditIcon from "@mui/icons-material/Edit";
-import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FeatureGate } from "@/components/ui/FeatureGate";
@@ -20,13 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
+import { AssessmentActionMenu } from "./AssessmentActionMenu";
 import {
   Select,
   SelectContent,
@@ -41,9 +30,8 @@ import { format } from "date-fns";
 import { CreateAssessmentDialog } from "./AssessmentDialog";
 import { useNavigate } from "react-router-dom";
 import { useVerifyAsHOD, useVerifyAsExamOfficer, useReleaseGrades, useRejectAssessment } from "@/hooks/useGradeVerification";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Textarea } from "@/components/ui/textarea";
 import type { Assessment } from "@/types/database";
+import { RejectAssessmentDialog } from "./RejectAssessmentDialog";
 
 export function AssessmentsTab() {
   const [selectedTerm, setSelectedTerm] = useState<string>("");
@@ -206,77 +194,22 @@ export function AssessmentsTab() {
                       </Badge>
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm">
-                            Actions
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => navigate(`/grades/enter/${assessment.id}`)}>
-                            <VisibilityIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                            View Details
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => navigate(`/grades/assessment/${assessment.id}`)}>
-                            <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                            Manage Workflow
-                          </DropdownMenuItem>
-                          {canManageAssessments && (
-                            <>
-                              <DropdownMenuItem onClick={() => handleEdit(assessment)}>
-                                <EditIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                                Edit
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => handleStatusChange(assessment.id, "published")}>
-                                Publish
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                          {canVerifyAsHOD && assessment.status === "submitted" && (
-                            <>
-                              <DropdownMenuItem onClick={() => verifyHODMutation.mutate(assessment.id)}>
-                                <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                                Verify (HOD)
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleReject(assessment.id)}>
-                                <CancelIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                                Reject
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                          {canVerifyAsExam && assessment.status === "verified" && (
-                            <>
-                              <DropdownMenuItem onClick={() => verifyExamMutation.mutate(assessment.id)}>
-                                <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                                Verify (Exam)
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => handleReject(assessment.id)}>
-                                <CancelIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                                Reject
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                          {canRelease && assessment.status === "verified" && (
-                            <DropdownMenuItem onClick={() => releaseMutation.mutate(assessment.id)}>
-                              <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                              Release Grades
-                            </DropdownMenuItem>
-                          )}
-                          {canManageAssessments && (
-                            <>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                sx={{ color: 'error.main' }}
-                                onClick={() => handleDelete(assessment.id)}
-                              >
-                                <DeleteIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                                Delete
-                              </DropdownMenuItem>
-                            </>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                      <AssessmentActionMenu
+                        assessment={assessment}
+                        canManageAssessments={canManageAssessments}
+                        canVerifyAsHOD={canVerifyAsHOD}
+                        canVerifyAsExam={canVerifyAsExam}
+                        canRelease={canRelease}
+                        onViewDetails={(id) => navigate(`/grades/enter/${id}`)}
+                        onManageWorkflow={(id) => navigate(`/grades/assessment/${id}`)}
+                        onEdit={handleEdit}
+                        onPublish={(id) => handleStatusChange(id, "published")}
+                        onVerifyHOD={(id) => verifyHODMutation.mutate(id)}
+                        onVerifyExam={(id) => verifyExamMutation.mutate(id)}
+                        onRelease={(id) => releaseMutation.mutate(id)}
+                        onReject={handleReject}
+                        onDelete={handleDelete}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -295,28 +228,14 @@ export function AssessmentsTab() {
         assessment={editingAssessment || undefined}
       />
 
-      <AlertDialog open={rejectDialog.open} onOpenChange={(open) => setRejectDialog({ open, assessmentId: null })}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Reject Assessment</AlertDialogTitle>
-            <AlertDialogDescription>
-              Provide a reason for rejecting this assessment. It will be returned to the teacher for revision.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <Textarea
-            placeholder="Enter rejection reason..."
-            value={rejectReason}
-            onChange={(e) => setRejectReason(e.target.value)}
-            sx={{ minHeight: '100px' }}
-          />
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmReject} disabled={!rejectReason.trim()}>
-              Reject
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <RejectAssessmentDialog
+        open={rejectDialog.open}
+        assessmentId={rejectDialog.assessmentId}
+        rejectReason={rejectReason}
+        onRejectReasonChange={setRejectReason}
+        onOpenChange={(open) => setRejectDialog({ open, assessmentId: null })}
+        onConfirm={confirmReject}
+      />
 
       <ConfirmationDialog
         open={deleteConfirmation.open}

@@ -1,7 +1,4 @@
 import { useState } from "react";
-import CancelIcon from "@mui/icons-material/Cancel";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CircularProgress from "@mui/material/CircularProgress";
 import InfoIcon from "@mui/icons-material/Info";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,12 +7,11 @@ import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Box } from "@mui/material";
+import { EmailTestSection } from "./EmailTestSection";
 
 const emailSchema = z.object({
   smtpHost: z.string().min(3, "SMTP host is required"),
@@ -272,97 +268,14 @@ export function EmailIntegration({
             </Box>
           </Box>
 
-          <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box component="h4" sx={{ fontWeight: 500 }}>Test Your Setup</Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="testEmail">Test Email Address *</Label>
-              <Input
-                id="testEmail"
-                {...register("testEmail")}
-                type="email"
-                placeholder="your-email@example.com"
-                aria-invalid={!!errors.testEmail}
-              />
-              {errors.testEmail && (
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.testEmail.message}</Box>
-              )}
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="testSubject">Subject *</Label>
-              <Input
-                id="testSubject"
-                {...register("testSubject")}
-                aria-invalid={!!errors.testSubject}
-              />
-              {errors.testSubject && (
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.testSubject.message}</Box>
-              )}
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="testMessage">Message *</Label>
-              <Textarea
-                id="testMessage"
-                {...register("testMessage")}
-                rows={3}
-                aria-invalid={!!errors.testMessage}
-              />
-              {errors.testMessage && (
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.testMessage.message}</Box>
-              )}
-            </Box>
-          </Box>
-
-          {testResult && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Alert variant={testResult.success ? "default" : "destructive"}>
-                {testResult.success ? (
-                  <CheckCircleIcon sx={{ height: 16, width: 16 }} />
-                ) : (
-                  <CancelIcon sx={{ height: 16, width: 16 }} />
-                )}
-                <AlertDescription>
-                  {testResult.message}
-                  <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', mt: 0.5, opacity: 0.7 }}>
-                    {new Date(testResult.timestamp).toLocaleString()}
-                  </Box>
-                </AlertDescription>
-              </Alert>
-
-              {testResult.success && (
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1 }}>
-                  <Alert variant={testResult.dkimValid ? "default" : "destructive"}>
-                    <AlertDescription sx={{ fontSize: '0.75rem' }}>
-                      DKIM: {testResult.dkimValid ? "✓ Valid" : "✗ Not configured"}
-                    </AlertDescription>
-                  </Alert>
-                  <Alert variant={testResult.spfValid ? "default" : "destructive"}>
-                    <AlertDescription sx={{ fontSize: '0.75rem' }}>
-                      SPF: {testResult.spfValid ? "✓ Valid" : "✗ Not configured"}
-                    </AlertDescription>
-                  </Alert>
-                </Box>
-              )}
-            </Box>
-          )}
-
-          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', pt: 2 }}>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleSubmit(onTest)}
-              disabled={isTesting}
-            >
-              {isTesting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
-              Send Test Email
-            </Button>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
-              Save Settings
-            </Button>
-          </Box>
+          <EmailTestSection
+            register={register}
+            errors={errors}
+            testResult={testResult}
+            isTesting={isTesting}
+            isSaving={isSaving}
+            onTest={handleSubmit(onTest)}
+          />
         </Box>
       </CardContent>
     </Card>

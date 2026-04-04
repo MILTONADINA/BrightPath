@@ -1,21 +1,10 @@
 import { useState } from "react";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
-import DescriptionIcon from "@mui/icons-material/Description";
 import ErrorIcon from "@mui/icons-material/Error";
 import PersonIcon from "@mui/icons-material/Person";
 import SearchIcon from "@mui/icons-material/Search";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import {
   searchStudentsForFees,
   fetchStudentFeeInvoices,
@@ -24,11 +13,12 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
+import { FeeSummaryCards } from "./FeeSummaryCards";
+import { FeeInvoicesTable, FeeRecentPaymentsTable } from "./FeeInvoicesTable";
 
 const searchSchema = z.string()
   .trim()
@@ -51,47 +41,29 @@ export function StudentFeeSearch() {
     queryKey: ["student-fees-summary", students?.[0]?.id],
     queryFn: async () => {
       if (!students || students.length === 0) return null;
-
       const studentId = students[0].id;
 
-      // Fetch invoices via API
       const invoices = await fetchStudentFeeInvoices(studentId) as Array<{
-        id: string;
-        invoice_number: string;
-        total_amount: number;
-        paid_amount: number;
-        status: string;
-        due_date: string;
-        created_at: string;
-        terms?: { name: string } | null;
+        id: string; invoice_number: string; total_amount: number; paid_amount: number;
+        status: string; due_date: string; created_at: string; terms?: { name: string } | null;
       }>;
 
-      // Fetch payments via API
       const invoiceIds = (invoices || []).map(i => i.id);
       const payments = invoiceIds.length > 0
         ? await fetchPaymentsByInvoiceIds(invoiceIds) as Array<{
-            id: string;
-            amount: number;
-            method: string;
-            status: string;
-            payment_reference: string;
-            paid_at: string;
-            created_at: string;
+            id: string; amount: number; method: string; status: string;
+            payment_reference: string; paid_at: string; created_at: string;
           }>
         : [];
 
-      // Calculate totals
       const totalInvoiced = invoices?.reduce((sum, inv) => sum + Number(inv.total_amount), 0) || 0;
       const totalPaid = invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0;
-      const totalBalance = totalInvoiced - totalPaid;
 
       return {
         invoices: invoices || [],
         payments: payments || [],
         summary: {
-          totalInvoiced,
-          totalPaid,
-          totalBalance,
+          totalInvoiced, totalPaid, totalBalance: totalInvoiced - totalPaid,
           invoiceCount: invoices?.length || 0,
           paidCount: invoices?.filter(i => i.status === "paid").length || 0,
           pendingCount: invoices?.filter(i => i.status === "pending").length || 0,
@@ -103,7 +75,6 @@ export function StudentFeeSearch() {
 
   const handleSearch = () => {
     setValidationError(null);
-    
     try {
       const validated = searchSchema.parse(searchTerm);
       setActiveSearch(validated);
@@ -116,22 +87,7 @@ export function StudentFeeSearch() {
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") {
-      handleSearch();
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "paid":
-        return "default";
-      case "pending":
-        return "secondary";
-      case "overdue":
-        return "destructive";
-      default:
-        return "secondary";
-    }
+    if (e.key === "Enter") handleSearch();
   };
 
   return (
@@ -153,10 +109,7 @@ export function StudentFeeSearch() {
               <Input
                 placeholder="Enter student name or admission number..."
                 value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setValidationError(null);
-                }}
+                onChange={(e) => { setSearchTerm(e.target.value); setValidationError(null); }}
                 onKeyPress={handleKeyPress}
                 maxLength={100}
                 sx={{ minHeight: { xs: '56px', sm: '48px', md: '40px' }, fontSize: { xs: '1.125rem', sm: '1rem', md: '0.875rem' }, ...(validationError ? { borderColor: 'error.main' } : {}) }}
@@ -176,16 +129,10 @@ export function StudentFeeSearch() {
       {/* Results Section */}
       {activeSearch && (
         <>
-          {/* Student List */}
           {studentsLoading ? (
-            <Card>
-              <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
-                <LoadingSpinner />
-              </CardContent>
-            </Card>
+            <Card><CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}><LoadingSpinner /></CardContent></Card>
           ) : students && students.length > 0 ? (
             <>
-              {/* Student Info */}
               <Card>
                 <CardHeader>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -197,208 +144,24 @@ export function StudentFeeSearch() {
                         <CardTitle>{students[0].profiles?.full_name}</CardTitle>
                         <CardDescription>
                           Admission No: {students[0].admission_number}
-                          {students[0].profiles?.email && ` • ${students[0].profiles.email}`}
+                          {students[0].profiles?.email && ` \u2022 ${students[0].profiles.email}`}
                         </CardDescription>
                       </div>
                     </Box>
-                    <Button
-                      variant="outline"
-                      onClick={() => navigate(`/students/${students[0].id}`)}
-                    >
+                    <Button variant="outline" onClick={() => navigate(`/students/${students[0].id}`)}>
                       View Full Profile
                     </Button>
                   </Box>
                 </CardHeader>
               </Card>
 
-              {/* Fee Summary */}
               {feesLoading ? (
-                <Card>
-                  <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
-                    <LoadingSpinner />
-                  </CardContent>
-                </Card>
+                <Card><CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}><LoadingSpinner /></CardContent></Card>
               ) : studentFees ? (
                 <>
-                  <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
-                    <Card>
-                      <CardHeader sx={{ pb: 1 }}>
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <DescriptionIcon sx={{ height: 16, width: 16 }} />
-                          Total Invoiced
-                        </Box>
-                      </CardHeader>
-                      <CardContent>
-                        <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                          KES {studentFees.summary.totalInvoiced.toLocaleString()}
-                        </Box>
-                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                          {studentFees.summary.invoiceCount} invoice(s)
-                        </Box>
-                      </CardContent>
-                    </Card>
-                    <Card>
-                      <CardHeader sx={{ pb: 1 }}>
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <AttachMoneyIcon sx={{ height: 16, width: 16 }} />
-                          Total Paid
-                        </Box>
-                      </CardHeader>
-                      <CardContent>
-                        <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
-                          KES {studentFees.summary.totalPaid.toLocaleString()}
-                        </Box>
-                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                          {studentFees.summary.paidCount} paid
-                        </Box>
-                      </CardContent>
-                    </Card>
-                    <Card>
-                      <CardHeader sx={{ pb: 1 }}>
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <ErrorIcon sx={{ height: 16, width: 16 }} />
-                          Balance Due
-                        </Box>
-                      </CardHeader>
-                      <CardContent>
-                        <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
-                          KES {studentFees.summary.totalBalance.toLocaleString()}
-                        </Box>
-                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                          {studentFees.summary.pendingCount} pending
-                        </Box>
-                      </CardContent>
-                    </Card>
-                    <Card>
-                      <CardHeader sx={{ pb: 1 }}>
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Payment Rate</Box>
-                      </CardHeader>
-                      <CardContent>
-                        <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                          {studentFees.summary.totalInvoiced > 0
-                            ? Math.round(
-                                (studentFees.summary.totalPaid / studentFees.summary.totalInvoiced) *
-                                  100
-                              )
-                            : 0}
-                          %
-                        </Box>
-                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Completion rate</Box>
-                      </CardContent>
-                    </Card>
-                  </Box>
-
-                  {/* Invoices Table */}
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Invoices</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      {studentFees.invoices.length === 0 ? (
-                        <Box component="p" sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
-                          No invoices found for this student
-                        </Box>
-                      ) : (
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Invoice #</TableHead>
-                              <TableHead>Term</TableHead>
-                              <TableHead>Total</TableHead>
-                              <TableHead>Paid</TableHead>
-                              <TableHead>Balance</TableHead>
-                              <TableHead>Status</TableHead>
-                              <TableHead>Due Date</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {studentFees.invoices.map((invoice) => {
-                              const balance =
-                                Number(invoice.total_amount) - Number(invoice.paid_amount || 0);
-                              return (
-                                <TableRow
-                                  key={invoice.id}
-                                  sx={{ cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
-                                  onClick={() => navigate(`/fees/invoice/${invoice.id}`)}
-                                >
-                                  <TableCell sx={{ fontWeight: 500 }}>
-                                    {invoice.invoice_number}
-                                  </TableCell>
-                                  <TableCell>{invoice.terms?.name || "N/A"}</TableCell>
-                                  <TableCell>
-                                    KES {Number(invoice.total_amount).toLocaleString()}
-                                  </TableCell>
-                                  <TableCell sx={{ color: 'success.main' }}>
-                                    KES {Number(invoice.paid_amount || 0).toLocaleString()}
-                                  </TableCell>
-                                  <TableCell
-                                    sx={{ color: balance > 0 ? 'error.main' : 'success.main', fontWeight: balance > 0 ? 500 : undefined }}
-                                  >
-                                    KES {balance.toLocaleString()}
-                                  </TableCell>
-                                  <TableCell>
-                                    <Badge variant={getStatusColor(invoice.status)}>
-                                      {invoice.status}
-                                    </Badge>
-                                  </TableCell>
-                                  <TableCell>
-                                    {invoice.due_date
-                                      ? format(new Date(invoice.due_date), "MMM d, yyyy")
-                                      : "N/A"}
-                                  </TableCell>
-                                </TableRow>
-                              );
-                            })}
-                          </TableBody>
-                        </Table>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {/* Recent Payments */}
-                  {studentFees.payments.length > 0 && (
-                    <Card>
-                      <CardHeader>
-                        <CardTitle>Recent Payments</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Reference</TableHead>
-                              <TableHead>Amount</TableHead>
-                              <TableHead>Method</TableHead>
-                              <TableHead>Status</TableHead>
-                              <TableHead>Date</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {studentFees.payments.slice(0, 5).map((payment) => (
-                              <TableRow key={payment.id}>
-                                <TableCell sx={{ fontWeight: 500 }}>
-                                  {payment.payment_reference}
-                                </TableCell>
-                                <TableCell sx={{ color: 'success.main', fontWeight: 500 }}>
-                                  KES {Number(payment.amount).toLocaleString()}
-                                </TableCell>
-                                <TableCell sx={{ textTransform: 'capitalize' }}>{payment.method}</TableCell>
-                                <TableCell>
-                                  <Badge variant={getStatusColor(payment.status)}>
-                                    {payment.status}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell>
-                                  {payment.paid_at
-                                    ? format(new Date(payment.paid_at), "MMM d, yyyy")
-                                    : format(new Date(payment.created_at), "MMM d, yyyy")}
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      </CardContent>
-                    </Card>
-                  )}
+                  <FeeSummaryCards summary={studentFees.summary} />
+                  <FeeInvoicesTable invoices={studentFees.invoices} />
+                  <FeeRecentPaymentsTable payments={studentFees.payments} />
                 </>
               ) : (
                 <Alert>

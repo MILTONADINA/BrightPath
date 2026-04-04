@@ -18,17 +18,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { useIndustryAttachments, useCreateIndustryAttachment } from "@/hooks/useTvet";
+import { CreateAttachmentDialog } from "./CreateAttachmentDialog";
 import { format, differenceInDays } from "date-fns";
 import { useNavigate } from "react-router-dom";
 
@@ -266,104 +257,14 @@ export default function IndustryAttachments() {
       </Box>
 
       {/* Create Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent sx={{ maxWidth: { sm: '600px' } }}>
-          <DialogHeader>
-            <DialogTitle>New Industry Attachment</DialogTitle>
-            <DialogDescription>
-              Register a student for industry placement
-            </DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="student">Student ID *</Label>
-              <Input
-                id="student"
-                placeholder="Enter student ID"
-                value={formData.student_id}
-                onChange={(e) => setFormData({ ...formData, student_id: e.target.value })}
-              />
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="company">Company Name *</Label>
-              <Input
-                id="company"
-                placeholder="e.g., Tech Solutions Ltd"
-                value={formData.company_name}
-                onChange={(e) => setFormData({ ...formData, company_name: e.target.value })}
-              />
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="address">Company Address</Label>
-              <Textarea
-                id="address"
-                placeholder="Company physical address..."
-                value={formData.company_address}
-                onChange={(e) => setFormData({ ...formData, company_address: e.target.value })}
-              />
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="supervisor">Supervisor Name</Label>
-                <Input
-                  id="supervisor"
-                  placeholder="Full name"
-                  value={formData.supervisor_name}
-                  onChange={(e) => setFormData({ ...formData, supervisor_name: e.target.value })}
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="phone">Phone</Label>
-                <Input
-                  id="phone"
-                  type="tel"
-                  placeholder="+254..."
-                  value={formData.supervisor_phone}
-                  onChange={(e) => setFormData({ ...formData, supervisor_phone: e.target.value })}
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="supervisor@company.com"
-                  value={formData.supervisor_email}
-                  onChange={(e) => setFormData({ ...formData, supervisor_email: e.target.value })}
-                />
-              </Box>
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="start">Start Date *</Label>
-                <Input
-                  id="start"
-                  type="date"
-                  value={formData.start_date}
-                  onChange={(e) => setFormData({ ...formData, start_date: e.target.value })}
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="end">End Date *</Label>
-                <Input
-                  id="end"
-                  type="date"
-                  value={formData.end_date}
-                  onChange={(e) => setFormData({ ...formData, end_date: e.target.value })}
-                />
-              </Box>
-            </Box>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleCreate} disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Creating..." : "Create Attachment"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CreateAttachmentDialog
+        isOpen={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+        formData={formData}
+        setFormData={setFormData}
+        onCreate={handleCreate}
+        isPending={createMutation.isPending}
+      />
     </Box>
   );
 }

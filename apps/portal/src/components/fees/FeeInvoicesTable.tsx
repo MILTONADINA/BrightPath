@@ -1,0 +1,175 @@
+/**
+ * Student Fee Search - Invoices Table & Recent Payments Table
+ */
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { format } from "date-fns";
+import { useNavigate } from "react-router-dom";
+import { Box } from "@mui/material";
+
+interface Invoice {
+  id: string;
+  invoice_number: string;
+  total_amount: number;
+  paid_amount: number;
+  status: string;
+  due_date: string;
+  created_at: string;
+  terms?: { name: string } | null;
+}
+
+interface Payment {
+  id: string;
+  amount: number;
+  method: string;
+  status: string;
+  payment_reference: string;
+  paid_at: string;
+  created_at: string;
+}
+
+const getStatusColor = (status: string) => {
+  switch (status) {
+    case "paid": return "default";
+    case "pending": return "secondary";
+    case "overdue": return "destructive";
+    default: return "secondary";
+  }
+};
+
+interface FeeInvoicesTableProps {
+  invoices: Invoice[];
+}
+
+export function FeeInvoicesTable({ invoices }: FeeInvoicesTableProps) {
+  const navigate = useNavigate();
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Invoices</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {invoices.length === 0 ? (
+          <Box component="p" sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
+            No invoices found for this student
+          </Box>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Invoice #</TableHead>
+                <TableHead>Term</TableHead>
+                <TableHead>Total</TableHead>
+                <TableHead>Paid</TableHead>
+                <TableHead>Balance</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Due Date</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {invoices.map((invoice) => {
+                const balance =
+                  Number(invoice.total_amount) - Number(invoice.paid_amount || 0);
+                return (
+                  <TableRow
+                    key={invoice.id}
+                    sx={{ cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
+                    onClick={() => navigate(`/fees/invoice/${invoice.id}`)}
+                  >
+                    <TableCell sx={{ fontWeight: 500 }}>
+                      {invoice.invoice_number}
+                    </TableCell>
+                    <TableCell>{invoice.terms?.name || "N/A"}</TableCell>
+                    <TableCell>
+                      KES {Number(invoice.total_amount).toLocaleString()}
+                    </TableCell>
+                    <TableCell sx={{ color: 'success.main' }}>
+                      KES {Number(invoice.paid_amount || 0).toLocaleString()}
+                    </TableCell>
+                    <TableCell
+                      sx={{ color: balance > 0 ? 'error.main' : 'success.main', fontWeight: balance > 0 ? 500 : undefined }}
+                    >
+                      KES {balance.toLocaleString()}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={getStatusColor(invoice.status)}>
+                        {invoice.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {invoice.due_date
+                        ? format(new Date(invoice.due_date), "MMM d, yyyy")
+                        : "N/A"}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+interface FeeRecentPaymentsTableProps {
+  payments: Payment[];
+}
+
+export function FeeRecentPaymentsTable({ payments }: FeeRecentPaymentsTableProps) {
+  if (payments.length === 0) return null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Recent Payments</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Reference</TableHead>
+              <TableHead>Amount</TableHead>
+              <TableHead>Method</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Date</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {payments.slice(0, 5).map((payment) => (
+              <TableRow key={payment.id}>
+                <TableCell sx={{ fontWeight: 500 }}>
+                  {payment.payment_reference}
+                </TableCell>
+                <TableCell sx={{ color: 'success.main', fontWeight: 500 }}>
+                  KES {Number(payment.amount).toLocaleString()}
+                </TableCell>
+                <TableCell sx={{ textTransform: 'capitalize' }}>{payment.method}</TableCell>
+                <TableCell>
+                  <Badge variant={getStatusColor(payment.status)}>
+                    {payment.status}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  {payment.paid_at
+                    ? format(new Date(payment.paid_at), "MMM d, yyyy")
+                    : format(new Date(payment.created_at), "MMM d, yyyy")}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  );
+}

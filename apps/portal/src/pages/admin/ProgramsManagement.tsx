@@ -6,14 +6,10 @@
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import SchoolIcon from "@mui/icons-material/School";
-import EditIcon from "@mui/icons-material/Edit";
-import DeleteIcon from "@mui/icons-material/Delete";
-import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -33,14 +29,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import Box from "@mui/material/Box";
 import {
   AlertDialog,
@@ -53,21 +41,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { ProgramDialog, programTypes } from "@/components/admin/ProgramDialog";
-
-interface Program {
-  id: string;
-  program_code: string;
-  program_name: string;
-  program_type: string;
-  faculty: string | null;
-  department: string | null;
-  duration_years: number;
-  credit_hours_required: number | null;
-  description: string | null;
-  is_active: boolean;
-  created_at: string;
-  enrollment_count?: number;
-}
+import { ProgramsStatsCards } from "./ProgramsStatsCards";
+import { ProgramsTable } from "./ProgramsTable";
 
 const ProgramsManagement = () => {
   useAuth();
@@ -108,7 +83,7 @@ const ProgramsManagement = () => {
     setSelectedProgram(null);
   };
 
-  const openEditDialog = (program: Program) => {
+  const openEditDialog = (program: ProgramDetail) => {
     setSelectedProgram(program);
     setFormData({
       program_code: program.program_code,
@@ -140,18 +115,6 @@ const ProgramsManagement = () => {
     return true;
   });
 
-  const getTypeBadgeVariant = (type: string) => {
-    switch (type) {
-      case "doctorate":
-      case "masters":
-        return "default";
-      case "bachelors":
-        return "secondary";
-      default:
-        return "outline";
-    }
-  };
-
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -172,38 +135,12 @@ const ProgramsManagement = () => {
       </Box>
 
       {/* Stats */}
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' } }}>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}><CardDescription>Total Programs</CardDescription></CardHeader>
-          <CardContent>
-            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{programs?.length || 0}</Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}><CardDescription>Active Programs</CardDescription></CardHeader>
-          <CardContent>
-            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'success.main' }}>
-              {programs?.filter((p) => p.is_active).length || 0}
-            </Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}><CardDescription>Total Enrollments</CardDescription></CardHeader>
-          <CardContent>
-            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'primary.main' }}>
-              {Object.values(enrollmentCounts || {}).reduce((a, b) => a + b, 0)}
-            </Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}><CardDescription>Program Types</CardDescription></CardHeader>
-          <CardContent>
-            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
-              {new Set(programs?.map((p) => p.program_type)).size || 0}
-            </Box>
-          </CardContent>
-        </Card>
-      </Box>
+      <ProgramsStatsCards
+        totalPrograms={programs?.length || 0}
+        activePrograms={programs?.filter((p) => p.is_active).length || 0}
+        totalEnrollments={Object.values(enrollmentCounts || {}).reduce((a, b) => a + b, 0)}
+        programTypes={new Set(programs?.map((p) => p.program_type)).size || 0}
+      />
 
       {/* Search and Filter */}
       <Card>
@@ -239,77 +176,13 @@ const ProgramsManagement = () => {
           <CardDescription>{filteredPrograms?.length || 0} program(s) found</CardDescription>
         </CardHeader>
         <CardContent>
-          {filteredPrograms && filteredPrograms.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Code</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Duration</TableHead>
-                  <TableHead>Enrollments</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredPrograms.map((program) => (
-                  <TableRow key={program.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{program.program_code}</TableCell>
-                    <TableCell>
-                      <div>
-                        <p>{program.program_name}</p>
-                        {program.faculty && (
-                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{program.faculty}</Box>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={getTypeBadgeVariant(program.program_type)}>
-                        {programTypes.find((t) => t.value === program.program_type)?.label || program.program_type}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{program.duration_years} years</TableCell>
-                    <TableCell>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                        <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                        {enrollmentCounts?.[program.id] || 0}
-                      </Box>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={program.is_active ? "default" : "secondary"}>
-                        {program.is_active ? "Active" : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
-                        <Button size="sm" variant="ghost" onClick={() => openEditDialog(program)}>
-                          <EditIcon sx={{ height: 16, width: 16 }} />
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}
-                          onClick={() => { setSelectedProgram(program); setDeleteDialogOpen(true); }}
-                        >
-                          <DeleteIcon sx={{ height: 16, width: 16 }} />
-                        </Button>
-                      </Box>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
-              <SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
-              <p>No programs found</p>
-              <Button variant="outline" sx={{ mt: 2 }} onClick={() => { resetForm(); setDialogOpen(true); }}>
-                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                Create Your First Program
-              </Button>
-            </Box>
-          )}
+          <ProgramsTable
+            programs={filteredPrograms || []}
+            enrollmentCounts={enrollmentCounts}
+            onEdit={openEditDialog}
+            onDelete={(program) => { setSelectedProgram(program); setDeleteDialogOpen(true); }}
+            onCreate={() => { resetForm(); setDialogOpen(true); }}
+          />
         </CardContent>
       </Card>
 

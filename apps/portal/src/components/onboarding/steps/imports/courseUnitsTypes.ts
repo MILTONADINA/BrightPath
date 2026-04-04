@@ -1,0 +1,150 @@
+export interface ValidationError {
+  row: number;
+  field: string;
+  message: string;
+  value?: string;
+}
+
+export interface ParsedCourseUnit {
+  row: number;
+  course_code: string;
+  unit_code: string;
+  unit_name: string;
+  credits?: number;
+  description?: string;
+  order_number?: number;
+}
+
+export interface ImportResult {
+  total: number;
+  successful: number;
+  failed: number;
+  errors: ValidationError[];
+}
+
+export function validateRow(row: ParsedCourseUnit): ValidationError[] {
+  const errors: ValidationError[] = [];
+
+  if (!row.course_code?.trim()) {
+    errors.push({
+      row: row.row,
+      field: "course_code",
+      message: "Course code is required",
+    });
+  }
+
+  if (!row.unit_code?.trim()) {
+    errors.push({
+      row: row.row,
+      field: "unit_code",
+      message: "Unit code is required",
+    });
+  }
+
+  if (!row.unit_name?.trim()) {
+    errors.push({
+      row: row.row,
+      field: "unit_name",
+      message: "Unit name is required",
+    });
+  }
+
+  if (row.credits && (isNaN(row.credits) || row.credits < 0)) {
+    errors.push({
+      row: row.row,
+      field: "credits",
+      message: "Credits must be a positive number",
+      value: String(row.credits),
+    });
+  }
+
+  if (row.order_number && (isNaN(row.order_number) || row.order_number < 1)) {
+    errors.push({
+      row: row.row,
+      field: "order_number",
+      message: "Order number must be a positive integer",
+      value: String(row.order_number),
+    });
+  }
+
+  return errors;
+}
+
+export function parseCSV(text: string): ParsedCourseUnit[] {
+  const lines = text.trim().split("\n");
+  const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+
+  return lines.slice(1).map((line, index) => {
+    const values = line.split(",").map((v) => v.trim());
+    const row: ParsedCourseUnit = {
+      row: index + 2,
+      course_code: "",
+      unit_code: "",
+      unit_name: "",
+      credits: undefined,
+      description: undefined,
+      order_number: undefined,
+    };
+
+    headers.forEach((header, i) => {
+      const value = values[i];
+      if (header === "credits" || header === "order_number") {
+        const numValue = value ? parseInt(value) : undefined;
+        if (header === "credits") row.credits = numValue;
+        if (header === "order_number") row.order_number = numValue;
+      } else if (header in row) {
+        (row as Record<string, string | number | undefined>)[header] =
+          value || "";
+      }
+    });
+
+    return row;
+  });
+}
+
+export async function parseExcel(
+  file: File,
+  readExcelFile: (file: File) => Promise<{ data: Record<string, unknown>[] }>
+): Promise<ParsedCourseUnit[]> {
+  const result = await readExcelFile(file);
+  const jsonData = result.data;
+
+  if (jsonData.length === 0) {
+    throw new Error(
+      "Excel file must contain headers and at least one data row"
+    );
+  }
+
+  const parsed = jsonData.map((rowData, index) => {
+    const row: ParsedCourseUnit = {
+      row: index + 2,
+      course_code: "",
+      unit_code: "",
+      unit_name: "",
+      credits: undefined,
+      description: undefined,
+      order_number: undefined,
+    };
+
+    if (rowData.course_code !== undefined)
+      row.course_code = String(rowData.course_code).trim();
+    if (rowData.unit_code !== undefined)
+      row.unit_code = String(rowData.unit_code).trim();
+    if (rowData.unit_name !== undefined)
+      row.unit_name = String(rowData.unit_name).trim();
+    if (rowData.description !== undefined)
+      row.description = String(rowData.description).trim();
+    if (rowData.credits !== undefined) {
+      const credits = parseInt(String(rowData.credits));
+      row.credits = isNaN(credits) ? undefined : credits;
+    }
+    if (rowData.order_number !== undefined) {
+      const orderNum = parseInt(String(rowData.order_number));
+      row.order_number = isNaN(orderNum) ? undefined : orderNum;
+    }
+
+    return row;
+  });
+
+  return parsed;
+}

@@ -25,27 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
+import { RubricFormDialog, DeleteRubricDialog } from "./RubricFormDialog";
 import { useRubrics, useCreateRubric, useDeleteRubric } from "@/hooks/useRubrics";
 import { toast } from "sonner";
 
@@ -287,96 +267,23 @@ export default function RubricsManagement() {
       </Card>
 
       {/* Create Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={(open) => {
-        setIsCreateDialogOpen(open);
-        if (!open) { setEditRubricId(null); resetForm(); }
-      }}>
-        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
-          <DialogHeader>
-            <DialogTitle>{editRubricId ? "Edit Rubric" : "Create Rubric"}</DialogTitle>
-            <DialogDescription>
-              {editRubricId ? "Update the rubric details below." : "Create a new grading rubric. You can add criteria after creation."}
-            </DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="name">Rubric Name *</Label>
-              <Input
-                id="name"
-                placeholder="e.g., Essay Writing Rubric"
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              />
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                placeholder="What does this rubric assess?"
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              />
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="maxPoints">Maximum Points</Label>
-              <Input
-                id="maxPoints"
-                type="number"
-                min={1}
-                max={1000}
-                value={formData.max_points}
-                onChange={(e) =>
-                  setFormData({ ...formData, max_points: parseInt(e.target.value) || 100 })
-                }
-              />
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
-                <Label>Save as Template</Label>
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                  Templates can be reused across courses
-                </Box>
-              </Box>
-              <Switch
-                checked={formData.is_template}
-                onCheckedChange={(checked) =>
-                  setFormData({ ...formData, is_template: checked })
-                }
-              />
-            </Box>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleCreate} disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Saving..." : editRubricId ? "Save Changes" : "Create Rubric"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <RubricFormDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+        formData={formData}
+        setFormData={setFormData}
+        editRubricId={editRubricId}
+        onSubmit={handleCreate}
+        isPending={createMutation.isPending}
+        onClose={() => { setEditRubricId(null); resetForm(); }}
+      />
 
       {/* Delete Confirmation */}
-      <AlertDialog open={!!deleteRubricId} onOpenChange={() => setDeleteRubricId(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Rubric?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the rubric
-              and all its criteria.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
-              onClick={handleDelete}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteRubricDialog
+        deleteRubricId={deleteRubricId}
+        onClose={() => setDeleteRubricId(null)}
+        onDelete={handleDelete}
+      />
     </Box>
   );
 }

@@ -17,7 +17,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow, format } from "date-fns";
@@ -28,6 +27,7 @@ import {
 } from "@/hooks/usePlatformSettings";
 
 import Box from "@mui/material/Box";
+import { BackupRestoreDialog } from "./BackupRestoreDialog";
 
 interface BackupRecord {
   id: string;
@@ -39,24 +39,18 @@ interface BackupRecord {
   storage_location: string;
 }
 
-// Mock backup data - in production this would come from Supabase or cloud provider
-const generateMockBackups = (): BackupRecord[] => {
-  const backups: BackupRecord[] = [];
-  for (let i = 0; i < 14; i++) {
+const generateMockBackups = (): BackupRecord[] =>
+  Array.from({ length: 14 }, (_, i) => {
     const date = new Date();
     date.setDate(date.getDate() - i);
-    backups.push({
-      id: `backup-${i}`,
-      created_at: date.toISOString(),
+    return {
+      id: `backup-${i}`, created_at: date.toISOString(),
       size_mb: Math.floor(150 + Math.random() * 100),
-      type: i === 3 ? "manual" : "automatic",
-      status: i === 0 && Math.random() > 0.8 ? "in_progress" : "completed",
-      retention_days: 30,
-      storage_location: "supabase-storage",
-    });
-  }
-  return backups;
-};
+      type: (i === 3 ? "manual" : "automatic") as BackupRecord["type"],
+      status: (i === 0 && Math.random() > 0.8 ? "in_progress" : "completed") as BackupRecord["status"],
+      retention_days: 30, storage_location: "supabase-storage",
+    };
+  });
 
 export default function BackupRestoreConsole() {
 
@@ -71,23 +65,15 @@ export default function BackupRestoreConsole() {
 
   const backups = savedBackups || generateMockBackups();
 
-  // Trigger manual backup
   const handleCreateBackup = async () => {
     setIsCreatingBackup(true);
     try {
-      // Simulate backup creation
       await new Promise((resolve) => setTimeout(resolve, 3000));
-      
       const newBackup: BackupRecord = {
-        id: `backup-manual-${Date.now()}`,
-        created_at: new Date().toISOString(),
-        size_mb: Math.floor(150 + Math.random() * 100),
-        type: "manual",
-        status: "completed",
-        retention_days: 30,
-        storage_location: "supabase-storage",
+        id: `backup-manual-${Date.now()}`, created_at: new Date().toISOString(),
+        size_mb: Math.floor(150 + Math.random() * 100), type: "manual",
+        status: "completed", retention_days: 30, storage_location: "supabase-storage",
       };
-
       saveMutation.mutate({ key: "backup_history", value: [newBackup, ...backups] }, {
         onSuccess: () => toast({ title: "Backup created successfully" }),
       });
@@ -300,37 +286,12 @@ export default function BackupRestoreConsole() {
         </Card>
 
         {/* Restore Confirmation Dialog */}
-        <Dialog open={restoreDialogOpen} onOpenChange={setRestoreDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Restore from Backup</DialogTitle>
-              <DialogDescription>
-                Are you sure you want to restore from this backup? This will replace current data.
-              </DialogDescription>
-            </DialogHeader>
-            {selectedBackup && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
-                <p><strong>Backup Date:</strong> {format(new Date(selectedBackup.created_at), "PPpp")}</p>
-                <p><strong>Size:</strong> {selectedBackup.size_mb} MB</p>
-                <p><strong>Type:</strong> {selectedBackup.type}</p>
-              </Box>
-            )}
-            <Alert>
-              <AlertDescription sx={{ color: 'warning.dark' }}>
-                ⚠️ This operation cannot be undone. A new backup will be created before restoring.
-              </AlertDescription>
-            </Alert>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setRestoreDialogOpen(false)}>
-                Cancel
-              </Button>
-              <Button variant="destructive" onClick={handleRestore}>
-                <RestoreIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                Restore
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <BackupRestoreDialog
+          open={restoreDialogOpen}
+          onOpenChange={setRestoreDialogOpen}
+          selectedBackup={selectedBackup}
+          onRestore={handleRestore}
+        />
       </Box>
     </DashboardLayout>
   );

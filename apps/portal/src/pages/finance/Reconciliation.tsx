@@ -1,21 +1,13 @@
 /**
  * Finance Reconciliation Page
  * Match payments to invoices and handle exceptions
- * 
- * Features:
- * - View unmatched payments (invoice_id is null)
- * - View unpaid invoices with outstanding balances  
- * - Match payments to invoices manually
- * - Auto-match based on amount and student
  */
 
 import { useState } from "react";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import LinkIcon from "@mui/icons-material/Link";
 import ReceiptIcon from "@mui/icons-material/Receipt";
-
 import WarningIcon from "@mui/icons-material/Warning";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,21 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { MatchPaymentDialog } from "./MatchPaymentDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -53,7 +31,6 @@ import { formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
-
 const Reconciliation = () => {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
@@ -119,9 +96,7 @@ const Reconciliation = () => {
     setSelectedInvoiceId("");
     setMatchDialogOpen(true);
   };
-
   const isLoading = paymentsLoading || invoicesLoading;
-
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
@@ -132,13 +107,12 @@ const Reconciliation = () => {
 
   const unmatchedCount = unmatchedPayments?.length || 0;
   const unpaidCount = unpaidInvoices?.length || 0;
-
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader
           title="Reconciliation"
-          description="Match transactions to invoices and handle exceptions"
+          description="Match payments to invoices and handle exceptions"
         />
         <Button
           onClick={() => autoMatchMutation.mutate()}
@@ -149,28 +123,27 @@ const Reconciliation = () => {
         </Button>
       </Box>
 
-      {/* Summary Card */}
+      {/* Summary */}
       <Card>
         <CardContent sx={{ py: 2 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
-              <div>
-                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{unmatchedCount} Unmatched Payments</Box>
-                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Require matching to invoices</Box>
-              </div>
+              <Box>
+                <Box sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{unmatchedCount} Unmatched Payments</Box>
+                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Require matching to invoices</Box>
+              </Box>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <ReceiptIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
-              <div>
-                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{unpaidCount} Unpaid Invoices</Box>
-                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Outstanding balances</Box>
-              </div>
+              <Box>
+                <Box sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{unpaidCount} Unpaid Invoices</Box>
+                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Outstanding balances</Box>
+              </Box>
             </Box>
             {unmatchedCount === 0 && unpaidCount === 0 && (
               <Badge variant="default" sx={{ bgcolor: 'success.main' }}>
-                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-                All Reconciled
+                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} /> All Reconciled
               </Badge>
             )}
           </Box>
@@ -204,9 +177,7 @@ const Reconciliation = () => {
                 <AttachMoneyIcon sx={{ height: 20, width: 20 }} />
                 Unmatched Payments
               </CardTitle>
-              <CardDescription>
-                Payments that have not been linked to an invoice
-              </CardDescription>
+              <CardDescription>Payments that have not been linked to an invoice</CardDescription>
             </CardHeader>
             <CardContent>
               {unmatchedCount === 0 ? (
@@ -258,9 +229,7 @@ const Reconciliation = () => {
                 <ReceiptIcon sx={{ height: 20, width: 20 }} />
                 Unpaid Invoices
               </CardTitle>
-              <CardDescription>
-                Invoices with outstanding balances
-              </CardDescription>
+              <CardDescription>Invoices with outstanding balances</CardDescription>
             </CardHeader>
             <CardContent>
               {unpaidCount === 0 ? (
@@ -311,70 +280,19 @@ const Reconciliation = () => {
       </Tabs>
 
       {/* Match Payment Dialog */}
-      <Dialog open={matchDialogOpen} onOpenChange={setMatchDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Match Payment to Invoice</DialogTitle>
-            <DialogDescription>
-              Select an invoice to match with payment {selectedPayment?.receipt_number}
-            </DialogDescription>
-          </DialogHeader>
-
-          {selectedPayment && (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <Box component="p" sx={{ fontWeight: 500 }}>Payment: {selectedPayment.receipt_number}</Box>
-                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {selectedPayment.students?.first_name} {selectedPayment.students?.last_name}
-                    </Box>
-                  </div>
-                  <Box component="p" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>{formatCurrency(selectedPayment.amount)}</Box>
-                </Box>
-              </Box>
-
-              <ArrowForwardIcon sx={{ mx: 'auto', height: 24, width: 24, color: 'text.secondary' }} />
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Select Invoice</label>
-                <Select value={selectedInvoiceId} onValueChange={setSelectedInvoiceId}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose an invoice to match" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {studentInvoices?.map((invoice) => (
-                      <SelectItem key={invoice.id} value={invoice.id}>
-                        {invoice.invoice_number} - Balance: {formatCurrency(invoice.balance || 0)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {(!studentInvoices || studentInvoices.length === 0) && (
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    No unpaid invoices found for this student
-                  </Box>
-                )}
-              </Box>
-            </Box>
-          )}
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setMatchDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => selectedPayment && matchMutation.mutate({
-                paymentId: selectedPayment.id,
-                invoiceId: selectedInvoiceId,
-              })}
-              disabled={!selectedInvoiceId || matchMutation.isPending}
-            >
-              {matchMutation.isPending ? "Matching..." : "Confirm Match"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <MatchPaymentDialog
+        open={matchDialogOpen}
+        onOpenChange={setMatchDialogOpen}
+        selectedPayment={selectedPayment}
+        selectedInvoiceId={selectedInvoiceId}
+        setSelectedInvoiceId={setSelectedInvoiceId}
+        studentInvoices={studentInvoices}
+        onMatch={() => selectedPayment && matchMutation.mutate({
+          paymentId: selectedPayment.id,
+          invoiceId: selectedInvoiceId,
+        })}
+        isPending={matchMutation.isPending}
+      />
     </Box>
   );
 };

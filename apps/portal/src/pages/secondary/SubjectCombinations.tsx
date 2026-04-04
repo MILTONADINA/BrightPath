@@ -13,12 +13,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-
 import { fetchSubjectCombinations } from '@/lib/api/institution';
+import { SubjectCombinationDialog } from './SubjectCombinationDialog';
 
 import Box from "@mui/material/Box";
 
@@ -280,53 +278,11 @@ const SubjectCombinations: React.FC = () => {
 
 
       {/* Create Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent sx={{ maxWidth: 'lg' }}>
-          <DialogHeader>
-            <DialogTitle>Create Subject Combination</DialogTitle>
-            <DialogDescription>
-              Define a new subject combination for KCSE
-            </DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <div>
-              <Label>Combination Name</Label>
-              <Input placeholder="e.g., Pure Sciences" />
-            </div>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <div>
-                <Label>Code</Label>
-                <Input placeholder="e.g., SCI-1" />
-              </div>
-              <div>
-                <Label>Stream Type</Label>
-                <Select>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select stream" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {streamTypes.filter(s => s.value !== 'all').map(stream => (
-                      <SelectItem key={stream.value} value={stream.value}>
-                        {stream.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </Box>
-            <div>
-              <Label>Elective Subjects (comma separated)</Label>
-              <Input placeholder="Physics, Chemistry, Biology" />
-            </div>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button>Create Combination</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <SubjectCombinationDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+        streamTypes={streamTypes}
+      />
     </Box>
   );
 };

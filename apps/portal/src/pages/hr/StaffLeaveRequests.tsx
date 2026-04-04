@@ -48,24 +48,7 @@ import {
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
-
-const statusColors: Record<string, string> = {
-  pending: "bg-yellow-100 text-yellow-800",
-  approved: "bg-green-100 text-green-800",
-  rejected: "bg-red-100 text-red-800",
-};
-
-interface LeaveRequest {
-  id: string;
-  staff_id: string;
-  leave_type: string;
-  start_date: string;
-  end_date: string;
-  reason?: string;
-  status: string;
-  created_at: string;
-  staff?: { first_name: string; last_name: string };
-}
+import { statusColors, type LeaveRequest } from "./leaveRequestTypes";
 
 export default function StaffLeaveRequests() {
   const [status, setStatus] = useState("pending");

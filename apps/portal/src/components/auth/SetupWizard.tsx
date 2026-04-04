@@ -28,6 +28,7 @@ import { CountrySelectionStep } from "@/components/onboarding/CountrySelectionSt
 import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
 import { getErrorMessage } from "@/lib/error-utils";
 import { Box } from "@mui/material";
+import { SetupWizardSchoolForm } from "./SetupWizardSchoolForm";
 
 export function SetupWizard() {
   const navigate = useNavigate();
@@ -244,98 +245,14 @@ export function SetupWizard() {
             />
           )}
           {step === 2 && (
-            <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
-                <div>
-                  <Label htmlFor="firstName">First Name</Label>
-                  <Input
-                    id="firstName"
-                    value={formData.firstName}
-                    onChange={(e) =>
-                      setFormData({ ...formData, firstName: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="lastName">Last Name</Label>
-                  <Input
-                    id="lastName"
-                    value={formData.lastName}
-                    onChange={(e) =>
-                      setFormData({ ...formData, lastName: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-              </Box>
-              {!isGroup && (
-                <>
-                  <div>
-                    <Label htmlFor="schoolName">School Name</Label>
-                    <Input
-                      id="schoolName"
-                      value={formData.schoolName}
-                      onChange={(e) =>
-                        setFormData({ ...formData, schoolName: e.target.value })
-                      }
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="schoolType">School Type</Label>
-                    <Select
-                      value={formData.schoolType}
-                      onValueChange={(value) =>
-                        setFormData({ ...formData, schoolType: value })
-                      }
-                    >
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent sx={{ bgcolor: 'background.default', zIndex: 50 }}>
-                        <SelectItem value="kindergarten">
-                          Kindergarten
-                        </SelectItem>
-                        <SelectItem value="preschool">Preschool</SelectItem>
-                        <SelectItem value="primary">Primary School</SelectItem>
-                        <SelectItem value="middle">Middle School</SelectItem>
-                        <SelectItem value="secondary">
-                          Secondary School / High School
-                        </SelectItem>
-                        <SelectItem value="college">College</SelectItem>
-                        <SelectItem value="university">University</SelectItem>
-                        <SelectItem value="vocational">
-                          Vocational / Technical School
-                        </SelectItem>
-                        <SelectItem value="postgraduate">
-                          Postgraduate Institution
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </>
-              )}
-              <Box sx={{ display: 'flex', gap: 2 }}>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setStep(1)}
-                >
-                  Back
-                </Button>
-                <Button type="submit" disabled={isLoading} sx={{ flex: 1 }}>
-                  {isLoading ? (
-                    <>
-                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
-                      Setting up...
-                    </>
-                  ) : (
-                    "Complete Setup"
-                  )}
-                </Button>
-              </Box>
-            </Box>
+            <SetupWizardSchoolForm
+              formData={formData}
+              setFormData={setFormData}
+              isGroup={isGroup}
+              isLoading={isLoading}
+              onBack={() => setStep(1)}
+              onSubmit={handleSubmit}
+            />
           )}
         </CardContent>
       </Card>

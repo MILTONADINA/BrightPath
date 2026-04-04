@@ -13,23 +13,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useClasses } from "@/hooks/useClasses";
 import { useAcademicYears } from "@/hooks/useAcademicData";
 import { useGradeLevels } from "@/hooks/useGradeLevels";
@@ -39,6 +22,7 @@ import { prodConsole } from "@/lib/production-logger";
 import type { Class } from "@/hooks/useClasses";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
+import { ClassSectionsDialog } from "./ClassSectionsDialog";
 
 export function ClassSectionsTab() {
   // Use new hook
@@ -203,122 +187,19 @@ export function ClassSectionsTab() {
       </Card>
 
       {/* Create/Edit Dialog */}
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {editingClass ? "Edit Class" : "Add Class"}
-            </DialogTitle>
-            <DialogDescription>
-              {editingClass
-                ? "Update the class details"
-                : "Create a new class"}
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSubmit}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="name">Class Name *</Label>
-                <Input
-                  id="name"
-                  placeholder="e.g., Form 1 East"
-                  value={formData.name}
-                  onChange={(e) =>
-                    setFormData({ ...formData, name: e.target.value })
-                  }
-                  required
-                />
-              </Box>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="grade_level_id">Grade Level</Label>
-                <Select
-                  value={formData.grade_level_id}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, grade_level_id: value })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select grade level" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {gradeLevels?.map((gl) => (
-                      <SelectItem key={gl.id} value={gl.id}>
-                        {gl.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Box>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="capacity">Capacity</Label>
-                <Input
-                  id="capacity"
-                  type="number"
-                  min="1"
-                  max="200"
-                  value={formData.capacity}
-                  onChange={(e) =>
-                    setFormData({ ...formData, capacity: parseInt(e.target.value) })
-                  }
-                />
-              </Box>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="class_teacher_id">Class Teacher</Label>
-                <Select
-                  value={formData.class_teacher_id}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, class_teacher_id: value })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select class teacher" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">None</SelectItem>
-                    {staff?.map((teacher) => (
-                      <SelectItem key={teacher.id} value={teacher.id}>
-                        {teacher.users?.profiles?.full_name || "Unknown Teacher"}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="academic_year_id">Academic Year (Optional)</Label>
-                <Select
-                  value={formData.academic_year_id}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, academic_year_id: value })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select academic year (optional)" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="none">None</SelectItem>
-                    {academicYears?.map((year) => (
-                      <SelectItem key={year.id} value={year.id}>
-                        {year.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Box>
-            </Box>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isCreating || isUpdating}>
-                {editingClass ? "Update" : "Create"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <ClassSectionsDialog
+        open={isDialogOpen}
+        onOpenChange={setIsDialogOpen}
+        editingClass={editingClass}
+        formData={formData}
+        setFormData={setFormData}
+        gradeLevels={gradeLevels}
+        staff={staff}
+        academicYears={academicYears}
+        isCreating={isCreating}
+        isUpdating={isUpdating}
+        onSubmit={handleSubmit}
+      />
 
       <ConfirmationDialog
         open={deleteConfirmation.open}

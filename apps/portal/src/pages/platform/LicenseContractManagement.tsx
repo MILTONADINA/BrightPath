@@ -30,6 +30,7 @@ import {
 } from "@/hooks/usePlatformSettings";
 
 import Box from "@mui/material/Box";
+import { ContractEditDialog } from "./ContractEditDialog";
 
 interface Contract {
   id: string;
@@ -254,83 +255,13 @@ export default function LicenseContractManagement() {
         </Card>
 
         {/* Edit Dialog */}
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent sx={{ maxWidth: '2xl' }}>
-            <DialogHeader>
-              <DialogTitle>{editing?.id.startsWith("contract-") ? "New" : "Edit"} Contract</DialogTitle>
-            </DialogHeader>
-            {editing && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>Tenant Name</Label>
-                    <Input
-                      value={editing.tenant_name}
-                      onChange={(e) => setEditing({ ...editing, tenant_name: e.target.value })}
-                    />
-                  </Box>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>Contract Number</Label>
-                    <Input
-                      value={editing.contract_number}
-                      onChange={(e) => setEditing({ ...editing, contract_number: e.target.value })}
-                    />
-                  </Box>
-                </Box>
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>Type</Label>
-                    <Select value={editing.type} onValueChange={(v) => setEditing({ ...editing, type: v as Contract["type"] })}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="standard">Standard</SelectItem>
-                        <SelectItem value="enterprise">Enterprise</SelectItem>
-                        <SelectItem value="custom">Custom</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Box>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>Start Date</Label>
-                    <Input type="date" value={editing.start_date} onChange={(e) => setEditing({ ...editing, start_date: e.target.value })} />
-                  </Box>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>End Date</Label>
-                    <Input type="date" value={editing.end_date} onChange={(e) => setEditing({ ...editing, end_date: e.target.value })} />
-                  </Box>
-                </Box>
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>Value (KES)</Label>
-                    <Input type="number" value={editing.value} onChange={(e) => setEditing({ ...editing, value: parseInt(e.target.value) || 0 })} />
-                  </Box>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>Payment Terms</Label>
-                    <Input value={editing.payment_terms} onChange={(e) => setEditing({ ...editing, payment_terms: e.target.value })} />
-                  </Box>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>SLA Level</Label>
-                    <Select value={editing.sla_level} onValueChange={(v) => setEditing({ ...editing, sla_level: v as Contract["sla_level"] })}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="basic">Basic</SelectItem>
-                        <SelectItem value="premium">Premium</SelectItem>
-                        <SelectItem value="enterprise">Enterprise</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Box>
-                </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>Notes</Label>
-                  <Textarea value={editing.notes || ""} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} />
-                </Box>
-              </Box>
-            )}
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button onClick={() => editing && handleSave(editing)}>Save</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <ContractEditDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          editing={editing}
+          setEditing={setEditing}
+          onSave={handleSave}
+        />
       </Box>
     </DashboardLayout>
   );

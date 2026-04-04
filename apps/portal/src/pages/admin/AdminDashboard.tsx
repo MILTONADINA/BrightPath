@@ -67,25 +67,25 @@ export default function AdminDashboard() {
       label: "Total Students",
       value: displayStats.totalStudents.toString(),
       icon: SchoolIcon,
-      color: "primary.main",
+      color: "#0A0A0A",
     },
     {
       label: "Staff Members",
       value: displayStats.totalStaff.toString(),
       icon: BadgeIcon,
-      color: "secondary.main",
+      color: "#0A0A0A",
     },
     {
       label: "Active Terms",
       value: displayStats.activeTerms.toString(),
       icon: MenuBookIcon,
-      color: "success.main",
+      color: "#0A0A0A",
     },
     {
       label: "Pending Invites",
       value: displayStats.pendingInvites.toString(),
       icon: PersonAddIcon,
-      color: "warning.main",
+      color: "#0A0A0A",
     },
   ];
 

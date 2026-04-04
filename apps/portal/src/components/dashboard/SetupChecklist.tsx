@@ -137,12 +137,11 @@ export function SetupChecklist() {
 
   return (
     <Paper
-      elevation={2}
+      elevation={0}
       sx={{
         p: { xs: 2, sm: 3 },
         borderRadius: 2,
-        border: "1px solid",
-        borderColor: "primary.light",
+        border: "1px solid rgba(0,0,0,0.08)",
         bgcolor: "background.paper",
       }}
     >
@@ -222,7 +221,7 @@ export function SetupChecklist() {
               <Icon
                 sx={{
                   fontSize: 20,
-                  color: isCompleted ? "text.disabled" : "primary.main",
+                  color: isCompleted ? "text.disabled" : "#0A0A0A",
                   flexShrink: 0,
                 }}
               />

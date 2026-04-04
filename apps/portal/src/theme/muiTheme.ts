@@ -1,6 +1,7 @@
 /**
  * Material UI Theme Configuration
- * Google-inspired design system with tenant branding support
+ * Marketing-aligned monochrome design: black primary, white backgrounds
+ * Matches brightpath.school marketing site design language
  * 
  * RULES:
  * - NO hardcoded hex colors in components - use theme tokens only
@@ -11,31 +12,32 @@
 import { createTheme, ThemeOptions, alpha } from '@mui/material/styles';
 
 // ============================================================================
-// GOOGLE PALETTE TOKENS (Default fallbacks when tenant branding is missing)
+// PALETTE TOKENS — Marketing-aligned monochrome design language
+// Black primary, white backgrounds, grey accents
 // ============================================================================
 export const googlePalette = {
-  // Primary blues
-  blue: '#174EA6',
-  mediumBlue: '#4285F4',
-  lightBlue: '#D2E3FC',
-  
-  // Reds
+  // Primary — black
+  blue: '#0A0A0A',       // kept name for compat, now black
+  mediumBlue: '#0A0A0A', // primary.main — BLACK
+  lightBlue: '#F0F0F0',  // primary.light — near-white
+
+  // Reds (semantic — errors)
   red: '#A50E0E',
   mediumRed: '#EA4335',
   lightRed: '#FAD2CF',
-  
-  // Other colors
+
+  // Other semantic colors
   orange: '#E37400',
   yellow: '#FBBC04',
   lightYellow: '#FEEFC3',
   mediumGreen: '#34A853',
   lightGreen: '#CEEAD6',
   deepGreen: '#0D652D',
-  
+
   // Neutrals
-  grey: '#9AA0A6',
-  lightGrey: '#F1F3F4',
-  black: '#202124',
+  grey: '#6B7280',
+  lightGrey: '#F8F9FA',
+  black: '#0A0A0A',
   white: '#FFFFFF',
 } as const;
 
@@ -43,11 +45,11 @@ export const googlePalette = {
 // THIRD-PARTY BRAND COLORS (Use these tokens instead of hardcoding)
 // ============================================================================
 export const brandColors = {
-  microsoft: '#00A4EF',
-  facebook: '#1877F2',
-  google: '#4285F4',
-  apple: '#000000',
-  github: '#24292E',
+  microsoft: '#0A0A0A',
+  facebook: '#0A0A0A',
+  google: '#0A0A0A',   // Google icon itself keeps color; button is black
+  apple: '#0A0A0A',
+  github: '#0A0A0A',
 } as const;
 
 // ============================================================================
@@ -177,26 +179,36 @@ const getComponentOverrides = (mode: 'light' | 'dark'): ThemeOptions['components
   MuiButton: {
     styleOverrides: {
       root: {
-        borderRadius: 20,
+        borderRadius: 8,
         textTransform: 'none',
-        fontWeight: 500,
+        fontWeight: 600,
         boxShadow: 'none',
         '&:hover': {
           boxShadow: 'none',
         },
       },
       contained: {
+        backgroundColor: googlePalette.black,
+        color: googlePalette.white,
         '&:hover': {
-          boxShadow: '0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15)',
+          backgroundColor: '#1a1a1a',
+          boxShadow: 'none',
         },
       },
       outlined: {
         borderWidth: 1,
+        borderColor: googlePalette.black,
+        color: googlePalette.black,
         '&:hover': {
           borderWidth: 1,
-          backgroundColor: mode === 'dark' 
-            ? alpha(googlePalette.mediumBlue, 0.08)
-            : alpha(googlePalette.mediumBlue, 0.04),
+          borderColor: googlePalette.black,
+          backgroundColor: alpha(googlePalette.black, 0.04),
+        },
+      },
+      text: {
+        color: googlePalette.black,
+        '&:hover': {
+          backgroundColor: alpha(googlePalette.black, 0.04),
         },
       },
     },
@@ -220,21 +232,38 @@ const getComponentOverrides = (mode: 'light' | 'dark'): ThemeOptions['components
     styleOverrides: {
       root: {
         borderRadius: 8,
-        boxShadow: mode === 'dark'
-          ? '0 1px 2px 0 rgba(0,0,0,0.3), 0 2px 6px 2px rgba(0,0,0,0.15)'
-          : '0 1px 2px 0 rgba(60,64,67,0.3), 0 2px 6px 2px rgba(60,64,67,0.15)',
+        boxShadow: 'none',
+        border: '1px solid rgba(0,0,0,0.08)',
+        backgroundColor: googlePalette.white,
       },
     },
   },
   MuiPaper: {
+    defaultProps: {
+      elevation: 0,
+    },
     styleOverrides: {
       rounded: {
         borderRadius: 8,
       },
+      root: {
+        backgroundImage: 'none',
+      },
+      elevation0: {
+        boxShadow: 'none',
+        border: '1px solid rgba(0,0,0,0.08)',
+      },
       elevation1: {
-        boxShadow: mode === 'dark'
-          ? '0 1px 2px 0 rgba(0,0,0,0.3), 0 1px 3px 1px rgba(0,0,0,0.15)'
-          : '0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15)',
+        boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)',
+        border: '1px solid rgba(0,0,0,0.08)',
+      },
+      elevation2: {
+        boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)',
+        border: '1px solid rgba(0,0,0,0.08)',
+      },
+      elevation3: {
+        boxShadow: '0 1px 3px 0 rgba(0,0,0,0.06)',
+        border: '1px solid rgba(0,0,0,0.08)',
       },
     },
   },
@@ -266,7 +295,7 @@ const getComponentOverrides = (mode: 'light' | 'dark'): ThemeOptions['components
   MuiChip: {
     styleOverrides: {
       root: {
-        borderRadius: 16,
+        borderRadius: 8,
         fontWeight: 500,
       },
     },
@@ -358,8 +387,8 @@ const getComponentOverrides = (mode: 'light' | 'dark'): ThemeOptions['components
         color: mode === 'dark' ? googlePalette.lightYellow : googlePalette.orange,
       },
       standardInfo: {
-        backgroundColor: alpha(googlePalette.mediumBlue, 0.12),
-        color: mode === 'dark' ? googlePalette.lightBlue : googlePalette.blue,
+        backgroundColor: alpha(googlePalette.grey, 0.12),
+        color: mode === 'dark' ? '#E8EAED' : '#374151',
       },
     },
   },
@@ -368,6 +397,30 @@ const getComponentOverrides = (mode: 'light' | 'dark'): ThemeOptions['components
       root: {
         borderRadius: 4,
         height: 4,
+        backgroundColor: mode === 'light' ? '#E5E7EB' : alpha(googlePalette.white, 0.12),
+      },
+      bar: {
+        backgroundColor: mode === 'light' ? '#0A0A0A' : '#E8EAED',
+      },
+    },
+  },
+  MuiCheckbox: {
+    styleOverrides: {
+      root: {
+        color: mode === 'light' ? '#0A0A0A' : '#E8EAED',
+        '&.Mui-checked': {
+          color: mode === 'light' ? '#0A0A0A' : '#E8EAED',
+        },
+      },
+    },
+  },
+  MuiRadio: {
+    styleOverrides: {
+      root: {
+        color: mode === 'light' ? '#0A0A0A' : '#E8EAED',
+        '&.Mui-checked': {
+          color: mode === 'light' ? '#0A0A0A' : '#E8EAED',
+        },
       },
     },
   },
@@ -389,18 +442,14 @@ const getComponentOverrides = (mode: 'light' | 'dark'): ThemeOptions['components
   MuiListItemButton: {
     styleOverrides: {
       root: {
-        borderRadius: 20,
+        borderRadius: 8,
         margin: '2px 8px',
         paddingLeft: 16,
         paddingRight: 16,
         '&.Mui-selected': {
-          backgroundColor: mode === 'dark'
-            ? alpha(googlePalette.mediumBlue, 0.16)
-            : alpha(googlePalette.mediumBlue, 0.12),
+          backgroundColor: alpha(googlePalette.black, 0.08),
           '&:hover': {
-            backgroundColor: mode === 'dark'
-              ? alpha(googlePalette.mediumBlue, 0.24)
-              : alpha(googlePalette.mediumBlue, 0.16),
+            backgroundColor: alpha(googlePalette.black, 0.12),
           },
         },
       },
@@ -434,16 +483,16 @@ const getComponentOverrides = (mode: 'light' | 'dark'): ThemeOptions['components
 const lightPalette: ThemeOptions['palette'] = {
   mode: 'light',
   primary: {
-    main: googlePalette.mediumBlue,
-    light: googlePalette.lightBlue,
-    dark: googlePalette.blue,
-    contrastText: googlePalette.white,
+    main: '#0A0A0A',
+    light: '#F0F0F0',
+    dark: '#000000',
+    contrastText: '#FFFFFF',
   },
   secondary: {
-    main: googlePalette.mediumGreen,
-    light: googlePalette.lightGreen,
-    dark: googlePalette.deepGreen,
-    contrastText: googlePalette.white,
+    main: '#6B7280',       // grey for secondary semantic use
+    light: '#F3F4F6',
+    dark: '#374151',
+    contrastText: '#FFFFFF',
   },
   error: {
     main: googlePalette.mediumRed,
@@ -458,10 +507,10 @@ const lightPalette: ThemeOptions['palette'] = {
     contrastText: googlePalette.black,
   },
   info: {
-    main: googlePalette.mediumBlue,
-    light: googlePalette.lightBlue,
-    dark: googlePalette.blue,
-    contrastText: googlePalette.white,
+    main: '#6B7280',       // grey for info, not blue
+    light: '#F3F4F6',
+    dark: '#374151',
+    contrastText: '#FFFFFF',
   },
   success: {
     main: googlePalette.mediumGreen,
@@ -471,32 +520,32 @@ const lightPalette: ThemeOptions['palette'] = {
   },
   grey: {
     50: '#FAFAFA',
-    100: googlePalette.lightGrey,
+    100: '#F8F9FA',
     200: '#EEEEEE',
     300: '#E0E0E0',
     400: '#BDBDBD',
-    500: googlePalette.grey,
+    500: '#6B7280',
     600: '#757575',
     700: '#616161',
     800: '#424242',
-    900: googlePalette.black,
+    900: '#0A0A0A',
   },
   background: {
-    default: '#F8F9FA',
-    paper: googlePalette.white,
+    default: '#FFFFFF',
+    paper: '#FFFFFF',
   },
   text: {
-    primary: googlePalette.black,
-    secondary: '#5F6368',
-    disabled: alpha(googlePalette.black, 0.38),
+    primary: '#0A0A0A',
+    secondary: '#6B7280',
+    disabled: alpha('#0A0A0A', 0.38),
   },
-  divider: alpha(googlePalette.black, 0.12),
+  divider: 'rgba(0,0,0,0.08)',
   action: {
-    active: alpha(googlePalette.black, 0.54),
-    hover: alpha(googlePalette.black, 0.04),
-    selected: alpha(googlePalette.black, 0.08),
-    disabled: alpha(googlePalette.black, 0.26),
-    disabledBackground: alpha(googlePalette.black, 0.12),
+    active: alpha('#0A0A0A', 0.54),
+    hover: alpha('#0A0A0A', 0.04),
+    selected: alpha('#0A0A0A', 0.08),
+    disabled: alpha('#0A0A0A', 0.26),
+    disabledBackground: alpha('#0A0A0A', 0.12),
   },
 };
 
@@ -506,16 +555,16 @@ const lightPalette: ThemeOptions['palette'] = {
 const darkPalette: ThemeOptions['palette'] = {
   mode: 'dark',
   primary: {
-    main: googlePalette.mediumBlue,
-    light: googlePalette.lightBlue,
-    dark: googlePalette.blue,
-    contrastText: googlePalette.white,
+    main: '#E8EAED',       // light for dark mode visibility
+    light: '#F0F0F0',
+    dark: '#BDBDBD',
+    contrastText: '#0A0A0A',
   },
   secondary: {
-    main: googlePalette.mediumGreen,
-    light: googlePalette.lightGreen,
-    dark: googlePalette.deepGreen,
-    contrastText: googlePalette.white,
+    main: '#9AA0A6',
+    light: '#E8EAED',
+    dark: '#6B7280',
+    contrastText: '#0A0A0A',
   },
   error: {
     main: googlePalette.mediumRed,
@@ -530,10 +579,10 @@ const darkPalette: ThemeOptions['palette'] = {
     contrastText: googlePalette.black,
   },
   info: {
-    main: googlePalette.mediumBlue,
-    light: googlePalette.lightBlue,
-    dark: googlePalette.blue,
-    contrastText: googlePalette.white,
+    main: '#9AA0A6',
+    light: '#E8EAED',
+    dark: '#6B7280',
+    contrastText: '#0A0A0A',
   },
   success: {
     main: googlePalette.mediumGreen,
@@ -554,8 +603,8 @@ const darkPalette: ThemeOptions['palette'] = {
     900: googlePalette.black,
   },
   background: {
-    default: googlePalette.black, // #202124
-    paper: '#292A2D',
+    default: '#111111',
+    paper: '#1A1A1A',
   },
   text: {
     primary: '#E8EAED',

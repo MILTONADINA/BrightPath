@@ -40,7 +40,7 @@ const Index = () => {
         {/* Header */}
         <Box sx={{ textAlign: "center", mb: 4 }}>
           <SchoolIcon
-            sx={{ fontSize: 48, color: "primary.main", mb: 1.5 }}
+            sx={{ fontSize: 48, color: "#0A0A0A", mb: 1.5 }}
           />
           <Typography variant="h4" component="h1" sx={{ fontWeight: 700 }}>
             BrightPath
@@ -56,7 +56,7 @@ const Index = () => {
           <Card
             variant="outlined"
             sx={{
-              borderColor: "primary.main",
+              borderColor: "#0A0A0A",
               borderWidth: 2,
             }}
           >
@@ -75,7 +75,7 @@ const Index = () => {
                       flexShrink: 0,
                     }}
                   >
-                    <SchoolIcon sx={{ color: "primary.contrastText" }} />
+                    <SchoolIcon sx={{ color: "#FFFFFF" }} />
                   </Box>
                   <Box sx={{ flex: 1 }}>
                     <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.3 }}>
@@ -85,7 +85,7 @@ const Index = () => {
                       Create your school account
                     </Typography>
                   </Box>
-                  <ArrowForwardIcon sx={{ color: "primary.main", flexShrink: 0 }} />
+                  <ArrowForwardIcon sx={{ color: "#0A0A0A", flexShrink: 0 }} />
                 </Box>
               </CardContent>
             </CardActionArea>

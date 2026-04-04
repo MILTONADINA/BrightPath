@@ -142,7 +142,7 @@ export default function SetupRequired() {
   };
 
   const handleContactSupport = () => {
-    window.location.href = "mailto:support@brightpath.school?subject=Account Setup Required";
+    window.location.href = "mailto:miltonadina@gmail.com?subject=Account Setup Required";
   };
 
   // Loading / redirecting state
@@ -275,8 +275,8 @@ export default function SetupRequired() {
             <Divider sx={{ width: "100%", my: 3 }} />
             <Typography variant="body2" color="text.secondary">
               Support:{" "}
-              <Link href="mailto:support@brightpath.school" underline="hover">
-                support@brightpath.school
+              <Link href="mailto:miltonadina@gmail.com" underline="hover">
+                miltonadina@gmail.com
               </Link>
             </Typography>
           </Box>

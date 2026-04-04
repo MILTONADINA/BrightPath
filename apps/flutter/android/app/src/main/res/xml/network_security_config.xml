@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   BrightPath Network Security Configuration
-  - Production: HTTPS-only to *.onrender.com, *.supabase.co, api.brightpath.school
+  - Production: HTTPS-only to *.onrender.com, *.supabase.co, brightpath-1-8lx7.onrender.com
   - Debug: allows cleartext to 10.0.2.2 (Android emulator localhost) only
 -->
 <network-security-config>

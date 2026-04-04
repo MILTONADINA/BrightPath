@@ -259,10 +259,10 @@ export default function TermsPage() {
             BrightPath Education Technologies Ltd
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Email: legal@brightpath.school
+            Email: miltonadina@gmail.com
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Web: https://brightpath.school/contact
+            Web: https://marketing-plum-sigma.vercel.app/contact
           </Typography>
         </Box>
 

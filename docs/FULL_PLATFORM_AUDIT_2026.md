@@ -63,9 +63,9 @@
 ### 1.1 Marketing → App Transition
 
 **CTAs on marketing site:**
-- Homepage: "Start Free Trial" → `https://app.brightpath.school` ✅
-- Pricing: "Get Started Free" → `https://app.brightpath.school` ✅
-- Header: "Get Started" → `https://app.brightpath.school` ✅
+- Homepage: "Start Free Trial" → `https://bright-path-ten.vercel.app` ✅
+- Pricing: "Get Started Free" → `https://bright-path-ten.vercel.app` ✅
+- Header: "Get Started" → `https://bright-path-ten.vercel.app` ✅
 - Homepage: "Available on Google Play" → `#` (placeholder — **Play Store not yet live**)
 - Footer: "App Store (Coming Soon)" → disabled ✅
 
@@ -77,7 +77,7 @@
 ### 1.2 School Onboarding Flow
 
 **Complete flow verified:**
-1. Marketing CTA → `app.brightpath.school` → Clear 3-path landing (Admin/Invitation/Sign In)
+1. Marketing CTA → `bright-path-ten.vercel.app` → Clear 3-path landing (Admin/Invitation/Sign In)
 2. Admin signup: `/school-admin/signup` → Setup type → Personal info → School info → Account creation
 3. Post-signup: Role-based redirect → 10-step onboarding wizard
 4. Onboarding steps: Org basics → Identity → Branding → Group config → Integrations → Data import → Roles & invites → Policies → Templates → Academic structure → (Optional) Billing

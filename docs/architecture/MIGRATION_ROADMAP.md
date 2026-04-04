@@ -97,8 +97,8 @@ Zero code risk. Documentation and classification only.
 | Add MUI | Install `@mui/material`, `@mui/material-nextjs`; import shared design tokens | Frontend |
 | Port pages | Landing page (`/`), pricing, privacy, terms, contact, security info | Frontend |
 | SEO setup | Meta tags, Open Graph, sitemap.xml, robots.txt | Frontend |
-| Auth links | Login/signup buttons redirect to `app.brightpath.school/auth` | Frontend |
-| Deploy | Separate Vercel project for `brightpath.school` | DevOps |
+| Auth links | Login/signup buttons redirect to `bright-path-ten.vercel.app/auth` | Frontend |
+| Deploy | Separate Vercel project for `marketing-plum-sigma.vercel.app` | DevOps |
 
 **Done when:** Marketing site live with Lighthouse SEO > 90 and Performance > 80.
 
@@ -300,7 +300,7 @@ Zero code risk. Documentation and classification only.
 |-------|-----------|--------------|
 | 1A | Swagger UI at `/api/docs`; `openapi.json` committed | `curl localhost:3000/api/docs` returns HTML |
 | 1B | `pnpm build` succeeds from root | CI pipeline green; all 145+ tests pass |
-| 1C | Marketing site live | Lighthouse SEO > 90; `brightpath.school` resolves |
+| 1C | Marketing site live | Lighthouse SEO > 90; `marketing-plum-sigma.vercel.app` resolves |
 | 1D | Dart client generated; tests pass | `cd packages/dart-sdk && dart test` passes |
 | 1E | Route file split into 4 modules | No file exceeds 1,500 lines; all routes work |
 | 2B | Teacher marks attendance offline | Demo on Galaxy A03: airplane mode → mark → reconnect → synced |

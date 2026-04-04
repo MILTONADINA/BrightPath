@@ -59,7 +59,7 @@ test.describe('Multi-Role Dashboard Stability', () => {
           access_token: 'mock-token-for-e2e',
           refresh_token: 'mock-refresh',
           expires_at: Date.now() + 3600000,
-          user: { id: 'e2e-user', email: 'e2e@brightpath.school', role: 'admin' },
+          user: { id: 'e2e-user', email: 'e2e@example.com', role: 'admin' },
         }));
       });
 

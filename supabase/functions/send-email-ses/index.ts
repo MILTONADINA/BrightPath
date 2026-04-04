@@ -3,8 +3,8 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { SESClient, SendEmailCommand } from "npm:@aws-sdk/client-ses";
 
 const ALLOWED_ORIGINS = [
-  "https://app.brightpath.school",
-  "https://brightpath.school",
+  "https://bright-path-ten.vercel.app",
+  "https://marketing-plum-sigma.vercel.app",
   "http://localhost:8080",
   "http://localhost:3000",
 ];

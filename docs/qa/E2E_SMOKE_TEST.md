@@ -2,7 +2,7 @@
 
 **Version:** 1.0
 **Last updated:** 2026-03-24
-**Applies to:** Web Admin Portal (`app.brightpath.school`), Flutter Native App, NestJS Backend API
+**Applies to:** Web Admin Portal (`bright-path-ten.vercel.app`), Flutter Native App, NestJS Backend API
 **Purpose:** Manual regression smoke test covering all primary user journeys. Execute before every production release.
 
 ---
@@ -20,8 +20,8 @@
 
 | Item | Value |
 |------|-------|
-| Portal URL | `https://staging.brightpath.school` (or `http://localhost:8080` for local) |
-| API URL | `https://api-staging.brightpath.school` (or `http://localhost:3000`) |
+| Portal URL | `https://bright-path-ten.vercel.app` (or `http://localhost:8080` for local) |
+| API URL | `https://brightpath-1-8lx7.onrender.com` (or `http://localhost:3000`) |
 | Test tenant | `smoke-test-school` |
 | Admin email | See `docs/qa/TEST_DATA.md` |
 | Admin password | See `docs/qa/TEST_DATA.md` |

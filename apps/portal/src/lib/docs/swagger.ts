@@ -16,8 +16,8 @@ const options: swaggerJsdoc.Options = {
             description: 'School Management System API for African Educational Institutions',
             contact: {
                 name: 'BrightPath Support',
-                email: 'support@brightpath.school',
-                url: 'https://brightpath.school',
+                email: 'miltonadina@gmail.com',
+                url: 'https://marketing-plum-sigma.vercel.app',
             },
             license: {
                 name: 'MIT',
@@ -26,12 +26,8 @@ const options: swaggerJsdoc.Options = {
         },
         servers: [
             {
-                url: 'https://api.brightpath.school',
+                url: 'https://brightpath-1-8lx7.onrender.com',
                 description: 'Production server',
-            },
-            {
-                url: 'https://staging-api.brightpath.school',
-                description: 'Staging server',
             },
             {
                 url: 'http://localhost:3000',

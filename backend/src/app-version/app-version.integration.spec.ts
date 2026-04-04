@@ -44,7 +44,7 @@ function buildConfigServiceMock(
     APP_STORE_URL_WINDOWS: 'https://apps.microsoft.com/store/detail/brightpath/0000',
     APP_VERSION_MACOS_CURRENT: '2.2.0',
     APP_VERSION_MACOS_MINIMUM: '2.0.0',
-    APP_STORE_URL_MACOS: 'https://brightpath.school/download',
+    APP_STORE_URL_MACOS: 'https://marketing-plum-sigma.vercel.app/download',
     APP_VERSION_UNKNOWN_CURRENT: '1.0.0',
     APP_VERSION_UNKNOWN_MINIMUM: '1.0.0',
     ...overrides,
@@ -307,7 +307,7 @@ describe('App version check contract integration (GET /api/v1/app/version-check)
         .expect(200);
 
       expect(res.body.success).toBe(true);
-      expect(res.body.data.updateUrl).toContain('brightpath.school/download');
+      expect(res.body.data.updateUrl).toContain('marketing-plum-sigma.vercel.app/download');
     });
 
     it('missing currentVersion query param is treated as 0.0.0 and may trigger force update', async () => {

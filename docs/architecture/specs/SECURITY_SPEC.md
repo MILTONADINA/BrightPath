@@ -275,7 +275,7 @@ redirect: (context, state) {
 
   // Validate: only allow known schemes and hosts
   if (uri.scheme != 'brightpath' && uri.scheme != 'https') return '/';
-  if (uri.host != '' && uri.host != 'app.brightpath.school') return '/';
+  if (uri.host != '' && uri.host != 'bright-path-ten.vercel.app') return '/';
 
   // Sanitize all path parameters
   for (final param in state.pathParameters.values) {

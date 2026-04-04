@@ -21,12 +21,12 @@ import 'package:flutter/foundation.dart';
 /// **macOS / Linux / WSL:**
 /// ```sh
 /// chmod +x scripts/extract-cert-pin.sh
-/// ./scripts/extract-cert-pin.sh api.brightpath.school
+/// ./scripts/extract-cert-pin.sh brightpath-1-8lx7.onrender.com
 /// ```
 ///
 /// **Windows (PowerShell):**
 /// ```powershell
-/// .\scripts\extract-cert-pin.ps1 -Domain api.brightpath.school
+/// .\scripts\extract-cert-pin.ps1 -Domain brightpath-1-8lx7.onrender.com
 /// ```
 ///
 /// Both scripts output the 44-character Base64 pin and print the exact
@@ -38,7 +38,7 @@ import 'package:flutter/foundation.dart';
 /// encoded SHA-256 hash of the Subject Public Key Info (SPKI) DER bytes:
 ///
 /// ```sh
-/// openssl s_client -connect api.brightpath.school:443 -servername api.brightpath.school </dev/null \
+/// openssl s_client -connect brightpath-1-8lx7.onrender.com:443 -servername brightpath-1-8lx7.onrender.com </dev/null \
 ///   | openssl x509 -pubkey -noout \
 ///   | openssl pkey -pubin -outform DER \
 ///   | openssl dgst -sha256 -binary \
@@ -83,7 +83,7 @@ import 'package:flutter/foundation.dart';
 ///   misconfiguration is caught before the build is distributed.
 ///
 /// * **Release build, pins are real but don't match the server cert:**
-///   Every HTTPS request to `api.brightpath.school` will be refused at the
+///   Every HTTPS request to `brightpath-1-8lx7.onrender.com` will be refused at the
 ///   TLS layer.  [ApiClient] will surface a [DioException] with
 ///   `DioExceptionType.connectionError`.  All API calls will fail until a
 ///   corrected build is pushed.  This is the expected behaviour — a
@@ -96,7 +96,7 @@ import 'package:flutter/foundation.dart';
 class CertificatePinner {
   CertificatePinner._();
 
-  /// Primary certificate fingerprint — api.brightpath.school
+  /// Primary certificate fingerprint — brightpath-1-8lx7.onrender.com
   static const String _primaryPin =
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='; // placeholder
 
@@ -123,7 +123,7 @@ class CertificatePinner {
   static const Set<String> _pinnedHashes = {_primaryPin, _backupPin};
 
   /// The API hostname we are pinning.
-  static const String _pinnedHost = 'api.brightpath.school';
+  static const String _pinnedHost = 'brightpath-1-8lx7.onrender.com';
 
   /// Returns `true` when certificate pinning should be enforced.
   ///

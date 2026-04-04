@@ -28,8 +28,8 @@ BASE_URL="https://api.uptimerobot.com/v2"
 MONITORS=(
   "BrightPath API Health|https://brightpath-1-8lx7.onrender.com/api/v1/health|2|ok"
   "BrightPath API Detailed|https://brightpath-1-8lx7.onrender.com/api/v1/health/detailed|2|healthy"
-  "BrightPath Portal|https://app.brightpath.school|1|"
-  "BrightPath Marketing|https://brightpath.school|1|"
+  "BrightPath Portal|https://bright-path-ten.vercel.app|1|"
+  "BrightPath Marketing|https://marketing-plum-sigma.vercel.app|1|"
 )
 
 # ---------------------------------------------------------------------------
@@ -186,7 +186,7 @@ echo ""
 echo "=== Next Steps ==="
 echo "  1. Verify monitors at: https://uptimerobot.com/dashboard"
 echo "  2. Create a status page at: https://uptimerobot.com/dashboard#statusPages"
-echo "  3. (Optional) Add CNAME record: status.brightpath.school -> stats.uptimerobot.com"
+echo "  3. (Optional) Add CNAME record for your status page -> stats.uptimerobot.com"
 echo "  4. See docs/deployment/MONITORING.md for full documentation"
 echo ""
 echo "Done."

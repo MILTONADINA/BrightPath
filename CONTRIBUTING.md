@@ -97,7 +97,7 @@ final attendanceProvider = FutureProvider.family<List<Attendance>, String>(
 );
 
 // Bad — Direct HTTP call with no offline handling
-final data = await http.get('https://api.brightpath.school/attendance');
+final data = await http.get('https://brightpath-1-8lx7.onrender.com/attendance');
 ```
 
 ### Marketing Site Contributions (`apps/marketing/`)

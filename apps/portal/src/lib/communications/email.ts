@@ -14,7 +14,7 @@ const EMAIL_PROVIDER = import.meta.env.VITE_EMAIL_PROVIDER || 'sendgrid'; // sen
 const SENDGRID_API_KEY = import.meta.env.VITE_SENDGRID_API_KEY || '';
 const AWS_SES_REGION = import.meta.env.VITE_AWS_SES_REGION || 'us-east-1';
 const RESEND_API_KEY = import.meta.env.VITE_RESEND_API_KEY || '';
-const FROM_EMAIL = import.meta.env.VITE_FROM_EMAIL || 'noreply@brightpath.school';
+const FROM_EMAIL = import.meta.env.VITE_FROM_EMAIL || 'onboarding@resend.dev';
 const FROM_NAME = import.meta.env.VITE_FROM_NAME || 'BrightPath School';
 
 export interface SendEmailRequest {

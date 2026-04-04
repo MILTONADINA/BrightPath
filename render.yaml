@@ -1,7 +1,7 @@
 services:
   # ─────────────────────────────────────────────────────────────
   # BrightPath NestJS Backend API
-  # Deployed to: https://api.brightpath.school
+  # Deployed to: https://brightpath-1-8lx7.onrender.com
   # ─────────────────────────────────────────────────────────────
   - type: web
     name: brightpath-api
@@ -86,7 +86,7 @@ services:
         sync: false
 
       - key: EMAIL_FROM
-        value: noreply@brightpath.school
+        value: onboarding@resend.dev
 
       # ── Africa's Talking SMS ──────────────────────────────────
       - key: AFRICASTALKING_API_KEY

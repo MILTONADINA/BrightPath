@@ -29,7 +29,7 @@ const Analytics = () => {
         </div>
 
         {/* Quick Stats */}
-        <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>
+        <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, 1fr)' } }}>
           <Card>
             <CardHeader sx={{ pb: 1.5, p: { md: 3 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -88,7 +88,7 @@ const Analytics = () => {
 
           <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <AnalyticsOverview />
-            <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+            <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(2, 1fr)' } }}>
               <AttendanceAlertsCard />
               <FeeCollectionCard />
             </Box>

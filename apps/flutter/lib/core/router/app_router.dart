@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../auth/auth_service.dart';
@@ -118,23 +119,40 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/payments/initiate',
-            builder: (context, state) => PaymentInitiateScreen(
-              invoice: state.extra as Invoice,
-            ),
+            builder: (context, state) {
+              final invoice = state.extra as Invoice?;
+              if (invoice == null) {
+                return const Scaffold(
+                  body: Center(child: Text('No invoice selected')),
+                );
+              }
+              return PaymentInitiateScreen(invoice: invoice);
+            },
           ),
           GoRoute(
             path: '/payments/pending',
-            builder: (context, state) => PaymentPendingScreen(
-              invoice: state.extra as Invoice,
-            ),
+            builder: (context, state) {
+              final invoice = state.extra as Invoice?;
+              if (invoice == null) {
+                return const Scaffold(
+                  body: Center(child: Text('No invoice selected')),
+                );
+              }
+              return PaymentPendingScreen(invoice: invoice);
+            },
           ),
           GoRoute(
             path: '/payments/result',
             builder: (context, state) {
-              final data = state.extra as Map<String, dynamic>;
+              final data = state.extra as Map<String, dynamic>?;
+              if (data == null || data['invoice'] is! Invoice) {
+                return const Scaffold(
+                  body: Center(child: Text('No payment data available')),
+                );
+              }
               return PaymentResultScreen(
                 invoice: data['invoice'] as Invoice,
-                success: data['success'] as bool,
+                success: data['success'] as bool? ?? false,
                 receiptNumber: data['receiptNumber'] as String?,
                 error: data['error'] as String?,
               );

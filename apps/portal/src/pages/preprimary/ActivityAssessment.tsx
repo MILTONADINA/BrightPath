@@ -131,7 +131,7 @@ const ActivityAssessment: React.FC = () => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
           <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <PaletteIcon sx={{ height: 32, width: 32, color: 'secondary.main' }} />
@@ -186,7 +186,7 @@ const ActivityAssessment: React.FC = () => {
       {/* Filters */}
       <Card>
         <CardContent sx={{ pt: 3 }}>
-          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
             <Box sx={{ flex: 1 }}>
               <Select value={selectedChild} onValueChange={setSelectedChild}>
                 <SelectTrigger>
@@ -231,7 +231,7 @@ const ActivityAssessment: React.FC = () => {
           </CardContent>
         </Card>
       ) : (
-        <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(2, 1fr)' }, gap: 2 }}>
           {assessments?.map((activity: ActivityAssessmentType) => (
             <Card key={activity.id} sx={{ overflow: 'hidden' }}>
               <CardHeader sx={{ pb: 1 }}>

@@ -117,7 +117,7 @@ const SecondaryPrincipalDashboard: React.FC = () => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
           <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <SchoolIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
@@ -178,7 +178,7 @@ const SecondaryPrincipalDashboard: React.FC = () => {
               <CardDescription>Student distribution by subject stream</CardDescription>
             </CardHeader>
             <CardContent>
-              <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
                 {subjectCombinations.map((combo) => (
                   <Box 
                     key={combo.code} className="border-2 hover:border-primary/50" sx={{  transition: 'color 150ms, background-color 150ms' ,  p: 2, borderRadius: '8px'  }}>
@@ -290,7 +290,7 @@ const SecondaryPrincipalDashboard: React.FC = () => {
               <CardDescription>Common secondary school management tasks</CardDescription>
             </CardHeader>
             <CardContent>
-              <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, 1fr)' }, gap: 2 }}>
                 {quickActions.map((action) => (
                   <Button 
                     key={action.href} 

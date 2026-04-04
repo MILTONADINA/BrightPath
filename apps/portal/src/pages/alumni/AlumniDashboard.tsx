@@ -112,7 +112,7 @@ export function AlumniDashboardPage() {
             </Box>
 
             {/* Statistics */}
-            <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
                 <Card>
                     <CardHeader sx={{ pb: 1.5 }}>
                         <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -210,7 +210,7 @@ export function AlumniDashboardPage() {
 
 function AlumniDirectory({ alumni }: { alumni: AlumnusRecord[] }) {
     return (
-        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
             {alumni.map((alumnus) => (
                 <Card key={alumnus.id}>
                     <CardHeader>
@@ -284,7 +284,7 @@ function DonationsTable({ donations }: { donations: DonationRecord[] }) {
 
 function AlumniEvents({ events }: { events: EventRecord[] }) {
     return (
-        <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(2, 1fr)' }, gap: 2 }}>
             {events.map((event) => (
                 <Card key={event.id}>
                     <CardHeader>
@@ -316,7 +316,7 @@ function AlumniEvents({ events }: { events: EventRecord[] }) {
 
 function MentorsList({ alumni }: { alumni: AlumnusRecord[] }) {
     return (
-        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
             {alumni.map((alumnus) => (
                 <Card key={alumnus.id}>
                     <CardHeader>

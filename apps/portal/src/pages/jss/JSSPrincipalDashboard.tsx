@@ -88,7 +88,7 @@ const JSSPrincipalDashboard: React.FC = () => {
     <>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
           <div>
             <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
               <SchoolIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
@@ -195,7 +195,7 @@ const JSSPrincipalDashboard: React.FC = () => {
             <CardDescription>Student distribution across academic tracks</CardDescription>
           </CardHeader>
           <CardContent>
-            <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
               {pathways.map((pathway) => (
                 <Box 
                   key={pathway.name} sx={{ transition: 'color 150ms, background-color 150ms', p: 2, borderRadius: '8px', border: 2, borderColor: 'grey.100', '&:hover': { borderColor: 'primary.light' } }}>
@@ -222,7 +222,7 @@ const JSSPrincipalDashboard: React.FC = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
               {[
                 { name: 'Science Club', members: 45, category: 'academic' },
                 { name: 'Debate Society', members: 38, category: 'academic' },

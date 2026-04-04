@@ -320,7 +320,7 @@ export default function GradeEntryDetail() {
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             {Object.values(grades).map((entry) => (
                                 <Box
-                                    key={entry.student_id} sx={{ gridTemplateColumns: { md: 'repeat(12, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', alignItems: 'center' }}>
+                                    key={entry.student_id} sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(12, 1fr)' }, gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', alignItems: 'center' }}>
                                     <Box sx={{ gridColumn: { md: 'span 4' } }}>
                                         <Box component="p" sx={{ fontWeight: 500 }}>{entry.student_name}</Box>
                                         <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>ADM: {entry.admission_number}</Box>

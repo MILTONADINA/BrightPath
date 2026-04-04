@@ -24,7 +24,7 @@ const Attendance = () => {
       </div>
 
       {/* Today's Statistics Cards */}
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' } }}>
         <Card>
           <CardHeader sx={{ pb: 1.5 }}>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Sessions Today</Box>

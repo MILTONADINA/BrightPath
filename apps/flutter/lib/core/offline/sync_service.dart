@@ -149,14 +149,23 @@ class SyncService {
 }
 
 /// Providers
+///
+/// The [syncQueueProvider] is overridden in [ProviderScope] at app startup
+/// (see main.dart) with an initialized [SyncQueueManager] instance.
+/// This default is a fallback that should never be used in practice.
 final syncQueueProvider = Provider<SyncQueueManager>((ref) {
-  return SyncQueueManager();
+  throw UnimplementedError(
+    'syncQueueProvider must be overridden with an initialized SyncQueueManager. '
+    'Check that main.dart includes it in ProviderScope overrides.',
+  );
 });
 
 final syncServiceProvider = Provider<SyncService>((ref) {
   final api = ref.read(apiClientProvider);
   final queue = ref.watch(syncQueueProvider);
-  return SyncService(api: api, queue: queue);
+  final service = SyncService(api: api, queue: queue);
+  ref.onDispose(() => service.dispose());
+  return service;
 });
 
 /// Sync status for UI

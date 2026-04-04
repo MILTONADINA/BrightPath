@@ -112,8 +112,9 @@ class SyncQueueManager {
   }
 
   Future<void> markSyncing(String id) async {
-    final op = _queue.firstWhere((o) => o.id == id);
-    op.status = SyncStatus.syncing;
+    final opIndex = _queue.indexWhere((o) => o.id == id);
+    if (opIndex == -1) return; // Operation already removed
+    _queue[opIndex].status = SyncStatus.syncing;
     await _persist();
   }
 
@@ -123,7 +124,9 @@ class SyncQueueManager {
   }
 
   Future<void> markFailed(String id, String error) async {
-    final op = _queue.firstWhere((o) => o.id == id);
+    final opIndex = _queue.indexWhere((o) => o.id == id);
+    if (opIndex == -1) return; // Operation already removed
+    final op = _queue[opIndex];
     op.retries++;
     op.lastError = error;
     op.status = op.retries >= maxRetries ? SyncStatus.failed : SyncStatus.pending;
@@ -131,7 +134,9 @@ class SyncQueueManager {
   }
 
   Future<void> markConflicted(String id, String reason) async {
-    final op = _queue.firstWhere((o) => o.id == id);
+    final opIndex = _queue.indexWhere((o) => o.id == id);
+    if (opIndex == -1) return; // Operation already removed
+    final op = _queue[opIndex];
     op.status = SyncStatus.conflicted;
     op.lastError = reason;
     await _persist();

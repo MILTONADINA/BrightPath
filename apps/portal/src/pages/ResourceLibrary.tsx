@@ -94,9 +94,9 @@ export default function ResourceLibrary() {
   );
 
   return (
-    <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
-      <Box sx={{ mb: { sm: 3 } ,  mb: 4 }}>
-        <Box sx={{ flexDirection: { sm: 'row' }, gap: { sm: 2 } ,  display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2.5 }}>
+    <Box sx={{ maxWidth: '80rem', mx: 'auto', px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 } }}>
+      <Box sx={{ mb: { xs: 4, sm: 3 } }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: 'flex-start', justifyContent: 'space-between', gap: { xs: 2.5, sm: 2 } }}>
           <Box sx={{ flex: 1 }}>
             <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Resource Library</Box>
             <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
@@ -110,7 +110,7 @@ export default function ResourceLibrary() {
         </Box>
       </Box>
 
-      <Box sx={{ flexDirection: { md: 'row' }, gap: { sm: 2 }, mb: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 2.5, mb: 4 }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 2.5, sm: 2 }, mb: { xs: 4, sm: 3 } }}>
         <Box sx={{ position: 'relative', flex: 1 }}>
           <SearchIcon sx={{ position: 'absolute', left: { sm: 12 }, top: '50%', transform: 'translateY(-50%)', height: { sm: 16 }, width: { sm: 16 }, color: 'text.secondary' }} />
           <Input
@@ -136,7 +136,7 @@ export default function ResourceLibrary() {
       </Box>
 
       {isLoading ? (
-        <Box sx={{ py: { sm: 6 }, fontSize: { sm: '1rem' } ,  textAlign: 'center', py: 8, fontSize: '1.25rem', color: 'text.secondary' }}>
+        <Box sx={{ textAlign: 'center', py: { xs: 8, sm: 6 }, fontSize: { xs: '1.25rem', sm: '1rem' }, color: 'text.secondary' }}>
           Loading resources...
         </Box>
       ) : filteredResources.length === 0 ? (
@@ -153,11 +153,11 @@ export default function ResourceLibrary() {
         </Card>
       ) : (
         <>
-          <Box sx={{ mb: { sm: 2 }, flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, gap: { sm: 1 } ,  mb: 3, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+          <Box sx={{ mb: { xs: 3, sm: 2 }, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', gap: { xs: 2, sm: 1 } }}>
             <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
               {filteredResources.length} resources found
             </Box>
-            <Box sx={{ gap: { sm: 1 } ,  display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: { xs: 1.5, sm: 1 } }}>
               <Badge variant="outline" sx={{ fontSize: { sm: '0.875rem' } }}>
                 {resources.filter(r => r.resource_type === 'course_material').length} Materials
               </Badge>
@@ -169,7 +169,7 @@ export default function ResourceLibrary() {
               </Badge>
             </Box>
           </Box>
-          <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
+          <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
             {filteredResources.map((resource) => (
               <SharedResourceCard
                 key={resource.id}

@@ -216,7 +216,8 @@ Severities: info (normal), warning (needs attention), critical (urgent)`;
     try {
       const data = await this.gatherTenantData(tenantId);
       return this.buildFallbackFromData(data);
-    } catch {
+    } catch (error) {
+      this.logger.error('getFallbackInsights failed', error instanceof Error ? error.message : error);
       return [{ category: 'academic', severity: 'info', title: 'Insights unavailable', description: 'Unable to generate insights at this time.', affectedCount: 0 }];
     }
   }

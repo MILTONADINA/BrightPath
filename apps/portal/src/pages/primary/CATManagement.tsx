@@ -120,7 +120,7 @@ const CATManagement: React.FC = () => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
           <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <AssignmentTurnedInIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
@@ -175,7 +175,7 @@ const CATManagement: React.FC = () => {
       {/* Filters */}
       <Card>
         <CardContent sx={{ pt: 3 }}>
-          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
             <Select value={selectedClass} onValueChange={setSelectedClass}>
               <SelectTrigger sx={{ width: '200px' }}>
                 <FilterListIcon sx={{ height: 16, width: 16, mr: 1 }} />

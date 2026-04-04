@@ -63,12 +63,13 @@ function SchoolAdminSignup() {
       </Box>
 
       <Paper
-        elevation={3}
+        elevation={0}
         sx={{
           width: "100%",
           maxWidth: 520,
           p: { xs: 3, sm: 4 },
           borderRadius: 3,
+          border: '1px solid rgba(0,0,0,0.08)',
         }}
       >
         {/* Header */}

@@ -21,6 +21,7 @@ describe('OnboardingController', () => {
     user_invitations_v2: { findFirst: jest.fn(), update: jest.fn() },
     profiles: { findUnique: jest.fn(), upsert: jest.fn() },
     user_roles: { create: jest.fn() },
+    audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $executeRaw: jest.fn(),
     $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) => cb(mockPrisma)),
   };

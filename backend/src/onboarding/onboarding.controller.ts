@@ -7,6 +7,7 @@ import {
   UseGuards,
   Request,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { OnboardingService } from './onboarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -110,6 +111,7 @@ export class OnboardingController {
    */
   @Get('invitation/:token')
   @ApiOperation({ summary: 'Look up an invitation by token' })
+  @Throttle({ long: { ttl: 60000, limit: 10 } }) // 10/min — prevent brute-force token guessing
   @Public()
   async getInvitationByToken(@Param('token') token: string) {
     try {
@@ -189,6 +191,22 @@ export class OnboardingController {
             role: invitation.role,
           },
         });
+
+        // 4. Audit log — track who accepted what role (RBAC audit trail)
+        await tx.audit_logs.create({
+          data: {
+            user_id: user.sub,
+            action: 'invitation_accepted',
+            details: {
+              invitation_id: invitation.id,
+              role: invitation.role,
+              invited_by: invitation.invited_by,
+              tenant_id: invitation.tenant_id,
+              school_id: invitation.school_id,
+            },
+            tenant_id: invitation.tenant_id,
+          },
+        }).catch(() => { /* non-blocking */ });
       });
 
       return { success: true };

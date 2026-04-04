@@ -100,25 +100,11 @@ export default function Footer() {
               Follow Us
             </Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Typography
-                component="a"
-                href="https://x.com/brightpath"
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="body2"
-                sx={{ color: 'text.secondary', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
-              >
-                X (Twitter)
+              <Typography variant="body2" sx={{ color: 'text.disabled' }}>
+                X (Coming Soon)
               </Typography>
-              <Typography
-                component="a"
-                href="https://linkedin.com/company/brightpath"
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="body2"
-                sx={{ color: 'text.secondary', textDecoration: 'none', '&:hover': { color: 'primary.main' } }}
-              >
-                LinkedIn
+              <Typography variant="body2" sx={{ color: 'text.disabled' }}>
+                LinkedIn (Coming Soon)
               </Typography>
             </Box>
           </Grid>

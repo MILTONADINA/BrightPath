@@ -20,7 +20,7 @@ class ApiClient {
 
   /// Android emulator → host localhost.  Switch to production URL via env.
   static const String _devBaseUrl = 'http://10.0.2.2:3000/api/v1';
-  static const String _prodBaseUrl = 'https://api.brightpath.school/api/v1';
+  static const String _prodBaseUrl = 'https://brightpath-1-8lx7.onrender.com/api/v1';
 
   static String get _baseUrl {
     // Use the compile-time env variable when set (CI / release builds).

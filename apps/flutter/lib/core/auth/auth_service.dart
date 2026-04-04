@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../api/api_client.dart';
 import '../monitoring/sentry_service.dart';
 import '../offline/sync_service.dart';
 import '../../features/messaging/providers/messages_providers.dart';
@@ -53,6 +54,7 @@ class AuthNotifier extends Notifier<AuthState> {
         status: AuthStatus.authenticated,
         user: session.user,
       );
+      await _fetchRolesAndTenant();
     } else {
       state = state.copyWith(status: AuthStatus.unauthenticated);
     }
@@ -62,6 +64,7 @@ class AuthNotifier extends Notifier<AuthState> {
       if (session != null) {
         await _storeTokens(session);
         state = state.copyWith(status: AuthStatus.authenticated, user: session.user);
+        await _fetchRolesAndTenant();
         SentryService.setUser(
           id: session.user.id,
           email: session.user.email,
@@ -73,6 +76,35 @@ class AuthNotifier extends Notifier<AuthState> {
         SentryService.setUser(); // Clear user context on logout
       }
     });
+  }
+
+  /// Fetch the user's roles and tenant ID from the backend after authentication.
+  Future<void> _fetchRolesAndTenant() async {
+    try {
+      final api = ref.read(apiClientProvider);
+
+      // Fetch roles from GET /auth/roles → { roles: ['admin', ...] }
+      final rolesResponse = await api.get<dynamic>('/auth/roles');
+      final rolesData = rolesResponse.data;
+      final rolesList = (rolesData is Map && rolesData['roles'] is List)
+          ? (rolesData['roles'] as List).map((r) => r.toString()).toList()
+          : <String>[];
+
+      // Fetch profile from GET /users/me/profile → { id, tenant_id, ... }
+      final profileResponse = await api.get<dynamic>('/users/me/profile');
+      final profileData = profileResponse.data;
+      final tenantId = (profileData is Map)
+          ? profileData['tenant_id']?.toString()
+          : null;
+
+      state = state.copyWith(
+        roles: rolesList,
+        tenantId: tenantId,
+      );
+    } catch (e) {
+      // Roles/profile fetch failed — user is authenticated but roles unknown
+      debugPrint('[Auth] Failed to fetch roles/profile: $e');
+    }
   }
 
   Future<void> signIn({required String email, required String password}) async {

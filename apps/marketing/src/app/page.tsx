@@ -9,6 +9,8 @@ import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import CloudOffIcon from '@mui/icons-material/CloudOff';
 import FormatQuoteIcon from '@mui/icons-material/FormatQuote';
 
+const PORTAL_URL = process.env.NEXT_PUBLIC_PORTAL_URL || 'https://app.brightpath.school';
+
 const features = [
   { title: 'Attendance', desc: 'Mark attendance in seconds. Works offline on any Android phone.', icon: EventAvailableIcon },
   { title: 'Grades & Reports', desc: 'Grade entry, report cards, transcripts — automated for every term.', icon: AssessmentIcon },
@@ -62,7 +64,7 @@ export default function HomePage() {
             One platform for pre-primary through university. Attendance, grades, fees, messaging — designed for African schools.
           </Typography>
           <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Button variant="contained" size="large" sx={{ bgcolor: 'white', color: 'primary.main', '&:hover': { bgcolor: 'grey.100' } }} href="https://app.brightpath.school">
+            <Button variant="contained" size="large" sx={{ bgcolor: 'white', color: 'primary.main', '&:hover': { bgcolor: 'grey.100' } }} href={PORTAL_URL}>
               Start Free Trial
             </Button>
             <Button variant="outlined" size="large" sx={{ borderColor: 'white', color: 'white' }} href="/pricing">
@@ -229,7 +231,7 @@ export default function HomePage() {
           <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
             Join thousands of African schools using BrightPath.
           </Typography>
-          <Button variant="contained" size="large" href="https://app.brightpath.school">
+          <Button variant="contained" size="large" href={PORTAL_URL}>
             Start Your Free Trial
           </Button>
         </Container>

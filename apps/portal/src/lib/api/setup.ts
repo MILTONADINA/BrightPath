@@ -8,6 +8,7 @@ export interface InitializeTenantInput {
   p_school_type: string;
   p_full_name: string;
   p_email: string;
+  p_timezone?: string;
 }
 
 export interface InitializeGroupTenantInput {
@@ -43,12 +44,20 @@ export const setupService = {
    * Initializes a new tenant for a standalone school signup.
    */
   async initializeTenant(params: InitializeTenantInput): Promise<void> {
+    const slug = params.p_school_name
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
     await backendApi.post('/organization/initialize', {
       setupType: 'standalone',
-      schoolName: params.p_school_name,
-      countryCode: params.p_country_code,
+      orgName: params.p_school_name,
+      slug,
+      countryPresetId: params.p_country_code,
       currency: params.p_currency,
-      schoolType: params.p_school_type,
+      timezone: params.p_timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+      locale: 'en',
       principalName: params.p_full_name,
       email: params.p_email,
     });
@@ -58,11 +67,20 @@ export const setupService = {
    * Initializes a new tenant/organization for a group signup.
    */
   async initializeGroupTenant(params: InitializeGroupTenantInput): Promise<void> {
+    const slug = params.p_organization_name
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
     await backendApi.post('/organization/initialize', {
       setupType: 'group',
       orgName: params.p_organization_name,
-      countryCode: params.p_country_code,
+      slug,
+      countryPresetId: params.p_country_code,
       currency: params.p_currency,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      locale: 'en',
       principalName: params.p_full_name,
       email: params.p_email,
     });

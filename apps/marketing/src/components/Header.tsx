@@ -17,6 +17,8 @@ import {
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 
+const PORTAL_URL = process.env.NEXT_PUBLIC_PORTAL_URL || 'https://app.brightpath.school';
+
 const navLinks = [
   { label: 'Features', href: '/features' },
   { label: 'Pricing', href: '/pricing' },
@@ -62,7 +64,7 @@ export default function Header() {
             ))}
             <Button
               variant="contained"
-              href="https://app.brightpath.school"
+              href={PORTAL_URL}
               sx={{ ml: 1, textTransform: 'none', fontWeight: 600 }}
             >
               Get Started
@@ -103,7 +105,7 @@ export default function Header() {
             <ListItem disablePadding>
               <ListItemButton
                 component="a"
-                href="https://app.brightpath.school"
+                href={PORTAL_URL}
                 onClick={() => setDrawerOpen(false)}
               >
                 <ListItemText

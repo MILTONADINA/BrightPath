@@ -18,9 +18,11 @@ describe('OnboardingController', () => {
   };
 
   const mockPrisma = {
-    user_invitations_v2: { findFirst: jest.fn() },
-    profiles: { findUnique: jest.fn() },
+    user_invitations_v2: { findFirst: jest.fn(), update: jest.fn() },
+    profiles: { findUnique: jest.fn(), upsert: jest.fn() },
+    user_roles: { create: jest.fn() },
     $executeRaw: jest.fn(),
+    $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) => cb(mockPrisma)),
   };
 
   const user = { sub: 'u1', tenant_id: 't1' };
@@ -73,7 +75,14 @@ describe('OnboardingController', () => {
     });
 
     it('should accept invitation', async () => {
-      mockPrisma.$executeRaw.mockResolvedValue(1);
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        id: 'inv-1', tenant_id: 't1', school_id: 's1', role: 'teacher',
+        status: 'pending', display_name: 'Test', email: 'test@test.com',
+        expires_at: new Date(Date.now() + 86400000),
+      });
+      mockPrisma.user_invitations_v2.update.mockResolvedValue({});
+      mockPrisma.profiles.upsert.mockResolvedValue({});
+      mockPrisma.user_roles.create.mockResolvedValue({});
       const result = await controller.acceptInvitation(user, { invitationToken: 'tok' } as any);
       expect(result).toEqual({ success: true });
     });

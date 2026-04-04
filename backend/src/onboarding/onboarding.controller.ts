@@ -138,12 +138,62 @@ export class OnboardingController {
     @Body() dto: AcceptInvitationDto,
   ) {
     try {
-      await this.prisma.$executeRaw`
-        SELECT accept_user_invitation(
-          ${dto.invitationToken}::text,
-          ${user.sub}::uuid
-        )
-      `;
+      // Find the pending invitation
+      const invitation = await this.prisma.user_invitations_v2.findFirst({
+        where: {
+          invitation_token: dto.invitationToken,
+          status: 'pending',
+        },
+      });
+
+      if (!invitation) {
+        return { success: false, error: 'Invitation not found or already accepted' };
+      }
+
+      if (invitation.expires_at < new Date()) {
+        return { success: false, error: 'Invitation has expired' };
+      }
+
+      // Execute all operations in a transaction
+      await this.prisma.$transaction(async (tx) => {
+        // 1. Mark invitation as accepted
+        await tx.user_invitations_v2.update({
+          where: { id: invitation.id },
+          data: {
+            status: 'accepted',
+            accepted_at: new Date(),
+          },
+        });
+
+        // 2. Create or update user profile with tenant assignment
+        await tx.profiles.upsert({
+          where: { id: user.sub },
+          update: {
+            tenant_id: invitation.tenant_id,
+            school_id: invitation.school_id,
+            full_name: invitation.display_name,
+            email: invitation.email,
+          },
+          create: {
+            id: user.sub,
+            tenant_id: invitation.tenant_id,
+            school_id: invitation.school_id,
+            full_name: invitation.display_name,
+            email: invitation.email,
+          },
+        });
+
+        // 3. Assign role to user
+        await tx.user_roles.create({
+          data: {
+            user_id: user.sub,
+            tenant_id: invitation.tenant_id,
+            school_id: invitation.school_id,
+            role: invitation.role,
+          },
+        });
+      });
+
       return { success: true };
     } catch (error) {
       return { success: false, error: String(error) };

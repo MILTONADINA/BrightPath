@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UsersController } from './users.controller';
 import { UsersService } from './users.service';
+import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
@@ -24,6 +25,10 @@ describe('UsersController', () => {
         {
           provide: UsersService,
           useValue: mockUsersService,
+        },
+        {
+          provide: SecurityService,
+          useValue: { executeTerminateAllOtherSessions: jest.fn(), terminateAllSessions: jest.fn() },
         },
       ],
     })

@@ -17,13 +17,13 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { AssessmentsService } from './assessments.service';
 import { CreateAssessmentDto } from './dto/create-assessment.dto';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 @ApiTags('Assessments')
 @ApiBearerAuth('supabase-jwt')
@@ -39,8 +39,8 @@ export class AssessmentsController {
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
-  create(@Body() createDto: CreateAssessmentDto, @Req() req: Request) {
-    const userId = req.user!.sub;
+  create(@Body() createDto: CreateAssessmentDto, @Req() req: AuthenticatedRequest) {
+    const userId = req.user.sub;
     return this.assessmentsService.create(createDto, userId);
   }
 
@@ -50,12 +50,13 @@ export class AssessmentsController {
   @ApiResponse({ status: 200, description: 'Assessments returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAll(
-    @Query('tenantId') tenantId: string,
     @Query('classId') classId: string,
     @Query('termId') termId: string,
     @Query('subjectId') subjectId: string,
     @Query('status') status: string,
+    @Req() req: AuthenticatedRequest,
   ) {
+    const tenantId = req.user.tenant_id || '';
     return this.assessmentsService.findAll(tenantId, {
       classId,
       termId,
@@ -70,7 +71,8 @@ export class AssessmentsController {
   @ApiResponse({ status: 200, description: 'Assessment returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
-  findOne(@Param('id', ParseUUIDPipe) id: string, @Query('tenantId') tenantId: string) {
+  findOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+    const tenantId = req.user.tenant_id || '';
     return this.assessmentsService.findOne(id, tenantId);
   }
 
@@ -80,7 +82,8 @@ export class AssessmentsController {
   @ApiResponse({ status: 200, description: 'Assessment statistics returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
-  getStatistics(@Param('id', ParseUUIDPipe) id: string, @Query('tenantId') tenantId: string) {
+  getStatistics(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+    const tenantId = req.user.tenant_id || '';
     return this.assessmentsService.getStatistics(id, tenantId);
   }
 
@@ -90,7 +93,8 @@ export class AssessmentsController {
   @ApiResponse({ status: 200, description: 'Assessment grades returned successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
-  findGrades(@Param('id', ParseUUIDPipe) id: string, @Query('tenantId') tenantId: string) {
+  findGrades(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+    const tenantId = req.user.tenant_id || '';
     return this.assessmentsService.findGrades(id, tenantId);
   }
 
@@ -105,8 +109,9 @@ export class AssessmentsController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateDto: UpdateAssessmentDto,
-    @Query('tenantId') tenantId: string,
+    @Req() req: AuthenticatedRequest,
   ) {
+    const tenantId = req.user.tenant_id || '';
     return this.assessmentsService.update(id, tenantId, updateDto);
   }
 
@@ -121,10 +126,10 @@ export class AssessmentsController {
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body('status') status: string,
-    @Query('tenantId') tenantId: string,
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const userId = req.user!.sub;
+    const tenantId = req.user.tenant_id || '';
+    const userId = req.user.sub;
     return this.assessmentsService.updateStatus(id, tenantId, status, userId);
   }
 
@@ -135,7 +140,8 @@ export class AssessmentsController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   @ApiResponse({ status: 404, description: 'Assessment not found' })
-  remove(@Param('id', ParseUUIDPipe) id: string, @Query('tenantId') tenantId: string) {
+  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest) {
+    const tenantId = req.user.tenant_id || '';
     return this.assessmentsService.delete(id, tenantId);
   }
 }

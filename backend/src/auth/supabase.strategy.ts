@@ -50,16 +50,41 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Invalid token: missing user ID');
     }
 
-    // Look up tenant_id from profiles table
+    // Look up tenant_id and account status from profiles table
     const userId = payload.sub as string;
     let tenant_id: string | null = null;
     try {
       const profile = await this.prisma.profiles.findUnique({
         where: { id: userId },
-        select: { tenant_id: true },
+        select: { tenant_id: true, status: true, updated_at: true },
       });
       tenant_id = profile?.tenant_id ?? null;
-    } catch {
+
+      // Reject locked accounts — but check for auto-unlock first (30 min)
+      if (profile?.status === 'locked') {
+        const AUTO_UNLOCK_MINUTES = 30;
+        const lockTime = (profile as { updated_at?: Date }).updated_at;
+        const minutesSinceLock = lockTime
+          ? (Date.now() - new Date(lockTime).getTime()) / 60000
+          : 0;
+
+        if (minutesSinceLock < AUTO_UNLOCK_MINUTES) {
+          this.logger.warn(`Locked account attempted API access: userId=${userId}`);
+          throw new UnauthorizedException(
+            'Account is locked due to too many failed login attempts. Please try again later or contact your administrator.',
+          );
+        }
+        // Auto-unlock: enough time has passed
+        await this.prisma.profiles.update({
+          where: { id: userId },
+          data: { status: 'active' },
+        });
+      }
+    } catch (error) {
+      // Re-throw UnauthorizedException (account locked)
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
       // Profile lookup failed — continue without tenant_id
       this.logger.warn(`Profile lookup failed for user ${userId}`);
     }

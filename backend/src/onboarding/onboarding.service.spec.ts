@@ -13,6 +13,11 @@ describe('OnboardingService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
     },
+    user_invitations_v2: {
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
     verification_codes: {
       create: jest.fn(),
       findUnique: jest.fn(),
@@ -65,8 +70,8 @@ describe('OnboardingService', () => {
 
   describe('createInvitation', () => {
     it('should create an invitation and send email', async () => {
-      mockPrismaService.user_invitations.findFirst.mockResolvedValue(null);
-      mockPrismaService.user_invitations.create.mockResolvedValue({ id: 'inv-1' });
+      mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
+      mockPrismaService.user_invitations_v2.create.mockResolvedValue({ id: 'inv-1' });
       mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
       const result = await service.createInvitation('tenant-1', 'admin-1', {
@@ -77,7 +82,7 @@ describe('OnboardingService', () => {
       expect(result.success).toBe(true);
       expect(result.invitation_id).toBe('inv-1');
       expect(result.notification_sent).toBe(true);
-      expect(mockPrismaService.user_invitations.create).toHaveBeenCalledWith(
+      expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
             email: 'teacher@school.edu',
@@ -96,7 +101,7 @@ describe('OnboardingService', () => {
     });
 
     it('should throw ConflictException when invitation already exists', async () => {
-      mockPrismaService.user_invitations.findFirst.mockResolvedValue({
+      mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue({
         id: 'existing-inv',
         email: 'teacher@school.edu',
         status: 'pending',
@@ -111,8 +116,8 @@ describe('OnboardingService', () => {
     });
 
     it('should normalise email to lowercase', async () => {
-      mockPrismaService.user_invitations.findFirst.mockResolvedValue(null);
-      mockPrismaService.user_invitations.create.mockResolvedValue({ id: 'inv-1' });
+      mockPrismaService.user_invitations_v2.findFirst.mockResolvedValue(null);
+      mockPrismaService.user_invitations_v2.create.mockResolvedValue({ id: 'inv-1' });
       mockEmailService.sendEmail.mockResolvedValue({ success: true });
 
       await service.createInvitation('tenant-1', 'admin-1', {
@@ -120,7 +125,7 @@ describe('OnboardingService', () => {
         role: 'teacher',
       });
 
-      expect(mockPrismaService.user_invitations.create).toHaveBeenCalledWith(
+      expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ email: 'teacher@school.edu' }),
         }),

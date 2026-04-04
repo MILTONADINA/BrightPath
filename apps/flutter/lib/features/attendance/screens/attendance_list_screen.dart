@@ -342,22 +342,41 @@ class _AttendanceMarkingBody extends ConsumerStatefulWidget {
 
 class _AttendanceMarkingBodyState
     extends ConsumerState<_AttendanceMarkingBody> {
-  late Map<String, bool> _attendance;
+  Map<String, bool> _attendance = {};
   bool _isSaving = false;
+  bool _isLoadingStudents = true;
+  String? _loadError;
   String _searchQuery = '';
-  late List<_Student> _students;
+  List<_Student> _students = [];
 
   @override
   void initState() {
     super.initState();
-    _students = List.generate(
-      widget.studentCount,
-      (i) => _Student(
-          id: 'student_$i',
-          name: 'Student ${i + 1}',
-          admissionNumber: 'ADM${1000 + i}'),
-    );
-    _attendance = {for (final s in _students) s.id: true};
+    _loadStudents();
+  }
+
+  Future<void> _loadStudents() async {
+    try {
+      final api = ref.read(apiClientProvider);
+      final response = await api.get<dynamic>('/enrollments/class/${widget.classId}');
+      final data = response.data;
+      // Backend returns an array of enrollment objects with nested `students`
+      final list = data is List ? data : <dynamic>[];
+      _students = list.map((e) {
+        final m = e as Map<String, dynamic>;
+        final s = m['students'] as Map<String, dynamic>? ?? {};
+        return _Student(
+          id: s['id']?.toString() ?? m['student_id']?.toString() ?? '',
+          name: '${s['first_name'] ?? ''} ${s['last_name'] ?? ''}'.trim(),
+          admissionNumber: s['admission_number']?.toString() ?? '',
+        );
+      }).toList();
+      _attendance = {for (final s in _students) s.id: true};
+      if (mounted) setState(() => _isLoadingStudents = false);
+    } catch (e) {
+      debugPrint('[Attendance] Failed to load students: $e');
+      if (mounted) setState(() { _isLoadingStudents = false; _loadError = e.toString(); });
+    }
   }
 
   int get _presentCount => _attendance.values.where((v) => v).length;
@@ -376,15 +395,28 @@ class _AttendanceMarkingBodyState
   Future<void> _save() async {
     setState(() => _isSaving = true);
 
-    final records = _students.map((s) => {
-      'studentId': s.id,
-      'status': (_attendance[s.id] ?? true) ? 'present' : 'absent',
-    }).toList();
+    final dateStr = DateTime.now().toIso8601String().split('T')[0];
+    final presentIds = _students
+        .where((s) => _attendance[s.id] == true)
+        .map((s) => s.id)
+        .toList();
+    final absentIds = _students
+        .where((s) => _attendance[s.id] != true)
+        .map((s) => s.id)
+        .toList();
 
-    final payload = {
+    // Backend BulkMarkAttendanceDto expects: { classId, date, studentIds, status }
+    final presentPayload = {
       'classId': widget.classId,
-      'date': DateTime.now().toIso8601String().split('T')[0],
-      'records': records,
+      'date': dateStr,
+      'studentIds': presentIds,
+      'status': 'present',
+    };
+    final absentPayload = {
+      'classId': widget.classId,
+      'date': dateStr,
+      'studentIds': absentIds,
+      'status': 'absent',
     };
 
     try {
@@ -392,9 +424,16 @@ class _AttendanceMarkingBodyState
       final isOnline = ref.read(isOnlineProvider);
 
       if (isOnline) {
-        await api.post<dynamic>('/attendance/records/bulk', data: payload);
+        if (presentIds.isNotEmpty) {
+          await api.post<dynamic>('/attendance/records/bulk', data: presentPayload);
+        }
+        if (absentIds.isNotEmpty) {
+          await api.post<dynamic>('/attendance/records/bulk', data: absentPayload);
+        }
       } else {
-        await _queueOffline(payload);
+        // Queue both payloads for offline sync
+        if (presentIds.isNotEmpty) await _queueOffline(presentPayload);
+        if (absentIds.isNotEmpty) await _queueOffline(absentPayload);
       }
 
       if (mounted) {
@@ -413,7 +452,8 @@ class _AttendanceMarkingBodyState
     } catch (e) {
       // Online save failed — fall through to offline queue
       try {
-        await _queueOffline(payload);
+        if (presentIds.isNotEmpty) await _queueOffline(presentPayload);
+        if (absentIds.isNotEmpty) await _queueOffline(absentPayload);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -450,6 +490,32 @@ class _AttendanceMarkingBodyState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
+    if (_isLoadingStudents) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_loadError != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.error_outline, size: 48, color: Colors.red),
+            const SizedBox(height: 16),
+            const Text('Failed to load students'),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: () {
+                setState(() { _isLoadingStudents = true; _loadError = null; });
+                _loadStudents();
+              },
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+
     final filtered = _filteredStudents;
 
     final saveBar = Padding(

@@ -16,6 +16,7 @@ import 'core/offline/sync_queue.dart';
 import 'core/offline/sync_service.dart';
 import 'core/desktop/tray_service.dart';
 import 'core/debug/sync_debug_overlay.dart';
+import 'core/offline/sync_status_banner.dart';
 import 'core/monitoring/sentry_service.dart';
 import 'core/database/app_database.dart';
 import 'core/database/database_provider.dart';
@@ -187,7 +188,9 @@ class BrightPathApp extends ConsumerWidget {
       //   PerformanceHud → debug-only overlay; transparent passthrough in release.
       builder: (context, child) {
         final gated = UpdateGate(child: child ?? const SizedBox.shrink());
-        final withPerf = PerformanceHud(child: gated);
+        // Production sync failure banner — shown when operations permanently fail
+        final withBanner = SyncStatusBanner(child: gated);
+        final withPerf = PerformanceHud(child: withBanner);
         // Debug sync overlay — only visible in debug builds
         return kDebugMode ? SyncDebugOverlay(child: withPerf) : withPerf;
       },

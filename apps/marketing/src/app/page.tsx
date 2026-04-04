@@ -69,7 +69,7 @@ export default function HomePage() {
             }}
           >
             Lighting the path for{' '}
-            <Box component="span" sx={{ color: '#0A0A0A', borderBottom: '3px solid #0A0A0A' }}>
+            <Box component="span" sx={{ color: '#0A0A0A' }}>
               Africa&apos;s scholars
             </Box>
           </Typography>

@@ -113,7 +113,7 @@ const HomeworkTracker: React.FC = () => {
     <>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
           <div>
             <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
               <DescriptionIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
@@ -168,7 +168,7 @@ const HomeworkTracker: React.FC = () => {
         {/* Filters */}
         <Card>
           <CardContent sx={{ pt: 3 }}>
-            <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
               <Box sx={{ flex: 1, position: 'relative' }}>
                 <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
                 <Input

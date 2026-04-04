@@ -79,11 +79,11 @@ class TeacherHomeScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                _QuickAction(icon: Icons.grade, label: 'Grades', onTap: () {}),
+                _QuickAction(icon: Icons.grade, label: 'Grades', onTap: () => context.go('/grades')),
                 const SizedBox(width: 12),
-                _QuickAction(icon: Icons.message, label: 'Messages', onTap: () {}),
+                _QuickAction(icon: Icons.message, label: 'Messages', onTap: () => context.go('/messages')),
                 const SizedBox(width: 12),
-                _QuickAction(icon: Icons.schedule, label: 'Timetable', onTap: () {}),
+                _QuickAction(icon: Icons.schedule, label: 'Timetable', onTap: () => context.go('/timetable')),
               ],
             ),
           ],

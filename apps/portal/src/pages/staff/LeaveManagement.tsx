@@ -83,7 +83,7 @@ export function StaffLeaveManagementPage() {
 
             {/* Leave Balance */}
             {leaveBalance && (
-                <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
                     <Card>
                         <CardHeader sx={{ pb: 1.5 }}>
                             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Annual Leave</CardTitle>

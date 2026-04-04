@@ -31,7 +31,7 @@ const Communication = () => {
     <>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <Box sx={{ flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, gap: { md: 1.5 } ,  display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2.5 }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', gap: { xs: 2.5, md: 1.5 } }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Box component="h1" sx={{ fontSize: { md: '1.875rem' }, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Communication Center</Box>
             <Box component="p" sx={{ fontSize: { md: '1rem' }, color: 'text.secondary', mt: { sm: 0.5 } }}>
@@ -47,10 +47,10 @@ const Communication = () => {
         </Box>
 
         {/* Statistics Cards */}
-        <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2.5, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+        <Box sx={{ display: 'grid', gap: { xs: 2.5, sm: 2 }, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' } }}>
           <Card>
             <CardHeader sx={{ pb: { sm: 1 }, p: { md: 3 } }}>
-              <Box sx={{ gap: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
                 <SendIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'primary.main' }} />
                 <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Total Sent</Box>
               </Box>
@@ -61,7 +61,7 @@ const Communication = () => {
           </Card>
           <Card>
             <CardHeader sx={{ pb: { sm: 1 }, p: { md: 3 } }}>
-              <Box sx={{ gap: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
                 <PeopleIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'success.main' }} />
                 <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Recipients</Box>
               </Box>
@@ -72,7 +72,7 @@ const Communication = () => {
           </Card>
           <Card>
             <CardHeader sx={{ pb: { sm: 1 }, p: { md: 3 } }}>
-              <Box sx={{ gap: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
                 <ChatIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'warning.main' }} />
                 <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Failed</Box>
               </Box>
@@ -83,7 +83,7 @@ const Communication = () => {
           </Card>
           <Card>
             <CardHeader sx={{ pb: { sm: 1 }, p: { md: 3 } }}>
-              <Box sx={{ gap: { sm: 1 } ,  display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 1 } }}>
                 <DescriptionIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'primary.main' }} />
                 <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Templates</Box>
               </Box>

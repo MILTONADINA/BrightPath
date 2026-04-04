@@ -132,7 +132,7 @@ const DevelopmentMilestones: React.FC = () => {
     <>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Header */}
-        <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
           <div>
             <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
               <StarIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
@@ -171,7 +171,7 @@ const DevelopmentMilestones: React.FC = () => {
         </Card>
 
         {/* Filters */}
-        <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
           <Box sx={{ flex: 1, position: 'relative' }}>
             <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
             <Input
@@ -205,7 +205,7 @@ const DevelopmentMilestones: React.FC = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <Box sx={{ gridTemplateColumns: { md: 'repeat(6, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(6, 1fr)' }, gap: 2 }}>
                 {Object.entries(domainConfig).map(([domain, config]) => {
                   const domainMilestones = milestones?.filter(m => m.domain === domain) || [];
                   const achieved = childProgress?.filter(

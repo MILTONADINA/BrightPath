@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/auth/auth_service.dart';
+import '../../../core/offline/connectivity_monitor.dart';
+import '../../../core/offline/sync_queue.dart';
+import '../../../core/offline/sync_service.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../../../core/responsive/responsive_builder.dart';
 
@@ -370,32 +375,76 @@ class _AttendanceMarkingBodyState
 
   Future<void> _save() async {
     setState(() => _isSaving = true);
+
+    final records = _students.map((s) => {
+      'studentId': s.id,
+      'status': (_attendance[s.id] ?? true) ? 'present' : 'absent',
+    }).toList();
+
+    final payload = {
+      'classId': widget.classId,
+      'date': DateTime.now().toIso8601String().split('T')[0],
+      'records': records,
+    };
+
     try {
-      await Future<void>.delayed(const Duration(milliseconds: 500));
+      final api = ref.read(apiClientProvider);
+      final isOnline = ref.read(isOnlineProvider);
+
+      if (isOnline) {
+        await api.post<dynamic>('/attendance/records/bulk', data: payload);
+      } else {
+        await _queueOffline(payload);
+      }
+
       if (mounted) {
+        final offlineLabel = isOnline ? '' : ' (offline — will sync when connected)';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-                'Attendance saved — $_presentCount present, $_absentCount absent'),
+                'Attendance saved — $_presentCount present, $_absentCount absent$offlineLabel'),
             action: SnackBarAction(label: 'Undo', onPressed: () {}),
             duration: const Duration(seconds: 5),
+            backgroundColor: isOnline ? null : Colors.orange.shade700,
           ),
         );
         widget.onSaved?.call(_presentCount, _absentCount);
       }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Saved offline — will sync when connected'),
-            backgroundColor: Colors.orange.shade700,
-          ),
-        );
-        widget.onSaved?.call(_presentCount, _absentCount);
+    } catch (e) {
+      // Online save failed — fall through to offline queue
+      try {
+        await _queueOffline(payload);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Saved offline — will sync when connected'),
+              backgroundColor: Colors.orange.shade700,
+            ),
+          );
+          widget.onSaved?.call(_presentCount, _absentCount);
+        }
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Failed to save attendance: $e')),
+          );
+        }
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
+  }
+
+  Future<void> _queueOffline(Map<String, dynamic> payload) async {
+    final syncQueue = ref.read(syncQueueProvider);
+    final tenantId = ref.read(authProvider).tenantId ?? '';
+    await syncQueue.enqueue(SyncOperation(
+      id: const Uuid().v4(),
+      type: SyncOperationType.create,
+      table: 'attendance_records',
+      data: payload,
+      tenantId: tenantId,
+    ));
   }
 
   @override

@@ -34,7 +34,7 @@ export function PhysicalBooksSearch({
   return (
     <Card>
       <CardContent sx={{ pt: 3 }}>
-        <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
           <Box sx={{ position: 'relative', flex: 1 }}>
             <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
             <Input
@@ -84,7 +84,7 @@ export function DigitalResourcesSearch({
   return (
     <Card>
       <CardContent sx={{ pt: 3 }}>
-        <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
           <Box sx={{ position: 'relative', flex: 1 }}>
             <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
             <Input

@@ -1,9 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class StatsService {
+  private readonly logger = new Logger(StatsService.name);
+
   constructor(private prisma: PrismaService) {}
 
   async getTenantId(userId: string) {
@@ -274,7 +276,8 @@ export class StatsService {
         tableCount: Number(tables?.[0]?.count || 0),
         timestamp: new Date().toISOString(),
       };
-    } catch {
+    } catch (error) {
+      this.logger.error('fetchSystemHealthMetrics failed', error instanceof Error ? error.message : error);
       return {
         database: 'disconnected',
         tableCount: 0,
@@ -297,7 +300,8 @@ export class StatsService {
         databaseSize: dbSize?.[0]?.size || 'unknown',
         timestamp: new Date().toISOString(),
       };
-    } catch {
+    } catch (error) {
+      this.logger.error('fetchPerformanceMetrics failed', error instanceof Error ? error.message : error);
       return { databaseSize: 'unknown', timestamp: new Date().toISOString() };
     }
   }
@@ -314,7 +318,8 @@ export class StatsService {
         this.prisma.invoices.count(),
       ]);
       return { students, staff, invoices, timestamp: new Date().toISOString() };
-    } catch {
+    } catch (error) {
+      this.logger.error('fetchLatestUsageSnapshot failed', error instanceof Error ? error.message : error);
       return null;
     }
   }
@@ -327,7 +332,8 @@ export class StatsService {
         where: { current_status: 'active' },
       });
       return { tenants, schools, totalStudents };
-    } catch {
+    } catch (error) {
+      this.logger.error('getNetworkAnalytics failed', error instanceof Error ? error.message : error);
       return null;
     }
   }
@@ -363,7 +369,8 @@ export class StatsService {
             ? Math.round((Number(r.present) / Number(r.total)) * 100)
             : 0,
       }));
-    } catch {
+    } catch (error) {
+      this.logger.error('getAttendanceByClass failed', error instanceof Error ? error.message : error);
       return [];
     }
   }
@@ -386,7 +393,8 @@ export class StatsService {
         methods[r.method] = Number(r.total);
       });
       return methods;
-    } catch {
+    } catch (error) {
+      this.logger.error('getRevenueByPaymentMethod failed', error instanceof Error ? error.message : error);
       return {};
     }
   }
@@ -411,7 +419,8 @@ export class StatsService {
         name: r.full_name,
         averageScore: Number(r.avg_pct),
       }));
-    } catch {
+    } catch (error) {
+      this.logger.error('getTopPerformers failed', error instanceof Error ? error.message : error);
       return [];
     }
   }
@@ -432,7 +441,8 @@ export class StatsService {
         }),
       ]);
       return { logins, assignmentSubmissions: assignments, period: '30d' };
-    } catch {
+    } catch (error) {
+      this.logger.error('fetchEngagementMetrics failed', error instanceof Error ? error.message : error);
       return [];
     }
   }
@@ -448,7 +458,8 @@ export class StatsService {
         }),
       ]);
       return { active, graduated, withdrawn, transferred };
-    } catch {
+    } catch (error) {
+      this.logger.error('getStudentEnrollmentStats failed', error instanceof Error ? error.message : error);
       return { active: 0, graduated: 0, withdrawn: 0, transferred: 0 };
     }
   }
@@ -476,7 +487,8 @@ export class StatsService {
           count,
         })),
       };
-    } catch {
+    } catch (error) {
+      this.logger.error('getOnboardingFunnelData failed', error instanceof Error ? error.message : error);
       return null;
     }
   }

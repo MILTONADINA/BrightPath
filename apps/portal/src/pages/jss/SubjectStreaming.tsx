@@ -68,7 +68,7 @@ const SubjectStreaming: React.FC = () => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <ExploreIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
@@ -131,7 +131,7 @@ const SubjectStreaming: React.FC = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 3 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(2, 1fr)' }, gap: 3 }}>
             {cbcPathways.map((pathway) => (
               <Box key={pathway.code} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', overflow: 'hidden' }}>
                 <div className={`${pathway.color} p-4 text-white`}>
@@ -176,7 +176,7 @@ const SubjectStreaming: React.FC = () => {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start' }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, alignItems: 'flex-start' }}>
             {[
               { step: 1, title: 'Self Assessment', description: 'Students complete interest and aptitude assessments' },
               { step: 2, title: 'Career Exploration', description: 'Explore career options and required qualifications' },

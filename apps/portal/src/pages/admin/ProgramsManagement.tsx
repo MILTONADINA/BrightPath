@@ -172,7 +172,7 @@ const ProgramsManagement = () => {
       </Box>
 
       {/* Stats */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' }, display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' } }}>
         <Card>
           <CardHeader sx={{ pb: 1 }}><CardDescription>Total Programs</CardDescription></CardHeader>
           <CardContent>
@@ -208,7 +208,7 @@ const ProgramsManagement = () => {
       {/* Search and Filter */}
       <Card>
         <CardContent sx={{ pt: 3 }}>
-          <Box sx={{ flexDirection: { md: 'row' }, display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
             <Box sx={{ position: 'relative', flex: 1 }}>
               <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
               <Input placeholder="Search programs..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} sx={{ pl: 5 }} />

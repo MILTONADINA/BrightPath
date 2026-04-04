@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 /// Parent Home Dashboard per UX_SPEC.md Section 3.3
 class ParentHomeScreen extends ConsumerWidget {
@@ -13,7 +14,7 @@ class ParentHomeScreen extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('BrightPath'),
         actions: [
-          IconButton(icon: const Icon(Icons.notifications_outlined), onPressed: () {}),
+          IconButton(icon: const Icon(Icons.notifications_outlined), onPressed: () => context.go('/messages')),
         ],
       ),
       body: SingleChildScrollView(
@@ -29,7 +30,7 @@ class ParentHomeScreen extends ConsumerWidget {
             // Grades card
             _SectionCard(
               title: 'Recent Grades',
-              trailing: TextButton(onPressed: () {}, child: const Text('View All')),
+              trailing: TextButton(onPressed: () => context.go('/grades'), child: const Text('View All')),
               child: const Column(
                 children: [
                   _GradeRow(subject: 'Mathematics', grade: 'A', percentage: 85),
@@ -43,7 +44,7 @@ class ParentHomeScreen extends ConsumerWidget {
             // Attendance card
             _SectionCard(
               title: 'Attendance',
-              trailing: TextButton(onPressed: () {}, child: const Text('Details')),
+              trailing: TextButton(onPressed: () => context.go('/home'), child: const Text('Details')),
               child: Column(
                 children: [
                   Row(
@@ -86,7 +87,7 @@ class ParentHomeScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
-                    onPressed: () {},
+                    onPressed: () => context.go('/payments/fees/current?name=Amina'),
                     icon: const Icon(Icons.phone_android),
                     label: const Text('Pay via M-Pesa'),
                     style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 48)),

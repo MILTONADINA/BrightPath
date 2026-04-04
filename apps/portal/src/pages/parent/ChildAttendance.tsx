@@ -224,7 +224,7 @@ const ChildAttendance = () => {
       ) : (
         <>
           {/* Student Info and Month Selector */}
-          <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' } ,  display: 'flex', flexDirection: 'column', gap: 2, alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, alignItems: { xs: 'flex-start', md: 'center' }, justifyContent: 'space-between' }}>
             <Card sx={{ width: { md: 'auto' } }}>
               <CardContent sx={{ pt: 3 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>

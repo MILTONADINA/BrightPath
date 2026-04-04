@@ -91,7 +91,7 @@ const CareerCounseling: React.FC = () => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' }, display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
           <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <ExploreIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
@@ -166,7 +166,7 @@ const CareerCounseling: React.FC = () => {
                   <CardDescription>Help students discover career paths aligned with their interests and abilities</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' }, display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
                     {careerClusters.map((cluster) => (
                       <Box key={cluster.code} className="hover:shadow-md transition-shadow" sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', overflow: 'hidden' }}>
                         <div className={`${cluster.color} p-3 text-white`}>
@@ -248,7 +248,7 @@ const CareerCounseling: React.FC = () => {
               <Card>
                 <CardHeader><CardTitle>Career Counseling Resources</CardTitle></CardHeader>
                 <CardContent>
-                  <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' }, display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(2, 1fr)' }, gap: 2 }}>
                     {[
                       { title: 'University Admissions Guide', description: 'Complete guide to KUCCPS and university applications', type: 'PDF' },
                       { title: 'Career Interest Assessment', description: 'Online assessment tool for students', type: 'Tool' },

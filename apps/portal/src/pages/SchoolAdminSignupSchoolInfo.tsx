@@ -154,7 +154,7 @@ export function SchoolAdminSignupSchoolInfo({
           {/* Currency & Timezone auto-populated from selected country */}
           {formData.country && (
             <Box sx={{ mt: { sm: 1.5, xs: 1 }, p: { sm: 1.5, xs: 1 }, borderRadius: '6px', border: 1, borderColor: 'divider', bgcolor: 'action.hover' }}>
-              <Box sx={{ gap: { sm: 1.5 } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 } }}>
                 <div>
                   <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Currency</Box>
                   <Box component="p" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600, color: 'primary.main' }}>

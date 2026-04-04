@@ -17,7 +17,7 @@ export function SchoolAdminSignupPersonalInfo({
 }: SchoolAdminSignupPersonalInfoProps) {
   return (
     <>
-      <Box sx={{ gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { sm: 2 } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 1.5 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', sm: 'repeat(2, 1fr)' }, gap: { xs: 1.5, sm: 2 } }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="firstName" sx={{ fontSize: { sm: '1rem' } }}>
             First name *

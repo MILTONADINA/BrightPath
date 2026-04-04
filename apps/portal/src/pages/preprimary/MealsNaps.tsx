@@ -139,7 +139,7 @@ const MealsNaps: React.FC = () => {
                   <CardDescription>Quick overview of meal times</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
                     {mealTypes.map(meal => {
                       const logged = getMealStatus(meal.value);
                       return (

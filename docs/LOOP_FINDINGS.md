@@ -440,3 +440,47 @@ Complete audit of Flutter mobile app: architecture, offline-first, security, cod
 - Flutter: 58/58 tests, 0 analyze errors
 - All screen files under 200 lines (original 914→141, 637→221, 576→256, 441→206)
 - Sync failure banner integrated for production UX
+
+## Loop 9 — DIMENSION I: RBAC BUSINESS LOGIC & PERMISSION COMPLETENESS — 2026-04-04T22:00:00Z
+
+### Baseline at loop start:
+- Files: 8,602
+- Backend: 742/742 tests passing
+
+### Scope:
+Complete RBAC audit: role definitions, guard implementation, endpoint coverage, privilege escalation, cross-role data access, parent-child isolation, frontend enforcement.
+
+### Findings (all fixed):
+
+#### MEDIUM — Dev role assignment has no ceiling (fixed)
+- /auth/dev/assign-role could self-assign platform_admin in dev/test
+- Fixed: blocked platform_admin, vendor, super_admin from self-assignment
+
+#### MEDIUM — Invitation lookup has no rate limiting (fixed)
+- GET /onboarding/invitation/:token is public with no throttle
+- Fixed: added @Throttle 10/min to prevent brute-force token guessing
+
+#### MEDIUM — Invitation acceptance missing audit trail (fixed)
+- acceptInvitation() created role assignment with no audit log
+- Fixed: added audit_logs.create inside transaction with invitation_id, role, invited_by
+
+### PASS findings:
+- 60+ roles with clear hierarchy (platform → governance → leadership → dept → admin → teaching → support → end user)
+- RolesGuard enforces tenant isolation + spoofing prevention at every endpoint
+- 95%+ endpoints have @Roles() decorator with correct role requirements
+- ParentChildGuard enforces parent→student link validation on all student data endpoints
+- @SkipRoles() used appropriately for user-data-only endpoints (notifications, messages, consents)
+- Frontend: comprehensive ProtectedRoute, useCapabilities, PermissionGate, RoleGate
+- Navigation filtering by role via useRoleNavigation (800+ lines of role-specific menu items)
+- Admin has full access within tenant — correct design for school management tool
+- Dev endpoint environment-gated (development/test only)
+
+### Verification:
+- Round 1: Grep verification of all 3 code fixes
+- Round 2: 742/742 backend tests passing (after mock fix for audit_logs)
+- Round 3: 17/17 role hierarchy tests passing
+- Last round = 0 issues
+
+### End state:
+- Backend: 742/742 tests passing
+- 3 RBAC gaps fixed, 0 remaining

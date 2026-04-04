@@ -78,6 +78,7 @@ export class TeacherService {
       where: { teacher_id: staffId, tenant_id: tenantId },
       select: { class_section_id: true },
       distinct: ['class_section_id'],
+      take: 100,
     });
 
     const studentCount = await this.prisma.student_enrollments.count({
@@ -192,6 +193,7 @@ export class TeacherService {
       where: { teacher_id: staffId, tenant_id: tenantId },
       select: { class_section_id: true },
       distinct: ['class_section_id'],
+      take: 100,
     });
     const classIds = classes.map((c) => c.class_section_id);
     return this.prisma.student_enrollments.findMany({
@@ -553,6 +555,7 @@ export class TeacherService {
         class_section_id: { in: classIds },
         tenant_id: tenantId,
       },
+      take: 500,
     });
 
     // Group grades by class_id + subject_id in memory

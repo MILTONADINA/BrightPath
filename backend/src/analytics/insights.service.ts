@@ -86,22 +86,22 @@ export class InsightsService {
       this.prisma.attendance_entries.findMany({
         where: { tenant_id: tenantId, created_at: { gte: thirtyDaysAgo } },
         select: { status: true, created_at: true },
-        take: 5000,
+        take: 500,
       }),
       this.prisma.grades.findMany({
         where: { tenant_id: tenantId, created_at: { gte: thirtyDaysAgo } },
         select: { marks_obtained: true, max_marks: true },
-        take: 2000,
+        take: 500,
       }),
       this.prisma.payments.findMany({
         where: { tenant_id: tenantId, created_at: { gte: thirtyDaysAgo } },
         select: { amount: true, status: true },
-        take: 1000,
+        take: 500,
       }),
       this.prisma.invoices.findMany({
         where: { tenant_id: tenantId },
         select: { total_amount: true, amount_paid: true, balance: true, status: true },
-        take: 1000,
+        take: 500,
       }),
     ]);
 

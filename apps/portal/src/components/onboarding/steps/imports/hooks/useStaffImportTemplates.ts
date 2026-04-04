@@ -4,7 +4,7 @@
  */
 import { getStaffImportContext, getDepartmentsForImport, getClassesForImport } from "@/lib/api/staff-import";
 import { useToast } from "@/hooks/useToast";
-import ExcelJS from "exceljs";
+
 import { exportAOAToExcel } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 import { prodConsole } from "@/lib/production-logger";
@@ -27,6 +27,7 @@ export function useStaffImportTemplates() {
     const data = [TEMPLATE_HEADERS, ...SAMPLE_ROWS];
 
     if (format === "xlsx") {
+      const ExcelJS = await import("exceljs");
       const workbook = new ExcelJS.Workbook();
       const ws = workbook.addWorksheet("Staff");
       ws.addRow(data[0]);

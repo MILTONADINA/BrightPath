@@ -3,7 +3,7 @@
  * Provides downloadable templates for bulk imports
  */
 
-import ExcelJS from "exceljs";
+import type ExcelJS from "exceljs";
 
 export interface TemplateField {
   name: string;
@@ -61,6 +61,7 @@ export async function downloadStudentsTemplate() {
     },
   ];
 
+  const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
 
   // Students sheet
@@ -160,6 +161,7 @@ export async function downloadStaffTemplate() {
     },
   ];
 
+  const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
 
   // Staff sheet
@@ -231,6 +233,7 @@ export async function downloadClassesTemplate() {
     },
   ];
 
+  const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
 
   // Classes sheet
@@ -299,6 +302,7 @@ export async function downloadFeesTemplate() {
     },
   ];
 
+  const ExcelJS = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
 
   // Fee Structures sheet

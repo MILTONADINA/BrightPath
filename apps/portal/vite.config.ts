@@ -216,6 +216,7 @@ export default defineConfig(({ mode }) => {
         manualChunks: {
           recharts: ['recharts'],
           pdf: ['jspdf', 'jspdf-autotable'],
+          exceljs: ['exceljs'],
         },
         // Optimize chunk file names
         chunkFileNames: "assets/js/[name]-[hash].js",

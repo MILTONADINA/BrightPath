@@ -139,14 +139,14 @@ export class AdvancedAnalyticsService {
       where: { student_id: { in: studentIds } },
       orderBy: { created_at: 'desc' },
       select: { student_id: true, marks_obtained: true, created_at: true },
-      take: 5000,
+      take: 500,
     });
 
     const allAttendance = await this.prisma.attendance_entries.findMany({
       where: { student_id: { in: studentIds } },
       orderBy: { created_at: 'desc' },
       select: { student_id: true, status: true, created_at: true },
-      take: 5000,
+      take: 500,
     });
 
     // Group results by student_id in memory
@@ -252,7 +252,7 @@ export class AdvancedAnalyticsService {
     const students = await this.prisma.students.findMany({
       where: { tenant_id: user.tenant_id, current_status: 'active' },
       select: { id: true },
-      take: 5000,
+      take: 500,
     });
 
     const studentIds = (students || []).map((s) => s.id);
@@ -277,7 +277,7 @@ export class AdvancedAnalyticsService {
         student_id: { in: studentIds },
       },
       select: { status: true },
-      take: 50000,
+      take: 500,
     });
 
     const presentCount = attendance.filter(
@@ -293,7 +293,7 @@ export class AdvancedAnalyticsService {
         student_id: { in: studentIds },
       },
       select: { created_at: true },
-      take: 50000,
+      take: 500,
     });
 
     return {
@@ -438,7 +438,7 @@ export class AdvancedAnalyticsService {
       include: {
         assessments: true,
       },
-      take: 10000,
+      take: 500,
     });
 
     // Group grades by class_section_id in memory

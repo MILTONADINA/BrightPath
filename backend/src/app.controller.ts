@@ -46,7 +46,7 @@ export class AppController {
         const { Resend } = await import('resend');
         const resend = new Resend(apiKey);
         await resend.emails.send({
-          from: process.env.MAIL_FROM || process.env.EMAIL_FROM || 'BrightPath <noreply@brightpath.school>',
+          from: process.env.MAIL_FROM || process.env.EMAIL_FROM || 'BrightPath <onboarding@resend.dev>',
           to: 'miltonadina@gmail.com',
           subject: `BrightPath Contact: ${dto.schoolName || dto.name}`,
           text: `Name: ${dto.name}\nEmail: ${dto.email}\nSchool: ${dto.schoolName || 'N/A'}\nCountry: ${dto.country || 'N/A'}\n\nMessage:\n${dto.message}`,

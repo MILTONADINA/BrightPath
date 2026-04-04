@@ -155,6 +155,12 @@ export class AuthController {
       throw new BadRequestException(`Invalid role: ${role}. Must be a valid UserRole value.`);
     }
 
+    // Prevent privilege escalation: cap at 'admin' level even in dev
+    const BLOCKED_DEV_ROLES = ['platform_admin', 'vendor', 'super_admin'];
+    if (BLOCKED_DEV_ROLES.includes(role)) {
+      throw new BadRequestException(`Role '${role}' cannot be self-assigned even in dev. Use database migration.`);
+    }
+
     try {
       // Check if user already has a role
       const existing = await this.prisma.$queryRaw<Array<{ role: string }>>`

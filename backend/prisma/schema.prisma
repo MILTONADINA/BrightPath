@@ -1447,6 +1447,7 @@ model country_presets {
   academic_year_end   Int?
   grading_system      Json?     @default("{}")
   created_at          DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime? @default(now()) @db.Timestamptz(6)
 
   @@index([created_at(sort: Desc)], map: "idx_country_presets_created_at")
   @@schema("public")
@@ -3070,6 +3071,7 @@ model message_recipients {
   read_at      DateTime?    @db.Timestamptz(6)
   deleted_at   DateTime?    @db.Timestamptz(6)
   created_at   DateTime     @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime?    @default(now()) @db.Timestamptz(6)
   messages     messages     @relation(fields: [message_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users        public_users @relation(fields: [recipient_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenant_id    String?      @db.Uuid
@@ -3091,6 +3093,7 @@ model messages {
   parent_message_id  String?              @db.Uuid
   sent_at            DateTime             @db.Timestamptz(6)
   created_at         DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime?            @default(now()) @db.Timestamptz(6)
   message_recipients message_recipients[]
   messages           messages?            @relation("messagesTomessages", fields: [parent_message_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   other_messages     messages[]           @relation("messagesTomessages")
@@ -3182,6 +3185,7 @@ model notifications {
   link_url     String?
   read_at      DateTime?    @db.Timestamptz(6)
   created_at   DateTime     @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime?    @default(now()) @db.Timestamptz(6)
   channel      String?      @default("in_app")
   status       String?      @default("pending")
   sent_at      DateTime?    @db.Timestamptz(6)
@@ -3230,6 +3234,7 @@ model org_users {
   organization_id String     @db.Uuid
   status          String?    @default("active")
   created_at      DateTime?  @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime?  @default(now()) @db.Timestamptz(6)
   users           auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@id([user_id, organization_id])
@@ -3333,6 +3338,7 @@ model payment_history {
   notes        String?
   created_at   DateTime? @default(now()) @db.Timestamptz(6)
   updated_at   DateTime? @default(now()) @db.Timestamptz(6)
+  deleted_at   DateTime? @db.Timestamptz(6)
   payments     payments? @relation(fields: [payment_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   profiles     profiles? @relation(fields: [performed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants      tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3621,9 +3627,10 @@ model program_courses {
   year_level Int
   semester   Int
   is_core    Boolean  @default(true)
-  created_at DateTime @default(now()) @db.Timestamptz(6)
-  courses    courses  @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  programs   programs @relation(fields: [program_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  created_at DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
+  courses    courses   @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  programs   programs  @relation(fields: [program_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([program_id, course_id])
   @@index([course_id], map: "idx_program_courses_course")
@@ -3843,6 +3850,7 @@ model security_audit_log {
   resolved_by                                 String?       @db.Uuid
   resolved_at                                 DateTime?     @db.Timestamptz(6)
   created_at                                  DateTime?     @default(now()) @db.Timestamptz(6)
+  updated_at                                  DateTime?     @default(now()) @db.Timestamptz(6)
   users_security_audit_log_resolved_byTousers public_users? @relation("security_audit_log_resolved_byTousers", fields: [resolved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                                     tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users_security_audit_log_user_idTousers     public_users? @relation("security_audit_log_user_idTousers", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -3936,6 +3944,7 @@ model sports_team_members {
   joined_date   DateTime?    @default(dbgenerated("CURRENT_DATE")) @db.Date
   status        String?      @default("active")
   created_at    DateTime?    @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime?    @default(now()) @db.Timestamptz(6)
   students      students     @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   sports_teams  sports_teams @relation(fields: [team_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants       tenants      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -4067,6 +4076,7 @@ model staff_departments {
   joined_at     DateTime?   @default(now()) @db.Timestamptz(6)
   left_at       DateTime?   @db.Timestamptz(6)
   created_at    DateTime?   @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime?   @default(now()) @db.Timestamptz(6)
   departments   departments @relation(fields: [department_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   staff         staff       @relation(fields: [staff_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants       tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -4329,6 +4339,7 @@ model student_house_assignments {
   academic_year_id String         @db.Uuid
   role             String?        @db.VarChar(50)
   created_at       DateTime       @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime?      @default(now()) @db.Timestamptz(6)
   is_active        Boolean?       @default(true)
   start_date       DateTime?      @default(dbgenerated("CURRENT_DATE")) @db.Date
   end_date         DateTime?      @db.Date
@@ -5379,6 +5390,7 @@ model user_invitations {
   expires_at  DateTime  @db.Timestamptz(6)
   accepted_at DateTime? @db.Timestamptz(6)
   created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
   profiles    profiles? @relation(fields: [invited_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants     tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -5449,6 +5461,7 @@ model user_mfa {
   verified_at            DateTime?  @db.Timestamptz(6)
   last_used_at           DateTime?  @db.Timestamptz(6)
   created_at             DateTime?  @default(now()) @db.Timestamptz(6)
+  updated_at             DateTime?  @default(now()) @db.Timestamptz(6)
   users                  auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([user_id, method])
@@ -5507,6 +5520,7 @@ model user_sessions {
   expires_at     DateTime   @db.Timestamptz(6)
   ended_at       DateTime?  @db.Timestamptz(6)
   is_active      Boolean?   @default(true)
+  updated_at     DateTime?  @default(now()) @db.Timestamptz(6)
   tenants        tenants?   @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   users          auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -5622,6 +5636,7 @@ model verification_codes {
   code       String
   expires_at DateTime  @db.Timestamptz(6)
   created_at DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at DateTime? @default(now()) @db.Timestamptz(6)
   verified   Boolean?  @default(false)
 
   @@index([identifier, code], map: "idx_verification_codes_identifier")
@@ -5636,6 +5651,7 @@ model backup_codes {
   is_used    Boolean?   @default(false)
   used_at    DateTime?  @db.Timestamptz(6)
   created_at DateTime?  @default(now()) @db.Timestamptz(6)
+  updated_at DateTime?  @default(now()) @db.Timestamptz(6)
   users      auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([user_id], map: "idx_backup_codes_user")
@@ -5654,6 +5670,7 @@ model trusted_devices {
   ip_address         String?
   last_used_at       DateTime?  @default(now()) @db.Timestamptz(6)
   created_at         DateTime?  @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime?  @default(now()) @db.Timestamptz(6)
   users              auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([user_id, device_fingerprint])
@@ -5670,6 +5687,7 @@ model login_attempts {
   success        Boolean
   failure_reason String?
   created_at     DateTime?   @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime?   @default(now()) @db.Timestamptz(6)
   users          auth_users? @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenant_id      String?     @db.Uuid
 
@@ -5692,6 +5710,7 @@ model security_audit_events {
   resolved_at                                    DateTime?   @db.Timestamptz(6)
   resolved_by                                    String?     @db.Uuid
   created_at                                     DateTime?   @default(now()) @db.Timestamptz(6)
+  updated_at                                     DateTime?   @default(now()) @db.Timestamptz(6)
   users_security_audit_events_resolved_byTousers auth_users? @relation("security_audit_events_resolved_byTousers", fields: [resolved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                                        tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users_security_audit_events_user_idTousers     auth_users? @relation("security_audit_events_user_idTousers", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -5706,6 +5725,7 @@ model credit_note_applications {
   invoice_id     String       @db.Uuid
   amount_applied Decimal      @db.Decimal(10, 2)
   applied_at     DateTime     @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime?    @default(now()) @db.Timestamptz(6)
   applied_by     String?      @db.Uuid
   tenant_id      String?      @db.Uuid
   credit_notes   credit_notes @relation(fields: [credit_note_id], references: [id], onDelete: Cascade, onUpdate: NoAction)

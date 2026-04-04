@@ -94,3 +94,4 @@ key.properties
 *.jks
 *.keystore
 .claude/worktrees/
+.vercel

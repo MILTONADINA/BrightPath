@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/useToast";
 import { prodConsole } from "@/lib/production-logger";
 import { orgBasicsSchema, type OrgBasicsForm, type CountryPreset } from "./orgBasicsSchema";
 
-export function useOrgBasicsForm() {
+export function useOrgBasicsForm(onNext?: () => void) {
   const [countryPresets, setCountryPresets] = useState<CountryPreset[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -31,6 +31,7 @@ export function useOrgBasicsForm() {
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     },
     mode: "onTouched",
+    reValidateMode: "onChange",
   });
 
   // Handler for when form validation fails
@@ -42,6 +43,7 @@ export function useOrgBasicsForm() {
 
     prodConsole.warn("[OrgBasicsStep] Form validation failed:", errorMessages);
 
+    const firstErrorKey = Object.keys(formErrors)[0];
     const firstError = Object.values(formErrors)[0];
     let errorMessage = "Please fill in all required fields correctly.";
 
@@ -56,6 +58,21 @@ export function useOrgBasicsForm() {
       description: `${errorMessage} (Fields: ${fieldNames})`,
       variant: "destructive",
     });
+
+    // Scroll to the first field with an error
+    if (firstErrorKey) {
+      const errorElement =
+        document.getElementById(firstErrorKey) ||
+        document.querySelector(`[name="${firstErrorKey}"]`) ||
+        document.getElementById(`${firstErrorKey}-error`);
+      if (errorElement) {
+        errorElement.scrollIntoView({ behavior: "smooth", block: "center" });
+        // Focus the field if possible
+        if ("focus" in errorElement && typeof (errorElement as HTMLElement).focus === "function") {
+          (errorElement as HTMLElement).focus();
+        }
+      }
+    }
   };
 
   const selectedCountry = watch("countryPresetId") ?? "";
@@ -183,7 +200,13 @@ export function useOrgBasicsForm() {
         description: "Organization basics saved successfully",
       });
 
-      window.location.reload();
+      // Advance to the next onboarding step instead of reloading the page
+      if (onNext) {
+        onNext();
+      } else {
+        // Fallback: reload if no onNext callback (should not happen in practice)
+        window.location.reload();
+      }
 
     } catch (error) {
       prodConsole.error("Failed to save org basics:", error);

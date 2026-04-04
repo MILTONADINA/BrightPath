@@ -130,9 +130,16 @@ export function useAuthRedirect() {
         navigate("/student/home", { replace: true });
       } else if (hasRole && hasRole("parent")) {
         navigate("/parent/home", { replace: true });
+      } else if (hasTenantId) {
+        // User has a tenant_id but no recognized portal role — send to admin dashboard.
+        // The dashboard's SetupChecklist will guide them through remaining setup.
+        prodConsole.log(
+          "[Auth] No roles matched but user has tenant_id, redirecting to admin dashboard"
+        );
+        navigate("/admin/dashboard", { replace: true });
       } else {
         prodConsole.log(
-          "[Auth] No roles matched, defaulting to setup-required"
+          "[Auth] No roles matched and no tenant_id, defaulting to setup-required"
         );
         navigate("/setup-required", { replace: true });
       }

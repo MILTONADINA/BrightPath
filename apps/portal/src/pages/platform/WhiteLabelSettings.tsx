@@ -51,9 +51,9 @@ const DEFAULT_CONFIG: WhiteLabelConfig = {
   secondary_color: "#a855f7",
   accent_color: "#22c55e",
   enable_custom_domains: true,
-  default_domain: "brightpath.edu",
+  default_domain: "brightpath.school",
   footer_text: "© 2026 BrightPath. All rights reserved.",
-  support_email: "support@brightpath.edu",
+  support_email: "support@brightpath.school",
   support_phone: "+254 700 000 000",
 };
 
@@ -323,7 +323,7 @@ export default function WhiteLabelSettings() {
                   <Input
                     value={config.default_domain}
                     onChange={(e) => setConfig({ ...config, default_domain: e.target.value })}
-                    placeholder="brightpath.edu"
+                    placeholder="brightpath.school"
                   />
                   <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Tenants will be accessible at: tenant-slug.{config.default_domain}

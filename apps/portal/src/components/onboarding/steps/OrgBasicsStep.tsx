@@ -15,7 +15,7 @@ import { ContactSection } from "./org-basics/ContactSection";
 import { SchoolCharacteristicsSection } from "./org-basics/SchoolCharacteristicsSection";
 import { AdditionalInfoSection } from "./org-basics/AdditionalInfoSection";
 
-export function OrgBasicsStep({ _onNext }: OnboardingStepProps) {
+export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
   const {
     register,
     handleSubmit,
@@ -28,7 +28,7 @@ export function OrgBasicsStep({ _onNext }: OnboardingStepProps) {
     selectedCountry,
     isLoading,
     isSaving,
-  } = useOrgBasicsForm();
+  } = useOrgBasicsForm(onNext);
 
   if (isLoading) {
     return (
@@ -70,6 +70,12 @@ export function OrgBasicsStep({ _onNext }: OnboardingStepProps) {
           />
 
           <AdditionalInfoSection register={register} errors={errors} />
+
+          {Object.keys(errors).length > 0 && (
+            <Box sx={{ p: 1.5, bgcolor: 'error.light', borderRadius: 1, color: 'error.dark', fontSize: '0.875rem' }}>
+              Please fix the highlighted errors above before continuing.
+            </Box>
+          )}
 
           <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', pt: 2, borderTop: 1, borderColor: 'divider' }}>
             <Button type="submit" disabled={isSaving}>

@@ -5,7 +5,7 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchIncompleteOnboardingState } from "@/lib/api/settings";
 import { Button } from "@/components/ui/button";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { prodConsole } from "@/lib/production-logger";
 import Box from "@mui/material/Box";
 
@@ -17,9 +17,22 @@ import Box from "@mui/material/Box";
  */
 export default function SetupRequired() {
   const navigate = useNavigate();
-  const { signOut, user } = useAuth();
+  const { signOut, user, profile } = useAuth();
   const [checking, setChecking] = useState(true);
   const [hasOnboardingState, setHasOnboardingState] = useState(false);
+  const hasRedirected = useRef(false);
+
+  // If the user already has a tenant_id, they don't belong on this page.
+  // Redirect to dashboard immediately.
+  useEffect(() => {
+    if (!profile || hasRedirected.current) return;
+    const hasTenantId = "tenant_id" in profile && !!profile.tenant_id;
+    if (hasTenantId) {
+      hasRedirected.current = true;
+      prodConsole.log("[SetupRequired] User has tenant_id, redirecting to admin dashboard");
+      navigate("/admin/dashboard", { replace: true });
+    }
+  }, [profile, navigate]);
 
   useEffect(() => {
     async function checkOnboardingState() {
@@ -27,7 +40,10 @@ export default function SetupRequired() {
         setChecking(false);
         return;
       }
-      
+
+      // If we already redirected due to tenant_id, skip the rest
+      if (hasRedirected.current) return;
+
       // DEBUG: Trace execution
       prodConsole.log(`[SetupRequired] Checking state for user ${user.id}`);
 

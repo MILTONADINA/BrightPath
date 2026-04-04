@@ -528,9 +528,9 @@ Complete audit of all payment flows: M-Pesa, Stripe, Airtel, MTN, fee structures
 - Any authenticated user could send reminders for any invoice
 - Fixed: verify user's tenant_id matches invoice's tenant_id
 
-### DOCUMENTED (external blockers):
-- M-Pesa STK push is stub (needs live Daraja credentials)
-- No refund API (needs design — schema exists, endpoints don't)
+### PREVIOUSLY DEFERRED — NOW FIXED:
+- M-Pesa STK push: replaced stub with real Daraja API (simulation fallback when no credentials)
+- Refund API: built complete CRUD with 7 endpoints, approval workflow, amount validation, soft deletes, audit logging
 
 ### PASS findings:
 - Transaction-wrapped payment creation with overpayment guard

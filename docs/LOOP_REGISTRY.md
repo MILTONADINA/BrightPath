@@ -11,4 +11,4 @@
 | 7 | G — Marketing Website Full Audit | 2026-04-04T16:30Z | 15 | 0 | 9 fixes: SEO metadata, 404/error pages, sitemap, robots, form validation, homepage split, design consistency, URL consolidation | COMPLETE |
 | 8 | H — Flutter App Complete Mobile Audit | 2026-04-04T21:00Z | 22 | 0 | 4 god screens split + sync failure banner (1 cert pin external blocker documented) | COMPLETE |
 | 9 | I — RBAC Business Logic & Permissions | 2026-04-04T22:00Z | 4 | 0 | 3 fixes: dev role ceiling, invitation throttle, acceptance audit log | COMPLETE |
-| 10 | J — Payment Integrations Financial Audit | 2026-04-05T00:00Z | 12 | 0 | 8 fixes: float→int arithmetic, receipt uniqueness, webhook idempotency, secret exposure, race condition, cooldown, tenant check | COMPLETE |
+| 10 | J — Payment Integrations Financial Audit | 2026-04-05T00:00Z | 17 | 0 | 10 fixes: float→int arithmetic, receipt uniqueness, webhook idempotency, secret exposure, race condition, cooldown, tenant check + M-Pesa Daraja implementation + refund API (7 endpoints) | COMPLETE |

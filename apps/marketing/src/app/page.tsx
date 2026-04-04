@@ -54,21 +54,21 @@ const stats = [
 export default function HomePage() {
   return (
     <Box>
-      {/* Hero Section */}
-      <Box sx={{ bgcolor: 'primary.main', color: 'white', py: { xs: 8, md: 12 }, textAlign: 'center' }}>
-        <Container maxWidth="md">
-          <Typography variant="h2" sx={{ fontWeight: 700, mb: 2, fontSize: { xs: '2rem', md: '3rem' } }}>
-            School Management for Africa
+      {/* Hero */}
+      <Box sx={{ bgcolor: 'primary.main', color: 'white', py: { xs: 5, md: 7 }, textAlign: 'center' }}>
+        <Container maxWidth="sm">
+          <Typography variant="h4" sx={{ fontWeight: 700, mb: 1, fontSize: { xs: '1.5rem', md: '2rem' } }}>
+            Run your school from one place
           </Typography>
-          <Typography variant="h5" sx={{ mb: 4, opacity: 0.9, fontSize: { xs: '1rem', md: '1.25rem' } }}>
-            One platform for pre-primary through university. Attendance, grades, fees, messaging — designed for African schools.
+          <Typography sx={{ mb: 3, opacity: 0.85, fontSize: '0.95rem' }}>
+            Attendance, grades, fees, messaging. Built for Africa.
           </Typography>
-          <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Button variant="contained" size="large" sx={{ bgcolor: 'white', color: 'primary.main', '&:hover': { bgcolor: 'grey.100' } }} href={PORTAL_URL}>
-              Start Free Trial
+          <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center' }}>
+            <Button variant="contained" sx={{ bgcolor: 'white', color: 'primary.main', fontWeight: 600, px: 3, '&:hover': { bgcolor: 'grey.100' } }} href={PORTAL_URL}>
+              Get Started Free
             </Button>
-            <Button variant="outlined" size="large" sx={{ borderColor: 'white', color: 'white' }} href="/pricing">
-              See Pricing
+            <Button variant="outlined" sx={{ borderColor: 'rgba(255,255,255,0.6)', color: 'white', px: 3 }} href="/pricing">
+              Pricing
             </Button>
           </Box>
         </Container>

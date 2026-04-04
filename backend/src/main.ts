@@ -48,6 +48,15 @@ async function bootstrap() {
     }),
   );
 
+  // API responses should not be cached by proxies/CDNs (prevents stale data + data leakage)
+  app.use((_req: unknown, res: { setHeader: (k: string, v: string) => void }, next: () => void) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    res.setHeader('Surrogate-Control', 'no-store');
+    next();
+  });
+
   // Enable CORS — production restricts to FRONTEND_URL only
   const isProduction = process.env.NODE_ENV === 'production';
   const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, ''); // strip trailing slash

@@ -6,7 +6,7 @@
 import { useState, useCallback } from "react";
 import { useQuery, UseQueryOptions, UseQueryResult } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
-import { offlineStorage, STORES } from "@/lib/offlineStorage";
+import { offlineStorage, STORES } from "@/lib/offline/offlineStorage";
 import { isOffline, useIsOnline } from "@/lib/offlineMode";
 import { prodConsole } from "@/lib/production-logger";
 import { toast } from "sonner";

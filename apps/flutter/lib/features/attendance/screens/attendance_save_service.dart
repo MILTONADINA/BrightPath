@@ -117,6 +117,7 @@ class AttendanceSaveService {
       id: const Uuid().v4(),
       type: SyncOperationType.create,
       table: 'attendance_records',
+      entityId: payload['sessionId'] as String? ?? const Uuid().v4(),
       data: payload,
       tenantId: tenantId,
     ),);

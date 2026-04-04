@@ -15,6 +15,7 @@ describe('EnrollmentsService', () => {
       createMany: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
     class_sections: {
@@ -167,13 +168,13 @@ describe('EnrollmentsService', () => {
     it('should delete an enrollment after verifying ownership', async () => {
       const mockEnrollment = { id: 'enroll-1', tenant_id: 'tenant-1' };
       mockPrismaService.student_enrollments.findFirst.mockResolvedValue(mockEnrollment);
-      mockPrismaService.student_enrollments.delete.mockResolvedValue(mockEnrollment);
+      mockPrismaService.student_enrollments.deleteMany.mockResolvedValue({ count: 1 });
 
       const result = await service.delete('tenant-1', 'enroll-1');
 
-      expect(result.id).toBe('enroll-1');
-      expect(mockPrismaService.student_enrollments.delete).toHaveBeenCalledWith({
-        where: { id: 'enroll-1' },
+      expect(result.count).toBe(1);
+      expect(mockPrismaService.student_enrollments.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'enroll-1', tenant_id: 'tenant-1' },
       });
     });
   });

@@ -34,9 +34,6 @@ export class ExportController {
   /**
    * Get students data as JSON (for frontend data fetching)
    */
-  @ApiOperation({ summary: 'Export students as JSON' })
-  @ApiResponse({ status: 200, description: 'Export students as JSON' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('students/json')
   @ApiOperation({ summary: 'Get students data as JSON' })
   async getStudentsJson(@Req() req: AuthenticatedRequest) {
@@ -91,9 +88,6 @@ export class ExportController {
     });
   }
 
-  @ApiOperation({ summary: 'Export staff as JSON' })
-  @ApiResponse({ status: 200, description: 'Export staff as JSON' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   /**
    * Get staff data as JSON (for frontend data fetching)
    */

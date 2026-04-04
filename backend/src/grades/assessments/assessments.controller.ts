@@ -27,10 +27,6 @@ import { AuthenticatedRequest } from '../../auth/authenticated-request.interface
 export class AssessmentsController {
   constructor(private readonly gradesService: GradesService) {}
 
-  @ApiOperation({ summary: 'Create grade assessment' })
-  @ApiResponse({ status: 201, description: 'Create grade assessment' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @ApiOperation({ summary: 'Create an assessment' })
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)

@@ -95,29 +95,11 @@ export default function SetupRequired() {
         prodConsole.log(`[SetupRequired] Found state: ${JSON.stringify(onboardingState)}`);
 
         if (onboardingState) {
+          // Incomplete onboarding found — redirect to signup to complete setup
           setDiagnosis("has_onboarding_state");
-          const persona = onboardingState.persona || "school_admin";
-
-          const personaToRoute: Record<string, string> = {
-            'school_admin': 'school-admin',
-            'school-admin': 'school-admin',
-            'end_user': 'end-user',
-            'end-user': 'end-user',
-            'user': 'end-user',
-            'teacher': 'end-user',
-            'student': 'end-user',
-            'parent': 'end-user',
-            'owner': 'school-admin',
-            'admin': 'school-admin',
-            'platform_admin': 'school-admin',
-          };
-
-          const routePersona = personaToRoute[persona] || persona.replace(/_/g, "-");
-          prodConsole.log(`[SetupRequired] Persona: ${persona}, Route: /onboarding/${routePersona}`);
-
-          setTimeout(() => {
-            navigate(`/onboarding/${routePersona}`, { replace: true });
-          }, 1000);
+          const email = user?.email || "";
+          prodConsole.log(`[SetupRequired] Incomplete onboarding, redirecting to signup`);
+          navigate(`/school-admin/signup?email=${encodeURIComponent(email)}`, { replace: true });
         } else {
           prodConsole.log("[SetupRequired] No tenant, no onboarding state — offering setup recovery");
           setDiagnosis("no_tenant");

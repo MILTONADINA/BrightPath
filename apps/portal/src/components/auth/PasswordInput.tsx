@@ -66,7 +66,7 @@ export function PasswordInput({
   }, []);
 
   // Password requirements
-  const hasMinLength = value.length >= 8;
+  const hasMinLength = value.length >= 12;
   const hasUpperCase = /[A-Z]/.test(value);
   const hasLowerCase = /[a-z]/.test(value);
   const hasNumber = /[0-9]/.test(value);
@@ -141,7 +141,7 @@ export function PasswordInput({
       {showStrength && (isFocused || value.length > 0) && !showMatchIndicator && (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, ml: 1.5 }}>
           {[
-            { met: hasMinLength, text: "At least 8 characters" },
+            { met: hasMinLength, text: "At least 12 characters" },
             { met: hasUpperCase, text: "One uppercase letter" },
             { met: hasLowerCase, text: "One lowercase letter" },
             { met: hasNumber, text: "One number" },

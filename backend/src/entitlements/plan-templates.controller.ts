@@ -29,9 +29,6 @@ export class PlanTemplatesController {
    * Get active plan templates.
    * Used by Index.tsx pricing section and UpgradeRequestDialog.
    */
-  @ApiOperation({ summary: 'List plan templates' })
-  @ApiResponse({ status: 200, description: 'List plan templates' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get()
   @SkipRoles() // Any authenticated user can view plan templates (pricing page)
   @ApiOperation({ summary: 'Get active plan templates' })

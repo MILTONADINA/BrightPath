@@ -88,8 +88,8 @@ export class CommunicationService {
       throw new ForbiddenException('Message not found or access denied');
     }
 
-    return this.prisma.messages.delete({
-      where: { id },
+    return this.prisma.messages.deleteMany({
+      where: { id, tenant_id: tenantId },
     });
   }
 

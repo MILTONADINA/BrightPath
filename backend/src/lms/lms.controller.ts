@@ -43,9 +43,6 @@ export class LmsController {
    * Returns course materials with detailed information including course and unit
    * For now returns empty array - to be implemented with actual data
    */
-  @ApiOperation({ summary: 'List learning materials with details' })
-  @ApiResponse({ status: 200, description: 'List learning materials with details' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('materials/detailed')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL, UserRole.STUDENT)
   @ApiOperation({ summary: 'Get course materials with details' })

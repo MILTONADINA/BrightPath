@@ -491,6 +491,7 @@ model alumni_employment {
 
   @@index([alumni_id], map: "idx_alumni_employment_alumni")
   @@index([created_at(sort: Desc)], map: "idx_alumni_employment_created_at")
+  @@index([tenant_id], map: "idx_alumni_employment_tenant")
   @@schema("public")
 }
 
@@ -511,6 +512,7 @@ model alumni_event_registrations {
   @@unique([event_id, alumni_id])
   @@index([alumni_id], map: "idx_alumni_event_registrations_alumni")
   @@index([event_id], map: "idx_alumni_event_registrations_event")
+  @@index([tenant_id], map: "idx_alumni_event_registrations_tenant")
   @@schema("public")
 }
 
@@ -1060,6 +1062,7 @@ model career_assessments {
 
   @@index([assessment_date(sort: Desc)], map: "idx_career_assessments_date")
   @@index([student_id], map: "idx_career_assessments_student")
+  @@index([tenant_id], map: "idx_career_assessments_tenant")
   @@schema("public")
 }
 
@@ -1110,6 +1113,7 @@ model child_milestone_progress {
   @@unique([student_id, milestone_id])
   @@index([status], map: "idx_child_milestone_progress_status")
   @@index([student_id], map: "idx_child_milestone_progress_student")
+  @@index([tenant_id], map: "idx_child_milestone_progress_tenant")
   @@schema("public")
 }
 
@@ -1240,6 +1244,7 @@ model club_memberships {
   @@unique([club_id, student_id, academic_year_id])
   @@index([club_id], map: "idx_club_memberships_club")
   @@index([student_id], map: "idx_club_memberships_student")
+  @@index([tenant_id], map: "idx_club_memberships_tenant")
   @@schema("public")
 }
 
@@ -1353,6 +1358,7 @@ model conversation_messages {
   tenants                     tenants                 @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([conversation_id], map: "idx_conversation_messages_conv")
+  @@index([tenant_id], map: "idx_conversation_messages_tenant")
   @@schema("public")
 }
 
@@ -1376,6 +1382,7 @@ model conversation_participants {
 
   @@unique([conversation_id, user_id])
   @@index([conversation_id], map: "idx_conversation_participants_conv")
+  @@index([tenant_id], map: "idx_conversation_participants_tenant")
   @@schema("public")
 }
 
@@ -1478,6 +1485,7 @@ model course_enrollments {
   @@unique([section_id, student_id])
   @@index([section_id], map: "idx_course_enrollments_section")
   @@index([student_id], map: "idx_course_enrollments_student")
+  @@index([tenant_id], map: "idx_course_enrollments_tenant")
   @@schema("public")
 }
 
@@ -1676,6 +1684,7 @@ model daily_activity_reports {
   @@unique([student_id, report_date])
   @@index([report_date(sort: Desc)], map: "idx_daily_activity_reports_date")
   @@index([student_id], map: "idx_daily_activity_reports_student")
+  @@index([tenant_id], map: "idx_daily_activity_reports_tenant")
   @@schema("public")
 }
 
@@ -1698,6 +1707,7 @@ model department_delegations {
   departments                                      departments? @relation(fields: [department_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                                          tenants      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([tenant_id], map: "idx_department_delegations_tenant")
   @@schema("public")
 }
 
@@ -2213,6 +2223,7 @@ model feeding_logs {
 
   @@index([log_date(sort: Desc)], map: "idx_feeding_logs_date")
   @@index([student_id], map: "idx_feeding_logs_student")
+  @@index([tenant_id], map: "idx_feeding_logs_tenant")
   @@schema("public")
 }
 
@@ -2371,6 +2382,7 @@ model hod_assignments {
   users         auth_users  @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@unique([department_id, user_id, start_date])
+  @@index([tenant_id], map: "idx_hod_assignments_tenant")
   @@schema("public")
 }
 
@@ -2837,6 +2849,7 @@ model lab_maintenance {
   @@index([equipment_id], map: "idx_lab_maintenance_equipment")
   @@index([scheduled_date], map: "idx_lab_maintenance_scheduled")
   @@index([status], map: "idx_lab_maintenance_status")
+  @@index([tenant_id], map: "idx_lab_maintenance_tenant")
   @@schema("public")
 }
 
@@ -3081,6 +3094,7 @@ model message_recipients {
   @@index([created_at(sort: Desc)], map: "idx_message_recipients_created_at")
   @@index([message_id], map: "idx_message_recipients_message")
   @@index([recipient_id, read_at], map: "idx_message_recipients_recipient")
+  @@index([tenant_id], map: "idx_message_recipients_tenant")
   @@schema("public")
 }
 
@@ -3149,6 +3163,7 @@ model nap_logs {
 
   @@index([log_date(sort: Desc)], map: "idx_nap_logs_date")
   @@index([student_id], map: "idx_nap_logs_student")
+  @@index([tenant_id], map: "idx_nap_logs_tenant")
   @@schema("public")
 }
 
@@ -3171,6 +3186,7 @@ model notification_preferences {
 
   @@index([created_at(sort: Desc)], map: "idx_notification_preferences_created_at")
   @@index([user_id], map: "idx_notification_preferences_user")
+  @@index([tenant_id], map: "idx_notification_preferences_tenant")
   @@schema("public")
 }
 
@@ -3324,6 +3340,7 @@ model parental_consents {
   students     students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants      tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([tenant_id], map: "idx_parental_consents_tenant")
   @@schema("public")
 }
 
@@ -3345,6 +3362,7 @@ model payment_history {
   profiles     profiles? @relation(fields: [performed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants      tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([tenant_id], map: "idx_payment_history_tenant")
   @@schema("public")
 }
 
@@ -3574,6 +3592,7 @@ model principal_transfer_requests {
   tenants                                                    tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users_principal_transfer_requests_to_principal_idTousers   auth_users  @relation("principal_transfer_requests_to_principal_idTousers", fields: [to_principal_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
+  @@index([tenant_id], map: "idx_principal_transfer_requests_tenant")
   @@schema("public")
 }
 
@@ -3904,6 +3923,7 @@ model sms_settings {
   updated_at        DateTime? @default(now()) @db.Timestamptz(6)
   tenants           tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([tenant_id], map: "idx_sms_settings_tenant")
   @@schema("public")
 }
 
@@ -4084,6 +4104,7 @@ model staff_departments {
   tenants       tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([staff_id, department_id])
+  @@index([tenant_id], map: "idx_staff_departments_tenant")
   @@schema("public")
 }
 
@@ -4259,6 +4280,7 @@ model student_course_enrollments {
   students        students   @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants         tenants    @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([tenant_id], map: "idx_student_course_enrollments_tenant")
   @@schema("public")
 }
 
@@ -4444,6 +4466,7 @@ model student_subject_combinations {
 
   @@unique([student_id, academic_year_id])
   @@index([student_id], map: "idx_student_subject_combinations_student")
+  @@index([tenant_id], map: "idx_student_subject_combinations_tenant")
   @@schema("public")
 }
 
@@ -5062,6 +5085,7 @@ model toilet_training_logs {
 
   @@index([log_date(sort: Desc)], map: "idx_toilet_training_date")
   @@index([student_id], map: "idx_toilet_training_student")
+  @@index([tenant_id], map: "idx_toilet_training_tenant")
   @@schema("public")
 }
 
@@ -5113,6 +5137,7 @@ model transcript_requests {
   students                                      students    @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                                       tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([tenant_id], map: "idx_transcript_requests_tenant")
   @@schema("public")
 }
 
@@ -5396,6 +5421,7 @@ model user_invitations {
   profiles    profiles? @relation(fields: [invited_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants     tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([tenant_id], map: "idx_user_invitations_tenant")
   @@schema("public")
 }
 
@@ -5528,6 +5554,7 @@ model user_sessions {
   users          auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([user_id], map: "idx_user_sessions_user")
+  @@index([tenant_id], map: "idx_user_sessions_tenant")
   @@schema("public")
 }
 
@@ -5630,6 +5657,7 @@ model whatsapp_settings {
   updated_at          DateTime? @default(now()) @db.Timestamptz(6)
   tenants             tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([tenant_id], map: "idx_whatsapp_settings_tenant")
   @@schema("public")
 }
 

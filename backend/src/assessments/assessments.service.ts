@@ -237,8 +237,8 @@ export class AssessmentsService {
       );
     }
 
-    return this.prisma.assessments.delete({
-      where: { id },
+    return this.prisma.assessments.deleteMany({
+      where: { id, tenant_id: tenantId },
     });
   }
 }

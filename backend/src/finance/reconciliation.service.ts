@@ -396,7 +396,7 @@ export class ReconciliationService {
       });
 
       // Update invoice amount_paid
-      const invoice = await tx.invoices.findUnique({ where: { id: invoiceId } });
+      const invoice = await tx.invoices.findFirst({ where: { id: invoiceId, tenant_id: tenantId } });
       if (invoice) {
         const totalPaid = (Number(invoice.amount_paid) || 0) + amount;
         const totalAmount = Number(invoice.total_amount);
@@ -413,16 +413,12 @@ export class ReconciliationService {
     });
   }
 
-  async getHistory(userId: string, limit: number) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return [];
+  async getHistory(tenantId: string, limit: number) {
+    if (!tenantId) return [];
 
     return this.prisma.payments.findMany({
       where: {
-        tenant_id: user.tenant_id,
+        tenant_id: tenantId,
         status: 'completed',
         // Assuming completed payments with invoice link are reconciled
         invoices: { isNot: null },
@@ -436,16 +432,12 @@ export class ReconciliationService {
     });
   }
 
-  async autoMatchAll(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return { matched: 0, unmatched: 0, errors: [] };
+  async autoMatchAll(tenantId: string) {
+    if (!tenantId) return { matched: 0, unmatched: 0, errors: [] };
 
     const payments = await this.prisma.payments.findMany({
       where: {
-        tenant_id: user.tenant_id,
+        tenant_id: tenantId,
         status: { not: 'completed' },
       },
       select: { id: true },
@@ -456,7 +448,7 @@ export class ReconciliationService {
 
     for (const p of payments) {
       try {
-        const result = await this.reconcilePayment(p.id, user.tenant_id);
+        const result = await this.reconcilePayment(p.id, tenantId);
         if (['matched', 'partial', 'overpayment'].includes(result.status)) {
           matchedCount++;
         }

@@ -68,7 +68,7 @@ export class LibraryService {
 
   async deleteBook(id: string, tenantId: string) {
     await this.findBookById(id, tenantId);
-    return this.prisma.library_books.delete({ where: { id } });
+    return this.prisma.library_books.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== BORROWINGS ==========

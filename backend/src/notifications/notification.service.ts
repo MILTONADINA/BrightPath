@@ -522,8 +522,8 @@ export class NotificationService implements OnModuleInit {
       );
       return;
     }
-    await this.prisma.notifications.delete({
-      where: { id: notificationId },
+    await this.prisma.notifications.deleteMany({
+      where: { id: notificationId, tenant_id: tenantId },
     });
     this.logger.log(`Notification ${notificationId} deleted by ${userId}`);
   }

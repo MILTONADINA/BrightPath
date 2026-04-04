@@ -48,15 +48,25 @@ export default function AuthCallback() {
         // Check if profile exists via API
         const profile = await fetchUserProfile(userId);
 
-        // If no profile exists, we need to redirect to setup page
-        // This handles OAuth users who authenticated successfully but don't have a tenant yet
+        // If no profile exists, redirect to school signup
         if (!profile) {
-          prodConsole.warn("[AuthCallback] No profile found for OAuth user, redirecting to setup");
+          prodConsole.warn("[AuthCallback] No profile found for OAuth user, redirecting to signup");
           toast({
             title: "Welcome!",
             description: "Let's set up your school account",
           });
-          navigate("/setup", { replace: true });
+          navigate("/school-admin/signup", { replace: true });
+          return;
+        }
+
+        // If no tenant_id, redirect to school signup to complete setup
+        if (!profile.tenant_id) {
+          prodConsole.warn("[AuthCallback] No tenant for OAuth user, redirecting to signup");
+          toast({
+            title: "Welcome!",
+            description: "Let's finish setting up your school",
+          });
+          navigate("/school-admin/signup", { replace: true });
           return;
         }
 
@@ -72,13 +82,6 @@ export default function AuthCallback() {
             variant: "destructive",
           });
           navigate("/setup-required", { replace: true });
-          return;
-        }
-
-        // If onboarding not complete, redirect to onboarding
-        if (!profile.onboarding_complete) {
-          prodConsole.log("[AuthCallback] Redirecting to onboarding");
-          navigate("/onboarding/school-admin", { replace: true });
           return;
         }
 

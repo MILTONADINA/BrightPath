@@ -169,7 +169,7 @@
     "dateRange": "End date must be after start date",
     "url": "Please enter a valid URL",
     "password": {
-      "minLength": "Password must be at least 8 characters",
+      "minLength": "Password must be at least 12 characters",
       "weak": "Password is too weak. Use a mix of letters, numbers, and symbols.",
       "mismatch": "Passwords do not match"
     },

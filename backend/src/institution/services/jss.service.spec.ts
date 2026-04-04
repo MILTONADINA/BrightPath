@@ -14,7 +14,7 @@ describe('JssService', () => {
     jss_practical_assessments: { findMany: jest.fn(), create: jest.fn() },
     jss_practical_scores: { findMany: jest.fn(), create: jest.fn() },
     career_exploration_activities: { findMany: jest.fn(), create: jest.fn() },
-    student_clubs: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn() },
+    student_clubs: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn(), delete: jest.fn(), deleteMany: jest.fn() },
     club_memberships: { findMany: jest.fn(), findFirst: jest.fn(), create: jest.fn(), delete: jest.fn(), deleteMany: jest.fn() },
     staff: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
@@ -95,7 +95,7 @@ describe('JssService', () => {
     mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
     mockPrisma.student_clubs.findFirst.mockResolvedValue({ id: 'club-1', tenant_id: tenantId });
     mockPrisma.club_memberships.deleteMany.mockResolvedValue({ count: 0 });
-    mockPrisma.student_clubs.delete.mockResolvedValue({ id: 'club-1' });
+    mockPrisma.student_clubs.deleteMany.mockResolvedValue({ count: 1 });
     await service.deleteClub(userId, 'club-1');
     expect(mockPrisma.student_clubs.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ tenant_id: tenantId }) })

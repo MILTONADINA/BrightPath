@@ -16,10 +16,6 @@ import { TestConnectionDto } from './dto/test-connection.dto';
 export class IntegrationsController {
   constructor(private readonly integrationsService: IntegrationsService) {}
 
-  @ApiOperation({ summary: 'Save integration credentials' })
-  @ApiResponse({ status: 201, description: 'Save integration credentials' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('credentials')
   @ApiOperation({ summary: 'Save integration credentials' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)

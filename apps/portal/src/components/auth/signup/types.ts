@@ -12,8 +12,8 @@ export const createSignupSchema = (setupType: "standalone" | "group" | null) => 
         .trim()
         .min(2, "Last name must be at least 2 characters"),
       email: z.string().trim().email("Please enter a valid email address"),
-      password: z.string().min(8, "Password must be at least 8 characters"),
-      confirmPassword: z.string().min(8, "Please confirm your password"),
+      password: z.string().min(12, "Password must be at least 12 characters"),
+      confirmPassword: z.string().min(12, "Please confirm your password"),
       schoolName:
         setupType === "standalone"
           ? z

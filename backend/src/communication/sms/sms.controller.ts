@@ -21,10 +21,6 @@ import { SendSmsDto, SendBulkSmsDto } from './dto/send-sms.dto';
 export class SmsController {
   constructor(private readonly smsService: SmsService) {}
 
-  @ApiOperation({ summary: 'Send SMS message' })
-  @ApiResponse({ status: 201, description: 'Send SMS message' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('send')
   @ApiOperation({ summary: 'Send an SMS message' })
   async sendSms(@Body() dto: SendSmsDto, @Req() req: Request) {

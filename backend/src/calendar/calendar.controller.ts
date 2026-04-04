@@ -59,10 +59,6 @@ export class CalendarController {
 
   // ============ EVENTS ============
 
-  @ApiOperation({ summary: 'Create calendar event' })
-  @ApiResponse({ status: 201, description: 'Create calendar event' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('events')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.HOD)
   @ApiOperation({ summary: 'Create a calendar event' })

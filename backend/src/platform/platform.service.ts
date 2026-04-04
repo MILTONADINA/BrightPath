@@ -243,13 +243,15 @@ export class PlatformService {
     // I will use raw query on 'audit_logs' view if it exists, or 'auth.audit_log_entries'.
 
     // Attempting raw query on 'audit_logs' which is likely a view or table not in schema
+    // Clamp limit to prevent abuse (OWASP A03 — injection via numeric param)
+    const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 500);
     try {
       return await this.prisma
-        .$queryRaw`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT ${Number(limit)}`;
+        .$queryRaw`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT ${safeLimit}`;
     } catch (error) {
       this.logger.error('getSecurityAuditLogs raw query failed, falling back to ORM', (error as Error)?.message || error);
       return this.prisma.audit_log_entries.findMany({
-        take: Number(limit),
+        take: safeLimit,
         orderBy: { created_at: 'desc' },
       });
     }
@@ -303,9 +305,10 @@ export class PlatformService {
   }
 
   async getLiveActivityFeed(limit = 50) {
+    const safeLimit = Math.min(Math.max(1, Number(limit) || 50), 500);
     try {
       return await this.prisma
-        .$queryRaw`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT ${Number(limit)}`;
+        .$queryRaw`SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT ${safeLimit}`;
     } catch (error) {
       this.logger.error('getLiveActivityFeed failed', (error as Error)?.message || error);
       return [];

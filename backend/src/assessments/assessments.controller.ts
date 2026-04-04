@@ -20,6 +20,7 @@ import {
 import { AssessmentsService } from './assessments.service';
 import { CreateAssessmentDto } from './dto/create-assessment.dto';
 import { UpdateAssessmentDto } from './dto/update-assessment.dto';
+import { UpdateAssessmentStatusDto } from './dto/update-assessment-status.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -125,12 +126,12 @@ export class AssessmentsController {
   @ApiResponse({ status: 404, description: 'Assessment not found' })
   updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body('status') status: string,
+    @Body() dto: UpdateAssessmentStatusDto,
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
     const userId = req.user.sub;
-    return this.assessmentsService.updateStatus(id, tenantId, status, userId);
+    return this.assessmentsService.updateStatus(id, tenantId, dto.status, userId);
   }
 
   @Delete(':id')

@@ -331,8 +331,8 @@ export class JssService {
     });
     if (!club) throw new NotFoundException('Club not found');
 
-    return this.prisma.student_clubs.delete({
-      where: { id: clubId },
+    return this.prisma.student_clubs.deleteMany({
+      where: { id: clubId, tenant_id: profile.tenant_id },
     });
   }
 
@@ -355,8 +355,8 @@ export class JssService {
 
     if (!membership) throw new NotFoundException('Membership not found');
 
-    return this.prisma.club_memberships.delete({
-      where: { id: membership.id },
+    return this.prisma.club_memberships.deleteMany({
+      where: { id: membership.id, tenant_id: profile.tenant_id },
     });
   }
 

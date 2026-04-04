@@ -76,7 +76,7 @@ export class DisciplinaryService {
 
   async deleteIncident(id: string, tenantId: string) {
     await this.findIncidentById(id, tenantId);
-    return this.prisma.behavior_incidents.delete({ where: { id } });
+    return this.prisma.behavior_incidents.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== DISCIPLINE ACTIONS ==========

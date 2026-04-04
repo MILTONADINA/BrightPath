@@ -25,10 +25,10 @@ export function useAssignmentSubmissionsData(assignmentId: string) {
   const [returnFeedback, setReturnFeedback] = useState<string>("");
 
   // Fetch assignment and submissions
-  const { data: assignment, isLoading: loadingAssignment } = useAssignment(
+  const { data: assignment, isLoading: loadingAssignment, error: assignmentError } = useAssignment(
     assignmentId || ""
   );
-  const { data: submissions, isLoading: loadingSubmissions } =
+  const { data: submissions, isLoading: loadingSubmissions, error: submissionsError } =
     useAssignmentSubmissionsQuery(assignmentId || "");
 
   // Mutations
@@ -37,6 +37,7 @@ export function useAssignmentSubmissionsData(assignmentId: string) {
   const bulkDownload = useBulkDownloadSubmissions();
 
   const isLoading = loadingAssignment || loadingSubmissions;
+  const error = assignmentError || submissionsError;
 
   // Filter submissions
   const filteredSubmissions = useMemo(
@@ -115,6 +116,7 @@ export function useAssignmentSubmissionsData(assignmentId: string) {
   return {
     assignment,
     isLoading,
+    error,
     filteredSubmissions,
     stats,
     statusFilter,

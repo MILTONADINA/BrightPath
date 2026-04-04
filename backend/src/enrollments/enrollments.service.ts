@@ -285,7 +285,7 @@ export class EnrollmentsService {
 
   async delete(tenantId: string, id: string) {
     await this.verifyEnrollmentOwnership(id, tenantId);
-    return this.prisma.student_enrollments.delete({ where: { id } });
+    return this.prisma.student_enrollments.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ============================================

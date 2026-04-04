@@ -165,8 +165,8 @@ export class AssignmentsService {
 
   async remove(id: string, tenantId: string) {
     await this.verifyOwnership(id, tenantId);
-    return this.prisma.lms_assignments.delete({
-      where: { id },
+    return this.prisma.lms_assignments.deleteMany({
+      where: { id, tenant_id: tenantId },
     });
   }
 }

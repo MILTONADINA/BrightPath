@@ -12,6 +12,7 @@ import {
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { LeaveService } from './leave.service';
+import { RejectLeaveRequestDto } from './dto/reject-leave-request.dto';
 import {
   CreateLeaveRequestDto,
   LeaveStatus,
@@ -28,10 +29,6 @@ import { SkipRoles } from '../../auth/skip-roles.decorator';
 export class LeaveController {
   constructor(private readonly leaveService: LeaveService) {}
 
-  @ApiOperation({ summary: 'Submit leave request' })
-  @ApiResponse({ status: 201, description: 'Submit leave request' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('requests')
   @SkipRoles() // Any authenticated staff member can submit a leave request
   @ApiOperation({ summary: 'Create a leave request' })
@@ -71,12 +68,12 @@ export class LeaveController {
   @ApiOperation({ summary: 'Reject a leave request' })
   reject(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body('reason') reason: string,
+    @Body() dto: RejectLeaveRequestDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     const approverId = req.user!.sub;
-    return this.leaveService.reject(id, tenantId, approverId, reason);
+    return this.leaveService.reject(id, tenantId, approverId, dto.reason);
   }
 
   @Post('requests/:id/cancel')

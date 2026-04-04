@@ -145,8 +145,8 @@ export class GuardiansService {
       where: { guardian_id: id },
     });
 
-    return this.prisma.guardians.delete({
-      where: { id },
+    return this.prisma.guardians.deleteMany({
+      where: { id, tenant_id: tenantId },
     });
   }
 
@@ -223,8 +223,8 @@ export class GuardiansService {
       );
     }
 
-    return this.prisma.student_guardians.delete({
-      where: { id: link.id },
+    return this.prisma.student_guardians.deleteMany({
+      where: { id: link.id, tenant_id: tenantId },
     });
   }
 

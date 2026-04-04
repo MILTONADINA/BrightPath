@@ -23,9 +23,6 @@ export class SearchController {
   /**
    * Global search across all entities
    */
-  @ApiOperation({ summary: 'Global search across resources' })
-  @ApiResponse({ status: 200, description: 'Global search across resources' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get()
   @SkipRoles() // Any authenticated user can search within their tenant
   @ApiOperation({ summary: 'Global search across all entities' })

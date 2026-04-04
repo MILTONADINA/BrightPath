@@ -70,7 +70,7 @@ export class LabService {
 
   async deleteEquipment(id: string, tenantId: string) {
     await this.findEquipmentById(id, tenantId);
-    return this.prisma.lab_equipment.delete({ where: { id } });
+    return this.prisma.lab_equipment.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== LAB MAINTENANCE ==========

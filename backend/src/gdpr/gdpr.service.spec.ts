@@ -25,6 +25,7 @@ describe('GdprService', () => {
             },
             profiles: {
               findUnique: jest.fn(),
+              findFirst: jest.fn(),
               update: jest.fn(),
             },
             student_enrollments: {
@@ -113,7 +114,7 @@ describe('GdprService', () => {
 
   describe('requestDataExport', () => {
     it('should compile all user data and log audit event', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ id: 'u1', full_name: 'Test' });
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'u1', full_name: 'Test' });
       prisma.student_enrollments.findMany.mockResolvedValue([]);
       prisma.grades.findMany.mockResolvedValue([]);
       prisma.attendance_entries.findMany.mockResolvedValue([]);
@@ -139,7 +140,7 @@ describe('GdprService', () => {
 
   describe('requestDataErasure', () => {
     it('should anonymize profile and log audit trail', async () => {
-      prisma.profiles.findUnique.mockResolvedValue({ id: 'u1', full_name: 'Test' });
+      prisma.profiles.findFirst.mockResolvedValue({ id: 'u1', full_name: 'Test' });
       prisma.profiles.update.mockResolvedValue({});
       prisma.student_enrollments.updateMany.mockResolvedValue({ count: 2 });
       prisma.notifications.deleteMany.mockResolvedValue({ count: 5 });

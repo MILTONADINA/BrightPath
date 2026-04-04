@@ -45,9 +45,6 @@ export class BillingController {
   /**
    * Get current usage for a feature
    */
-  @ApiOperation({ summary: 'Get current usage for a feature' })
-  @ApiResponse({ status: 200, description: 'Get current usage for a feature' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('usage/current')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'Get current usage for a feature' })
@@ -210,9 +207,6 @@ export class BillingController {
     }
   }
 
-  @ApiOperation({ summary: 'Record usage after operation' })
-  @ApiResponse({ status: 200, description: 'Record usage after operation' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   /**
    * Record usage after operation
    */

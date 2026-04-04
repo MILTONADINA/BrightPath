@@ -73,7 +73,7 @@ export class BoardingService {
 
   async deleteDormitory(id: string, tenantId: string) {
     await this.findDormitoryById(id, tenantId);
-    return this.prisma.dormitories.delete({ where: { id } });
+    return this.prisma.dormitories.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== ROOMS ==========
@@ -129,7 +129,7 @@ export class BoardingService {
       where: { id, dormitories: { tenant_id: tenantId } },
     });
     if (!room) throw new NotFoundException('Room not found');
-    return this.prisma.dormitory_rooms.delete({ where: { id } });
+    return this.prisma.dormitory_rooms.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== BED ALLOCATIONS ==========

@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/formatters";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import Box from "@mui/material/Box";
+import MuiAlert from "@mui/material/Alert";
 
 export default function StudentFees() {
   const { profile } = useAuth();
@@ -32,7 +33,7 @@ export default function StudentFees() {
   } | null>(null);
   const [mpesaDialogOpen, setMpesaDialogOpen] = useState(false);
 
-  const { data: studentData, isLoading: studentLoading } = useQuery({
+  const { data: studentData, isLoading: studentLoading, error: studentError } = useQuery({
     queryKey: ["student-profile", profile?.id],
     queryFn: async () => {
       const data = await fetchStudentIdByProfile(profile!.id!);
@@ -44,7 +45,7 @@ export default function StudentFees() {
     enabled: !!profile?.id,
   });
 
-  const { data: invoices, isLoading: invoicesLoading } = useQuery({
+  const { data: invoices, isLoading: invoicesLoading, error: invoicesError } = useQuery({
     queryKey: ["student-invoices", studentData?.id],
     queryFn: () => fetchStudentInvoices(studentData!.id),
     enabled: !!studentData?.id,
@@ -52,6 +53,17 @@ export default function StudentFees() {
 
   if (studentLoading || invoicesLoading) {
     return <LoadingSpinner />;
+  }
+
+  if (studentError || invoicesError) {
+    const errorMessage = studentError?.message || invoicesError?.message || "An unexpected error occurred";
+    return (
+      <Box sx={{ px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 }, maxWidth: 'lg', mx: 'auto' }}>
+        <MuiAlert severity="error" sx={{ mb: 2 }}>
+          Failed to load fee information: {errorMessage}
+        </MuiAlert>
+      </Box>
+    );
   }
 
   if (!studentData) {

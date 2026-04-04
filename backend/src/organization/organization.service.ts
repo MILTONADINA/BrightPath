@@ -360,11 +360,8 @@ export class OrganizationService {
     }
 
     const countryCode = countryPreset.id;
-    // Use submitted currency or preset default
-    const currencyJson = countryPreset.currency as unknown as {
-      code: string;
-    } | null;
-    const currencyCode = dto.currency || currencyJson?.code || 'KES';
+    // Use submitted currency or preset default (currency is VarChar(3), e.g. "KES")
+    const currencyCode = dto.currency || (countryPreset.currency as string) || 'KES';
 
     let initData: {
       tenant_id?: string;

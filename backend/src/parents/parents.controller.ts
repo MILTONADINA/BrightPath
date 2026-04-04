@@ -24,9 +24,6 @@ import { GrantConsentDto } from './dto/grant-consent.dto';
 export class ParentsController {
   constructor(private readonly parentsService: ParentsService) {}
 
-  @ApiOperation({ summary: 'Get children for a parent' })
-  @ApiResponse({ status: 200, description: 'Get children for a parent' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get(':parentId/children')
   @ApiOperation({ summary: 'Get children for a parent' })
   @Roles(UserRole.PARENT, UserRole.ADMIN)

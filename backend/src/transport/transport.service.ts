@@ -78,7 +78,7 @@ export class TransportService {
 
   async deleteVehicle(id: string, tenantId: string) {
     await this.findVehicleById(id, tenantId);
-    return this.prisma.transport_vehicles.delete({ where: { id } });
+    return this.prisma.transport_vehicles.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== DRIVERS ==========
@@ -145,7 +145,7 @@ export class TransportService {
 
   async deleteDriver(id: string, tenantId: string) {
     await this.findDriverById(id, tenantId);
-    return this.prisma.transport_drivers.delete({ where: { id } });
+    return this.prisma.transport_drivers.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== ROUTES ==========
@@ -206,7 +206,7 @@ export class TransportService {
 
   async deleteRoute(id: string, tenantId: string) {
     await this.findRouteById(id, tenantId);
-    return this.prisma.transport_routes.delete({ where: { id } });
+    return this.prisma.transport_routes.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== ROUTE STOPS ==========
@@ -236,7 +236,7 @@ export class TransportService {
       where: { id, transport_routes: { tenant_id: tenantId } },
     });
     if (!stop) throw new NotFoundException('Route stop not found');
-    return this.prisma.route_stops.delete({ where: { id } });
+    return this.prisma.route_stops.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   async reorderRouteStops(

@@ -29,8 +29,6 @@ export class HealthController {
   /**
    * Basic health check
    */
-  @ApiOperation({ summary: 'Basic health check' })
-  @ApiResponse({ status: 200, description: 'Basic health check' })
   @Get()
   getHealth() {
     return { status: 'ok', timestamp: new Date().toISOString() };
@@ -163,9 +161,6 @@ export class HealthController {
     }
   }
 
-  @ApiOperation({ summary: 'Check RLS policy status' })
-  @ApiResponse({ status: 200, description: 'Check RLS policy status' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   /**
    * RLS policy check
    */

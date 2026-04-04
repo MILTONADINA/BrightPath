@@ -102,7 +102,7 @@ export class AssetsService {
       );
     }
 
-    return this.prisma.asset_categories.delete({ where: { id } });
+    return this.prisma.asset_categories.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== ASSETS ==========
@@ -225,9 +225,10 @@ export class AssetsService {
   }
 
   async remove(id: string, userId: string) {
+    const tenantId = await this.getUserTenant(userId);
     await this.findOne(id, userId); // Verify ownership
 
-    return this.prisma.assets.delete({ where: { id } });
+    return this.prisma.assets.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== ASSET ASSIGNMENTS ==========

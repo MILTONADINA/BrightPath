@@ -36,7 +36,7 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     // Cast profile to include onboarding_complete field
     const profileData = profile as ProfileWithOnboarding | null;
 
-    // List of paths that are allowed during setup/onboarding
+    // Paths allowed for users without a tenant_id (during setup)
     const allowedPaths = [
       "/onboarding/school-admin",
       "/onboarding/welcome",
@@ -44,7 +44,8 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
       "/onboarding/group/organization",
       "/onboarding/group/schools",
       "/setup",
-      "/auth",
+      "/setup-required",
+      "/school-admin/signup",
     ];
 
     const isAllowedPath = allowedPaths.some(path => location.pathname.startsWith(path));

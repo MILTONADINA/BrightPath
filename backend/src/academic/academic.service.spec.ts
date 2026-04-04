@@ -13,6 +13,7 @@ describe('AcademicYearsService', () => {
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
     },
     profiles: {
       findUnique: jest.fn(),
@@ -121,13 +122,14 @@ describe('AcademicYearsService', () => {
 
   describe('remove', () => {
     it('should delete an academic year', async () => {
-      mockPrismaService.academic_years.delete.mockResolvedValue({ id: '1' });
+      mockPrismaService.academic_years.findFirst.mockResolvedValue({ id: '1', tenant_id: 'tenant-1' });
+      mockPrismaService.academic_years.deleteMany.mockResolvedValue({ count: 1 });
 
-      const result = await service.remove('1');
+      const result = await service.remove('1', 'tenant-1');
 
-      expect(result.id).toBe('1');
-      expect(mockPrismaService.academic_years.delete).toHaveBeenCalledWith({
-        where: { id: '1' },
+      expect(result.count).toBe(1);
+      expect(mockPrismaService.academic_years.deleteMany).toHaveBeenCalledWith({
+        where: { id: '1', tenant_id: 'tenant-1' },
       });
     });
   });

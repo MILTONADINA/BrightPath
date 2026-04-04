@@ -183,8 +183,8 @@ export class ClassesService {
     if (!existing) {
       throw new NotFoundException('Grade level not found');
     }
-    return this.prisma.grade_levels.delete({
-      where: { id },
+    return this.prisma.grade_levels.deleteMany({
+      where: { id, tenant_id: tenantId },
     });
   }
 

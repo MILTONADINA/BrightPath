@@ -99,7 +99,7 @@ export function useSchoolAdminSignup() {
   };
 
   const handleSocialSignup = async (
-    provider: "google" | "azure"
+    provider: "google" | "azure" | "facebook" | "twitter"
   ) => {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -187,37 +187,25 @@ export function useSchoolAdminSignup() {
       }
       if (!authData.user) throw new Error("Failed to create account");
 
-      // 2. Ensure session
-      const getOrCreateSession = async () => {
-        const { data } = await supabase.auth.getSession();
-        if (!data.session) {
-          const { error: loginErr } = await supabase.auth.signInWithPassword({
-            email: normalizedEmail,
-            password: formData.password,
-          });
-          if (loginErr) {
-            return { session: null, needsEmailConfirmation: true };
-          }
-          const { data: data2 } = await supabase.auth.getSession();
-          return { session: data2.session, needsEmailConfirmation: false };
-        }
-        return { session: data.session, needsEmailConfirmation: false };
-      };
-
-      const { session: activeSession, needsEmailConfirmation: _needsEmailConfirmation } =
-        await getOrCreateSession();
-
-      if (!activeSession) {
-        const { error: finalLoginErr } = await supabase.auth.signInWithPassword({
+      // 2. Ensure session — if email confirmation is required, tell the user
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        // Try signing in (works if email confirmation is disabled)
+        const { error: loginErr } = await supabase.auth.signInWithPassword({
           email: normalizedEmail,
           password: formData.password,
         });
-        if (finalLoginErr) {
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.warn(
-            "Could not establish session after signup, but proceeding:",
-            finalLoginErr
-          );
+        if (loginErr) {
+          // Email confirmation is likely required
+          setTimeout(() => {
+            toast({
+              title: "Check Your Email",
+              description:
+                "We've sent a confirmation link to " + normalizedEmail + ". Please verify your email, then sign in.",
+            });
+          }, 0);
+          navigate("/auth", { state: { email: normalizedEmail } });
+          return;
         }
       }
 

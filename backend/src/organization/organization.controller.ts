@@ -186,9 +186,6 @@ export class OrganizationController {
 
   /**
    * Get supported locales for the organization
-   @ApiOperation({ summary: 'Get supported locales' })
-   @ApiResponse({ status: 200, description: 'Get supported locales' })
-   @ApiResponse({ status: 401, description: 'Unauthorized' })
    */
   @SkipRoles()
   @Public()

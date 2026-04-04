@@ -86,6 +86,6 @@ export class ProgramsService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    return this.prisma.programs.delete({ where: { id } });
+    return this.prisma.programs.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 }

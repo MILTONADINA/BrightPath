@@ -65,9 +65,6 @@ export class VersionCheckResponseDto {
 export class AppVersionController {
   constructor(private readonly config: ConfigService) {}
 
-  @ApiOperation({ summary: 'Check app version for forced update' })
-  @ApiResponse({ status: 200, description: 'Check app version for forced update' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('version-check')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

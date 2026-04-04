@@ -351,8 +351,8 @@ export class GradesService {
     }
 
     // Hard delete since schema doesn't have deleted_at
-    return this.prisma.grades.delete({
-      where: { id },
+    return this.prisma.grades.deleteMany({
+      where: { id, tenant_id: tenantId },
     });
   }
 
@@ -622,7 +622,7 @@ export class GradesService {
 
   async deleteAssessment(id: string, tenantId: string) {
     await this.findAssessmentById(id, tenantId); // Check existence
-    return this.prisma.assessments.delete({ where: { id } });
+    return this.prisma.assessments.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   async getAssessmentStatistics(id: string, tenantId: string) {

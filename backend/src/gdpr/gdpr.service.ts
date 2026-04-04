@@ -107,7 +107,7 @@ export class GdprService {
     // Query all user data across tables in parallel
     const [profile, enrollments, grades, attendance, medicalRecords, notifications, consents] =
       await Promise.all([
-        this.prisma.profiles.findUnique({ where: { id: userId } }),
+        this.prisma.profiles.findFirst({ where: { id: userId, tenant_id: tenantId } }),
         this.prisma.student_enrollments.findMany({
           where: { student_id: userId, tenant_id: tenantId },
           take: 1000,
@@ -210,8 +210,8 @@ export class GdprService {
     };
 
     // 1. Anonymize the user profile
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
+    const profile = await this.prisma.profiles.findFirst({
+      where: { id: userId, tenant_id: tenantId },
     });
     if (profile) {
       await this.prisma.profiles.update({

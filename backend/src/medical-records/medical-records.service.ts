@@ -202,8 +202,8 @@ export class MedicalRecordsService {
     await this.findByStudent(studentId, tenantId);
 
     // Hard delete (schema doesn't support soft delete for medical records)
-    return this.prisma.student_medical_records.delete({
-      where: { student_id: studentId },
+    return this.prisma.student_medical_records.deleteMany({
+      where: { student_id: studentId, tenant_id: tenantId },
     });
   }
 

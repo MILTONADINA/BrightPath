@@ -99,7 +99,7 @@ export class ActivitiesService {
 
   async deleteActivity(id: string, tenantId: string) {
     await this.findActivityById(id, tenantId);
-    return this.prisma.extra_curricular_activities.delete({ where: { id } });
+    return this.prisma.extra_curricular_activities.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== PARTICIPATION ==========

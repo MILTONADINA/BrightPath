@@ -72,7 +72,7 @@ export class AlumniService {
 
   async deleteAlumni(id: string, tenantId: string) {
     await this.findAlumniById(id, tenantId);
-    return this.prisma.alumni.delete({ where: { id } });
+    return this.prisma.alumni.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // Convert student to alumni on graduation
@@ -140,7 +140,7 @@ export class AlumniService {
       where: { id, alumni: { tenant_id: tenantId } },
     });
     if (!employment) throw new NotFoundException('Employment record not found');
-    return this.prisma.alumni_employment.delete({ where: { id } });
+    return this.prisma.alumni_employment.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== CONTRIBUTIONS/DONATIONS ==========
@@ -228,7 +228,7 @@ export class AlumniService {
 
   async deleteEvent(id: string, tenantId: string) {
     await this.findEventById(id, tenantId);
-    return this.prisma.alumni_events.delete({ where: { id } });
+    return this.prisma.alumni_events.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== EVENT REGISTRATIONS ==========

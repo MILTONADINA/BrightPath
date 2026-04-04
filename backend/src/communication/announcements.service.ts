@@ -77,6 +77,6 @@ export class AnnouncementsService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    return this.prisma.announcements.delete({ where: { id } });
+    return this.prisma.announcements.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 }

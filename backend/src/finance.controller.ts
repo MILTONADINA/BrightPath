@@ -31,6 +31,7 @@ import { UpdateFeeStructureDto } from './finance/dto/update-fee-structure.dto';
 import { UpdateInvoiceDto } from './finance/dto/update-invoice.dto';
 import { ReconcilePaymentDto } from './finance/dto/reconcile-payment.dto';
 import { CreatePaymentPlanDto } from './finance/dto/create-payment-plan.dto';
+import { ReconcileWithReceiptDto } from './finance/dto/reconcile-with-receipt.dto';
 import { PaginationQueryDto } from './common/dto/pagination.dto';
 import * as ExcelJS from 'exceljs';
 import { Response } from 'express';
@@ -311,9 +312,9 @@ export class FinanceController {
   reconcilePayment(
     @Request() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body('receiptNumber') receiptNumber: string,
+    @Body() dto: ReconcileWithReceiptDto,
   ) {
-    return this.paymentService.reconcile(req.user.sub, id, receiptNumber);
+    return this.paymentService.reconcile(req.user.sub, id, dto.receiptNumber);
   }
 
   @Get('payments')
@@ -366,7 +367,7 @@ export class FinanceController {
     @Query('limit') limit?: number,
   ) {
     return this.reconciliationService.getHistory(
-      req.user.sub,
+      req.user.tenant_id ?? '',
       Number(limit) || 50,
     );
   }
@@ -390,7 +391,7 @@ export class FinanceController {
   @ApiOperation({ summary: 'Auto-match unreconciled payments' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   autoMatchPayments(@Request() req: AuthenticatedRequest) {
-    return this.reconciliationService.autoMatchAll(req.user.sub);
+    return this.reconciliationService.autoMatchAll(req.user.tenant_id ?? '');
   }
 
   @Get('students/:studentId/summary')

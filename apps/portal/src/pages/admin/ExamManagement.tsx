@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import EventBusyIcon from "@mui/icons-material/EventBusy";
 import Box from "@mui/material/Box";
+import MuiAlert from "@mui/material/Alert";
+import CircularProgress from "@mui/material/CircularProgress";
+import Typography from "@mui/material/Typography";
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -26,10 +30,33 @@ import {
 export default function ExamManagementPage() {
     const [selectedPeriod, setSelectedPeriod] = useState<string>('');
 
-    const { data: examPeriods } = useExamPeriods();
-    const { data: timetable } = useTertiaryExamTimetable(selectedPeriod || undefined);
+    const { data: examPeriods, isLoading: periodsLoading, error: periodsError } = useExamPeriods();
+    const { data: timetable, isLoading: timetableLoading, error: timetableError } = useTertiaryExamTimetable(selectedPeriod || undefined);
 
     const activePeriod = examPeriods?.find(p => p.status === 'in_progress') || examPeriods?.[0];
+
+    if (periodsLoading) {
+        return (
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+                <CircularProgress />
+            </Box>
+        );
+    }
+
+    if (periodsError || timetableError) {
+        const errorMessage = periodsError?.message || timetableError?.message || "An unexpected error occurred";
+        return (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                <PageHeader
+                    title="Exam Management"
+                    description="Manage exam periods, timetables, and venues for tertiary education"
+                />
+                <MuiAlert severity="error">
+                    Failed to load exam data: {errorMessage}
+                </MuiAlert>
+            </Box>
+        );
+    }
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -79,29 +106,42 @@ export default function ExamManagementPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {examPeriods?.map((period) => (
-                            <TableRow key={period.id}>
-                                <TableCell sx={{ fontWeight: 500 }}>{period.exam_period_name}</TableCell>
-                                <TableCell>
-                                    <Badge variant="outline">{period.exam_type}</Badge>
-                                </TableCell>
-                                <TableCell sx={{ fontSize: '0.875rem' }}>
-                                    {new Date(period.start_date).toLocaleDateString()} - {new Date(period.end_date).toLocaleDateString()}
-                                </TableCell>
-                                <TableCell sx={{ fontSize: '0.875rem' }}>
-                                    {new Date(period.registration_start).toLocaleDateString()} - {new Date(period.registration_end).toLocaleDateString()}
-                                </TableCell>
-                                <TableCell>
-                                    <Badge>{period.status}</Badge>
-                                </TableCell>
-                                <TableCell>
-                                    <Button size="sm" variant="outline" onClick={() => setSelectedPeriod(period.id)}>
-                                        <CalendarTodayIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                                        Timetable
-                                    </Button>
+                        {examPeriods && examPeriods.length > 0 ? (
+                            examPeriods.map((period) => (
+                                <TableRow key={period.id}>
+                                    <TableCell sx={{ fontWeight: 500 }}>{period.exam_period_name}</TableCell>
+                                    <TableCell>
+                                        <Badge variant="outline">{period.exam_type}</Badge>
+                                    </TableCell>
+                                    <TableCell sx={{ fontSize: '0.875rem' }}>
+                                        {new Date(period.start_date).toLocaleDateString()} - {new Date(period.end_date).toLocaleDateString()}
+                                    </TableCell>
+                                    <TableCell sx={{ fontSize: '0.875rem' }}>
+                                        {new Date(period.registration_start).toLocaleDateString()} - {new Date(period.registration_end).toLocaleDateString()}
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge>{period.status}</Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Button size="sm" variant="outline" onClick={() => setSelectedPeriod(period.id)}>
+                                            <CalendarTodayIcon sx={{ height: 16, width: 16, mr: 1 }} />
+                                            Timetable
+                                        </Button>
+                                    </TableCell>
+                                </TableRow>
+                            ))
+                        ) : (
+                            <TableRow>
+                                <TableCell colSpan={6}>
+                                    <Box sx={{ py: 6, textAlign: 'center' }}>
+                                        <EventBusyIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.3 }} />
+                                        <Typography color="text.secondary">
+                                            No exam periods have been created yet
+                                        </Typography>
+                                    </Box>
                                 </TableCell>
                             </TableRow>
-                        ))}
+                        )}
                     </TableBody>
                 </Table>
             </Card>
@@ -142,16 +182,36 @@ export default function ExamManagementPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {timetable?.map((exam) => (
-                                <TableRow key={exam.id}>
-                                    <TableCell>{new Date(exam.exam_date).toLocaleDateString()}</TableCell>
-                                    <TableCell>{exam.start_time} - {exam.end_time}</TableCell>
-                                    <TableCell sx={{ fontWeight: 500 }}>Course Code</TableCell>
-                                    <TableCell>{exam.duration_minutes} mins</TableCell>
-                                    <TableCell>-</TableCell>
-                                    <TableCell>-</TableCell>
+                            {timetableLoading ? (
+                                <TableRow>
+                                    <TableCell colSpan={6}>
+                                        <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                                            <CircularProgress size={24} />
+                                        </Box>
+                                    </TableCell>
                                 </TableRow>
-                            ))}
+                            ) : timetable && timetable.length > 0 ? (
+                                timetable.map((exam) => (
+                                    <TableRow key={exam.id}>
+                                        <TableCell>{new Date(exam.exam_date).toLocaleDateString()}</TableCell>
+                                        <TableCell>{exam.start_time} - {exam.end_time}</TableCell>
+                                        <TableCell sx={{ fontWeight: 500 }}>Course Code</TableCell>
+                                        <TableCell>{exam.duration_minutes} mins</TableCell>
+                                        <TableCell>-</TableCell>
+                                        <TableCell>-</TableCell>
+                                    </TableRow>
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={6}>
+                                        <Box sx={{ py: 4, textAlign: 'center' }}>
+                                            <Typography color="text.secondary">
+                                                No exams scheduled for this period
+                                            </Typography>
+                                        </Box>
+                                    </TableCell>
+                                </TableRow>
+                            )}
                         </TableBody>
                     </Table>
                 </Card>

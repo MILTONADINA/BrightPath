@@ -41,10 +41,6 @@ export class FilesController {
   // POST /api/v1/files/upload-url
   // ──────────────────────────────────────────────
 
-  @ApiOperation({ summary: 'Get signed upload URL for file' })
-  @ApiResponse({ status: 201, description: 'Get signed upload URL for file' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('upload-url')
   @HttpCode(HttpStatus.OK)
   @Roles(

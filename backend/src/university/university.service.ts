@@ -308,8 +308,8 @@ export class UniversityService {
       );
     }
 
-    await this.prisma.faculties.delete({
-      where: { id },
+    await this.prisma.faculties.deleteMany({
+      where: { id, tenant_id: tenantId },
     });
 
     return { success: true, message: 'Faculty deleted successfully' };
@@ -932,8 +932,8 @@ export class UniversityService {
       );
     }
 
-    await this.prisma.academic_departments.delete({
-      where: { id },
+    await this.prisma.academic_departments.deleteMany({
+      where: { id, tenant_id: tenantId },
     });
 
     return { success: true, message: 'Department deleted successfully' };

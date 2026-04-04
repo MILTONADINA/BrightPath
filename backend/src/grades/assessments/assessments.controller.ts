@@ -18,7 +18,7 @@ import { UpdateAssessmentStatusDto } from '../dto/update-assessment-status.dto';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
-import { Request } from 'express';
+import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 
 @ApiTags('Grade Assessments')
 @ApiBearerAuth('supabase-jwt')
@@ -34,8 +34,8 @@ export class AssessmentsController {
   @Post()
   @ApiOperation({ summary: 'Create an assessment' })
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
-  create(@Body() createDto: CreateAssessmentDto, @Req() req: Request) {
-    const userId = req.user?.sub ?? '';
+  create(@Body() createDto: CreateAssessmentDto, @Req() req: AuthenticatedRequest) {
+    const userId = req.user.sub;
     return this.gradesService.createAssessment(createDto, userId);
   }
 
@@ -43,11 +43,12 @@ export class AssessmentsController {
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'List all assessments' })
   findAll(
-    @Query('tenantId') tenantId: string,
     @Query('termId') termId: string,
     @Query('classId') classId: string,
     @Query('subjectId') subjectId: string,
+    @Req() req: AuthenticatedRequest,
   ) {
+    const tenantId = req.user.tenant_id || '';
     return this.gradesService.findAllAssessments(tenantId, {
       termId,
       classId,
@@ -58,7 +59,8 @@ export class AssessmentsController {
   @Get(':id')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Get an assessment by ID' })
-  findOne(@Param('id') id: string, @Query('tenantId') tenantId: string) {
+  findOne(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const tenantId = req.user.tenant_id || '';
     return this.gradesService.findAssessmentById(id, tenantId);
   }
 
@@ -68,22 +70,25 @@ export class AssessmentsController {
   update(
     @Param('id') id: string,
     @Body() updateDto: UpdateAssessmentDto,
-    @Query('tenantId') tenantId: string,
+    @Req() req: AuthenticatedRequest,
   ) {
+    const tenantId = req.user.tenant_id || '';
     return this.gradesService.updateAssessment(id, tenantId, updateDto);
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete an assessment' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  remove(@Param('id') id: string, @Query('tenantId') tenantId: string) {
+  remove(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const tenantId = req.user.tenant_id || '';
     return this.gradesService.deleteAssessment(id, tenantId);
   }
 
   @Get(':id/statistics')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL, UserRole.EXAM_OFFICER)
   @ApiOperation({ summary: 'Get assessment statistics' })
-  getStatistics(@Param('id') id: string, @Query('tenantId') tenantId: string) {
+  getStatistics(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const tenantId = req.user.tenant_id || '';
     return this.gradesService.getAssessmentStatistics(id, tenantId);
   }
 
@@ -93,15 +98,17 @@ export class AssessmentsController {
   updateStatus(
     @Param('id') id: string,
     @Body() dto: UpdateAssessmentStatusDto,
-    @Query('tenantId') tenantId: string,
+    @Req() req: AuthenticatedRequest,
   ) {
+    const tenantId = req.user.tenant_id || '';
     return this.gradesService.updateAssessmentStatus(id, tenantId, dto.status);
   }
 
   @Get(':id/grades')
   @ApiOperation({ summary: 'Get grades for an assessment' })
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
-  getGrades(@Param('id') id: string, @Query('tenantId') tenantId: string) {
+  getGrades(@Param('id') id: string, @Req() req: AuthenticatedRequest) {
+    const tenantId = req.user.tenant_id || '';
     return this.gradesService.getAssessmentGrades(id, tenantId);
   }
 }

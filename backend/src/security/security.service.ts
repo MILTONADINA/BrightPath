@@ -54,6 +54,20 @@ export class SecurityService {
     });
   }
 
+  /**
+   * Terminate ALL active sessions for a user (no exceptions).
+   * Used when account is locked or password changed without a known session ID.
+   */
+  async terminateAllSessions(userId: string) {
+    return this.prisma.user_sessions.updateMany({
+      where: {
+        user_id: userId,
+        is_active: true,
+      },
+      data: { is_active: false, ended_at: new Date() },
+    });
+  }
+
   // ============================================
   // Security Events (Audit Logs)
   // ============================================
@@ -322,6 +336,9 @@ export class SecurityService {
           severity: 'high',
           ip_address: ip,
         });
+
+        // Terminate all active sessions for the locked account
+        await this.terminateAllSessions(userId);
 
         this.logger.warn(`Account locked: userId=${userId}, failedAttempts=${failedAttempts}, ip=${ip}`);
         return { locked: true };

@@ -1,6 +1,7 @@
-import { Controller, Get, Query, Res, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, Res, Param, UseGuards, Req } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { Response } from 'express';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -38,7 +39,8 @@ export class ExportController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('students/json')
   @ApiOperation({ summary: 'Get students data as JSON' })
-  async getStudentsJson(@Query('tenantId') tenantId: string) {
+  async getStudentsJson(@Req() req: AuthenticatedRequest) {
+    const tenantId = req.user.tenant_id || '';
     const { data: students, error } = await this.supabase
       .getClient()
       .from('students')
@@ -97,7 +99,8 @@ export class ExportController {
    */
   @Get('staff/json')
   @ApiOperation({ summary: 'Get staff data as JSON' })
-  async getStaffJson(@Query('tenantId') tenantId: string) {
+  async getStaffJson(@Req() req: AuthenticatedRequest) {
+    const tenantId = req.user.tenant_id || '';
     const { data: staff, error } = await this.supabase
       .getClient()
       .from('staff')
@@ -134,9 +137,10 @@ export class ExportController {
   @ApiOperation({ summary: 'Export students in CSV, Excel, or PDF format' })
   async exportStudents(
     @Param('format') format: 'csv' | 'excel' | 'pdf',
-    @Query('tenantId') tenantId: string,
+    @Req() req: AuthenticatedRequest,
     @Res() res: Response,
   ) {
+    const tenantId = req.user.tenant_id || '';
     // Fetch students with their profiles and enrollments
     const { data: students, error } = await this.supabase
       .getClient()

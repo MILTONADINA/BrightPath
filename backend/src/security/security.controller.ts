@@ -16,6 +16,7 @@ import { SecurityService } from './security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 import {
   TerminateOtherSessionsDto,
   LogSecurityEventDto,
@@ -60,6 +61,40 @@ export class SecurityController {
       userId,
       dto.currentSessionId,
     );
+  }
+
+  /**
+   * Self-service: terminate all OTHER sessions for the current user.
+   * Any authenticated user can log out their own devices — no admin role required.
+   */
+  @Post('sessions/me/terminate-others')
+  @SkipRoles()
+  @ApiOperation({ summary: 'Terminate all other sessions for the current user (self-service)' })
+  @ApiResponse({ status: 201, description: 'Other sessions terminated' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async terminateMyOtherSessions(
+    @Req() req: Request,
+    @Body() dto: TerminateOtherSessionsDto,
+  ) {
+    const userId = (req.user as { sub?: string })?.sub ?? '';
+    return this.securityService.executeTerminateAllOtherSessions(
+      userId,
+      dto.currentSessionId,
+    );
+  }
+
+  /**
+   * Self-service: terminate ALL sessions for the current user (full logout).
+   * Any authenticated user can log out all their devices.
+   */
+  @Post('sessions/me/terminate-all')
+  @SkipRoles()
+  @ApiOperation({ summary: 'Terminate all sessions for the current user (self-service)' })
+  @ApiResponse({ status: 201, description: 'All sessions terminated' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  async terminateAllMySessions(@Req() req: Request) {
+    const userId = (req.user as { sub?: string })?.sub ?? '';
+    return this.securityService.terminateAllSessions(userId);
   }
 
   // Security Events

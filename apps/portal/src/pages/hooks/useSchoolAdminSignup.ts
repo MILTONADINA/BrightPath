@@ -63,9 +63,12 @@ export function useSchoolAdminSignup() {
     }
   }, [searchParams]);
 
+  // Pre-fill email from query param (used by SetupRequired recovery flow)
+  const prefillEmail = searchParams.get("email") || "";
+
   const [formData, setFormData] = useState<SignupFormData>({
     fullName: "",
-    email: "",
+    email: prefillEmail,
     password: "",
     schoolName: "",
     schoolLevel: "",

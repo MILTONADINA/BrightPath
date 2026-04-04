@@ -147,7 +147,7 @@ const Index = () => {
             underline="hover"
             sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}
           >
-            Learn more at marketing-plum-sigma.vercel.app
+            Learn more about BrightPath
             <OpenInNewIcon sx={{ fontSize: 14 }} />
           </Link>
         </Box>

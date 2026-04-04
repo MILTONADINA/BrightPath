@@ -32,10 +32,6 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 export class MedicalRecordsController {
   constructor(private readonly medicalRecordsService: MedicalRecordsService) {}
 
-  @ApiOperation({ summary: 'Create medical record for student' })
-  @ApiResponse({ status: 201, description: 'Create medical record for student' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @Roles(UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a medical record for a student' })

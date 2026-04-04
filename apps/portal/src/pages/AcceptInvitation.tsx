@@ -15,7 +15,7 @@ import { useInvitation, useAcceptInvitation } from "@/hooks/useSetup";
 import { Box } from "@mui/material";
 
 const setupSchema = z.object({
-  password: z.string().min(8, "Password must be at least 8 characters"),
+  password: z.string().min(12, "Password must be at least 12 characters"),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
@@ -245,7 +245,7 @@ const setupSchema = z.object({
                     setValidationErrors({ ...validationErrors, password: "" });
                   }
                 }}
-                placeholder="Minimum 8 characters"
+                placeholder="Minimum 12 characters"
                 required
                 aria-invalid={!!validationErrors.password}
                 aria-describedby={validationErrors.password ? "password-error" : undefined}

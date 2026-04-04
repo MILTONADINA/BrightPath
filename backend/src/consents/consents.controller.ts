@@ -37,9 +37,6 @@ export class ConsentsController {
   /**
    * Check if user has opted in to a consent type
    */
-  @ApiOperation({ summary: 'Check consent status for a user' })
-  @ApiResponse({ status: 200, description: 'Check consent status for a user' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('check')
   @ApiOperation({ summary: 'Check if user has opted in to a consent type' })
   async checkConsent(

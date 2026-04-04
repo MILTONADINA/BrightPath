@@ -127,6 +127,6 @@ export class TermsService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    return this.prisma.terms.delete({ where: { id } });
+    return this.prisma.terms.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 }

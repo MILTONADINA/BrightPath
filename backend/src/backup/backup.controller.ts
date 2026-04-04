@@ -22,9 +22,6 @@ import { RestoreBackupDto } from './dto/restore-backup.dto';
 export class BackupController {
   constructor(private readonly backupService: BackupService) {}
 
-  @ApiOperation({ summary: 'Get backup status for this school' })
-  @ApiResponse({ status: 200, description: 'Get backup status for this school' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('status')
   @ApiOperation({ summary: 'Get backup status for the tenant' })
   @ApiResponse({ status: 200, description: 'Backup status with last backup time and estimated size' })

@@ -76,7 +76,7 @@ export class TvetService {
 
   async deleteCompetencyUnit(id: string, tenantId: string) {
     await this.findCompetencyUnitById(id, tenantId);
-    return this.prisma.competency_units.delete({ where: { id } });
+    return this.prisma.competency_units.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== COMPETENCY ASSESSMENTS ==========
@@ -179,7 +179,7 @@ export class TvetService {
       where: { id, tenant_id: tenantId },
     });
     if (!existing) throw new NotFoundException('Competency assessment not found');
-    return this.prisma.competency_assessments.delete({ where: { id } });
+    return this.prisma.competency_assessments.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   // ========== INDUSTRY ATTACHMENTS ==========
@@ -774,7 +774,7 @@ export class TvetService {
       );
     }
 
-    await this.prisma.trade_departments.delete({ where: { id } });
+    await this.prisma.trade_departments.deleteMany({ where: { id, tenant_id: tenantId } });
 
     return { success: true, message: 'Trade deleted successfully' };
   }
@@ -953,7 +953,7 @@ export class TvetService {
       );
     }
 
-    await this.prisma.industry_partners.delete({ where: { id } });
+    await this.prisma.industry_partners.deleteMany({ where: { id, tenant_id: tenantId } });
 
     return { success: true, message: 'Partner deleted successfully' };
   }

@@ -14,6 +14,7 @@ describe('AssessmentsService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
     },
     grades: {
       findMany: jest.fn(),
@@ -126,8 +127,8 @@ describe('AssessmentsService', () => {
   it('delete succeeds when no grades exist', async () => {
     mockPrisma.assessments.findFirst.mockResolvedValue({ id: 'a1' });
     mockPrisma.grades.count.mockResolvedValue(0);
-    mockPrisma.assessments.delete.mockResolvedValue({ id: 'a1' });
+    mockPrisma.assessments.deleteMany.mockResolvedValue({ count: 1 });
     await service.delete('a1', tenantId);
-    expect(mockPrisma.assessments.delete).toHaveBeenCalledWith({ where: { id: 'a1' } });
+    expect(mockPrisma.assessments.deleteMany).toHaveBeenCalledWith({ where: { id: 'a1', tenant_id: tenantId } });
   });
 });

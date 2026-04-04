@@ -34,10 +34,6 @@ export class LogsController {
   /**
    * Log errors from frontend
    */
-  @ApiOperation({ summary: 'Log client-side error' })
-  @ApiResponse({ status: 201, description: 'Log client-side error' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post('errors')
   @ApiOperation({ summary: 'Log an error from the frontend' })
   async logError(

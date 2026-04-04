@@ -34,10 +34,6 @@ export class GdprController {
   // Consents
   // ============================================
 
-  @ApiOperation({ summary: 'Get consents for a user' })
-  @ApiResponse({ status: 200, description: 'Get consents for a user' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Not found' })
   @Get('consents/:userId')
   @ApiOperation({ summary: 'Get consents for a user' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)

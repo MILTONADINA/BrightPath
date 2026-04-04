@@ -63,6 +63,6 @@ export class GradeLevelsService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    return this.prisma.grade_levels.delete({ where: { id } });
+    return this.prisma.grade_levels.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 }

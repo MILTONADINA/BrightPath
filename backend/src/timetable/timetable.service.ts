@@ -90,7 +90,7 @@ export class TimetableService {
 
   async delete(id: string, tenantId: string) {
     await this.findById(id, tenantId);
-    return this.prisma.timetables.delete({ where: { id } });
+    return this.prisma.timetables.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   async setActive(id: string, tenantId: string) {
@@ -187,7 +187,7 @@ export class TimetableService {
 
   async deleteEntry(id: string, tenantId: string) {
     await this.findEntryById(id, tenantId);
-    return this.prisma.timetable_entries.delete({ where: { id } });
+    return this.prisma.timetable_entries.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 
   async bulkCreateEntries(

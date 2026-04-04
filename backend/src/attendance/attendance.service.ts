@@ -256,8 +256,8 @@ export class AttendanceService {
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Attendance record not found or access denied', { recordId: id });
     }
 
-    return this.prisma.attendance_records.delete({
-      where: { id },
+    return this.prisma.attendance_records.deleteMany({
+      where: { id, tenant_id: tenantId },
     });
   }
 

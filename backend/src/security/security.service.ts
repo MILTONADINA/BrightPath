@@ -83,7 +83,14 @@ export class SecurityService {
   async logSecurityEvent(
     data: Prisma.security_audit_eventsUncheckedCreateInput,
   ) {
-    return this.prisma.security_audit_events.create({ data });
+    const result = await this.prisma.security_audit_events.create({ data });
+    // Alert on high/critical severity events (OWASP A09)
+    if (data.severity === 'high' || data.severity === 'critical') {
+      this.logger.error(
+        `[SECURITY ALERT] ${data.event_type}: ${data.description || 'No description'} | user=${data.user_id || 'unknown'} tenant=${data.tenant_id || 'unknown'} ip=${data.ip_address || 'unknown'}`,
+      );
+    }
+    return result;
   }
 
   async fetchAuditLogs(limit = 5) {

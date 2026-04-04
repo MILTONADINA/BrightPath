@@ -32,10 +32,6 @@ interface AuthenticatedRequest {
 export class MessagesController {
   constructor(private readonly messagesService: MessagesService) {}
 
-  @ApiOperation({ summary: 'Send message (legacy)' })
-  @ApiResponse({ status: 201, description: 'Send message (legacy)' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @ApiOperation({ summary: 'Create a message' })
   create(@Body() data: CreateMessageDto, @Request() req: AuthenticatedRequest) {

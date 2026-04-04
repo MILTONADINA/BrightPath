@@ -12,6 +12,7 @@ describe('DepartmentsService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
     },
     staff: {
       count: jest.fn(),
@@ -154,13 +155,13 @@ describe('DepartmentsService', () => {
     it('should delete a department', async () => {
       const mockDept = { id: 'dept-1', name: 'Mathematics', tenant_id: 'tenant-1' };
       mockPrismaService.departments.findFirst.mockResolvedValue(mockDept);
-      mockPrismaService.departments.delete.mockResolvedValue(mockDept);
+      mockPrismaService.departments.deleteMany.mockResolvedValue({ count: 1 });
 
       const result = await service.remove('dept-1', 'tenant-1');
 
-      expect(result.id).toBe('dept-1');
-      expect(mockPrismaService.departments.delete).toHaveBeenCalledWith({
-        where: { id: 'dept-1' },
+      expect(result.count).toBe(1);
+      expect(mockPrismaService.departments.deleteMany).toHaveBeenCalledWith({
+        where: { id: 'dept-1', tenant_id: 'tenant-1' },
       });
     });
   });

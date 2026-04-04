@@ -2,7 +2,7 @@ import SchoolIcon from "@mui/icons-material/School";
 import CircularProgress from "@mui/material/CircularProgress";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 import { FcGoogle } from "react-icons/fc";
-import { FaMicrosoft } from "react-icons/fa6";
+import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
@@ -283,7 +283,7 @@ function SchoolAdminSignup() {
               display: "grid",
               gridTemplateColumns: "1fr 1fr",
               gap: 1.5,
-              mb: 3,
+              mb: 1.5,
             }}
           >
             <Button
@@ -311,6 +311,43 @@ function SchoolAdminSignup() {
               }}
             >
               Microsoft
+            </Button>
+          </Box>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: 1.5,
+              mb: 3,
+            }}
+          >
+            <Button
+              variant="outlined"
+              onClick={() => handleSocialSignup("facebook")}
+              startIcon={
+                <Box component="span" sx={{ color: "text.primary", fontSize: 18, display: "flex" }}><FaFacebook /></Box>
+              }
+              sx={{
+                height: 44,
+                textTransform: "none",
+                fontWeight: 500,
+              }}
+            >
+              Facebook
+            </Button>
+            <Button
+              variant="outlined"
+              onClick={() => handleSocialSignup("twitter")}
+              startIcon={
+                <Box component="span" sx={{ fontSize: 18, display: "flex" }}><FaXTwitter /></Box>
+              }
+              sx={{
+                height: 44,
+                textTransform: "none",
+                fontWeight: 500,
+              }}
+            >
+              X (Twitter)
             </Button>
           </Box>
 

@@ -247,7 +247,7 @@ export class OwnerService {
     if (!school) {
       throw new NotFoundException('School not found');
     }
-    return this.prisma.schools.delete({ where: { id: schoolId } });
+    return this.prisma.schools.deleteMany({ where: { id: schoolId, tenant_id: tenantId } });
   }
 
   // ========== PRINCIPAL ASSIGNMENT ==========

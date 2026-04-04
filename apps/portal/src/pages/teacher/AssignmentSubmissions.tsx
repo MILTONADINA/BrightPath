@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/select";
 import type { SubmissionStatus } from "@/types/database";
 import Box from "@mui/material/Box";
+import MuiAlert from "@mui/material/Alert";
 import { useAssignmentSubmissionsData } from "@/hooks/useAssignmentSubmissions";
 import { GradeDialog, ReturnDialog } from "@/components/teacher/SubmissionGradingDialog";
 
@@ -78,6 +79,20 @@ export default function AssignmentSubmissions() {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <LoadingSpinner />
+      </Box>
+    );
+  }
+
+  if (data.error) {
+    return (
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Button variant="ghost" onClick={() => navigate("/teacher/assignments")}>
+          <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
+          Back to Assignments
+        </Button>
+        <MuiAlert severity="error">
+          Failed to load submissions: {data.error.message || "An unexpected error occurred"}
+        </MuiAlert>
       </Box>
     );
   }

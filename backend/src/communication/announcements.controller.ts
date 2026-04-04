@@ -25,10 +25,6 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 export class AnnouncementsController {
   constructor(private readonly announcementsService: AnnouncementsService) {}
 
-  @ApiOperation({ summary: 'Create announcement' })
-  @ApiResponse({ status: 201, description: 'Create announcement' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 400, description: 'Validation failed' })
   @Post()
   @ApiOperation({ summary: 'Create an announcement' })
   @Roles(UserRole.ADMIN, UserRole.TEACHER)

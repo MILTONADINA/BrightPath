@@ -80,8 +80,8 @@ export class DepartmentsService {
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId); // Verify existence + tenant scope
 
-    return this.prisma.departments.delete({
-      where: { id },
+    return this.prisma.departments.deleteMany({
+      where: { id, tenant_id: tenantId },
     });
   }
 

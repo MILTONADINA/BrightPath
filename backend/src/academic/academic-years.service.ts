@@ -50,6 +50,6 @@ export class AcademicYearsService {
 
   async remove(id: string, tenantId: string) {
     await this.findOne(id, tenantId);
-    return this.prisma.academic_years.delete({ where: { id } });
+    return this.prisma.academic_years.deleteMany({ where: { id, tenant_id: tenantId } });
   }
 }

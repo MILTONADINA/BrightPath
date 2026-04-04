@@ -81,7 +81,7 @@ describe('PasswordInput - Security & Memory Management', () => {
     );
 
     // Use getAllByText and check the first one, or use container to scope
-    const weakPasswordTexts = screen.getAllByText(/at least 8 characters/i);
+    const weakPasswordTexts = screen.getAllByText(/at least 12 characters/i);
     expect(weakPasswordTexts.length).toBeGreaterThan(0);
 
     // Strong password
@@ -200,7 +200,7 @@ describe('PasswordInput - Security & Memory Management', () => {
     );
 
     // Should not show when empty and not focused
-    expect(screen.queryByText(/at least 8 characters/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/at least 12 characters/i)).not.toBeInTheDocument();
 
     // Should show when has value
     rerender(
@@ -215,7 +215,7 @@ describe('PasswordInput - Security & Memory Management', () => {
       </MuiThemeProvider>
     );
 
-    expect(screen.getByText(/at least 8 characters/i)).toBeInTheDocument();
+    expect(screen.getByText(/at least 12 characters/i)).toBeInTheDocument();
   });
 
   it('should support custom labels', () => {
@@ -229,7 +229,7 @@ describe('PasswordInput - Security & Memory Management', () => {
       />
     );
 
-    expect(screen.getByText('Custom Password Label')).toBeInTheDocument();
+    expect(screen.getByLabelText('Custom Password Label')).toBeInTheDocument();
   });
 
   it('should support required attribute', () => {

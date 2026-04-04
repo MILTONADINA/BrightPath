@@ -287,8 +287,8 @@ export class StaffService {
     if (!existing) {
       throw new BadRequestException('Staff member not found');
     }
-    return this.prisma.staff.delete({
-      where: { id },
+    return this.prisma.staff.deleteMany({
+      where: { id, tenant_id: tenantId },
     });
   }
 
@@ -330,8 +330,8 @@ export class StaffService {
     if (!existing) {
       throw new BadRequestException('Subject assignment not found');
     }
-    return this.prisma.subject_assignments.delete({
-      where: { id: assignmentId },
+    return this.prisma.subject_assignments.deleteMany({
+      where: { id: assignmentId, tenant_id: tenantId },
     });
   }
 

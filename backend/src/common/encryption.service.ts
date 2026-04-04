@@ -1,5 +1,5 @@
-import { Injectable, Global } from '@nestjs/common';
-import { createHash, randomBytes, createCipheriv, createDecipheriv } from 'crypto';
+import { Injectable } from '@nestjs/common';
+import { createHash, pbkdf2Sync, randomBytes, createCipheriv, createDecipheriv } from 'crypto';
 
 /**
  * AES-256-GCM Encryption Service for sensitive data at rest.
@@ -9,23 +9,31 @@ import { createHash, randomBytes, createCipheriv, createDecipheriv } from 'crypt
  *   - IV: 16 bytes
  *   - Auth Tag: 16 bytes
  *   - Encrypted: variable length
+ *
+ * Key derivation upgraded from SHA-256 to PBKDF2 (OWASP A02).
+ * Decrypt falls back to legacy SHA-256 key for data encrypted before the upgrade.
+ * All new encryptions use the PBKDF2-derived key.
  */
 @Injectable()
 export class EncryptionService {
   private readonly algorithm = 'aes-256-gcm';
   private readonly key: Buffer;
+  private readonly legacyKey: Buffer;
 
   constructor() {
     const envKey = process.env.ENCRYPTION_KEY;
     if (!envKey || envKey.length < 32) {
       throw new Error('ENCRYPTION_KEY must be at least 32 characters');
     }
-    this.key = createHash('sha256').update(envKey).digest();
+    // New: PBKDF2 with 100,000 iterations (OWASP A02)
+    this.key = pbkdf2Sync(envKey, 'brightpath-aes256-salt', 100000, 32, 'sha256');
+    // Legacy: SHA-256 hash (for decrypting data encrypted before the upgrade)
+    this.legacyKey = createHash('sha256').update(envKey).digest();
   }
 
   /**
    * Encrypt plaintext using AES-256-GCM with a random IV.
-   * Returns a base64-encoded string containing IV + authTag + ciphertext.
+   * Always uses the PBKDF2-derived key.
    */
   encrypt(plaintext: string): string {
     const iv = randomBytes(16);
@@ -42,7 +50,8 @@ export class EncryptionService {
   }
 
   /**
-   * Decrypt a base64-encoded ciphertext produced by encrypt().
+   * Decrypt a base64-encoded ciphertext.
+   * Tries the PBKDF2 key first, falls back to legacy SHA-256 key.
    */
   decrypt(ciphertext: string): string {
     const combined = Buffer.from(ciphertext, 'base64');
@@ -50,13 +59,25 @@ export class EncryptionService {
     const authTag = combined.subarray(16, 32);
     const encrypted = combined.subarray(32);
 
-    const decipher = createDecipheriv(this.algorithm, this.key, iv, { authTagLength: 16 });
-    decipher.setAuthTag(authTag);
-    const decrypted = Buffer.concat([
-      decipher.update(encrypted),
-      decipher.final(),
-    ]);
-    return decrypted.toString('utf8');
+    // Try new key first
+    try {
+      const decipher = createDecipheriv(this.algorithm, this.key, iv, { authTagLength: 16 });
+      decipher.setAuthTag(authTag);
+      const decrypted = Buffer.concat([
+        decipher.update(encrypted),
+        decipher.final(),
+      ]);
+      return decrypted.toString('utf8');
+    } catch {
+      // Fall back to legacy key for data encrypted before the PBKDF2 upgrade
+      const decipher = createDecipheriv(this.algorithm, this.legacyKey, iv, { authTagLength: 16 });
+      decipher.setAuthTag(authTag);
+      const decrypted = Buffer.concat([
+        decipher.update(encrypted),
+        decipher.final(),
+      ]);
+      return decrypted.toString('utf8');
+    }
   }
 
   /**

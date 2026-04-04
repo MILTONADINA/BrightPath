@@ -34,9 +34,6 @@ export class ItSupportController {
   // Stats
   // ============================================
 
-  @ApiOperation({ summary: 'Get IT support statistics' })
-  @ApiResponse({ status: 200, description: 'Get IT support statistics' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Get IT support statistics' })

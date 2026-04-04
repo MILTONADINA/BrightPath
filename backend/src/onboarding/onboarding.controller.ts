@@ -44,9 +44,6 @@ export class OnboardingController {
    * Used by SetupRequired page to determine if user should be redirected
    * to resume onboarding.
    */
-  @ApiOperation({ summary: 'Get incomplete onboarding state' })
-  @ApiResponse({ status: 200, description: 'Get incomplete onboarding state' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Get('incomplete-state')
   @SkipRoles() // Any authenticated user can check their onboarding state
   @ApiOperation({ summary: 'Get incomplete onboarding state for the current user' })

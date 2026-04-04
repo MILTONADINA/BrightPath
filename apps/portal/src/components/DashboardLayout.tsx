@@ -64,9 +64,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       {/* Desktop Icon Sidebar */}
       {!isMobile && <IconSidebar isExpanded={sidebarExpanded} setIsExpanded={setSidebarExpanded} />}
 
-      <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', width: '100%', minWidth: 0, transition: 'margin-left 300ms', ml: !isMobile ? (sidebarExpanded ? '14rem' : '3rem') : 0 }}>
+      <Box sx={{ display: 'flex', flex: 1, flexDirection: 'column', width: '100%', minWidth: 0, transition: 'margin-left 300ms', ml: !isMobile ? (sidebarExpanded ? '15rem' : '3.5rem') : 0 }}>
           {/* Header - Full width glass effect */}
-          <Box component="header" sx={{ backdropFilter: 'blur(8px)', bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', height: { sm: 64 }, px: { sm: 2 }, gap: { sm: 1.5 } , position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50, display: 'flex', height: '80px', alignItems: 'center', justifyContent: 'space-between', px: 2.5, gap: 2, width: '100%' }}>
+          <Box component="header" sx={{ backdropFilter: 'blur(8px)', bgcolor: 'background.paper', borderBottom: 1, borderColor: 'divider', position: 'fixed', top: 0, left: 0, right: 0, zIndex: 50, display: 'flex', height: { xs: 56, sm: 64 }, alignItems: 'center', justifyContent: 'space-between', px: { xs: 2, sm: 2.5 }, gap: { xs: 1.5, sm: 2 }, width: '100%' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
               {/* Desktop: Sidebar Toggle */}
               {!isMobile && (
@@ -112,7 +112,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   <SchoolIcon sx={{ height: { xs: '24px', sm: '20px' }, width: { xs: '24px', sm: '20px' }, color: 'background.paper' }} />
                 </Box>
                 <Box sx={{ display: { xs: 'none', sm: 'block' } }}>
-                  <Box component="span" sx={{ fontSize: { xs: '1.125rem', sm: '1rem' }, fontWeight: 600 }}>SchoolHub</Box>
+                  <Box component="span" sx={{ fontSize: { xs: '1.125rem', sm: '1rem' }, fontWeight: 700 }}>BrightPath</Box>
                 </Box>
               </Box>
             </Box>
@@ -165,7 +165,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           </Box>
 
           {/* Main Content - Full width */}
-          <Box component="main" id="main-content" tabIndex={-1} sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', bgcolor: 'action.hover', pt: { xs: 'calc(5rem + 0.75rem)', sm: 'calc(4rem + 1rem)', md: 'calc(4rem + 1.25rem)', lg: 'calc(4rem + 1.5rem)' }, px: { xs: 2.5, lg: 3 }, pb: { xs: 2.5, lg: 3 }, width: '100%' }}>
+          <Box component="main" id="main-content" tabIndex={-1} sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', bgcolor: 'action.hover', pt: { xs: 'calc(56px + 16px)', sm: 'calc(64px + 20px)', lg: 'calc(64px + 24px)' }, px: { xs: 2, sm: 2.5, lg: 3 }, pb: { xs: 2, sm: 2.5, lg: 3 }, width: '100%' }}>
             <Box sx={{ mx: 'auto', width: '100%', display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 }, maxWidth: { xs: 'calc(100vw - 5rem)', md: 'calc(100vw - 8rem)' } }}>
               {children}
             </Box>
@@ -175,12 +175,12 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           <Sheet open={notificationsOpen} onOpenChange={setNotificationsOpen}>
             <SheetContent sx={{ width: { sm: '400px' }, maxWidth: { sm: '90vw' } }}>
               <SheetHeader>
-                <SheetTitle sx={{ fontSize: { sm: '1.25rem' } ,  fontSize: '1.5rem' }}>Notifications</SheetTitle>
-                <SheetDescription sx={{ fontSize: { sm: '0.875rem' } ,  fontSize: '1rem' }}>
+                <SheetTitle sx={{ fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>Notifications</SheetTitle>
+                <SheetDescription sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                   Stay updated with your latest messages and communications
                 </SheetDescription>
               </SheetHeader>
-              <Box sx={{ mt: { sm: 3 } ,  mt: 4 }}>
+              <Box sx={{ mt: { xs: 3, sm: 4 } }}>
                 <NotificationsPanel />
               </Box>
             </SheetContent>

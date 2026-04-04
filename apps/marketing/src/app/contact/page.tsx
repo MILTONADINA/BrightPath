@@ -40,17 +40,17 @@ export default function ContactPage() {
       {/* Hero — white */}
       <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
         <Container maxWidth="md">
-          <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.02em', color: '#0A0A0A' }}>
+          <Typography variant="h1" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.03em', color: '#0A0A0A', fontSize: { xs: '2.2rem', sm: '2.8rem', md: '3rem' } }}>
             Contact Us
           </Typography>
-          <Typography variant="h6" sx={{ color: '#6B7280', fontWeight: 400 }}>
+          <Typography variant="body1" sx={{ color: '#6B7280', fontSize: { xs: '1rem', md: '1.15rem' } }}>
             Have questions about BrightPath? We would love to hear from you.
           </Typography>
         </Container>
       </Box>
 
       {/* Form section — white */}
-      <Container maxWidth="lg" sx={{ py: { xs: 6, md: 10 } }}>
+      <Container maxWidth="lg" sx={{ py: { xs: 8, md: 10 } }}>
         <Grid container spacing={6}>
           {/* Form */}
           <Grid size={{ xs: 12, md: 7 }}>
@@ -68,7 +68,7 @@ export default function ContactPage() {
               </Alert>
             ) : (
               <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-                <Typography variant="h5" sx={{ fontWeight: 700, mb: 1, color: '#0A0A0A' }}>
+                <Typography variant="h2" sx={{ fontWeight: 700, mb: 1, color: '#0A0A0A', fontSize: { xs: '1.5rem', md: '1.75rem' } }}>
                   Send us a message
                 </Typography>
                 <TextField
@@ -149,20 +149,20 @@ export default function ContactPage() {
               sx={{
                 bgcolor: '#FFFFFF',
                 border: '1px solid rgba(0,0,0,0.08)',
-                borderRadius: 3,
-                p: 4,
+                borderRadius: 2,
+                p: 3,
                 height: '100%',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 4,
               }}
             >
-              <Typography variant="h5" sx={{ fontWeight: 700, color: '#0A0A0A', mb: 1 }}>
+              <Typography variant="h2" sx={{ fontWeight: 700, color: '#0A0A0A', mb: 1, fontSize: { xs: '1.5rem', md: '1.75rem' } }}>
                 Get in touch
               </Typography>
 
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
-                <EmailIcon sx={{ color: '#0A0A0A', mt: 0.3 }} />
+                <EmailIcon aria-hidden="true" sx={{ color: '#0A0A0A', mt: 0.3 }} />
                 <Box>
                   <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0A0A0A', mb: 0.5 }}>
                     Email
@@ -183,7 +183,7 @@ export default function ContactPage() {
               </Box>
 
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
-                <LocationOnIcon sx={{ color: '#0A0A0A', mt: 0.3 }} />
+                <LocationOnIcon aria-hidden="true" sx={{ color: '#0A0A0A', mt: 0.3 }} />
                 <Box>
                   <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0A0A0A', mb: 0.5 }}>
                     Serving
@@ -195,7 +195,7 @@ export default function ContactPage() {
               </Box>
 
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}>
-                <AccessTimeIcon sx={{ color: '#0A0A0A', mt: 0.3 }} />
+                <AccessTimeIcon aria-hidden="true" sx={{ color: '#0A0A0A', mt: 0.3 }} />
                 <Box>
                   <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0A0A0A', mb: 0.5 }}>
                     Response time

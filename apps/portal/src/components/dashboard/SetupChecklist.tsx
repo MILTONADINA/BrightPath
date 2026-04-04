@@ -155,7 +155,7 @@ export function SetupChecklist() {
         }}
       >
         <Box>
-          <Typography variant="h6" sx={{ fontWeight: 700, fontSize: "1rem" }}>
+          <Typography variant="h6" sx={{ fontWeight: 700 }}>
             Get Started
           </Typography>
           <Typography variant="body2" color="text.secondary">
@@ -217,11 +217,12 @@ export function SetupChecklist() {
                 onClick={(e) => e.stopPropagation()}
                 size="small"
                 sx={{ p: 0.5 }}
+                inputProps={{ "aria-label": `Mark "${item.label}" as ${isCompleted ? "incomplete" : "complete"}` }}
               />
               <Icon
                 sx={{
                   fontSize: 20,
-                  color: isCompleted ? "text.disabled" : "#0A0A0A",
+                  color: isCompleted ? "text.disabled" : "text.primary",
                   flexShrink: 0,
                 }}
               />
@@ -244,6 +245,15 @@ export function SetupChecklist() {
                       (optional)
                     </Typography>
                   )}
+                </Typography>
+                <Typography
+                  variant="caption"
+                  sx={{
+                    color: isCompleted ? "text.disabled" : "text.secondary",
+                    display: { xs: "none", sm: "block" },
+                  }}
+                >
+                  {item.description}
                 </Typography>
               </Box>
             </Box>

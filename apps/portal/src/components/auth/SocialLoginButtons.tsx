@@ -86,9 +86,9 @@ export function SocialLoginButtons({ user }: SocialLoginButtonsProps) {
           sx={{ height: 44, textTransform: "none", fontWeight: 500 }}
           startIcon={
             socialLoginLoading === "azure" ? (
-              <CircularProgress size={18} sx={{ color: "#0A0A0A" }} />
+              <CircularProgress size={18} sx={{ color: "text.primary" }} />
             ) : (
-              <Box component="span" sx={{ display: "flex", fontSize: 16, color: "#0A0A0A" }}><FaMicrosoft /></Box>
+              <Box component="span" sx={{ display: "flex", fontSize: 16, color: "text.primary" }}><FaMicrosoft /></Box>
             )
           }
         >
@@ -105,9 +105,9 @@ export function SocialLoginButtons({ user }: SocialLoginButtonsProps) {
           sx={{ height: 44, textTransform: "none", fontWeight: 500 }}
           startIcon={
             socialLoginLoading === "facebook" ? (
-              <CircularProgress size={18} sx={{ color: "#0A0A0A" }} />
+              <CircularProgress size={18} sx={{ color: "text.primary" }} />
             ) : (
-              <Box component="span" sx={{ display: "flex", fontSize: 18, color: "#0A0A0A" }}><FaFacebook /></Box>
+              <Box component="span" sx={{ display: "flex", fontSize: 18, color: "text.primary" }}><FaFacebook /></Box>
             )
           }
         >
@@ -132,7 +132,7 @@ export function SocialLoginButtons({ user }: SocialLoginButtonsProps) {
       </Box>
 
       <Divider>
-        <Typography variant="caption" color="text.secondary" sx={{ textTransform: "uppercase" }}>
+        <Typography variant="caption" color="text.secondary">
           Or continue with email
         </Typography>
       </Divider>

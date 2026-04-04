@@ -48,7 +48,7 @@ export default function LeaveBalanceManagement() {
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
-  const { data: requests, isLoading, } = useLeaveRequests(statusFilter as LeaveRequest["status"] | undefined);
+  const { data: requests, isLoading, error, } = useLeaveRequests(statusFilter as LeaveRequest["status"] | undefined);
   const approveLeave = useApproveLeave();
   const rejectLeave = useRejectLeave();
 

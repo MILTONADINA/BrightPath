@@ -40,7 +40,7 @@ export default function BulkTenantOperations() {
   const [filterPlan, setFilterPlan] = useState<string>("all");
 
   // Use existing hook instead of inline queries
-  const { data: tenants, isLoading, } = useBulkTenants();
+  const { data: tenants, isLoading, error, } = useBulkTenants();
 
   // Bulk email mutation
   const sendEmailMutation = useMutation({

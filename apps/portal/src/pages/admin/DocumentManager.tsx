@@ -27,7 +27,7 @@ interface Folder { id: string; name: string; document_count?: number; }
 export default function DocumentManager() {
   const [selectedFolder, setSelectedFolder] = useState<string | undefined>();
   
-  const { data: documents, isLoading, } = useDocuments({ folder: selectedFolder });
+  const { data: documents, isLoading, error, } = useDocuments({ folder: selectedFolder });
   const { data: folders, } = useDocumentFolders();
   const deleteDocument = useDeleteDocument();
 

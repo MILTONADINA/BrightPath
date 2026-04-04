@@ -22,7 +22,7 @@ interface Notification { id: string; subject?: string | null; body: string; chan
 
 export default function NotificationsCenter() {
 
-  const { data: notifications, isLoading, } = useNotifications(50);
+  const { data: notifications, isLoading, error, } = useNotifications(50);
   const { data: unreadCount, } = useUnreadNotificationsCount();
   const markAllAsRead = useMarkAllNotificationsAsRead();
   const deleteNotification = useDeleteNotification();

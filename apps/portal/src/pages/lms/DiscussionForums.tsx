@@ -50,7 +50,7 @@ export default function DiscussionForums() {
     is_locked: false,
   });
 
-  const { data: forums, isLoading, } = useDiscussionForums({});
+  const { data: forums, isLoading, error, } = useDiscussionForums({});
   const createMutation = useCreateForum();
 
   const filteredForums = forums?.filter(

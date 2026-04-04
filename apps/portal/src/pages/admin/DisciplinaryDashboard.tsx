@@ -26,7 +26,7 @@ interface Sanction { id: string; sanction_type?: string; status?: string; start_
 export default function DisciplinaryDashboard() {
   const { data: incidents, isLoading: incidentsLoading, } = useIncidents();
   const { data: hearings, isLoading: hearingsLoading, } = useHearings();
-  const { data: sanctions, isLoading: sanctionsLoading, } = useSanctions();
+  const { data: sanctions, isLoading: sanctionsLoading, error, } = useSanctions();
   const { data: stats, } = useDisciplinaryStats();
 
   const isLoading = incidentsLoading || hearingsLoading || sanctionsLoading;

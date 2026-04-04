@@ -24,7 +24,7 @@ interface Payment { id: string; amount: number; status: string; method?: string;
 export default function MpesaPaymentsPage() {
   const [searchParams] = useSearchParams();
   const invoiceId = searchParams.get("invoice") || undefined;
-  const { data: payments, isLoading, } = useInvoicePayments(invoiceId);
+  const { data: payments, isLoading, error, } = useInvoicePayments(invoiceId);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

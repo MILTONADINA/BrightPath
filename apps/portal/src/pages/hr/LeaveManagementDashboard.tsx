@@ -24,7 +24,7 @@ interface LeaveRequest { id: string; staff_id: string; leave_type: string; start
 
 export default function LeaveManagementDashboard() {
 
-  const { data: requests, isLoading, } = useLeaveRequests();
+  const { data: requests, isLoading, error, } = useLeaveRequests();
   const approveLeave = useApproveLeave();
   const rejectLeave = useRejectLeave();
 

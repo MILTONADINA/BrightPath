@@ -22,7 +22,7 @@ interface Asset { id: string; asset_name: string; serial_number?: string; status
 interface AssetCategory { id: string; category_name: string; description?: string }
 
 export default function AssetsDashboard() {
-  const { data: assetsResp, isLoading, } = useAssets();
+  const { data: assetsResp, isLoading, error, } = useAssets();
   const { data: categories, } = useAssetCategories();
 
   if (isLoading) {

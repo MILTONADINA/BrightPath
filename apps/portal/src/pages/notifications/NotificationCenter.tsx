@@ -50,7 +50,7 @@ export default function NotificationCenter() {
   const [deleteNotificationId, setDeleteNotificationId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("all");
 
-  const { data: notifications, isLoading, } = useNotifications(100);
+  const { data: notifications, isLoading, error, } = useNotifications(100);
   const { data: unreadCount, } = useUnreadNotificationsCount();
   const markAsReadMutation = useMarkNotificationAsRead();
   const markAllAsReadMutation = useMarkAllNotificationsAsRead();

@@ -23,7 +23,7 @@ import Box from "@mui/material/Box";
 interface ExamSession { id: string; name: string; academic_year_id?: string; start_date: string; end_date: string; is_published: boolean; status?: string; }
 
 export default function ExamSessionManagement() {
-  const { data: sessions, isLoading, } = useExamSessions();
+  const { data: sessions, isLoading, error, } = useExamSessions();
   const publishSession = usePublishExamSession();
 
   if (isLoading) {

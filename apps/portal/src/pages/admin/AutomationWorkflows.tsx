@@ -80,6 +80,7 @@ export default function AutomationWorkflows() {
     createWorkflow,
     toggleWorkflow,
     deleteWorkflow,
+    error,
   } = useAutomationWorkflows();
 
   const handleCreate = () => {

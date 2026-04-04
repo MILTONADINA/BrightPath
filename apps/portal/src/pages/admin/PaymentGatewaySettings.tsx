@@ -38,6 +38,7 @@ export default function PaymentGatewaySettings() {
     isTesting,
     mpesaConfigured,
     stripeConfigured,
+    error,
   } = usePaymentGatewaySettings();
 
   const handleSaveMpesa = async () => {

@@ -23,7 +23,7 @@ interface RiskAlert { id: string; title: string; severity?: string; status?: str
 
 export default function PredictiveAnalyticsDashboard() {
   const { data: riskScores } = useStudentRiskScores();
-  const { data: alerts, isLoading: alertsLoading, } = useRiskAlerts();
+  const { data: alerts, isLoading: alertsLoading, error, } = useRiskAlerts();
 
   const isLoading = scoresLoading || alertsLoading;
 

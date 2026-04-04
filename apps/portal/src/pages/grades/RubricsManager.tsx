@@ -20,7 +20,7 @@ import Box from "@mui/material/Box";
 interface Rubric { id: string; name: string; description?: string; max_points: number; is_active: boolean; is_template: boolean; created_at?: string; }
 
 export default function RubricsManager() {
-  const { data: rubrics, isLoading, } = useRubrics();
+  const { data: rubrics, isLoading, error, } = useRubrics();
   const updateRubric = useUpdateRubric();
 
   if (isLoading) {

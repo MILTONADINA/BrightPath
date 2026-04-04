@@ -40,7 +40,7 @@ interface _TrendDataPoint {
 export default function AttendanceReports() {
 
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split("T")[0]);
-  const { data: stats, isLoading, } = useSchoolAttendanceStats(selectedDate);
+  const { data: stats, isLoading, error, } = useSchoolAttendanceStats(selectedDate);
   const { profile, } = useAuth();
 
   // Use existing hook instead of inline query

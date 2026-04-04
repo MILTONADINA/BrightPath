@@ -21,7 +21,7 @@ interface Notification { id: string; subject: string | null; body: string; chann
 
 export default function NotificationCenter() {
 
-  const { data: notifications, isLoading, } = useNotifications(50);
+  const { data: notifications, isLoading, error, } = useNotifications(50);
   const { data: unreadCount, } = useUnreadNotificationsCount();
   const markAllRead = useMarkAllNotificationsAsRead();
   const markRead = useMarkNotificationAsRead();

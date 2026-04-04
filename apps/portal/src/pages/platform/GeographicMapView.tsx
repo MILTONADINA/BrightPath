@@ -37,7 +37,7 @@ const COUNTRY_DATA: Record<string, { name: string; flag: string; region: string 
 
 export default function GeographicMapView() {
   // Use existing hook instead of inline query
-  const { data: tenants, isLoading, } = useTenants();
+  const { data: tenants, isLoading, error, } = useTenants();
 
   // Process tenant data into geographic distribution
   const data = useMemo(() => {

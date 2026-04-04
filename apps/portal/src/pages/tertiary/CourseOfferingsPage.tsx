@@ -24,7 +24,7 @@ interface CourseOffering { id: string; course_code: string; course_name: string;
 export default function CourseOfferingsPage() {
   const [semester, setSemester] = useState<number | undefined>(1);
 
-  const { data: offerings, isLoading, } = useCourseOfferings(undefined, semester);
+  const { data: offerings, isLoading, error, } = useCourseOfferings(undefined, semester);
   const { data: programs, } = usePrograms();
 
   if (isLoading) {

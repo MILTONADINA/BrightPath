@@ -78,7 +78,7 @@ export default function CompetencyUnits() {
     practical_hours: 0,
   });
 
-  const { data: units, isLoading, } = useCompetencyUnits();
+  const { data: units, isLoading, error, } = useCompetencyUnits();
   const createMutation = useCreateCompetencyUnit();
 
   const filteredUnits = units?.filter(
@@ -198,7 +198,17 @@ export default function CompetencyUnits() {
                           size="small"
                           sx={{ height: 32, width: 32 }}
                           aria-label={`Edit ${unit.code}`}
-                          onClick={() => {}}
+                          onClick={() => {
+                            setFormData({
+                              code: unit.code,
+                              title: unit.title,
+                              description: unit.description || "",
+                              level: unit.level || "",
+                              theory_hours: unit.theory_hours || 0,
+                              practical_hours: unit.practical_hours || 0,
+                            });
+                            setIsCreateDialogOpen(true);
+                          }}
                         >
                           <EditIcon sx={{ height: 16, width: 16 }} />
                         </IconButton>

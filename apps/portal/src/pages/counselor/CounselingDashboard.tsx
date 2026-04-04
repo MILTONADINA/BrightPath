@@ -23,7 +23,7 @@ interface CounselingSession { id: string; student_id: string; date: string; type
 interface WelfareRecord { id: string; student_id: string; category: string; severity: string; status: string; description: string; reported_at: string; student?: { first_name: string; last_name: string } }
 
 export default function CounselingDashboard() {
-  const { data: sessions, isLoading: sessionsLoading, } = useCounselingSessions();
+  const { data: sessions, isLoading: sessionsLoading, error, } = useCounselingSessions();
   const { data: welfareRecords } = useWelfareRecords();
 
   const isLoading = sessionsLoading || welfareLoading;

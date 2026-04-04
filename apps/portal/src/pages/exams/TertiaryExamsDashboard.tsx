@@ -24,7 +24,7 @@ interface ExamVenue { id: string; name: string; code?: string; capacity?: number
 
 export default function TertiaryExamsDashboard() {
   const { data: periods, isLoading: periodsLoading, } = useExamPeriods();
-  const { data: venues, isLoading: venuesLoading, } = useExamVenues();
+  const { data: venues, isLoading: venuesLoading, error, } = useExamVenues();
 
   const isLoading = periodsLoading || venuesLoading;
 

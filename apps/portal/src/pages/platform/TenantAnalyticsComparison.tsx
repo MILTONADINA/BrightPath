@@ -26,7 +26,7 @@ export default function TenantAnalyticsComparison() {
   const [selectedMetric, setSelectedMetric] = useState<MetricType>("students");
   const [selectedTenants, setSelectedTenants] = useState<string[]>([]);
 
-  const { data: analytics, isLoading, } = useTenantAnalyticsComparison();
+  const { data: analytics, isLoading, error, } = useTenantAnalyticsComparison();
 
   // Calculate averages
   const avgStudents = Math.round((analytics?.reduce((sum, t) => sum + t.students, 0) || 0) / (analytics?.length || 1));

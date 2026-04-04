@@ -21,7 +21,7 @@ import Box from "@mui/material/Box";
 interface ClinicVisit { id: string; student_id: string; visit_date: string; visit_time?: string; reason: string; treatment?: string; status: string; student?: { first_name?: string; last_name?: string; admission_number?: string } }
 
 export default function ClinicVisitsDashboard() {
-  const { data: visits, isLoading, } = useClinicVisits();
+  const { data: visits, isLoading, error, } = useClinicVisits();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

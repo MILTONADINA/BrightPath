@@ -22,7 +22,7 @@ import Box from "@mui/material/Box";
 interface CalendarEventItem { id: string; title: string; description?: string; start_date: string; end_date?: string; event_type?: string; is_all_day?: boolean; location?: string }
 
 export default function CalendarEventsPage() {
-  const { data: events, isLoading, } = useCalendarEvents();
+  const { data: events, isLoading, error, } = useCalendarEvents();
   const deleteEvent = useDeleteCalendarEvent();
 
   if (isLoading) {

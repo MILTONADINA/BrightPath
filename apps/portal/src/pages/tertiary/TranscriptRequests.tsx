@@ -96,7 +96,7 @@ export default function TranscriptRequests() {
   });
 
   // Use existing hooks instead of inline queries
-  const { data: requests, isLoading, } = useTranscriptRequests(user?.id);
+  const { data: requests, isLoading, error, } = useTranscriptRequests(user?.id);
   const createMutation = useRequestTranscript();
 
   const _resetForm = () => {

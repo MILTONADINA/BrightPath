@@ -66,7 +66,7 @@ export default function WebhookManager() {
   const [testing, setTesting] = useState<string | null>(null);
 
   // Use hooks instead of inline Supabase calls
-  const { data: webhooks, isLoading, } = usePlatformSettingsValue<WebhookConfig[]>("webhooks");
+  const { data: webhooks, isLoading, error, } = usePlatformSettingsValue<WebhookConfig[]>("webhooks");
   const saveMutation = useSavePlatformSettingsArrayItem<WebhookConfig>();
   const deleteMutation = useDeletePlatformSettingsArrayItem<WebhookConfig>();
 

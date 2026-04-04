@@ -81,7 +81,7 @@ export default function ABTestingConsole() {
   const [editing, setEditing] = useState<Experiment | null>(null);
 
   // Use hooks instead of inline Supabase calls
-  const { data: savedExperiments, isLoading, } = usePlatformSettingsValue<Experiment[]>("ab_experiments");
+  const { data: savedExperiments, isLoading, error, } = usePlatformSettingsValue<Experiment[]>("ab_experiments");
   const saveMutation = useSavePlatformSettingsValue();
 
   const experiments = savedExperiments || DEFAULT_EXPERIMENTS;

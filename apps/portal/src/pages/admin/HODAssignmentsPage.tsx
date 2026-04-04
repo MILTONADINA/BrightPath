@@ -22,7 +22,7 @@ interface HODAssignment { id: string; department?: { name?: string; code?: strin
 
 export default function HODAssignmentsPage() {
   const { profile, } = useAuth();
-  const { data: assignments, isLoading, } = useHODAssignments(profile?.school_id || undefined);
+  const { data: assignments, isLoading, error, } = useHODAssignments(profile?.school_id || undefined);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

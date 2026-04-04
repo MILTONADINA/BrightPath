@@ -30,7 +30,7 @@ export default function TenantNotesCRM() {
   const [filterTag, setFilterTag] = useState<string>("all");
   const [filterStatus, setFilterStatus] = useState<string>("all");
 
-  const { data: crmData, isLoading, } = useTenantCRMData();
+  const { data: crmData, isLoading, error, } = useTenantCRMData();
   const saveMutation = useSaveTenantCRM();
 
   const addNote = () => {

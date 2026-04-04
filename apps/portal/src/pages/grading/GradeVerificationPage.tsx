@@ -22,7 +22,7 @@ import Box from "@mui/material/Box";
 interface Assessment { id: string; name?: string; status?: string; class_id?: string; submitted_at?: string }
 
 export default function GradeVerificationPage() {
-  const { data: assessments, isLoading, } = useAssessments();
+  const { data: assessments, isLoading, error, } = useAssessments();
   const verifyHOD = useVerifyAsHOD();
   const verifyExam = useVerifyAsExamOfficer();
   const releaseGrades = useReleaseGrades();

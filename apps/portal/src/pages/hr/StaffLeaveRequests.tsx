@@ -73,7 +73,7 @@ export default function StaffLeaveRequests() {
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
-  const { data: requests, isLoading, } = useLeaveRequests({ status: status || undefined });
+  const { data: requests, isLoading, error, } = useLeaveRequests({ status: status || undefined });
   const approveRequest = useApproveLeaveRequest();
   const rejectRequest = useRejectLeaveRequest();
 

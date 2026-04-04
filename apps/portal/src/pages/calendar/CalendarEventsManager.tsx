@@ -24,7 +24,7 @@ export default function CalendarEventsManager() {
   const now = new Date();
   const startDate = startOfMonth(now).toISOString();
   const endDate = endOfMonth(now).toISOString();
-  const { data: events, isLoading, } = useCalendarEvents(startDate, endDate);
+  const { data: events, isLoading, error, } = useCalendarEvents(startDate, endDate);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

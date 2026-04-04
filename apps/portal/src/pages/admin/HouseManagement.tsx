@@ -28,7 +28,7 @@ export default function HouseManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newHouse, setNewHouse] = useState({ name: "", color: "#3b82f6" });
 
-  const { data: houses, isLoading, } = useHouses();
+  const { data: houses, isLoading, error, } = useHouses();
   const { data: leaderboard, } = useHouseLeaderboard();
   const createHouse = useCreateHouse();
 

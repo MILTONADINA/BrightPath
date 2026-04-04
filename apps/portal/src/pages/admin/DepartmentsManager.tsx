@@ -18,7 +18,7 @@ import Box from "@mui/material/Box";
 interface Department { id: string; name: string; code: string; description?: string; head_id?: string }
 
 export default function DepartmentsManager() {
-  const { data: departments, isLoading, } = useDepartments();
+  const { data: departments, isLoading, error, } = useDepartments();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

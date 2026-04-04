@@ -30,7 +30,7 @@ BrightPath delivers through four coordinated surfaces, all backed by one NestJS 
                              │   brightpath-1-8lx7.onrender.com
                              │                      │
                              │   56 modules          │
-                             │   68 controllers      │
+                             │   72 controllers      │
                              │   OpenAPI spec        │
                              │   JWT auth (Supabase) │
                              │   Tenant isolation    │

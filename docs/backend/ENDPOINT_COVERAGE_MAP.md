@@ -1,7 +1,13 @@
 # Endpoint Coverage Map
 
-> **Last Updated:** 2026-01-16  
+> **Last Updated:** 2026-01-16
 > **Status:** ✅ All Major Endpoints Implemented
+
+> **Note:** This document is a **partial snapshot** from January 2026. The actual backend now has
+> **905+ endpoints across 72 controllers** (as of April 2026). Notable additions not reflected
+> below include the **Refund API** (7 endpoints added in Loop 10) and numerous other controllers
+> added during subsequent development loops. Do not use this map as a complete inventory —
+> refer to the Swagger/OpenAPI spec served by the backend for the authoritative endpoint list.
 
 ---
 

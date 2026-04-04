@@ -7,7 +7,7 @@
 | Layer | Technology |
 |-------|------------|
 | Framework | React 18 + TypeScript + Vite 7 |
-| UI | MUI 7 + Tailwind 4 + shadcn/ui |
+| UI | MUI 7 (Material Design — MUI-only, see CLAUDE.md Rule 1) |
 | State | TanStack React Query 5 |
 | Routing | React Router 7 |
 | Forms | react-hook-form + Zod |

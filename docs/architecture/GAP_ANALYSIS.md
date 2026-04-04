@@ -138,7 +138,7 @@ These issues should be addressed independently because they hurt the current pro
 | 5 | **5,392-line route file** | Unmaintainable, merge conflicts likely | Single `routes/index.tsx` | Split by surface concern |
 | 6 | **Direct Supabase calls** | Bypasses auth guards and tenant scoping | Migration in progress | Complete the migration |
 | 7 | **No API versioning** | Cannot deploy breaking changes safely | Unversioned URLs | Add `/api/v1/` prefix |
-| 8 | **Tailwind usage alongside MUI** | Violates MUI-only web rule | Legacy code in layouts | Migrate to MUI `sx` when files touched |
+| 8 | **Tailwind usage alongside MUI** | Violates MUI-only web rule | ✅ RESOLVED (SG-17, April 2026) | All Tailwind removed; MUI `sx` used exclusively |
 
 ---
 

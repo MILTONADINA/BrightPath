@@ -1,3 +1,5 @@
+> **DEPRECATED** — This document is outdated. For current deployment instructions, see [`docs/deployment/DEPLOYMENT_GUIDE.md`](../deployment/DEPLOYMENT_GUIDE.md).
+
 # Deployment Guide
 
 ## Environments

@@ -403,6 +403,7 @@ export class EnrollmentsService {
           status: 'enrolled',
         },
         select: { id: true, student_id: true },
+        take: 100,
       });
 
       const createdStudentIds = new Set(created.map((e) => e.student_id));
@@ -424,6 +425,7 @@ export class EnrollmentsService {
   ) {
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: { class_section_id: fromClassSectionId, status: 'enrolled', tenant_id: tenantId },
+      take: 100,
     });
 
     if (enrollments.length === 0) return { promoted: 0, failed: 0 };
@@ -460,6 +462,7 @@ export class EnrollmentsService {
           student_id: { in: enrollments.map((e) => e.student_id) },
         },
         select: { id: true, student_id: true },
+        take: 100,
       });
 
       const newEnrollmentMap = new Map(newEnrollments.map((ne) => [ne.student_id, ne.id]));
@@ -493,6 +496,7 @@ export class EnrollmentsService {
       // 1. Batch-fetch all existing enrollments in one query
       const existingEnrollments = await tx.student_enrollments.findMany({
         where: { id: { in: enrollmentIds }, tenant_id: tenantId },
+        take: 100,
       });
 
       const existingMap = new Map(existingEnrollments.map((e) => [e.id, e]));
@@ -537,6 +541,7 @@ export class EnrollmentsService {
           student_id: { in: validEnrollments.map((e) => e.student_id) },
         },
         select: { id: true, student_id: true },
+        take: 100,
       });
 
       const newEnrollmentByStudent = new Map(newEnrollments.map((ne) => [ne.student_id, ne.id]));

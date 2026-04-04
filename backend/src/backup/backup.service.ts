@@ -225,36 +225,36 @@ export class BackupService {
 
       if (backup.tables.departments && Array.isArray(backup.tables.departments)) {
         await tx.departments.deleteMany({ where: { tenant_id: tenantId } });
-        for (const record of backup.tables.departments) {
-          await tx.departments.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as unknown as Prisma.departmentsCreateInput });
-        }
+        await tx.departments.createMany({
+          data: (backup.tables.departments as Record<string, unknown>[]).map((r) => ({ ...r, tenant_id: tenantId }) as unknown as Prisma.departmentsCreateManyInput),
+        });
         restoredTables.push('departments');
         totalRecords += backup.tables.departments.length;
       }
 
       if (backup.tables.academic_years && Array.isArray(backup.tables.academic_years)) {
         await tx.academic_years.deleteMany({ where: { tenant_id: tenantId } });
-        for (const record of backup.tables.academic_years) {
-          await tx.academic_years.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as unknown as Prisma.academic_yearsCreateInput });
-        }
+        await tx.academic_years.createMany({
+          data: (backup.tables.academic_years as Record<string, unknown>[]).map((r) => ({ ...r, tenant_id: tenantId }) as unknown as Prisma.academic_yearsCreateManyInput),
+        });
         restoredTables.push('academic_years');
         totalRecords += backup.tables.academic_years.length;
       }
 
       if (backup.tables.terms && Array.isArray(backup.tables.terms)) {
         await tx.terms.deleteMany({ where: { tenant_id: tenantId } });
-        for (const record of backup.tables.terms) {
-          await tx.terms.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as unknown as Prisma.termsCreateInput });
-        }
+        await tx.terms.createMany({
+          data: (backup.tables.terms as Record<string, unknown>[]).map((r) => ({ ...r, tenant_id: tenantId }) as unknown as Prisma.termsCreateManyInput),
+        });
         restoredTables.push('terms');
         totalRecords += backup.tables.terms.length;
       }
 
       if (backup.tables.subjects && Array.isArray(backup.tables.subjects)) {
         await tx.subjects.deleteMany({ where: { tenant_id: tenantId } });
-        for (const record of backup.tables.subjects) {
-          await tx.subjects.create({ data: { ...(record as Record<string, unknown>), tenant_id: tenantId } as unknown as Prisma.subjectsCreateInput });
-        }
+        await tx.subjects.createMany({
+          data: (backup.tables.subjects as Record<string, unknown>[]).map((r) => ({ ...r, tenant_id: tenantId }) as unknown as Prisma.subjectsCreateManyInput),
+        });
         restoredTables.push('subjects');
         totalRecords += backup.tables.subjects.length;
       }

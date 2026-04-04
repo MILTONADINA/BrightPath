@@ -8,7 +8,7 @@ import {
   fetchStudentStatement,
 } from "@/lib/api/financial";
 import { toast } from "sonner";
-import ExcelJS from "exceljs";
+
 import type {
   InvoiceWithStudentRelations,
   PaymentWithInvoiceRelations,
@@ -106,6 +106,7 @@ export function useFinanceExport() {
         ) || [];
 
       if (exportFormat === "excel") {
+        const ExcelJS = await import("exceljs");
         const workbook = new ExcelJS.Workbook();
 
         const summaryWs = workbook.addWorksheet("Summary");

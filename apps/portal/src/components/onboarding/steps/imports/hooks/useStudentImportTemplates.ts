@@ -4,7 +4,7 @@ import {
   getClassesWithPrograms,
 } from "@/lib/api/student-import";
 import { useToast } from "@/hooks/useToast";
-import ExcelJS from "exceljs";
+
 import { exportAOAToExcel } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 import { prodConsole } from "@/lib/production-logger";
@@ -33,6 +33,7 @@ export function useStudentImportTemplates() {
     ];
 
     if (format === "xlsx") {
+      const ExcelJS = await import("exceljs");
       const workbook = new ExcelJS.Workbook();
       const ws = workbook.addWorksheet("Students");
 

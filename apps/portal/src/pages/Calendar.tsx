@@ -14,6 +14,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { format, startOfMonth, endOfMonth } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { CalendarMonthEvents } from "./CalendarMonthEvents";
 import { Box } from "@mui/material";
 
 const Calendar = () => {
@@ -236,56 +237,13 @@ const Calendar = () => {
         </Box>
 
         {/* Upcoming Events */}
-        <Card>
-          <CardHeader>
-            <CardTitle sx={{ fontSize: { sm: '1.25rem' } }}>All Events This Month</CardTitle>
-            <CardDescription sx={{ fontSize: { sm: '0.875rem' } }}>
-              {events.length} event{events.length !== 1 ? "s" : ""} in {format(selectedMonth, "MMMM yyyy")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isLoading ? (
-              <Box sx={{ textAlign: 'center', py: { sm: 4 }, color: 'text.secondary' }}>Loading...</Box>
-            ) : events.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: { sm: 4 }, color: 'text.secondary' }}>
-                <CalendarTodayIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, mx: 'auto', mb: { sm: 1 }, opacity: 0.5 }} />
-                <p>No events this month</p>
-              </Box>
-            ) : (
-              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
-                {events.map((event) => (
-                  <Box
-                    key={event.id}
-                    className="hover:bg-accent" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: { sm: 1.5 }, border: 1, borderColor: 'divider', borderRadius: 2, transition: 'color 150ms, background-color 150ms', cursor: 'pointer' }}
-                    onClick={() => setSelectedDate(new Date(event.start_date))}
-                  >
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1.5 } }}>
-                      <div className={`w-4 h-4 sm:w-3 sm:h-3 rounded-full ${getEventTypeColor(event.event_type)}`} />
-                      <div>
-                        <Box sx={{ fontWeight: 500, fontSize: { sm: '1rem' } }}>{event.title}</Box>
-                        <Box sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
-                          {format(new Date(event.start_date), "MMM d")}
-                          {event.start_date !== event.end_date && 
-                            ` - ${format(new Date(event.end_date), "MMM d")}`}
-                        </Box>
-                      </div>
-                    </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Badge variant="outline" sx={{ fontSize: { sm: '0.75rem' } }}>
-                        {event.event_type}
-                      </Badge>
-                      {event.is_public_holiday && (
-                        <Badge variant="destructive" sx={{ fontSize: { sm: '0.75rem' } }}>
-                          Holiday
-                        </Badge>
-                      )}
-                    </Box>
-                  </Box>
-                ))}
-              </Box>
-            )}
-          </CardContent>
-        </Card>
+        <CalendarMonthEvents
+          events={events}
+          selectedMonth={selectedMonth}
+          isLoading={isLoading}
+          onSelectDate={setSelectedDate}
+          getEventTypeColor={getEventTypeColor}
+        />
       </Box>
 
       <CalendarEventDialog

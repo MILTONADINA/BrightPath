@@ -1,11 +1,4 @@
-/**
- * Principal Grade Release Page
- * Final "Publish" step for academic reports
- * 
- * Shows readiness checklist and allows bulk publishing of assessments
- * for students/parents to view their grades.
- */
-
+/** Principal Grade Release Page — Final "Publish" step for academic reports */
 import { useState } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -28,6 +21,7 @@ import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import { computeReleaseStats } from "./gradeReleaseUtils";
 
 const GradeRelease = () => {
   const { profile } = useAuth();
@@ -124,10 +118,7 @@ const GradeRelease = () => {
   }
 
   // Calculate statistics
-  const publishedCount = assessments?.filter(a => a.is_published).length || 0;
-  const unpublishedCount = assessments?.filter(a => !a.is_published).length || 0;
-  const totalCount = assessments?.length || 0;
-  const progressPercent = totalCount > 0 ? (publishedCount / totalCount) * 100 : 0;
+  const { publishedCount, unpublishedCount, totalCount, progressPercent } = computeReleaseStats(assessments);
 
   // Create grade stats lookup
   const gradeStatsMap = new Map(gradeStats?.map(s => [s.assessment_id, s.entered_count]) || []);

@@ -5,12 +5,12 @@
 
 import { useState } from "react";
 import { SvgIconComponent } from "@mui/icons-material";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import SendIcon from "@mui/icons-material/Send";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
+import { STATUS_CONFIG, type GradeStatus } from "./GradeWorkflowStatusConfig";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { updateAssessmentWorkflow } from "@/lib/api/grades";
 import { useRoleHierarchy } from "@/hooks/useRoleHierarchy";
@@ -29,13 +29,6 @@ import { Badge } from "@/components/ui/badge";
 import { GradeRejectionDialog } from "./GradeRejectionDialog";
 import { Box } from "@mui/material";
 
-type GradeStatus =
-  | "draft"
-  | "submitted"
-  | "hod_verified"
-  | "exam_verified"
-  | "released";
-
 interface GradeWorkflowActionsProps {
   assessmentId: string;
   currentStatus: GradeStatus;
@@ -44,47 +37,6 @@ interface GradeWorkflowActionsProps {
   onStatusChange?: () => void;
 }
 
-
-const STATUS_CONFIG: Record<
-  GradeStatus,
-  {
-    label: string;
-    color: string;
-    icon: SvgIconComponent;
-    description: string;
-  }
-> = {
-  draft: {
-    label: "Draft",
-    color: "grey.500",
-    icon: AccessTimeIcon,
-    description: "Grades being entered",
-  },
-  submitted: {
-    label: "Submitted",
-    color: "primary.main",
-    icon: SendIcon,
-    description: "Awaiting HOD verification",
-  },
-  hod_verified: {
-    label: "HOD Verified",
-    color: "secondary.main",
-    icon: CheckCircleIcon,
-    description: "Awaiting Exam Officer verification",
-  },
-  exam_verified: {
-    label: "Exam Verified",
-    color: "warning.main",
-    icon: VerifiedUserIcon,
-    description: "Awaiting Principal release",
-  },
-  released: {
-    label: "Released",
-    color: "success.main",
-    icon: CheckCircleIcon,
-    description: "Visible to students",
-  },
-};
 
 export function GradeWorkflowActions({
   assessmentId,

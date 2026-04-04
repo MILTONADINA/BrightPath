@@ -12,21 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { MenuPlanDialog } from "./MenuPlanDialog";
 import { format } from "date-fns";
 import {
   useCateringStats,
@@ -295,78 +281,14 @@ export default function CateringDashboard() {
       </Tabs>
 
       {/* Create Menu Dialog */}
-      <Dialog open={isMenuDialogOpen} onOpenChange={setIsMenuDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Plan Menu</DialogTitle>
-            <DialogDescription>Create a meal plan for a specific date</DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Date</label>
-              <Input
-                type="date"
-                value={newMenu.date}
-                onChange={(e) => setNewMenu({ ...newMenu, date: e.target.value })}
-                sx={{ mt: 0.5 }}
-              />
-            </div>
-            <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Meal Type</label>
-              <Select
-                value={newMenu.meal_type}
-                onValueChange={(value) => setNewMenu({ ...newMenu, meal_type: value as CreateMealPlanInput['meal_type'] })}
-              >
-                <SelectTrigger sx={{ mt: 0.5 }}>
-                  <SelectValue placeholder="Select meal" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="breakfast">Breakfast</SelectItem>
-                  <SelectItem value="lunch">Lunch</SelectItem>
-                  <SelectItem value="dinner">Dinner</SelectItem>
-                  <SelectItem value="snack">Snack</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Main Course</label>
-              <Input
-                value={newMenu.main_course}
-                onChange={(e) => setNewMenu({ ...newMenu, main_course: e.target.value })}
-                placeholder="e.g., Grilled Chicken with Rice"
-                sx={{ mt: 0.5 }}
-              />
-            </div>
-            <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sides</label>
-              <Input
-                value={newMenu.sides}
-                onChange={(e) => setNewMenu({ ...newMenu, sides: e.target.value })}
-                placeholder="e.g., Steamed Vegetables, Salad"
-                sx={{ mt: 0.5 }}
-              />
-            </div>
-            <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Dessert (Optional)</label>
-              <Input
-                value={newMenu.dessert}
-                onChange={(e) => setNewMenu({ ...newMenu, dessert: e.target.value })}
-                placeholder="e.g., Fresh Fruit"
-                sx={{ mt: 0.5 }}
-              />
-            </div>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsMenuDialogOpen(false)}>Cancel</Button>
-            <Button
-              onClick={handleCreateMenu}
-              disabled={createMenuMutation.isPending || !newMenu.date || !newMenu.main_course}
-            >
-              {createMenuMutation.isPending ? "Creating..." : "Add to Schedule"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <MenuPlanDialog
+        open={isMenuDialogOpen}
+        onOpenChange={setIsMenuDialogOpen}
+        newMenu={newMenu}
+        setNewMenu={setNewMenu}
+        onSubmit={handleCreateMenu}
+        isPending={createMenuMutation.isPending}
+      />
     </Box>
   );
 }

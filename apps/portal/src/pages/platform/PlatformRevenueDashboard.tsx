@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from "recharts";
+import { RevenueTrendChart, RevenueByPlanChart, RevenueByCountryChart } from "./RevenueChartsSection";
 import {
   useMrrData,
   useMonthlyRevenue,
@@ -29,8 +29,6 @@ import {
 } from "@/hooks/usePlatformRevenue";
 
 import Box from "@mui/material/Box";
-
-const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884D8"];
 
 export default function PlatformRevenueDashboard() {
   const [timeRange, setTimeRange] = useState<"6m" | "12m" | "all">("6m");
@@ -170,126 +168,15 @@ export default function PlatformRevenueDashboard() {
           </TabsList>
 
           <TabsContent value="trend">
-            <Card>
-              <CardHeader>
-                <CardTitle>Monthly Revenue</CardTitle>
-                <CardDescription>Revenue collected over the last 12 months</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Box sx={{ height: '350px' }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={monthlyRevenue}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="month" />
-                      <YAxis tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
-                      <Tooltip
-                        formatter={(value: number) => [`KES ${value.toLocaleString()}`, "Revenue"]}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="revenue"
-                        stroke="hsl(var(--primary))"
-                        strokeWidth={2}
-                        dot={{ r: 4 }}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </Box>
-              </CardContent>
-            </Card>
+            <RevenueTrendChart monthlyRevenue={monthlyRevenue} />
           </TabsContent>
 
           <TabsContent value="plans">
-            <Card>
-              <CardHeader>
-                <CardTitle>Revenue by Plan</CardTitle>
-                <CardDescription>MRR distribution across subscription tiers</CardDescription>
-              </CardHeader>
-              <CardContent sx={{ display: 'flex', gap: 4 }}>
-                <Box sx={{ height: '300px', flex: 1 }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie
-                        data={revenueByPlan}
-                        dataKey="revenue"
-                        nameKey="name"
-                        cx="50%"
-                        cy="50%"
-                        outerRadius={100}
-                        label={({ name, percent }) => `${name} (${(percent * 100).toFixed(0)}%)`}
-                      >
-                        {revenueByPlan?.map((entry, index) => (
-                          <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip formatter={(value: number) => [`KES ${value.toLocaleString()}`, "MRR"]} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </Box>
-                <Box sx={{ flex: 1 }}>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Plan</TableHead>
-                        <TableHead>Tenants</TableHead>
-                        <TableHead sx={{ textAlign: 'right' }}>MRR</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {revenueByPlan?.map((plan) => (
-                        <TableRow key={plan.tier}>
-                          <TableCell sx={{ fontWeight: 500 }}>{plan.name}</TableCell>
-                          <TableCell>{plan.count}</TableCell>
-                          <TableCell sx={{ textAlign: 'right' }}>KES {plan.revenue.toLocaleString()}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </Box>
-              </CardContent>
-            </Card>
+            <RevenueByPlanChart revenueByPlan={revenueByPlan} />
           </TabsContent>
 
           <TabsContent value="countries">
-            <Card>
-              <CardHeader>
-                <CardTitle>Revenue by Country</CardTitle>
-                <CardDescription>Geographic distribution of revenue</CardDescription>
-              </CardHeader>
-              <CardContent sx={{ display: 'flex', gap: 4 }}>
-                <Box sx={{ height: '300px', flex: 1 }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={revenueByCountry?.slice(0, 10)} layout="vertical">
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis type="number" tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} />
-                      <YAxis type="category" dataKey="country" width={60} />
-                      <Tooltip formatter={(value: number) => [`KES ${value.toLocaleString()}`, "MRR"]} />
-                      <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </Box>
-                <Box sx={{ flex: 1 }}>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Country</TableHead>
-                        <TableHead>Tenants</TableHead>
-                        <TableHead sx={{ textAlign: 'right' }}>MRR</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {revenueByCountry?.slice(0, 10).map((c) => (
-                        <TableRow key={c.country}>
-                          <TableCell sx={{ fontWeight: 500 }}>{c.country}</TableCell>
-                          <TableCell>{c.count}</TableCell>
-                          <TableCell sx={{ textAlign: 'right' }}>KES {c.revenue.toLocaleString()}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </Box>
-              </CardContent>
-            </Card>
+            <RevenueByCountryChart revenueByCountry={revenueByCountry} />
           </TabsContent>
         </Tabs>
 

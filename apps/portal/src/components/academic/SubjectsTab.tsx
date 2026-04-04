@@ -14,23 +14,6 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
-import {
     useSubjects,
     useCreateSubject,
     useUpdateSubject,
@@ -39,15 +22,12 @@ import {
 } from "@/hooks/useSubjectCatalog";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
-
-// Subject category options matching DB constraint
-const SUBJECT_CATEGORIES = [
-    { value: "core", label: "Core Subject" },
-    { value: "elective", label: "Elective" },
-    { value: "co-curricular", label: "Co-curricular" },
-] as const;
-
-type SubjectCategory = 'core' | 'elective' | 'co-curricular';
+import {
+    SubjectFormDialog,
+    SubjectFormData,
+    SubjectCategory,
+    SUBJECT_CATEGORIES,
+} from "./SubjectFormDialog";
 
 export function SubjectsTab() {
     const { data: subjects, isLoading } = useSubjects();
@@ -57,12 +37,7 @@ export function SubjectsTab() {
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingSubject, setEditingSubject] = useState<SubjectWithUI | null>(null);
-    const [formData, setFormData] = useState<{
-        subject_code: string;
-        name: string;
-        description: string;
-        category: SubjectCategory;
-    }>({
+    const [formData, setFormData] = useState<SubjectFormData>({
         subject_code: "",
         name: "",
         description: "",
@@ -214,87 +189,15 @@ export function SubjectsTab() {
                 </CardContent>
             </Card>
 
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>
-                            {editingSubject ? "Edit Subject" : "Add Subject"}
-                        </DialogTitle>
-                        <DialogDescription>
-                            {editingSubject
-                                ? "Update the subject details"
-                                : "Create a new subject for the curriculum"}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={handleSubmit}>
-                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
-                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                <Label htmlFor="subject_code">Subject Code *</Label>
-                                <Input
-                                    id="subject_code"
-                                    placeholder="e.g., MAT, ENG"
-                                    value={formData.subject_code}
-                                    onChange={(e) =>
-                                        setFormData({ ...formData, subject_code: e.target.value.toUpperCase() })
-                                    }
-                                    required
-                                />
-                            </Box>
-                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                <Label htmlFor="name">Subject Name *</Label>
-                                <Input
-                                    id="name"
-                                    placeholder="e.g., Mathematics"
-                                    value={formData.name}
-                                    onChange={(e) =>
-                                        setFormData({ ...formData, name: e.target.value })
-                                    }
-                                    required
-                                />
-                            </Box>
-                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                <Label htmlFor="description">Description</Label>
-                                <Input
-                                    id="description"
-                                    placeholder="Optional description"
-                                    value={formData.description}
-                                    onChange={(e) =>
-                                        setFormData({ ...formData, description: e.target.value })
-                                    }
-                                />
-                            </Box>
-                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                <Label htmlFor="category">Category *</Label>
-                                <Select
-                                    value={formData.category}
-                                    onValueChange={(value: SubjectCategory) =>
-                                        setFormData({ ...formData, category: value })
-                                    }
-                                >
-                                    <SelectTrigger id="category">
-                                        <SelectValue placeholder="Select category" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {SUBJECT_CATEGORIES.map((cat) => (
-                                            <SelectItem key={cat.value} value={cat.value}>
-                                                {cat.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </Box>
-                        </Box>
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
-                                Cancel
-                            </Button>
-                            <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
-                                {editingSubject ? "Update" : "Create"}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <SubjectFormDialog
+                open={isDialogOpen}
+                onOpenChange={setIsDialogOpen}
+                editing={!!editingSubject}
+                formData={formData}
+                onFormDataChange={setFormData}
+                onSubmit={handleSubmit}
+                isPending={createMutation.isPending || updateMutation.isPending}
+            />
 
             <ConfirmationDialog
                 open={deleteConfirmation.open}

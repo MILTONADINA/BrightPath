@@ -47,6 +47,7 @@ import {
 } from "@/components/ui/select";
 import { useAutomationWorkflows } from "@/hooks/useAutomationWorkflows";
 import { formatDistanceToNow } from "date-fns";
+import { AutomationWorkflowCard } from "./AutomationWorkflowCard";
 
 import Box from "@mui/material/Box";
 
@@ -188,72 +189,12 @@ export default function AutomationWorkflows() {
       <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {workflows && workflows.length > 0 ? (
           workflows.map((workflow) => (
-            <Card key={workflow.id} sx={{ position: 'relative' }}>
-              <CardHeader sx={{ pb: 1 }}>
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-                  <div>
-                    <CardTitle sx={{ fontSize: '1rem' }}>{workflow.name}</CardTitle>
-                    <CardDescription sx={{ mt: 0.5 }}>
-                      {workflow.description || "No description"}
-                    </CardDescription>
-                  </div>
-                  <Switch
-                    checked={workflow.is_active}
-                    onCheckedChange={() => handleToggle(workflow.id, workflow.is_active)}
-                    aria-label={`Toggle workflow ${workflow.name}`}
-                  />
-                </Box>
-              </CardHeader>
-              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Badge className={triggerColors[workflow.trigger_type] || "bg-gray-100"}>
-                    {workflow.trigger_type}
-                  </Badge>
-                  <Badge variant={workflow.is_active ? "default" : "secondary"}>
-                    {workflow.is_active ? (
-                      <><PlayArrowIcon sx={{ height: 12, width: 12, mr: 0.5 }} /> Active</>
-                    ) : (
-                      <><PauseIcon sx={{ height: 12, width: 12, mr: 0.5 }} /> Inactive</>
-                    )}
-                  </Badge>
-                </Box>
-
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem', color: 'text.secondary' }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>Executions:</span>
-                    <Box component="span" sx={{ fontWeight: 500 }}>{workflow.execution_count}</Box>
-                  </Box>
-                  {workflow.last_executed_at && (
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Last run:</span>
-                      <span>
-                        {formatDistanceToNow(new Date(workflow.last_executed_at), {
-                          addSuffix: true,
-                        })}
-                      </span>
-                    </Box>
-                  )}
-                </Box>
-
-                <Box sx={{ display: 'flex', gap: 1, pt: 1, alignItems: 'center' }}>
-                  <Button variant="outline" size="sm" sx={{ flex: 1 }} aria-label={`Configure workflow ${workflow.name}`}>
-                    <SettingsIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                    Configure
-                  </Button>
-                  <Tooltip title="Delete Workflow">
-                    <IconButton
-                      size="small"
-                      sx={{ color: 'error.main' }}
-                      onClick={() => setDeleteWorkflowId(workflow.id)}
-                      aria-label="Delete workflow"
-                      color="error"
-                    >
-                      <DeleteIcon fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                </Box>
-              </CardContent>
-            </Card>
+            <AutomationWorkflowCard
+              key={workflow.id}
+              workflow={workflow}
+              onToggle={(id, currentState) => handleToggle(id, currentState)}
+              onDelete={(id) => setDeleteWorkflowId(id)}
+            />
           ))
         ) : (
           <Box sx={{ gridColumn: '1 / -1', textAlign: 'center', py: 6, color: 'text.secondary' }}>

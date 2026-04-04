@@ -15,12 +15,9 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { WebhookEditDialog } from "./WebhookEditDialog";
 
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -45,17 +42,6 @@ interface WebhookConfig {
   failure_count: number;
   created_at: string;
 }
-
-const WEBHOOK_EVENTS = [
-  { value: "tenant.created", label: "Tenant Created" },
-  { value: "tenant.suspended", label: "Tenant Suspended" },
-  { value: "subscription.created", label: "Subscription Created" },
-  { value: "subscription.cancelled", label: "Subscription Cancelled" },
-  { value: "payment.received", label: "Payment Received" },
-  { value: "payment.failed", label: "Payment Failed" },
-  { value: "user.created", label: "User Created" },
-  { value: "support.ticket", label: "Support Ticket" },
-];
 
 export default function WebhookManager() {
 
@@ -288,75 +274,14 @@ export default function WebhookManager() {
         </Card>
 
         {/* Edit Dialog */}
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{editing?.id.includes("webhook-") ? "New" : "Edit"} Webhook</DialogTitle>
-            </DialogHeader>
-            {editing && (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>Name</Label>
-                  <Input
-                    value={editing.name}
-                    onChange={(e) => setEditing({ ...editing, name: e.target.value })}
-                    placeholder="Slack Notifications"
-                  />
-                </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>URL</Label>
-                  <Input
-                    value={editing.url}
-                    onChange={(e) => setEditing({ ...editing, url: e.target.value })}
-                    placeholder="https://hooks.slack.com/..."
-                  />
-                </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>Events</Label>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                    {WEBHOOK_EVENTS.map((event) => (
-                      <Badge
-                        key={event.value}
-                        variant={editing.events.includes(event.value) ? "default" : "outline"}
-                        sx={{ cursor: 'pointer' }}
-                        onClick={() => {
-                          const events = editing.events.includes(event.value)
-                            ? editing.events.filter(e => e !== event.value)
-                            : [...editing.events, event.value];
-                          setEditing({ ...editing, events });
-                        }}
-                      >
-                        {event.label}
-                      </Badge>
-                    ))}
-                  </Box>
-                </Box>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>Secret (optional)</Label>
-                  <Input
-                    type="password"
-                    value={editing.secret || ""}
-                    onChange={(e) => setEditing({ ...editing, secret: e.target.value })}
-                    placeholder="For signature verification"
-                  />
-                </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Switch
-                    checked={editing.is_active}
-                    onCheckedChange={(v) => setEditing({ ...editing, is_active: v })}
-                  />
-                  <Label>Active</Label>
-                </Box>
-              </Box>
-            )}
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-              <Button onClick={() => editing && handleSave(editing)} disabled={saveMutation.isPending}>
-                Save
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <WebhookEditDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          editing={editing}
+          onEditingChange={setEditing}
+          onSave={handleSave}
+          isSaving={saveMutation.isPending}
+        />
       </Box>
     </DashboardLayout>
   );

@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 import { prodConsole } from "@/lib/production-logger";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
+import { PasswordResetForm, RedirectMessage } from "./PasswordResetForm";
 
 function Auth() {
   const { user, showRedirectMessage } = useAuthRedirect();
@@ -29,6 +30,17 @@ function Auth() {
   const [showPasswordReset, setShowPasswordReset] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
+
+  const safeNavigate = (path: string) => {
+    try {
+      navigate(path);
+    } catch (error) {
+      prodConsole.error("[Auth] Navigation error:", error);
+      setTimeout(() => {
+        toast({ title: "Navigation Error", description: "Unable to navigate. Please refresh the page.", variant: "destructive" });
+      }, 0);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -116,105 +128,19 @@ function Auth() {
   // Show password reset form
   if (showPasswordReset) {
     return (
-      <Box
-        sx={{
-          display: "flex",
-          minHeight: "100vh",
-          alignItems: "center",
-          justifyContent: "center",
-          p: { xs: 2, sm: 3 },
-          bgcolor: "background.default",
-        }}
-      >
-        <Paper
-          elevation={3}
-          sx={{ width: "100%", maxWidth: 440, p: { xs: 3, sm: 4 }, borderRadius: 3 }}
-        >
-          {/* Header */}
-          <Box sx={{ textAlign: "center", mb: 3 }}>
-            <SchoolIcon sx={{ fontSize: 48, color: "text.primary", mb: 1 }} />
-            <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>
-              Reset Password
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Enter your email to receive a password reset link
-            </Typography>
-          </Box>
-
-          <Box
-            component="form"
-            onSubmit={handlePasswordReset}
-            noValidate
-            sx={{ display: "flex", flexDirection: "column", gap: 2 }}
-          >
-            <TextField
-              id="reset-email"
-              label="Email address"
-              type="email"
-              placeholder="your.email@school.edu"
-              value={resetEmail}
-              onChange={(e) => setResetEmail(e.target.value)}
-              required
-              fullWidth
-              size="small"
-              inputProps={{ autoComplete: "email" }}
-            />
-
-            <Button
-              type="submit"
-              variant="contained"
-              fullWidth
-              disabled={isResettingPassword}
-              sx={{ height: 44, fontWeight: 600, textTransform: "none" }}
-            >
-              {isResettingPassword && (
-                <CircularProgress size={18} sx={{ mr: 1, color: "inherit" }} />
-              )}
-              Send Reset Link
-            </Button>
-
-            <Button
-              type="button"
-              variant="outlined"
-              fullWidth
-              onClick={() => setShowPasswordReset(false)}
-              sx={{ height: 44, textTransform: "none" }}
-            >
-              Back to Login
-            </Button>
-          </Box>
-        </Paper>
-      </Box>
+      <PasswordResetForm
+        resetEmail={resetEmail}
+        setResetEmail={setResetEmail}
+        isResettingPassword={isResettingPassword}
+        handlePasswordReset={handlePasswordReset}
+        onBack={() => setShowPasswordReset(false)}
+      />
     );
   }
 
   // Show redirect message for already logged in users
   if (showRedirectMessage) {
-    return (
-      <Box
-        sx={{
-          display: "flex",
-          minHeight: "100vh",
-          alignItems: "center",
-          justifyContent: "center",
-          p: 3,
-          bgcolor: "background.default",
-        }}
-      >
-        <Paper
-          elevation={3}
-          sx={{ width: "100%", maxWidth: 440, p: 4, borderRadius: 3, textAlign: "center" }}
-        >
-          <CircularProgress size={48} sx={{ color: "text.primary", mb: 2 }} />
-          <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
-            Already Logged In
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Redirecting you to your dashboard...
-          </Typography>
-        </Paper>
-      </Box>
-    );
+    return <RedirectMessage />;
   }
 
   return (
@@ -314,20 +240,7 @@ function Auth() {
           <Button
             variant="contained"
             fullWidth
-            onClick={() => {
-              try {
-                navigate("/school-admin/signup");
-              } catch (error) {
-                prodConsole.error("[Auth] Navigation error:", error);
-                setTimeout(() => {
-                  toast({
-                    title: "Navigation Error",
-                    description: "Unable to navigate. Please refresh the page.",
-                    variant: "destructive",
-                  });
-                }, 0);
-              }
-            }}
+            onClick={() => safeNavigate("/school-admin/signup")}
             startIcon={<SchoolIcon />}
             sx={{ height: 44, textTransform: "none", fontWeight: 600 }}
           >
@@ -337,20 +250,7 @@ function Auth() {
           <Button
             variant="outlined"
             fullWidth
-            onClick={() => {
-              try {
-                navigate("/accept-invitation");
-              } catch (error) {
-                prodConsole.error("[Auth] Navigation error:", error);
-                setTimeout(() => {
-                  toast({
-                    title: "Navigation Error",
-                    description: "Unable to navigate. Please refresh the page.",
-                    variant: "destructive",
-                  });
-                }, 0);
-              }
-            }}
+            onClick={() => safeNavigate("/accept-invitation")}
             sx={{ height: 44, textTransform: "none" }}
           >
             Have an invitation? Activate your account

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import { CourseOverviewTab } from "./CourseOverviewTab";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -153,95 +153,10 @@ export default function DepartmentChairDashboard() {
         </TabsList>
 
         <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Card>
-            <CardHeader>
-              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <MenuBookIcon sx={{ height: 20, width: 20 }} />
-                Courses & Sections
-              </CardTitle>
-              <CardDescription>Manage department courses and their sections</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {coursesLoading ? (
-                <p>Loading courses...</p>
-              ) : courses && courses.length > 0 ? (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  {courses.map((course: Course) => (
-                    <Box key={course.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
-                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }}>
-                        <div>
-                          <Box component="h4" sx={{ fontWeight: 500 }}>{course.name}</Box>
-                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                            {course.code} • {course.credits} credits
-                          </Box>
-                        </div>
-                        <Badge variant={course.is_active ? "default" : "secondary"}>
-                          {course.course_sections?.length || 0} sections
-                        </Badge>
-                      </Box>
-
-                      {course.course_sections && course.course_sections.length > 0 ? (
-                        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 1 }}>
-                          {course.course_sections.map((section: Section) => (
-                            <Box
-                              key={section.id} className="bg-muted/50" sx={{ p: 1.5, borderRadius: '6px' }}>
-                              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                                <Box component="span" sx={{ fontWeight: 500 }}>
-                                  Section {section.section_number}
-                                </Box>
-                                <Badge
-                                  variant={
-                                    section.status === "open"
-                                      ? "default"
-                                      : section.status === "closed"
-                                      ? "secondary"
-                                      : "destructive"
-                                  }
-                                  sx={{ fontSize: '0.75rem' }}
-                                >
-                                  {section.status}
-                                </Badge>
-                              </Box>
-                              <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
-                                Enrollment: {section.current_enrollment}/{section.max_enrollment}
-                              </Box>
-                              <Progress
-                                value={(section.current_enrollment / section.max_enrollment) * 100}
-                                sx={{ height: 6 }}
-                              />
-                              {!section.instructor_id && (
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1, color: 'orange.600', fontSize: '0.75rem' }}>
-                                  <ErrorIcon sx={{ height: 12, width: 12 }} />
-                                  No instructor assigned
-                                </Box>
-                              )}
-                            </Box>
-                          ))}
-                        </Box>
-                      ) : (
-                        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <AccessTimeIcon sx={{ height: 16, width: 16 }} />
-                          No sections created for this semester
-                          <Button
-                            variant="link"
-                            size="sm"
-                            onClick={() => createSectionMutation.mutate({ courseId: course.id, sectionNumber: "A" })}
-                          >
-                            Create Section
-                          </Button>
-                        </Box>
-                      )}
-                    </Box>
-                  ))}
-                </Box>
-              ) : (
-                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                  <MenuBookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
-                  <p>No courses in department</p>
-                </Box>
-              )}
-            </CardContent>
-          </Card>
+          <CourseOverviewTab
+            courses={courses}
+            onCreateSection={(courseId, sectionNumber) => createSectionMutation.mutate({ courseId, sectionNumber })}
+          />
         </TabsContent>
 
         <TabsContent value="scheduling">

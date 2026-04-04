@@ -13,14 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useInvitation, useAcceptInvitation } from "@/hooks/useSetup";
 import { Box } from "@mui/material";
-
-const setupSchema = z.object({
-  password: z.string().min(12, "Password must be at least 12 characters"),
-  confirmPassword: z.string(),
-}).refine((data) => data.password === data.confirmPassword, {
-  message: "Passwords don't match",
-  path: ["confirmPassword"],
-});
+import { setupSchema } from "./acceptInvitationSchema";
 
   export default function AcceptInvitation() {
   const [searchParams] = useSearchParams();

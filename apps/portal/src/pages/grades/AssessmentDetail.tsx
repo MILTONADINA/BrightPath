@@ -25,13 +25,7 @@ import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
-
-type GradeStatus =
-  | "draft"
-  | "submitted"
-  | "hod_verified"
-  | "exam_verified"
-  | "released";
+import type { GradeStatus } from "./assessmentDetailTypes";
 
 export default function AssessmentDetail() {
   const { id } = useParams<{ id: string }>();

@@ -1,0 +1,159 @@
+/**
+ * Record Immunization Dialog
+ * Extracted from ClinicManagement.tsx
+ */
+
+import { useState } from 'react';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { useRecordImmunization } from '@/hooks/queries/useAdvancedFeatures';
+import { toast } from 'sonner';
+import { Box } from "@mui/material";
+
+interface RecordImmunizationDialogProps {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+}
+
+export function RecordImmunizationDialog({ open, onOpenChange }: RecordImmunizationDialogProps) {
+    const [formData, setFormData] = useState({
+        student_id: '',
+        vaccine_name: '',
+        vaccine_code: '',
+        dose_number: 1,
+        administration_date: new Date().toISOString().split('T')[0],
+        next_dose_date: '',
+        administered_by: '',
+        clinic_facility: '',
+        batch_number: '',
+        side_effects: '',
+    });
+
+    const recordMutation = useRecordImmunization();
+
+    const handleSubmit = async () => {
+        await recordMutation.mutateAsync(formData);
+        toast.success('Immunization recorded successfully!');
+        onOpenChange(false);
+    };
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent sx={{ maxWidth: '2xl' }}>
+                <DialogHeader>
+                    <DialogTitle>Record Immunization/Vaccination</DialogTitle>
+                    <DialogDescription>Document a student's vaccination</DialogDescription>
+                </DialogHeader>
+
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Label>Student</Label>
+                        <Input placeholder="Search student..." />
+                    </Box>
+
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <Label>Vaccine Name *</Label>
+                            <Input
+                                value={formData.vaccine_name}
+                                onChange={(e) => setFormData({ ...formData, vaccine_name: e.target.value })}
+                                placeholder="e.g., COVID-19, Measles, BCG"
+                            />
+                        </Box>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <Label>Vaccine Code</Label>
+                            <Input
+                                value={formData.vaccine_code}
+                                onChange={(e) => setFormData({ ...formData, vaccine_code: e.target.value })}
+                                placeholder="e.g., CVX-208"
+                            />
+                        </Box>
+                    </Box>
+
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <Label>Dose Number</Label>
+                            <Input
+                                type="number"
+                                value={formData.dose_number}
+                                onChange={(e) => setFormData({ ...formData, dose_number: parseInt(e.target.value) })}
+                            />
+                        </Box>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <Label>Administration Date *</Label>
+                            <Input
+                                type="date"
+                                value={formData.administration_date}
+                                onChange={(e) => setFormData({ ...formData, administration_date: e.target.value })}
+                            />
+                        </Box>
+                    </Box>
+
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Label>Next Dose Date (if applicable)</Label>
+                        <Input
+                            type="date"
+                            value={formData.next_dose_date}
+                            onChange={(e) => setFormData({ ...formData, next_dose_date: e.target.value })}
+                        />
+                    </Box>
+
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <Label>Administered By</Label>
+                            <Input
+                                value={formData.administered_by}
+                                onChange={(e) => setFormData({ ...formData, administered_by: e.target.value })}
+                                placeholder="Healthcare provider name"
+                            />
+                        </Box>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                            <Label>Clinic/Facility</Label>
+                            <Input
+                                value={formData.clinic_facility}
+                                onChange={(e) => setFormData({ ...formData, clinic_facility: e.target.value })}
+                                placeholder="Facility name"
+                            />
+                        </Box>
+                    </Box>
+
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Label>Batch Number</Label>
+                        <Input
+                            value={formData.batch_number}
+                            onChange={(e) => setFormData({ ...formData, batch_number: e.target.value })}
+                            placeholder="Vaccine batch/lot number"
+                        />
+                    </Box>
+
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Label>Side Effects (if any)</Label>
+                        <Textarea
+                            value={formData.side_effects}
+                            onChange={(e) => setFormData({ ...formData, side_effects: e.target.value })}
+                            placeholder="Document any adverse reactions"
+                            rows={3}
+                        />
+                    </Box>
+                </Box>
+
+                <DialogFooter>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                    <Button onClick={handleSubmit} disabled={!formData.vaccine_name || !formData.administration_date}>
+                        Record Immunization
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}

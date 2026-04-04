@@ -1,26 +1,16 @@
-/**
- * Grade Entry Detail Page
- * Actual grade input interface for a specific assessment, class, and subject
- * 
- * Data Model:
- * - assessments: id, name, type, max_marks, term_id (simple table)
- * - grades: assessment_id, student_id, class_id, subject_id, marks_obtained, remarks, etc.
- * - Uses class and subject from query params (passed from GradeEntry)
- */
+/** Grade Entry Detail — grade input for a specific assessment, class, and subject */
 
 import { useState, useEffect } from "react";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
-import PeopleIcon from "@mui/icons-material/People";
 import SaveIcon from "@mui/icons-material/Save";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { GradeEntryStudentRow } from "./GradeEntryStudentRow";
+import { GradeEntryProgressCard } from "./GradeEntryProgressCard";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -224,14 +214,13 @@ export default function GradeEntryDetail() {
         );
     }
 
-    if (assessmentError || rosterError) {
+    const errorMessage = (assessmentError as Error)?.message || (rosterError as Error)?.message || (!assessment ? "Assessment not found" : null);
+    if (errorMessage) {
         return (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
-                <Alert variant="destructive">
+                <Alert variant={assessmentError || rosterError ? "destructive" : undefined}>
                     <ErrorIcon sx={{ height: 16, width: 16 }} />
-                    <AlertDescription>
-                        {(assessmentError as Error)?.message || (rosterError as Error)?.message || "Error loading data"}
-                    </AlertDescription>
+                    <AlertDescription>{errorMessage}</AlertDescription>
                 </Alert>
                 <Button onClick={() => navigate("/teacher/grade-entry")}>
                     <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} /> Back to Grade Entry
@@ -240,19 +229,7 @@ export default function GradeEntryDetail() {
         );
     }
 
-    if (!assessment) {
-        return (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
-                <Alert>
-                    <ErrorIcon sx={{ height: 16, width: 16 }} />
-                    <AlertDescription>Assessment not found</AlertDescription>
-                </Alert>
-                <Button onClick={() => navigate("/teacher/grade-entry")}>
-                    <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} /> Back to Grade Entry
-                </Button>
-            </Box>
-        );
-    }
+    if (!assessment) return null;
 
     const modifiedCount = Object.values(grades).filter(g => g.is_modified).length;
     const enteredCount = Object.values(grades).filter(g => g.marks_obtained !== "").length;
@@ -282,26 +259,11 @@ export default function GradeEntryDetail() {
             </Box>
 
             {/* Progress Card */}
-            <Card>
-                <CardContent sx={{ py: 2 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                                <Box component="span" sx={{ fontSize: '0.875rem' }}>{totalStudents} students</Box>
-                            </Box>
-                            <Badge variant={enteredCount === totalStudents ? "default" : "secondary"}>
-                                {enteredCount === totalStudents ? (
-                                    <><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} /> Complete</>
-                                ) : (
-                                    <>{enteredCount}/{totalStudents} entered</>
-                                )}
-                            </Badge>
-                        </Box>
-                        <Badge variant="outline">{assessment.type}</Badge>
-                    </Box>
-                </CardContent>
-            </Card>
+            <GradeEntryProgressCard
+                totalStudents={totalStudents}
+                enteredCount={enteredCount}
+                assessmentType={assessment.type}
+            />
 
             {/* Student List */}
             <Card>
@@ -319,45 +281,13 @@ export default function GradeEntryDetail() {
                     ) : (
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             {Object.values(grades).map((entry) => (
-                                <Box
-                                    key={entry.student_id} sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(12, 1fr)' }, gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', alignItems: 'center' }}>
-                                    <Box sx={{ gridColumn: { md: 'span 4' } }}>
-                                        <Box component="p" sx={{ fontWeight: 500 }}>{entry.student_name}</Box>
-                                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>ADM: {entry.admission_number}</Box>
-                                    </Box>
-
-                                    <Box sx={{ gridColumn: { md: 'span 3' } }}>
-                                        <label sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
-                                            Marks (Max {assessment.max_marks})
-                                        </label>
-                                        <Input
-                                            type="number"
-                                            min="0"
-                                            max={assessment.max_marks}
-                                            value={entry.marks_obtained}
-                                            onChange={(e) => handleScoreChange(entry.student_id, e.target.value)}
-                                            className={
-                                                Number(entry.marks_obtained) > Number(assessment.max_marks)
-                                                    ? "border-red-500"
-                                                    : ""
-                                            }
-                                        />
-                                        {Number(entry.marks_obtained) > Number(assessment.max_marks) && (
-                                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'error.main', mt: 0.5 }}>Exceeds max marks</Box>
-                                        )}
-                                    </Box>
-
-                                    <Box sx={{ gridColumn: { md: 'span 5' } }}>
-                                        <label sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
-                                            Remarks (Optional)
-                                        </label>
-                                        <Input
-                                            placeholder="Good work..."
-                                            value={entry.remarks}
-                                            onChange={(e) => handleRemarksChange(entry.student_id, e.target.value)}
-                                        />
-                                    </Box>
-                                </Box>
+                                <GradeEntryStudentRow
+                                    key={entry.student_id}
+                                    entry={entry}
+                                    maxMarks={assessment.max_marks}
+                                    onScoreChange={handleScoreChange}
+                                    onRemarksChange={handleRemarksChange}
+                                />
                             ))}
                         </Box>
                     )}

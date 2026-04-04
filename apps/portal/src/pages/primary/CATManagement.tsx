@@ -25,6 +25,7 @@ import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
 
 import Box from "@mui/material/Box";
+import { CreateCATDialog } from "./CreateCATDialog";
 
 const CATManagement: React.FC = () => {
   const { profile } = useAuth();
@@ -254,92 +255,15 @@ const CATManagement: React.FC = () => {
       </Card>
 
       {/* Create Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent sx={{ maxWidth: 'lg' }}>
-          <DialogHeader>
-            <DialogTitle>Create New CAT</DialogTitle>
-            <DialogDescription>
-              Create a new Continuous Assessment Test
-            </DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <div>
-              <Label>CAT Name *</Label>
-              <Input 
-                placeholder="e.g., CAT 1 - Mathematics" 
-                value={formData.name}
-                onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-              />
-            </div>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <div>
-                <Label>Class *</Label>
-                <Select
-                  value={formData.classId}
-                  onValueChange={(v) => setFormData(prev => ({ ...prev, classId: v }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select class" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {classes?.map(cls => (
-                      <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Subject *</Label>
-                <Select
-                  value={formData.subjectId}
-                  onValueChange={(v) => setFormData(prev => ({ ...prev, subjectId: v }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select subject" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="math">Mathematics</SelectItem>
-                    <SelectItem value="english">English</SelectItem>
-                    <SelectItem value="science">Science</SelectItem>
-                    <SelectItem value="social">Social Studies</SelectItem>
-                    <SelectItem value="kiswahili">Kiswahili</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <div>
-                <Label>Assessment Date</Label>
-                <Input 
-                  type="date"
-                  value={formData.assessmentDate}
-                  onChange={(e) => setFormData(prev => ({ ...prev, assessmentDate: e.target.value }))}
-                />
-              </div>
-              <div>
-                <Label>Max Score</Label>
-                <Input 
-                  type="number" 
-                  placeholder="30"
-                  value={formData.maxScore}
-                  onChange={(e) => setFormData(prev => ({ ...prev, maxScore: e.target.value }))}
-                />
-              </div>
-            </Box>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button 
-              onClick={handleSubmit}
-              disabled={createMutation.isPending}
-            >
-              {createMutation.isPending ? 'Creating...' : 'Create CAT'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CreateCATDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+        formData={formData}
+        setFormData={setFormData}
+        onSubmit={handleSubmit}
+        isPending={createMutation.isPending}
+        classes={classes}
+      />
     </Box>
   );
 };

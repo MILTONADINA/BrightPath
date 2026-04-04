@@ -20,6 +20,7 @@ import { validator, ValidationResult } from "@/lib/productionValidation";
 import { toast } from "sonner";
 import { downloadBlob } from "@/lib/utils/download";
 import { Box } from "@mui/material";
+import { getStatusIcon, getStatusBadge } from "./deploymentStatusHelpers";
 
 export function DeploymentReadinessPanel() {
   const [isRunning, setIsRunning] = useState(false);
@@ -60,36 +61,6 @@ export function DeploymentReadinessPanel() {
       `deployment-readiness-${new Date().toISOString().split("T")[0]}.md`
     );
     toast.success("Report downloaded");
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "pass":
-        return <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />;
-      case "warning":
-        return <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />;
-      case "fail":
-        return <CancelIcon sx={{ height: 20, width: 20, color: 'error.main' }} />;
-      default:
-        return null;
-    }
-  };
-
-  const getStatusBadge = (status: string) => {
-    const variants: Record<
-      string,
-      "default" | "secondary" | "destructive" | "outline"
-    > = {
-      pass: "default",
-      warning: "secondary",
-      fail: "destructive",
-    };
-
-    return (
-      <Badge variant={variants[status] || "outline"}>
-        {status.toUpperCase()}
-      </Badge>
-    );
   };
 
   const passedCount = results.filter((r) => r.status === "pass").length;

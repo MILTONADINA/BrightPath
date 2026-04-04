@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { usePayments, useReconcilePayment } from "@/hooks/useFinance";
 import Box from "@mui/material/Box";
+import { RecentReconciledTable } from "./RecentReconciledTable";
 
 const PaymentsReceipts = () => {
   const navigate = useNavigate();
@@ -263,50 +264,7 @@ const PaymentsReceipts = () => {
             </div>
 
             {/* Recent Reconciled Payments */}
-            {recentPayments && recentPayments.length > 0 && (
-              <div>
-                <Box component="h3" sx={{ fontWeight: 500, mb: 1.5 }}>Recently Reconciled</Box>
-                <Box sx={{ border: 1, borderColor: 'divider', borderRadius: '8px' }}>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Payment Ref</TableHead>
-                        <TableHead>Student</TableHead>
-                        <TableHead>Invoice</TableHead>
-                        <TableHead>Amount</TableHead>
-                        <TableHead>M-Pesa Receipt</TableHead>
-                        <TableHead>Paid At</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {recentPayments.map((payment) => {
-                        const displayRef = payment.receipt_number || "N/A";
-                        const mpesaRef = payment.payment_reference || "N/A";
-
-                        return (
-                          <TableRow key={payment.id}>
-                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{displayRef}</TableCell>
-                            <TableCell>
-                              {payment.students?.profiles?.full_name || "N/A"}
-                              <br />
-                              <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                                {payment.students?.admission_number || ""}
-                              </Box>
-                            </TableCell>
-                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{payment.invoices?.invoice_number || "N/A"}</TableCell>
-                            <TableCell>KES {(payment.amount || 0).toLocaleString()}</TableCell>
-                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: 'success.main' }}>{mpesaRef}</TableCell>
-                            <TableCell sx={{ fontSize: '0.875rem' }}>
-                              {payment.payment_date ? new Date(payment.payment_date).toLocaleDateString() : "N/A"}
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </Box>
-              </div>
-            )}
+            <RecentReconciledTable payments={recentPayments} />
           </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowReconcileDialog(false)}>

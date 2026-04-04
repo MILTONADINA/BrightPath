@@ -1,0 +1,172 @@
+/**
+ * Dialog components for Alumni Dashboard:
+ * RecordDonationDialog, CreateAlumniEventDialog
+ */
+
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  useRecordAlumniDonation,
+  useCreateAlumniEvent,
+} from '@/hooks/queries/useDocumentsAlumni';
+import { toast } from 'sonner';
+import Box from "@mui/material/Box";
+
+type DonationType = 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure';
+type EventType = 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other';
+
+export function RecordDonationDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [formData, setFormData] = useState({
+    alumni_id: '',
+    amount: 0,
+    currency: 'KES',
+    donation_type: 'monetary' as DonationType,
+    purpose: '',
+    payment_method: '',
+    payment_reference: '',
+    donation_date: new Date().toISOString().split('T')[0],
+    is_anonymous: false,
+  });
+
+  const recordMutation = useRecordAlumniDonation();
+
+  const handleSubmit = async () => {
+    await recordMutation.mutateAsync(formData);
+    toast.success('Donation recorded successfully');
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Record Alumni Donation</DialogTitle>
+          <DialogDescription>Document a donation from an alumnus</DialogDescription>
+        </DialogHeader>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label>Amount *</Label>
+              <Input
+                type="number"
+                value={formData.amount}
+                onChange={(e) => setFormData({ ...formData, amount: parseFloat(e.target.value) })}
+              />
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Label>Currency</Label>
+              <Input value={formData.currency} onChange={(e) => setFormData({ ...formData, currency: e.target.value })} />
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>Donation Type *</Label>
+            <Select value={formData.donation_type} onValueChange={(v) => setFormData({ ...formData, donation_type: v as DonationType })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="monetary">Monetary</SelectItem>
+                <SelectItem value="in_kind">In-Kind</SelectItem>
+                <SelectItem value="scholarship">Scholarship</SelectItem>
+                <SelectItem value="infrastructure">Infrastructure</SelectItem>
+              </SelectContent>
+            </Select>
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>Purpose</Label>
+            <Textarea value={formData.purpose} onChange={(e) => setFormData({ ...formData, purpose: e.target.value })} />
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>Date</Label>
+            <Input type="date" value={formData.donation_date} onChange={(e) => setFormData({ ...formData, donation_date: e.target.value })} />
+          </Box>
+        </Box>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={handleSubmit} disabled={!formData.amount}>Record Donation</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    event_date: '',
+    location: '',
+    event_type: 'reunion' as EventType,
+  });
+
+  const createMutation = useCreateAlumniEvent();
+
+  const handleSubmit = async () => {
+    await createMutation.mutateAsync(formData);
+    toast.success('Event created successfully');
+    onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Create Alumni Event</DialogTitle>
+          <DialogDescription>Schedule a new alumni event</DialogDescription>
+        </DialogHeader>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>Event Title *</Label>
+            <Input value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>Event Type</Label>
+            <Select value={formData.event_type} onValueChange={(v) => setFormData({ ...formData, event_type: v as EventType })}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="reunion">Reunion</SelectItem>
+                <SelectItem value="networking">Networking</SelectItem>
+                <SelectItem value="fundraising">Fundraising</SelectItem>
+                <SelectItem value="mentorship">Mentorship</SelectItem>
+                <SelectItem value="social">Social</SelectItem>
+                <SelectItem value="other">Other</SelectItem>
+              </SelectContent>
+            </Select>
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>Date *</Label>
+            <Input type="date" value={formData.event_date} onChange={(e) => setFormData({ ...formData, event_date: e.target.value })} />
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>Location</Label>
+            <Input value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} />
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Label>Description</Label>
+            <Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={3} />
+          </Box>
+        </Box>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={handleSubmit} disabled={!formData.title || !formData.event_date}>Create Event</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

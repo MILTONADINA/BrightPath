@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useHODDepartment } from "@/hooks/useHODDepartment";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { DepartmentGradesSummaryCards } from "./DepartmentGradesSummaryCards";
 import Box from "@mui/material/Box";
 
 const DepartmentGrades = () => {
@@ -155,48 +156,11 @@ const DepartmentGrades = () => {
       </Box>
 
       {/* Summary Cards */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Verification</CardTitle>
-            <ErrorIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{pendingGrades?.length || 0}</Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-              Awaiting HOD review
-            </Box>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Selected</CardTitle>
-            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{selectedGrades.size}</Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-              Ready to verify
-            </Box>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Assessments</CardTitle>
-            <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {Object.keys(gradesByAssessment || {}).length}
-            </Box>
-            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-              Unique assessments
-            </Box>
-          </CardContent>
-        </Card>
-      </Box>
+      <DepartmentGradesSummaryCards
+        pendingCount={pendingGrades?.length || 0}
+        selectedCount={selectedGrades.size}
+        assessmentCount={Object.keys(gradesByAssessment || {}).length}
+      />
 
       {/* Pending Grades */}
       {gradesLoading ? (

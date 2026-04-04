@@ -4,10 +4,6 @@
  */
 
 import { useState, useMemo } from "react";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ErrorIcon from "@mui/icons-material/Error";
-import FactCheckIcon from "@mui/icons-material/FactCheck";
 import SendIcon from "@mui/icons-material/Send";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAssessments, useUpdateAssessmentStatus } from "@/hooks/useGrades";
@@ -17,13 +13,10 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -31,30 +24,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Progress } from "@/components/ui/progress";
-import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
 import { fetchTerms } from "@/lib/api/admin";
 import { fetchClassSections } from "@/lib/api/classes";
 import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
+import { VerifiedAssessmentsTable, RecentlyPublished } from "./GradePublishingTable";
+import { PublishGradesDialog } from "./PublishGradesDialog";
 
 export default function GradePublishing() {
   const { profile } = useAuth();
@@ -65,51 +42,40 @@ export default function GradePublishing() {
   const [isPublishing, setIsPublishing] = useState(false);
   const [publishProgress, setPublishProgress] = useState(0);
 
-  // Fetch assessments
   const { data: assessments, isLoading, refetch } = useAssessments();
   const updateStatus = useUpdateAssessmentStatus();
   const sendNotification = useSendGradeReleaseNotification();
 
-  // Fetch terms for filter
   const { data: terms } = useQuery({
     queryKey: ["terms", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
       const data = await fetchTerms(profile.tenant_id);
-      // Map to match expected shape (id, name, is_current)
       return data.map(t => ({ id: t.id, name: t.name, is_current: t.is_current }));
     },
     enabled: !!profile?.tenant_id,
   });
 
-  // Fetch classes for filter
   const { data: classSections } = useQuery({
     queryKey: ["class-sections"],
-    queryFn: async () => {
-      return fetchClassSections();
-    },
+    queryFn: async () => fetchClassSections(),
   });
 
-  // Filter assessments - only show verified ones ready to publish
   const readyToPublish = useMemo(() => {
     if (!assessments) return [];
     return assessments.filter((a) => {
-      // Show verified assessments that haven't been released
       if (a.status !== "verified") return false;
       if (termFilter !== "all" && a.term_id !== termFilter) return false;
-      if (classFilter !== "all" && a.class_id !== classFilter)
-        return false;
+      if (classFilter !== "all" && a.class_id !== classFilter) return false;
       return true;
     });
   }, [assessments, termFilter, classFilter]);
 
-  // Already published assessments
   const published = useMemo(() => {
     if (!assessments) return [];
     return assessments.filter((a) => a.status === "released");
   }, [assessments]);
 
-  // Stats
   const stats = useMemo(() => {
     if (!assessments) return { verified: 0, released: 0, pending: 0 };
     return {
@@ -153,7 +119,6 @@ export default function GradePublishing() {
         const assessment = assessments?.find((a) => a.id === id);
         await updateStatus.mutateAsync({ id, status: "released" });
 
-        // Send notifications for each published assessment
         if (assessment) {
           try {
             await sendNotification.mutateAsync({
@@ -185,31 +150,6 @@ export default function GradePublishing() {
     }
   };
 
-  const getStatusBadge = (status: string | null, releasedAt: string | null) => {
-    if (releasedAt || status === "released") {
-      return (
-        <Badge variant="default" sx={{ bgcolor: 'success.main' }}>
-          <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-          Released
-        </Badge>
-      );
-    }
-    if (status === "verified") {
-      return (
-        <Badge variant="secondary">
-          <FactCheckIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-          Verified
-        </Badge>
-      );
-    }
-    return (
-      <Badge variant="outline">
-        <AccessTimeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-        {status || "draft"}
-      </Badge>
-    );
-  };
-
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
@@ -234,7 +174,7 @@ export default function GradePublishing() {
       />
 
       {/* Stats */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' }, display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
@@ -307,166 +247,23 @@ export default function GradePublishing() {
         </CardContent>
       </Card>
 
-      {/* Ready to Publish Table */}
-      <Card>
-        <CardHeader>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div>
-              <CardTitle>Verified Assessments</CardTitle>
-              <CardDescription>
-                Select assessments to publish grades to students and parents
-              </CardDescription>
-            </div>
-            {readyToPublish.length > 0 && (
-              <Button variant="outline" size="sm" onClick={selectAll}>
-                {selectedIds.size === readyToPublish.length
-                  ? "Deselect All"
-                  : "Select All"}
-              </Button>
-            )}
-          </Box>
-        </CardHeader>
-        <CardContent>
-          {readyToPublish.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead sx={{ width: 48 }}>
-                    <Checkbox
-                      checked={
-                        selectedIds.size === readyToPublish.length &&
-                        readyToPublish.length > 0
-                      }
-                      onCheckedChange={selectAll}
-                    />
-                  </TableHead>
-                  <TableHead>Assessment</TableHead>
-                  <TableHead>Course</TableHead>
-                  <TableHead>Class</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {readyToPublish.map((assessment) => (
-                  <TableRow key={assessment.id}>
-                    <TableCell>
-                      <Checkbox
-                        checked={selectedIds.has(assessment.id)}
-                        onCheckedChange={() => toggleSelect(assessment.id)}
-                      />
-                    </TableCell>
-                    <TableCell sx={{ fontWeight: 500 }}>
-                      {assessment.name}
-                    </TableCell>
-                    <TableCell>{assessment.courses?.name || "N/A"}</TableCell>
-                    <TableCell>
-                      {assessment.classes?.name || "N/A"}
-                    </TableCell>
-                    <TableCell>
-                      {assessment.date
-                        ? format(parseISO(assessment.date), "MMM d, yyyy")
-                        : "N/A"}
-                    </TableCell>
-                    <TableCell>
-                      {getStatusBadge(assessment.status, null)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          ) : (
-            <Box sx={{ py: 6, textAlign: 'center' }}>
-              <FactCheckIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
-              <Box component="p" sx={{ color: 'text.secondary' }}>
-                No verified assessments ready to publish
-              </Box>
-              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
-                Assessments must be verified before they can be published
-              </Box>
-            </Box>
-          )}
-        </CardContent>
-      </Card>
+      <VerifiedAssessmentsTable
+        readyToPublish={readyToPublish}
+        selectedIds={selectedIds}
+        onToggleSelect={toggleSelect}
+        onSelectAll={selectAll}
+      />
 
-      {/* Recently Published */}
-      {published.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
-              Recently Published
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              {published.slice(0, 5).map((assessment) => (
-                <Box
-                  key={assessment.id} className="bg-green-50/50" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
-                  <div>
-                    <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
-                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {assessment.courses?.name} •{" "}
-                      {assessment.classes?.name}
-                    </Box>
-                  </div>
-                  <Box sx={{ textAlign: 'right', fontSize: '0.875rem', color: 'text.secondary' }}>
-                    {assessment.status === "released" && <span>Released</span>}
-                  </Box>
-                </Box>
-              ))}
-            </Box>
-          </CardContent>
-        </Card>
-      )}
+      <RecentlyPublished published={published} />
 
-      {/* Publish Confirmation Dialog */}
-      <Dialog open={publishDialogOpen} onOpenChange={setPublishDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Publish Grades</DialogTitle>
-            <DialogDescription>
-              You are about to publish {selectedIds.size} assessment(s). This
-              will make grades visible to students and parents.
-            </DialogDescription>
-          </DialogHeader>
-          <Box sx={{ py: 2 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, bgcolor: 'yellow.50', borderRadius: '8px', border: 1, borderColor: 'yellow.200' }}>
-              <ErrorIcon sx={{ height: 24, width: 24, color: 'warning.main' }} />
-              <div>
-                <Box component="p" sx={{ fontWeight: 500, color: 'warning.main' }}>This action will:</Box>
-                <Box component="ul" sx={{ fontSize: '0.875rem', color: 'warning.main', listStyleType: 'disc', listStylePosition: 'inside', mt: 0.5 }}>
-                  <li>Make grades visible to students and parents</li>
-                  <li>Update the released_at timestamp</li>
-                  <li>Parents and students will be notified</li>
-                </Box>
-              </div>
-            </Box>
-            {isPublishing && (
-              <Box sx={{ mt: 2 }}>
-                <Progress value={publishProgress} sx={{ height: 8 }} />
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1, textAlign: 'center' }}>
-                  Publishing... {Math.round(publishProgress)}%
-                </Box>
-              </Box>
-            )}
-          </Box>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setPublishDialogOpen(false)}
-              disabled={isPublishing}
-            >
-              Cancel
-            </Button>
-            <Button onClick={handlePublish} disabled={isPublishing}>
-              {isPublishing
-                ? "Publishing..."
-                : `Publish ${selectedIds.size} Assessment(s)`}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <PublishGradesDialog
+        open={publishDialogOpen}
+        onOpenChange={setPublishDialogOpen}
+        selectedCount={selectedIds.size}
+        isPublishing={isPublishing}
+        publishProgress={publishProgress}
+        onPublish={handlePublish}
+      />
     </Box>
   );
 }

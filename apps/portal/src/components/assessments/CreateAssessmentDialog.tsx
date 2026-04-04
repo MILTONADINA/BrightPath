@@ -6,7 +6,7 @@ import { backendApi } from "@/lib/backend-api";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { ASSESSMENT_TYPES, ASSESSMENT_STATUS } from "@/lib/constants/grades";
+import { ASSESSMENT_STATUS } from "@/lib/constants/grades";
 import {
   Dialog,
   DialogContent,
@@ -15,22 +15,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Form } from "@/components/ui/form";
+import { AssessmentFormFields } from "./AssessmentFormFields";
 import { useToast } from "@/hooks/useToast";
 
 const assessmentSchema = z.object({
@@ -141,189 +127,7 @@ export default function CreateAssessmentDialog() {
             onSubmit={form.handleSubmit((data) => createMutation.mutate(data))}
             sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
           >
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Assessment Name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="e.g., Mid-Term Exam" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="assessment_type"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Assessment Type</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select type" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {ASSESSMENT_TYPES.map((type) => (
-                        <SelectItem key={type.value} value={type.value}>
-                          {type.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: { xs: 2, sm: 1.5 } }}>
-              <FormField
-                control={form.control}
-                name="class_section_id"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>
-                      Class
-                    </FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}>
-                          <SelectValue placeholder="Select class" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {classes?.map((cls) => (
-                          <SelectItem key={cls.id} value={cls.id}>
-                            {cls.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="course_id"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>
-                      Course
-                    </FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}>
-                          <SelectValue placeholder="Select course" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {courses?.map((course) => (
-                          <SelectItem key={course.id} value={course.id}>
-                            {course.code} - {course.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </Box>
-
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: { xs: 2, sm: 1.5 } }}>
-              <FormField
-                control={form.control}
-                name="term_id"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>Term</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}>
-                          <SelectValue placeholder="Select term" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {terms?.map((term) => (
-                          <SelectItem key={term.id} value={term.id}>
-                            {term.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="date"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>Date</FormLabel>
-                    <FormControl>
-                      <Input
-                        type="date"
-                        {...field}
-                        sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </Box>
-
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' }, gap: { xs: 2, sm: 1.5 } }}>
-              <FormField
-                control={form.control}
-                name="max_marks"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>
-                      Total Marks
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        placeholder="100"
-                        {...field}
-                        sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="passing_marks"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel sx={{ fontSize: { sm: '0.875rem' } }}>
-                      Passing Marks
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="number"
-                        placeholder="40"
-                        {...field}
-                        sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </Box>
+            <AssessmentFormFields form={form} classes={classes} courses={courses} terms={terms} />
 
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'flex-end', gap: { xs: 1.5, sm: 1 }, pt: 2 }}>
               <Button

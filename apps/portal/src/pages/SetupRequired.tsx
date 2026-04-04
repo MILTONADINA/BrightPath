@@ -1,9 +1,6 @@
 import { useNavigate } from "react-router-dom";
-import ErrorIcon from "@mui/icons-material/Error";
-import MailIcon from "@mui/icons-material/Mail";
-import RefreshIcon from "@mui/icons-material/Refresh";
 import SchoolIcon from "@mui/icons-material/School";
-import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
+import MailIcon from "@mui/icons-material/Mail";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchIncompleteOnboardingState } from "@/lib/api/settings";
 import { useEffect, useState, useRef } from "react";
@@ -14,7 +11,8 @@ import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import CircularProgress from "@mui/material/CircularProgress";
 import Divider from "@mui/material/Divider";
-import Link from "@mui/material/Link";
+import { TimedOutView, NoRolesView } from "./SetupRequiredDiagnosisViews";
+
 
 /**
  * Account diagnosis result determines which UI to show.
@@ -131,55 +129,11 @@ export default function SetupRequired() {
   if (diagnosis === "checking" || diagnosis === "has_onboarding_state") {
     if (checkTimedOut && diagnosis === "checking") {
       return (
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", p: 2, bgcolor: "background.default" }}>
-          <Paper elevation={3} sx={{ maxWidth: 440, width: "100%", p: { xs: 3, sm: 4 }, borderRadius: 3 }}>
-            <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-              <Box
-                sx={{
-                  width: 64, height: 64, borderRadius: "50%",
-                  bgcolor: "warning.light", display: "flex",
-                  alignItems: "center", justifyContent: "center", mb: 3,
-                }}
-              >
-                <ErrorIcon sx={{ fontSize: 32, color: "warning.dark" }} />
-              </Box>
-              <Typography variant="h5" sx={{ fontWeight: 700, mb: 1.5 }}>
-                Taking Longer Than Expected
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                We could not verify your account status. This may be a temporary connection issue.
-              </Typography>
-              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, width: "100%" }}>
-                <Button
-                  variant="contained"
-                  fullWidth
-                  onClick={() => window.location.reload()}
-                  startIcon={<RefreshIcon />}
-                  sx={{ height: 44, textTransform: "none", fontWeight: 600 }}
-                >
-                  Try Again
-                </Button>
-                <Button
-                  variant="outlined"
-                  fullWidth
-                  onClick={handleCompleteSetup}
-                  startIcon={<SchoolIcon />}
-                  sx={{ height: 44, textTransform: "none" }}
-                >
-                  Complete School Setup
-                </Button>
-                <Button
-                  variant="outlined"
-                  fullWidth
-                  onClick={handleLogout}
-                  sx={{ height: 44, textTransform: "none" }}
-                >
-                  Sign Out
-                </Button>
-              </Box>
-            </Box>
-          </Paper>
-        </Box>
+        <TimedOutView
+          onCompleteSetup={handleCompleteSetup}
+          onContactSupport={handleContactSupport}
+          onLogout={handleLogout}
+        />
       );
     }
 
@@ -205,65 +159,11 @@ export default function SetupRequired() {
   // Has tenant but no roles
   if (diagnosis === "has_tenant_no_roles") {
     return (
-      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", p: 2, bgcolor: "background.default" }}>
-        <Paper elevation={3} sx={{ maxWidth: 440, width: "100%", p: { xs: 3, sm: 4 }, borderRadius: 3 }}>
-          <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-            <Box
-              sx={{
-                width: 64, height: 64, borderRadius: "50%",
-                bgcolor: "warning.light", display: "flex",
-                alignItems: "center", justifyContent: "center", mb: 3,
-              }}
-            >
-              <AdminPanelSettingsIcon sx={{ fontSize: 32, color: "warning.dark" }} />
-            </Box>
-            <Typography variant="h5" sx={{ fontWeight: 700, mb: 1.5 }}>
-              Role Assignment Pending
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-              Your school account exists, but your role has not been assigned yet.
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-              Please contact your school administrator to assign your role, or reach out to our support team for help.
-            </Typography>
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, width: "100%" }}>
-              <Button
-                variant="contained"
-                fullWidth
-                onClick={handleContactSupport}
-                startIcon={<MailIcon />}
-                sx={{ height: 44, textTransform: "none", fontWeight: 600 }}
-              >
-                Contact Support
-              </Button>
-              <Button
-                variant="outlined"
-                fullWidth
-                onClick={() => window.location.reload()}
-                startIcon={<RefreshIcon />}
-                sx={{ height: 44, textTransform: "none" }}
-              >
-                Check Again
-              </Button>
-              <Button
-                variant="outlined"
-                fullWidth
-                onClick={handleLogout}
-                sx={{ height: 44, textTransform: "none" }}
-              >
-                Sign Out
-              </Button>
-            </Box>
-            <Divider sx={{ width: "100%", my: 3 }} />
-            <Typography variant="body2" color="text.secondary">
-              Support:{" "}
-              <Link href="mailto:miltonadina@gmail.com" underline="hover">
-                miltonadina@gmail.com
-              </Link>
-            </Typography>
-          </Box>
-        </Paper>
-      </Box>
+      <NoRolesView
+        onCompleteSetup={handleCompleteSetup}
+        onContactSupport={handleContactSupport}
+        onLogout={handleLogout}
+      />
     );
   }
 

@@ -9,9 +9,8 @@ import CircularProgress from "@mui/material/CircularProgress";
 import ScienceIcon from "@mui/icons-material/Science";
 import AddIcon from "@mui/icons-material/Add";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
-import StopIcon from "@mui/icons-material/Stop";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -19,11 +18,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { formatDistanceToNow } from "date-fns";
+import { ExperimentCard } from "./ExperimentCard";
 import {
   usePlatformSettingsValue,
   useSavePlatformSettingsValue,
@@ -213,78 +211,13 @@ export default function ABTestingConsole() {
 
         {/* Experiments */}
         {experiments?.map((experiment) => (
-          <Card key={experiment.id}>
-            <CardHeader>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <CardTitle>{experiment.name}</CardTitle>
-                  {getStatusBadge(experiment.status)}
-                  {experiment.winner && (
-                    <Badge variant="default" sx={{ bgcolor: 'success.main' }}>
-                      Winner: {experiment.winner}
-                    </Badge>
-                  )}
-                </Box>
-                <Box sx={{ display: 'flex', gap: 1 }}>
-                  {experiment.status === "draft" && (
-                    <Button size="sm" onClick={() => toggleExperiment(experiment.id, "start")}>
-                      <PlayArrowIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Start
-                    </Button>
-                  )}
-                  {experiment.status === "running" && (
-                    <Button size="sm" variant="destructive" onClick={() => toggleExperiment(experiment.id, "stop")}>
-                      <StopIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Stop
-                    </Button>
-                  )}
-                </Box>
-              </Box>
-              <CardDescription>{experiment.description}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                    <strong>Metric:</strong> {experiment.metric} • <strong>Tenants:</strong> {experiment.tenant_count}
-                  </Box>
-                  {experiment.started_at && (
-                    <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      Started {formatDistanceToNow(new Date(experiment.started_at), { addSuffix: true })}
-                    </Box>
-                  )}
-
-                  {/* Variant Results */}
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    {experiment.variants.map((variant) => (
-                      <Box key={variant.name} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
-                          <span className={variant.name === experiment.winner ? "font-bold text-green-600" : ""}>
-                            {variant.name} ({variant.allocation}%)
-                          </span>
-                          <span className={variant.name === experiment.winner ? "font-bold text-green-600" : ""}>
-                            {variant.conversion_rate}%
-                          </span>
-                        </Box>
-                        <Progress value={variant.conversion_rate} sx={{ height: 8 }} />
-                      </Box>
-                    ))}
-                  </Box>
-                </Box>
-
-                {/* Chart */}
-                <Box sx={{ height: '150px' }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={experiment.variants} layout="vertical">
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis type="number" domain={[0, 100]} />
-                      <YAxis type="category" dataKey="name" width={80} />
-                      <Tooltip />
-                      <Bar dataKey="conversion_rate" fill="hsl(var(--primary))" name="Conversion %" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </Box>
-              </Box>
-            </CardContent>
-          </Card>
+          <ExperimentCard
+            key={experiment.id}
+            experiment={experiment}
+            statusBadge={getStatusBadge(experiment.status)}
+            onStart={(id) => toggleExperiment(id, "start")}
+            onStop={(id) => toggleExperiment(id, "stop")}
+          />
         ))}
 
         {/* New Experiment Dialog */}

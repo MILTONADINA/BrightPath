@@ -234,59 +234,14 @@ export function CreateAssessmentDialog({
               />
             </Box>
 
-            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="date">Date</Label>
-                <Input
-                  id="date"
-                  type="date"
-                  value={formData.date}
-                  onChange={(e) =>
-                    setFormData({ ...formData, date: e.target.value })
-                  }
-                />
-              </Box>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="total_marks">Total Marks *</Label>
-                <Input
-                  id="total_marks"
-                  type="number"
-                  min="1"
-                  max="1000"
-                  value={formData.total_marks}
-                  onChange={(e) => {
-                    const value = parseInt(e.target.value) || 0;
-                    setFormData({
-                      ...formData,
-                      total_marks: Math.min(Math.max(value, 1), 1000),
-                    });
-                  }}
-                  required
-                />
-              </Box>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="passing_marks">Passing Marks</Label>
-                <Input
-                  id="passing_marks"
-                  type="number"
-                  min="0"
-                  max={formData.total_marks}
-                  value={formData.passing_marks}
-                  onChange={(e) => {
-                    const value = parseInt(e.target.value) || 0;
-                    setFormData({
-                      ...formData,
-                      passing_marks: Math.min(
-                        Math.max(value, 0),
-                        formData.total_marks
-                      ),
-                    });
-                  }}
-                />
-              </Box>
-            </Box>
+            <AssessmentMarksFields
+              date={formData.date}
+              totalMarks={formData.total_marks}
+              passingMarks={formData.passing_marks}
+              onDateChange={(value) => setFormData({ ...formData, date: value })}
+              onTotalMarksChange={(value) => setFormData({ ...formData, total_marks: value })}
+              onPassingMarksChange={(value) => setFormData({ ...formData, passing_marks: value })}
+            />
           </Box>
           <DialogFooter>
             <Button

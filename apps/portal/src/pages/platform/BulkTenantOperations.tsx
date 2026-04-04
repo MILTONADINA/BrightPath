@@ -5,26 +5,20 @@
 
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
-import SendIcon from "@mui/icons-material/Send";
-import UpgradeIcon from "@mui/icons-material/Upgrade";
-import FlagIcon from "@mui/icons-material/Flag";
 import SelectAllIcon from "@mui/icons-material/SelectAll";
 import PeopleIcon from "@mui/icons-material/People";
 import { useMutation } from "@tanstack/react-query";
 import { useBulkTenants } from "@/hooks/usePlatform";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
+import { BulkOperationsTabs } from "./BulkOperationsTabs";
 
 import { ErrorState } from "@/components/shared/ErrorState";
 
@@ -244,116 +238,23 @@ export default function BulkTenantOperations() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <Tabs defaultValue="email" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <TabsList>
-                  <TabsTrigger value="email">
-                    <SendIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Mass Email
-                  </TabsTrigger>
-                  <TabsTrigger value="upgrade">
-                    <UpgradeIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Plan Upgrade
-                  </TabsTrigger>
-                  <TabsTrigger value="feature">
-                    <FlagIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Feature Rollout
-                  </TabsTrigger>
-                </TabsList>
-
-                {/* Mass Email */}
-                <TabsContent value="email" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>Subject</Label>
-                    <Input
-                      value={emailSubject}
-                      onChange={(e) => setEmailSubject(e.target.value)}
-                      placeholder="Email subject"
-                    />
-                  </Box>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>Body</Label>
-                    <Textarea
-                      value={emailBody}
-                      onChange={(e) => setEmailBody(e.target.value)}
-                      placeholder="Email content..."
-                      rows={6}
-                    />
-                  </Box>
-                  <Alert>
-                    <AlertDescription>
-                      This will send an email to all admin users of the {selectedTenants.length} selected tenant(s).
-                    </AlertDescription>
-                  </Alert>
-                  <Button
-                    onClick={() => sendEmailMutation.mutate()}
-                    disabled={selectedTenants.length === 0 || !emailSubject || !emailBody || sendEmailMutation.isPending}
-                    sx={{ width: '100%' }}
-                  >
-                    {sendEmailMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <SendIcon sx={{ height: 16, width: 16, mr: 1 }} />}
-                    Send to {selectedTenants.length} Tenant(s)
-                  </Button>
-                </TabsContent>
-
-                {/* Plan Upgrade */}
-                <TabsContent value="upgrade" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>Target Plan</Label>
-                    <Select value={targetPlan} onValueChange={setTargetPlan}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select plan" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="basic">Basic</SelectItem>
-                        <SelectItem value="professional">Professional</SelectItem>
-                        <SelectItem value="enterprise">Enterprise</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Box>
-                  <Alert>
-                    <AlertDescription>
-                      This will upgrade {selectedTenants.length} tenant(s) to the {targetPlan || "selected"} plan.
-                      Billing will be updated accordingly.
-                    </AlertDescription>
-                  </Alert>
-                  <Button
-                    onClick={() => upgradePlanMutation.mutate()}
-                    disabled={selectedTenants.length === 0 || !targetPlan || upgradePlanMutation.isPending}
-                    sx={{ width: '100%' }}
-                  >
-                    {upgradePlanMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <UpgradeIcon sx={{ height: 16, width: 16, mr: 1 }} />}
-                    Upgrade {selectedTenants.length} Tenant(s)
-                  </Button>
-                </TabsContent>
-
-                {/* Feature Rollout */}
-                <TabsContent value="feature" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label>Feature to Enable</Label>
-                    <Select value={selectedFeature} onValueChange={setSelectedFeature}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select feature" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="advanced_analytics">Advanced Analytics</SelectItem>
-                        <SelectItem value="custom_reports">Custom Reports</SelectItem>
-                        <SelectItem value="api_access">API Access</SelectItem>
-                        <SelectItem value="sms_notifications">SMS Notifications</SelectItem>
-                        <SelectItem value="bulk_import">Bulk Import</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Box>
-                  <Alert>
-                    <AlertDescription>
-                      This will enable the {selectedFeature?.replace(/_/g, " ") || "selected"} feature for {selectedTenants.length} tenant(s).
-                    </AlertDescription>
-                  </Alert>
-                  <Button
-                    onClick={() => rolloutFeatureMutation.mutate()}
-                    disabled={selectedTenants.length === 0 || !selectedFeature || rolloutFeatureMutation.isPending}
-                    sx={{ width: '100%' }}
-                  >
-                    {rolloutFeatureMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <FlagIcon sx={{ height: 16, width: 16, mr: 1 }} />}
-                    Enable for {selectedTenants.length} Tenant(s)
-                  </Button>
-                </TabsContent>
-              </Tabs>
+              <BulkOperationsTabs
+                selectedCount={selectedTenants.length}
+                emailSubject={emailSubject}
+                emailBody={emailBody}
+                targetPlan={targetPlan}
+                selectedFeature={selectedFeature}
+                onEmailSubjectChange={setEmailSubject}
+                onEmailBodyChange={setEmailBody}
+                onTargetPlanChange={setTargetPlan}
+                onSelectedFeatureChange={setSelectedFeature}
+                onSendEmail={() => sendEmailMutation.mutate()}
+                onUpgradePlan={() => upgradePlanMutation.mutate()}
+                onRolloutFeature={() => rolloutFeatureMutation.mutate()}
+                isSendingEmail={sendEmailMutation.isPending}
+                isUpgrading={upgradePlanMutation.isPending}
+                isRollingOut={rolloutFeatureMutation.isPending}
+              />
             </CardContent>
           </Card>
         </Box>

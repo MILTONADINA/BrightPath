@@ -1,8 +1,6 @@
 import SchoolIcon from "@mui/icons-material/School";
 import CircularProgress from "@mui/material/CircularProgress";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
-import { FcGoogle } from "react-icons/fc";
-import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
 import TextField from "@mui/material/TextField";
@@ -14,25 +12,11 @@ import FormControl from "@mui/material/FormControl";
 import FormLabel from "@mui/material/FormLabel";
 
 import MenuItem from "@mui/material/MenuItem";
-import Divider from "@mui/material/Divider";
 import Paper from "@mui/material/Paper";
 import Link from "@mui/material/Link";
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import { AFRICAN_COUNTRY_MAPPINGS } from "@/lib/constants/countryMappings";
 import { useSchoolAdminSignup } from "./hooks/useSchoolAdminSignup";
-
-const SCHOOL_LEVELS = [
-  { value: "pre_primary", label: "Pre-Primary" },
-  { value: "primary", label: "Primary" },
-  { value: "secondary", label: "Secondary" },
-  { value: "tertiary", label: "Tertiary/University" },
-  { value: "vocational", label: "TVET/Vocational" },
-  { value: "combined", label: "Combined" },
-];
-
-const COUNTRIES = Object.values(AFRICAN_COUNTRY_MAPPINGS).sort((a, b) =>
-  a.name.localeCompare(b.name)
-);
+import { SignupSocialButtons, SCHOOL_LEVELS, COUNTRIES } from "./SignupSocialButtons";
 
 function SchoolAdminSignup() {
   const {
@@ -270,86 +254,7 @@ function SchoolAdminSignup() {
             )}
           </Button>
 
-          {/* Social signup divider */}
-          <Divider sx={{ mb: 2 }}>
-            <Typography variant="caption" color="text.secondary">
-              or sign up with
-            </Typography>
-          </Divider>
-
-          {/* Social buttons */}
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: 1.5,
-              mb: 1.5,
-            }}
-          >
-            <Button
-              variant="outlined"
-              onClick={() => handleSocialSignup("google")}
-              startIcon={<FcGoogle />}
-              sx={{
-                height: 44,
-                textTransform: "none",
-                fontWeight: 500,
-              }}
-            >
-              Google
-            </Button>
-            <Button
-              variant="outlined"
-              onClick={() => handleSocialSignup("azure")}
-              startIcon={
-                <Box component="span" sx={{ color: "text.primary", fontSize: 16, display: "flex" }}><FaMicrosoft /></Box>
-              }
-              sx={{
-                height: 44,
-                textTransform: "none",
-                fontWeight: 500,
-              }}
-            >
-              Microsoft
-            </Button>
-          </Box>
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: 1.5,
-              mb: 3,
-            }}
-          >
-            <Button
-              variant="outlined"
-              onClick={() => handleSocialSignup("facebook")}
-              startIcon={
-                <Box component="span" sx={{ color: "text.primary", fontSize: 18, display: "flex" }}><FaFacebook /></Box>
-              }
-              sx={{
-                height: 44,
-                textTransform: "none",
-                fontWeight: 500,
-              }}
-            >
-              Facebook
-            </Button>
-            <Button
-              variant="outlined"
-              onClick={() => handleSocialSignup("twitter")}
-              startIcon={
-                <Box component="span" sx={{ fontSize: 18, display: "flex" }}><FaXTwitter /></Box>
-              }
-              sx={{
-                height: 44,
-                textTransform: "none",
-                fontWeight: 500,
-              }}
-            >
-              X (Twitter)
-            </Button>
-          </Box>
+          <SignupSocialButtons handleSocialSignup={handleSocialSignup} />
 
           {/* Sign in link */}
           <Typography

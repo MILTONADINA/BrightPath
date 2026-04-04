@@ -44,6 +44,7 @@ import {
   useCreateActivity,
   useActivitiesStats,
 } from "@/hooks/useExtraCurricular";
+import { CreateActivityDialog } from "./CreateActivityDialog";
 
 import Box from "@mui/material/Box";
 
@@ -248,103 +249,15 @@ export default function ExtraCurricularActivities() {
       </Card>
 
       {/* Create Dialog */}
-      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create New Activity</DialogTitle>
-          </DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="name">Activity Name</Label>
-              <Input
-                id="name"
-                value={newActivity.name}
-                onChange={(e) =>
-                  setNewActivity({ ...newActivity, name: e.target.value })
-                }
-                placeholder="e.g., Basketball Club"
-              />
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="category">Category</Label>
-              <Select
-                value={newActivity.category}
-                onValueChange={(value) =>
-                  setNewActivity({ ...newActivity, category: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {categoryOptions.slice(1).map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                value={newActivity.description}
-                onChange={(e) =>
-                  setNewActivity({ ...newActivity, description: e.target.value })
-                }
-                placeholder="Describe the activity..."
-              />
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="schedule">Schedule</Label>
-                <Input
-                  id="schedule"
-                  value={newActivity.schedule}
-                  onChange={(e) =>
-                    setNewActivity({ ...newActivity, schedule: e.target.value })
-                  }
-                  placeholder="e.g., Mon & Wed 3-5pm"
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="location">Location</Label>
-                <Input
-                  id="location"
-                  value={newActivity.location}
-                  onChange={(e) =>
-                    setNewActivity({ ...newActivity, location: e.target.value })
-                  }
-                  placeholder="e.g., Sports Hall"
-                />
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="max">Max Participants</Label>
-              <Input
-                id="max"
-                type="number"
-                value={newActivity.max_participants}
-                onChange={(e) =>
-                  setNewActivity({
-                    ...newActivity,
-                    max_participants: parseInt(e.target.value) || 30,
-                  })
-                }
-              />
-            </Box>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleCreate} disabled={!newActivity.name || createActivity.isPending}>
-              {createActivity.isPending ? "Creating..." : "Create Activity"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CreateActivityDialog
+        open={showCreateDialog}
+        onOpenChange={setShowCreateDialog}
+        formData={newActivity}
+        onFormDataChange={setNewActivity}
+        onSubmit={handleCreate}
+        isPending={createActivity.isPending}
+        categoryOptions={categoryOptions.slice(1)}
+      />
     </Box>
   );
 }

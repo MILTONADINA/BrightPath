@@ -140,4 +140,20 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
 Button.displayName = "Button";
 
+/**
+ * buttonVariants — compatibility shim (no-op).
+ *
+ * Previously used class-variance-authority (CVA) to generate Tailwind class strings.
+ * Now that Button is MUI-based, Tailwind class generation is no longer needed.
+ * Returns an empty string; actual styling is handled by MUI theme tokens.
+ */
+export interface ButtonVariantOptions {
+  variant?: ButtonProps["variant"];
+  size?: ButtonProps["size"];
+}
+
+export function buttonVariants(_options?: ButtonVariantOptions): string {
+  return "";
+}
+
 export { Button };

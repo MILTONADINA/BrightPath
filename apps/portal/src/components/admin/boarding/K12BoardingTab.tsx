@@ -7,9 +7,6 @@ import { useState } from 'react';
 import AddIcon from "@mui/icons-material/Add";
 import Box from "@mui/material/Box";
 import BusinessIcon from "@mui/icons-material/Business";
-import CheckIcon from "@mui/icons-material/Check";
-import CircularProgress from "@mui/material/CircularProgress";
-import CloseIcon from "@mui/icons-material/Close";
 import DescriptionIcon from "@mui/icons-material/Description";
 import PeopleIcon from "@mui/icons-material/People";
 import { Card } from '@/components/ui/card';
@@ -31,22 +28,10 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
-import { Textarea } from '@/components/ui/textarea';
-import { Label } from '@/components/ui/label';
 import { AddDormitoryDialog } from './AddDormitoryDialog';
+import { ExeatRequestsSection } from './ExeatRequestsSection';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
-import { format } from 'date-fns';
 
 interface ExeatRequest {
     id: string;
@@ -242,88 +227,20 @@ export function K12BoardingTab() {
                 )}
             </Card>
 
-            {/* Pending Exeat Requests */}
-            <Card sx={{ p: 3 }}>
-                <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 2 }}>Pending Exeat Requests</Box>
-
-                {exeatsLoading ? (
-                    <LoadingSpinner />
-                ) : exeatRequests?.length === 0 ? (
-                    <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                        <DescriptionIcon sx={{ height: 40, width: 40, mx: 'auto', mb: 1, opacity: 0.5 }} />
-                        <Box component="p">No pending exeat requests</Box>
-                    </Box>
-                ) : (
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead>Student</TableHead>
-                                <TableHead>From</TableHead>
-                                <TableHead>To</TableHead>
-                                <TableHead>Reason</TableHead>
-                                <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {exeatRequests?.slice(0, 10).map((request) => {
-                                const studentName = request.student
-                                    ? `${request.student.first_name} ${request.student.last_name}`
-                                    : 'Unknown Student';
-                                    
-                                return (
-                                    <TableRow key={request.id}>
-                                        <TableCell>
-                                            <Box>
-                                                <Box component="p" sx={{ fontWeight: 500 }}>{studentName}</Box>
-                                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                                                    {request.student?.admission_number}
-                                                </Box>
-                                            </Box>
-                                        </TableCell>
-                                        <TableCell>
-                                            {format(new Date(request.start_date), 'MMM dd, yyyy')}
-                                        </TableCell>
-                                        <TableCell>
-                                            {format(new Date(request.end_date), 'MMM dd, yyyy')}
-                                        </TableCell>
-                                        <TableCell sx={{ maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                            {request.reason}
-                                        </TableCell>
-                                        <TableCell sx={{ textAlign: 'right' }}>
-                                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                                                <Button
-                                                    size="sm"
-                                                    variant="default"
-                                                    onClick={() => handleApproveExeat(request)}
-                                                    disabled={approveMutation.isPending}
-                                                >
-                                                    {approveMutation.isPending ? (
-                                                        <CircularProgress sx={{ height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
-                                                    ) : (
-                                                        <>
-                                                            <CheckIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                                                            Approve
-                                                        </>
-                                                    )}
-                                                </Button>
-                                                <Button
-                                                    size="sm"
-                                                    variant="destructive"
-                                                    onClick={() => handleOpenRejectDialog(request)}
-                                                    disabled={rejectMutation.isPending}
-                                                >
-                                                    <CloseIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                                                    Deny
-                                                </Button>
-                                            </Box>
-                                        </TableCell>
-                                    </TableRow>
-                                );
-                            })}
-                        </TableBody>
-                    </Table>
-                )}
-            </Card>
+            {/* Pending Exeat Requests + Reject Dialog */}
+            <ExeatRequestsSection
+                exeatRequests={exeatRequests}
+                isLoading={exeatsLoading}
+                onApprove={handleApproveExeat}
+                onOpenRejectDialog={handleOpenRejectDialog}
+                approvePending={approveMutation.isPending}
+                rejectPending={rejectMutation.isPending}
+                rejectDialogOpen={rejectDialogOpen}
+                setRejectDialogOpen={setRejectDialogOpen}
+                rejectionReason={rejectionReason}
+                setRejectionReason={setRejectionReason}
+                onConfirmReject={handleConfirmReject}
+            />
 
             {/* Add/Edit Dormitory Dialog */}
             <AddDormitoryDialog
@@ -331,39 +248,6 @@ export function K12BoardingTab() {
                 onOpenChange={handleCloseDormitoryDialog}
                 dormitory={editingDormitory}
             />
-
-            {/* Reject Exeat Dialog */}
-            <AlertDialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Reject Exeat Request</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Please provide a reason for rejecting this exeat request.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <Box sx={{ py: 2 }}>
-                        <Label htmlFor="rejection-reason">Reason for Rejection *</Label>
-                        <Textarea
-                            id="rejection-reason"
-                            placeholder="Enter the reason for rejection..."
-                            value={rejectionReason}
-                            onChange={(e) => setRejectionReason(e.target.value)}
-                            rows={3}
-                            sx={{ mt: 1 }}
-                        />
-                    </Box>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={handleConfirmReject}
-                            disabled={!rejectionReason.trim() || rejectMutation.isPending}
-                            sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
-                        >
-                            {rejectMutation.isPending ? 'Rejecting...' : 'Reject Request'}
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
         </Box>
     );
 }

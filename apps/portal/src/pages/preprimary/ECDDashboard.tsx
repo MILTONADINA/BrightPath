@@ -1,6 +1,5 @@
 ﻿import React from 'react';
 import AssignmentIcon from "@mui/icons-material/Assignment";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import ChatIcon from "@mui/icons-material/Chat";
 import ChildCareIcon from "@mui/icons-material/ChildCare";
 import DarkModeIcon from "@mui/icons-material/DarkMode";
@@ -18,6 +17,7 @@ import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
+import { ECDDailySchedule } from './ECDDailySchedule';
 
 import Box from "@mui/material/Box";
 
@@ -46,37 +46,11 @@ const ECDDashboard: React.FC = () => {
       pending: (classStats?.totalChildren || 0) - (fetchData?.completed || 0)
   };
 
-  // Quick stats cards
   const statsCards = [
-    { 
-      title: 'Children Present', 
-      value: `${classStats?.presentToday || 0}/${classStats?.totalChildren || 0}`,
-      icon: PeopleIcon,
-      color: 'text-blue-500',
-      bgColor: 'bg-blue-50'
-    },
-    { 
-      title: 'Daily Reports', 
-      value: `${reportStats?.completed || 0} completed`,
-      icon: AssignmentIcon,
-      color: 'text-green-500',
-      bgColor: 'bg-green-50',
-      badge: reportStats?.pending ? `${reportStats.pending} pending` : undefined
-    },
-    { 
-      title: 'Meals Logged', 
-      value: 'Breakfast ✓',
-      icon: Utensils,
-      color: 'text-orange-500',
-      bgColor: 'bg-orange-50'
-    },
-    { 
-      title: 'Nap Time', 
-      value: '1:00 - 2:30 PM',
-      icon: DarkModeIcon,
-      color: 'text-purple-500',
-      bgColor: 'bg-purple-50'
-    }
+    { title: 'Children Present', value: `${classStats?.presentToday || 0}/${classStats?.totalChildren || 0}`, icon: PeopleIcon, color: 'text-blue-500', bgColor: 'bg-blue-50' },
+    { title: 'Daily Reports', value: `${reportStats?.completed || 0} completed`, icon: AssignmentIcon, color: 'text-green-500', bgColor: 'bg-green-50', badge: reportStats?.pending ? `${reportStats.pending} pending` : undefined },
+    { title: 'Meals Logged', value: 'Breakfast ✓', icon: Utensils, color: 'text-orange-500', bgColor: 'bg-orange-50' },
+    { title: 'Nap Time', value: '1:00 - 2:30 PM', icon: DarkModeIcon, color: 'text-purple-500', bgColor: 'bg-purple-50' },
   ];
 
   // Fetch schedule from API
@@ -95,21 +69,14 @@ const ECDDashboard: React.FC = () => {
     { label: 'Message Parents', href: '/messaging', icon: ChatIcon }
   ];
 
-  // Default schedule as fallback
   const defaultSchedule = [
-    { time: '7:30 AM', activity: 'Arrival & Free Play', status: 'upcoming' as const },
-    { time: '8:00 AM', activity: 'Circle Time - Songs & Stories', status: 'upcoming' as const },
-    { time: '8:30 AM', activity: 'Breakfast', status: 'upcoming' as const },
-    { time: '9:00 AM', activity: 'Learning Activity - Numbers', status: 'upcoming' as const },
-    { time: '10:00 AM', activity: 'Outdoor Play', status: 'upcoming' as const },
-    { time: '10:30 AM', activity: 'Morning Snack', status: 'upcoming' as const },
-    { time: '11:00 AM', activity: 'Art & Craft Time', status: 'upcoming' as const },
-    { time: '12:00 PM', activity: 'Lunch', status: 'upcoming' as const },
-    { time: '1:00 PM', activity: 'Nap Time', status: 'upcoming' as const },
-    { time: '2:30 PM', activity: 'Wake Up & Snack', status: 'upcoming' as const },
-    { time: '3:00 PM', activity: 'Story Time & Goodbye', status: 'upcoming' as const }
+    { time: '7:30 AM', activity: 'Arrival & Free Play', status: 'upcoming' as const }, { time: '8:00 AM', activity: 'Circle Time - Songs & Stories', status: 'upcoming' as const },
+    { time: '8:30 AM', activity: 'Breakfast', status: 'upcoming' as const }, { time: '9:00 AM', activity: 'Learning Activity - Numbers', status: 'upcoming' as const },
+    { time: '10:00 AM', activity: 'Outdoor Play', status: 'upcoming' as const }, { time: '10:30 AM', activity: 'Morning Snack', status: 'upcoming' as const },
+    { time: '11:00 AM', activity: 'Art & Craft Time', status: 'upcoming' as const }, { time: '12:00 PM', activity: 'Lunch', status: 'upcoming' as const },
+    { time: '1:00 PM', activity: 'Nap Time', status: 'upcoming' as const }, { time: '2:30 PM', activity: 'Wake Up & Snack', status: 'upcoming' as const },
+    { time: '3:00 PM', activity: 'Story Time & Goodbye', status: 'upcoming' as const },
   ];
-  
   const dailySchedule = scheduleData?.length ? scheduleData : defaultSchedule;
 
   // Loading state
@@ -184,39 +151,7 @@ const ECDDashboard: React.FC = () => {
         {/* Main Content */}
         <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
           {/* Daily Schedule */}
-          <Card sx={{ gridColumn: { lg: 'span 2' } }}>
-            <CardHeader>
-              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
-                Today's Schedule
-              </CardTitle>
-              <CardDescription>Daily activities and learning time</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                {dailySchedule.map((item) => (
-                  <div 
-                    key={item.time}
-                    className={`flex items-center gap-4 p-3 rounded-lg border ${
-                      item.status === 'completed' ? 'bg-green-50 border-green-200' :
-                      item.status === 'in_progress' ? 'bg-blue-50 border-blue-200 ring-2 ring-blue-300' :
-                      'bg-gray-50 border-gray-200'
-                    }`}
-                  >
-                    <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, width: 80 }}>{item.time}</Box>
-                    <Box component="span" sx={{ flex: 1 }}>{item.activity}</Box>
-                    <Badge variant={
-                      item.status === 'completed' ? 'default' :
-                      item.status === 'in_progress' ? 'secondary' : 'outline'
-                    }>
-                      {item.status === 'completed' ? '✓ Done' :
-                       item.status === 'in_progress' ? 'Now' : 'Upcoming'}
-                    </Badge>
-                  </div>
-                ))}
-              </Box>
-            </CardContent>
-          </Card>
+          <ECDDailySchedule schedule={dailySchedule} />
 
           {/* Quick Actions */}
           <Card>

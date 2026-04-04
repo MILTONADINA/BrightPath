@@ -13,6 +13,7 @@ import GradeIcon from "@mui/icons-material/Grade";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import AddIcon from "@mui/icons-material/Add";
+import { LMSStatsCards } from "./LMSStatsCards";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -126,57 +127,7 @@ const LMSDashboard = () => {
       </Box>
 
       {/* Stats Cards */}
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' } }}>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <AssignmentIcon sx={{ height: 16, width: 16 }} />
-              Assignments
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{stats?.totalAssignments || 0}</Box>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <PendingIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
-              Pending Grading
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'warning.main' }}>
-              {stats?.pendingSubmissions || 0}
-            </Box>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <ForumIcon sx={{ height: 16, width: 16 }} />
-              Discussion Forums
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{stats?.totalForums || 0}</Box>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <MenuBookIcon sx={{ height: 16, width: 16 }} />
-              Course Materials
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{stats?.totalMaterials || 0}</Box>
-          </CardContent>
-        </Card>
-      </Box>
+      <LMSStatsCards stats={stats} />
 
       {/* Grading Progress */}
       <Card>

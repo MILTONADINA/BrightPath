@@ -1,0 +1,68 @@
+/**
+ * Grade Entry Student Row
+ * Individual student grade input row for the grade entry detail page
+ */
+
+import { Input } from "@/components/ui/input";
+import Box from "@mui/material/Box";
+
+interface GradeEntry {
+    student_id: string;
+    student_name: string;
+    admission_number: string;
+    marks_obtained: string;
+    remarks: string;
+    is_modified: boolean;
+    existing_grade_id: string | null;
+}
+
+interface GradeEntryStudentRowProps {
+    entry: GradeEntry;
+    maxMarks: number;
+    onScoreChange: (studentId: string, value: string) => void;
+    onRemarksChange: (studentId: string, value: string) => void;
+}
+
+export function GradeEntryStudentRow({ entry, maxMarks, onScoreChange, onRemarksChange }: GradeEntryStudentRowProps) {
+    return (
+        <Box
+            sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(12, 1fr)' }, gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', alignItems: 'center' }}>
+            <Box sx={{ gridColumn: { md: 'span 4' } }}>
+                <Box component="p" sx={{ fontWeight: 500 }}>{entry.student_name}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>ADM: {entry.admission_number}</Box>
+            </Box>
+
+            <Box sx={{ gridColumn: { md: 'span 3' } }}>
+                <label sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
+                    Marks (Max {maxMarks})
+                </label>
+                <Input
+                    type="number"
+                    min="0"
+                    max={maxMarks}
+                    value={entry.marks_obtained}
+                    onChange={(e) => onScoreChange(entry.student_id, e.target.value)}
+                    className={
+                        Number(entry.marks_obtained) > Number(maxMarks)
+                            ? "border-red-500"
+                            : ""
+                    }
+                />
+                {Number(entry.marks_obtained) > Number(maxMarks) && (
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'error.main', mt: 0.5 }}>Exceeds max marks</Box>
+                )}
+            </Box>
+
+            <Box sx={{ gridColumn: { md: 'span 5' } }}>
+                <label sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 0.5, display: 'block' }}>
+                    Remarks (Optional)
+                </label>
+                <Input
+                    placeholder="Good work..."
+                    value={entry.remarks}
+                    onChange={(e) => onRemarksChange(entry.student_id, e.target.value)}
+                />
+            </Box>
+        </Box>
+    );
+}

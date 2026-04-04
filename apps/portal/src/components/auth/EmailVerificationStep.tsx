@@ -1,6 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 
-import CircularProgress from "@mui/material/CircularProgress";
 import ErrorIcon from "@mui/icons-material/Error";
 import MailIcon from "@mui/icons-material/Mail";
 
@@ -19,10 +18,9 @@ import {
     CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Box } from "@mui/material";
+import { VerificationCodeInput, ResendSection } from "./VerificationCodeInput";
 
 interface EmailVerificationStepProps {
     email: string;
@@ -41,52 +39,45 @@ export function EmailVerificationStep({
     const [isVerifying, setIsVerifying] = useState(false);
     const [isResending, setIsResending] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [attemptsRemaining, setAttemptsRemaining] = useState<number | null>(
-        null
-    );
+    const [attemptsRemaining, setAttemptsRemaining] = useState<number | null>(null);
     const [resendCooldown, setResendCooldown] = useState(0);
     const [codeGenerated, setCodeGenerated] = useState(false);
     const { toast } = useToast();
-
-    const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
     // Generate initial verification code on mount
     useEffect(() => {
         const generateAndSendCode = async () => {
             setIsResending(true);
             setError(null);
-    
+
             try {
                 const responseData = await generateVerificationCode(userId, email);
-    
+
                 if (!responseData) {
                     throw new Error("No data returned from code generation");
                 }
-    
+
                 if (!responseData.success) {
                     throw new Error(responseData.message || "Failed to generate code");
                 }
-    
-                // Send email via Edge Function
+
                 if (responseData.code) {
                     try {
                         await sendVerificationEmail({
                             to: email,
                             code: responseData.code,
-                            firstName: email.split('@')[0], // Extract name from email as fallback
+                            firstName: email.split('@')[0],
                         });
                     } catch (emailErr) {
                         import("@/lib/production-logger").then(({ prodConsole }) => prodConsole.error('Email sending error:', emailErr)).catch(() => {});
-                        // Continue - code is still valid
                     }
                 }
-    
-                // In development, log the code to console
+
                 if (import.meta.env.DEV && responseData.code) {
                     const { prodConsole } = await import("@/lib/production-logger");
                     prodConsole.info(`Verification code for ${email}: ${responseData.code}`);
                 }
-    
+
                 setCodeGenerated(true);
                 toast({
                     title: "Verification Code Sent",
@@ -125,64 +116,6 @@ export function EmailVerificationStep({
         }
     }, [resendCooldown]);
 
-
-
-    const handleCodeChange = (index: number, value: string) => {
-        // Only allow digits
-        if (value && !/^\d$/.test(value)) return;
-
-        const newCode = [...code];
-        newCode[index] = value;
-        setCode(newCode);
-        setError(null);
-
-        // Auto-focus next input
-        if (value && index < 5) {
-            inputRefs.current[index + 1]?.focus();
-        }
-
-        // Auto-verify when all 6 digits entered
-        if (newCode.every((digit) => digit !== "") && value) {
-            verifyCode(newCode.join(""));
-        }
-    };
-
-    const handleKeyDown = (index: number, e: React.KeyboardEvent) => {
-        if (e.key === "Backspace") {
-            if (!code[index] && index > 0) {
-                // Move to previous input if current is empty
-                inputRefs.current[index - 1]?.focus();
-            } else {
-                // Clear current input
-                const newCode = [...code];
-                newCode[index] = "";
-                setCode(newCode);
-            }
-        } else if (e.key === "ArrowLeft" && index > 0) {
-            inputRefs.current[index - 1]?.focus();
-        } else if (e.key === "ArrowRight" && index < 5) {
-            inputRefs.current[index + 1]?.focus();
-        }
-    };
-
-    const handlePaste = (e: React.ClipboardEvent) => {
-        e.preventDefault();
-        const pastedData = e.clipboardData.getData("text").trim();
-
-        // Check if pasted data is exactly 6 digits
-        if (/^\d{6}$/.test(pastedData)) {
-            const newCode = pastedData.split("");
-            setCode(newCode);
-            setError(null);
-
-            // Focus last input
-            inputRefs.current[5]?.focus();
-
-            // Auto-verify
-            verifyCode(pastedData);
-        }
-    };
-
     const verifyCode = async (codeString: string) => {
         setIsVerifying(true);
         setError(null);
@@ -199,22 +132,16 @@ export function EmailVerificationStep({
                     title: "Email Verified!",
                     description: "Your email has been successfully verified.",
                 });
-
-                // Call onVerified callback
                 onVerified();
             } else {
-                // Handle verification failure
                 setError(responseData.message || "Invalid verification code");
 
                 if (responseData.attempts_remaining !== undefined) {
                     setAttemptsRemaining(responseData.attempts_remaining);
                 }
 
-                // Clear code inputs on error
                 setCode(["", "", "", "", "", ""]);
-                inputRefs.current[0]?.focus();
 
-                // Show specific error messages
                 if (responseData.error === "code_expired") {
                     toast({
                         title: "Code Expired",
@@ -236,7 +163,6 @@ export function EmailVerificationStep({
                 err instanceof Error ? err.message : "Failed to verify code"
             );
             setCode(["", "", "", "", "", ""]);
-            inputRefs.current[0]?.focus();
         } finally {
             setIsVerifying(false);
         }
@@ -252,17 +178,12 @@ export function EmailVerificationStep({
             const responseData = await resendVerificationCode(userId, email);
 
             if (responseData.success) {
-                // Clear current code
                 setCode(["", "", "", "", "", ""]);
-                inputRefs.current[0]?.focus();
-
                 toast({
                     title: "Code Resent",
                     description: `A new verification code has been sent to ${email}`,
                 });
-
-                // Set cooldown
-                setResendCooldown(60); // 1 minute cooldown
+                setResendCooldown(60);
             } else if (responseData.error === "rate_limited") {
                 setError(responseData.message || "Please wait before requesting another code");
                 if (responseData.retry_after_seconds) {
@@ -299,7 +220,6 @@ export function EmailVerificationStep({
             </CardHeader>
 
             <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                {/* Error Alert */}
                 {error && (
                     <Alert variant="destructive">
                         <ErrorIcon sx={{ height: 16, width: 16 }} />
@@ -307,7 +227,6 @@ export function EmailVerificationStep({
                     </Alert>
                 )}
 
-                {/* Attempts Remaining */}
                 {attemptsRemaining !== null && attemptsRemaining < 5 && (
                     <Alert>
                         <AlertDescription>
@@ -316,72 +235,20 @@ export function EmailVerificationStep({
                     </Alert>
                 )}
 
-                {/* Code Input */}
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label htmlFor="code-0" sx={{ textAlign: 'center', display: 'block' }}>
-                        Enter Verification Code
-                    </Label>
-                    <Box
-                        sx={{ display: 'flex', justifyContent: 'center', gap: 1 }}
-                        onPaste={handlePaste}
-                    >
-                        {code.map((digit, index) => (
-                            <Input
-                                key={`code-input-${index}`}
-                                id={`code-${index}`}
-                                ref={(el) => (inputRefs.current[index] = el)}
-                                type="text"
-                                inputMode="numeric"
-                                maxLength={1}
-                                value={digit}
-                                onChange={(e) => handleCodeChange(index, e.target.value)}
-                                onKeyDown={(e) => handleKeyDown(index, e)}
-                                sx={{ width: 48, height: 56, textAlign: 'center', fontSize: '1.125rem', fontWeight: 600 }}
-                                disabled={isVerifying}
-                                aria-label={`Digit ${index + 1}`}
-                            />
-                        ))}
-                    </Box>
-                    <Box component="p" sx={{ fontSize: '0.75rem', textAlign: 'center', color: 'text.secondary' }}>
-                        Code expires in 24 hours
-                    </Box>
-                </Box>
+                <VerificationCodeInput
+                    code={code}
+                    setCode={setCode}
+                    isVerifying={isVerifying}
+                    onVerify={verifyCode}
+                    setError={setError}
+                />
 
-                {/* Verify Button */}
-                <Button
-                    onClick={() => verifyCode(code.join(""))}
-                    disabled={code.some((d) => !d) || isVerifying}
-                    sx={{ width: '100%' }}
-                >
-                    {isVerifying && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
-                    {isVerifying ? "Verifying..." : "Verify Email"}
-                </Button>
+                <ResendSection
+                    isResending={isResending}
+                    resendCooldown={resendCooldown}
+                    onResend={handleResend}
+                />
 
-                {/* Resend Section */}
-                <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        Didn't receive the code?
-                    </Box>
-                    <Button
-                        variant="link"
-                        onClick={handleResend}
-                        disabled={isResending || resendCooldown > 0}
-                        sx={{ height: 'auto', p: 0 }}
-                    >
-                        {isResending ? (
-                            <>
-                                <CircularProgress sx={{ mr: 1, height: 12, width: 12, animation: 'spin 1s linear infinite' }} />
-                                Resending...
-                            </>
-                        ) : resendCooldown > 0 ? (
-                            `Resend code in ${resendCooldown}s`
-                        ) : (
-                            "Resend Code"
-                        )}
-                    </Button>
-                </Box>
-
-                {/* Back Button */}
                 {onBack && (
                     <Button
                         variant="outline"

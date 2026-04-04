@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MESSAGE_TEMPLATES } from "./hooks/useTeacherMessagesLogic";
+import { MessageComposerSidebar } from "./MessageComposerSidebar";
 
 interface Props { channel: string; setChannel: (v: string) => void; recipientType: string; setRecipientType: (v: string) => void; selectedClassId: string; setSelectedClassId: (v: string) => void; selectedRecipients: string[]; setSelectedRecipients: (v: string[]) => void; subject: string; setSubject: (v: string) => void; body: string; setBody: (v: string) => void; selectedTemplate: string; isSendingMessage: boolean; teacherCourses: any; classParents: any; allParents: any; recipientCount: number; quotaBlocked: boolean; aiLoading: boolean; handleAISuggest: () => void; handleTemplateSelect: (id: string) => void; handleSend: () => void; [key: string]: any; }
 
@@ -278,61 +279,11 @@ export function TeacherMessageComposer(props: Props) {
         </Box>
 
         {/* Templates & Info Sidebar */}
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <Card>
-            <CardHeader>
-              <CardTitle>Quick Templates</CardTitle>
-              <CardDescription>Pre-written message templates</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {MESSAGE_TEMPLATES.filter(
-                (t) => t.channel === channel || channel === "email"
-              ).map((template) => (
-                <Button
-                  key={template.id}
-                  variant="outline"
-                  sx={{ width: '100%', justifyContent: 'flex-start' }}
-                  onClick={() => handleTemplateSelect(template.id)}
-                >
-                  <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                  {template.name}
-                </Button>
-              ))}
-            </CardContent>
-          </Card>
-
-          {/* Quota Status */}
-          {(channel === "sms" ||
-            channel === "whatsapp" ||
-            channel === "email") &&
-            quotaStatus && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Quota Status</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {quotaStatus.unlimited ? (
-                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Unlimited</Box>
-                  ) : (
-                    <>
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
-                        <span>Used</span>
-                        <Box component="span" sx={{ fontWeight: 500 }}>
-                          {quotaStatus.current} / {quotaStatus.limit}
-                        </Box>
-                      </Box>
-                      <Progress value={quotaStatus.percentUsed || 0} />
-                      {quotaStatus.available !== undefined && (
-                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                          {quotaStatus.available} remaining
-                        </Box>
-                      )}
-                    </>
-                  )}
-                </CardContent>
-              </Card>
-            )}
-        </Box>
+        <MessageComposerSidebar
+          channel={channel}
+          quotaStatus={quotaStatus}
+          handleTemplateSelect={handleTemplateSelect}
+        />
       </Box>
   );
 }

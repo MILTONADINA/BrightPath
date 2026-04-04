@@ -23,38 +23,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
   useGuardians,
   useCreateGuardian,
   type CreateGuardianInput,
   type Guardian,
 } from "@/hooks/useGuardians";
+import { CreateGuardianDialog } from "./CreateGuardianDialog";
 
 import Box from "@mui/material/Box";
-
-const titleOptions = ["Mr", "Mrs", "Ms", "Dr", "Prof", "Rev"];
-const contactMethods = [
-  { value: "sms", label: "SMS" },
-  { value: "email", label: "Email" },
-  { value: "phone_call", label: "Phone Call" },
-  { value: "whatsapp", label: "WhatsApp" },
-  { value: "in_app", label: "In-App" },
-];
 
 export default function GuardianManagement() {
 
@@ -205,120 +181,14 @@ export default function GuardianManagement() {
       </Card>
 
       {/* Create Dialog */}
-      <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Add Guardian</DialogTitle>
-          </DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="title">Title</Label>
-                <Select
-                  value={newGuardian.title || ""}
-                  onValueChange={(value) =>
-                    setNewGuardian({ ...newGuardian, title: value as CreateGuardianInput["title"] })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {titleOptions.map((t) => (
-                      <SelectItem key={t} value={t}>
-                        {t}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="first_name">First Name</Label>
-                <Input
-                  id="first_name"
-                  value={newGuardian.first_name}
-                  onChange={(e) =>
-                    setNewGuardian({ ...newGuardian, first_name: e.target.value })
-                  }
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="last_name">Last Name</Label>
-                <Input
-                  id="last_name"
-                  value={newGuardian.last_name}
-                  onChange={(e) =>
-                    setNewGuardian({ ...newGuardian, last_name: e.target.value })
-                  }
-                />
-              </Box>
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="phone">Phone (Primary)</Label>
-                <Input
-                  id="phone"
-                  value={newGuardian.phone_primary}
-                  onChange={(e) =>
-                    setNewGuardian({ ...newGuardian, phone_primary: e.target.value })
-                  }
-                  placeholder="e.g., +254 7XX XXX XXX"
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  value={newGuardian.email || ""}
-                  onChange={(e) =>
-                    setNewGuardian({ ...newGuardian, email: e.target.value })
-                  }
-                />
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="contact_method">Preferred Contact Method</Label>
-              <Select
-                value={newGuardian.preferred_contact_method || "sms"}
-                onValueChange={(value) =>
-                  setNewGuardian({
-                    ...newGuardian,
-                    preferred_contact_method: value as CreateGuardianInput["preferred_contact_method"],
-                  })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {contactMethods.map((m) => (
-                    <SelectItem key={m.value} value={m.value}>
-                      {m.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Box>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={handleCreate}
-              disabled={
-                !newGuardian.first_name ||
-                !newGuardian.last_name ||
-                !newGuardian.phone_primary ||
-                createGuardian.isPending
-              }
-            >
-              {createGuardian.isPending ? "Adding..." : "Add Guardian"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CreateGuardianDialog
+        open={showCreateDialog}
+        onOpenChange={setShowCreateDialog}
+        guardian={newGuardian}
+        onGuardianChange={setNewGuardian}
+        onSubmit={handleCreate}
+        isPending={createGuardian.isPending}
+      />
     </Box>
   );
 }

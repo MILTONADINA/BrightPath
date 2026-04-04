@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 
-import InfoIcon from "@mui/icons-material/Info";
 import MailIcon from "@mui/icons-material/Mail";
 import Box from "@mui/material/Box";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -15,11 +14,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { SmtpFormFields } from "./SmtpFormFields";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchEmailSettings as fetchEmailSettingsApi, upsertEmailSettings, testEmailConnection } from "@/lib/api/settings";
@@ -175,113 +171,7 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
             <LoadingSpinner />
           </Box>
         ) : (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Alert>
-              <InfoIcon sx={{ height: '1rem', width: '1rem' }} />
-              <AlertDescription>
-                Use a transactional email service like SendGrid, Mailgun, Amazon SES, or Gmail SMTP for best deliverability.
-              </AlertDescription>
-            </Alert>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="smtp_host">SMTP Host *</Label>
-              <Input
-                id="smtp_host"
-                value={formData.smtp_host}
-                onChange={(e) => setFormData({ ...formData, smtp_host: e.target.value })}
-                placeholder="smtp.gmail.com or smtp.sendgrid.net"
-                required
-              />
-            </Box>
-
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="smtp_port">SMTP Port *</Label>
-                <Input
-                  id="smtp_port"
-                  type="number"
-                  value={formData.smtp_port}
-                  onChange={(e) => setFormData({ ...formData, smtp_port: parseInt(e.target.value) || 587 })}
-                  placeholder="587"
-                  required
-                />
-              </Box>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="from_email">From Email *</Label>
-                <Input
-                  id="from_email"
-                  type="email"
-                  value={formData.from_email}
-                  onChange={(e) => setFormData({ ...formData, from_email: e.target.value })}
-                  placeholder="noreply@school.com"
-                  required
-                />
-              </Box>
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="smtp_username">SMTP Username *</Label>
-              <Input
-                id="smtp_username"
-                value={formData.smtp_username}
-                onChange={(e) => setFormData({ ...formData, smtp_username: e.target.value })}
-                placeholder="your-email@example.com or API key"
-                required
-              />
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="smtp_password">SMTP Password *</Label>
-              <Input
-                id="smtp_password"
-                type="password"
-                value={formData.smtp_password}
-                onChange={(e) => setFormData({ ...formData, smtp_password: e.target.value })}
-                placeholder="Enter SMTP password or API key"
-                required
-              />
-            </Box>
-
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="from_name">From Name</Label>
-              <Input
-                id="from_name"
-                value={formData.from_name}
-                onChange={(e) => setFormData({ ...formData, from_name: e.target.value })}
-                placeholder="School Name"
-              />
-            </Box>
-
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Switch
-                  id="use_tls"
-                  checked={formData.use_tls}
-                  onCheckedChange={(checked) => setFormData({ ...formData, use_tls: checked, use_ssl: checked ? formData.use_ssl : false })}
-                />
-                <Label htmlFor="use_tls">Use TLS (Recommended)</Label>
-              </Box>
-
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Switch
-                  id="use_ssl"
-                  checked={formData.use_ssl}
-                  onCheckedChange={(checked) => setFormData({ ...formData, use_ssl: checked, use_tls: checked ? false : formData.use_tls })}
-                />
-                <Label htmlFor="use_ssl">Use SSL</Label>
-              </Box>
-            </Box>
-
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Switch
-                id="is_enabled"
-                checked={formData.is_enabled}
-                onCheckedChange={(checked) => setFormData({ ...formData, is_enabled: checked })}
-              />
-              <Label htmlFor="is_enabled">Enable Email Service</Label>
-            </Box>
-          </Box>
+          <SmtpFormFields formData={formData} onChange={setFormData} />
         )}
 
         <DialogFooter>

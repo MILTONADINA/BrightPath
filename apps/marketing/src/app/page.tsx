@@ -68,7 +68,7 @@ export default function HomePage() {
             }}
           >
             Lighting the path for{' '}
-            <Box component="span" sx={{ color: '#0066CC' }}>
+            <Box component="span" sx={{ color: '#0A0A0A', borderBottom: '3px solid #0A0A0A' }}>
               Africa&apos;s scholars
             </Box>
           </Typography>
@@ -159,7 +159,7 @@ export default function HomePage() {
                     }}
                   >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
-                      <IconComponent sx={{ color: '#0066CC', fontSize: 28 }} />
+                      <IconComponent sx={{ color: '#0A0A0A', fontSize: 28 }} />
                       <Typography variant="h6" sx={{ fontWeight: 600, color: '#0A0A0A' }}>{feature.title}</Typography>
                     </Box>
                     <Typography variant="body2" sx={{ color: '#6B7280', lineHeight: 1.6 }}>{feature.desc}</Typography>
@@ -171,44 +171,46 @@ export default function HomePage() {
         </Container>
       </Box>
 
-      {/* Testimonials + Stats — dark section */}
-      <Box sx={{ bgcolor: '#0A0A0A', py: { xs: 8, md: 12 } }}>
+      {/* Stats — white background */}
+      <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 6, md: 8 }, borderBottom: '1px solid rgba(0,0,0,0.08)' }}>
         <Container maxWidth="lg">
-          {/* Stats strip */}
           <Box
             sx={{
               display: 'flex',
               flexWrap: 'wrap',
               justifyContent: 'center',
               gap: { xs: 4, md: 8 },
-              mb: { xs: 8, md: 10 },
             }}
           >
             {stats.map((stat) => (
               <Box key={stat.label} sx={{ textAlign: 'center', minWidth: 140 }}>
                 <Typography
                   variant="h3"
-                  sx={{ fontWeight: 800, mb: 0.5, color: '#FFFFFF', letterSpacing: '-0.02em' }}
+                  sx={{ fontWeight: 800, mb: 0.5, color: '#0A0A0A', letterSpacing: '-0.02em' }}
                 >
                   {stat.value}
                 </Typography>
-                <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.5)' }}>
+                <Typography variant="body1" sx={{ color: '#6B7280' }}>
                   {stat.label}
                 </Typography>
               </Box>
             ))}
           </Box>
+        </Container>
+      </Box>
 
-          {/* Testimonials */}
+      {/* Testimonials — light grey background */}
+      <Box sx={{ bgcolor: '#F8F9FA', py: { xs: 8, md: 10 } }}>
+        <Container maxWidth="lg">
           <Typography
             variant="h3"
-            sx={{ fontWeight: 700, textAlign: 'center', mb: 2, color: '#FFFFFF', letterSpacing: '-0.01em' }}
+            sx={{ fontWeight: 700, textAlign: 'center', mb: 2, color: '#0A0A0A', letterSpacing: '-0.01em' }}
           >
             What Educators Are Saying
           </Typography>
           <Typography
             variant="body1"
-            sx={{ textAlign: 'center', mb: 6, maxWidth: 600, mx: 'auto', color: 'rgba(255,255,255,0.5)' }}
+            sx={{ textAlign: 'center', mb: 6, maxWidth: 600, mx: 'auto', color: '#6B7280' }}
           >
             Hear from school leaders across the continent who are transforming their operations with BrightPath.
           </Typography>
@@ -221,25 +223,25 @@ export default function HomePage() {
                     display: 'flex',
                     flexDirection: 'column',
                     borderRadius: 3,
-                    bgcolor: 'rgba(255,255,255,0.05)',
-                    border: '1px solid rgba(255,255,255,0.1)',
-                    backdropFilter: 'blur(4px)',
+                    bgcolor: '#FFFFFF',
+                    border: '1px solid rgba(0,0,0,0.08)',
+                    boxShadow: 'none',
                     transition: 'border-color 0.2s',
-                    '&:hover': { borderColor: 'rgba(255,255,255,0.2)' },
+                    '&:hover': { borderColor: 'rgba(0,0,0,0.2)' },
                   }}
                 >
                   <CardContent sx={{ flexGrow: 1, p: 3.5 }}>
-                    <FormatQuoteIcon sx={{ color: '#0066CC', fontSize: 32, mb: 1, transform: 'scaleX(-1)' }} />
+                    <FormatQuoteIcon sx={{ color: '#0A0A0A', fontSize: 32, mb: 1, transform: 'scaleX(-1)' }} />
                     <Typography
                       variant="body2"
-                      sx={{ mb: 3, lineHeight: 1.7, fontStyle: 'italic', color: 'rgba(255,255,255,0.7)' }}
+                      sx={{ mb: 3, lineHeight: 1.7, fontStyle: 'italic', color: '#6B7280' }}
                     >
                       &ldquo;{t.quote}&rdquo;
                     </Typography>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                       <Avatar
                         sx={{
-                          bgcolor: '#0066CC',
+                          bgcolor: '#0A0A0A',
                           width: 44,
                           height: 44,
                           fontSize: '0.95rem',
@@ -250,10 +252,10 @@ export default function HomePage() {
                         {t.avatar}
                       </Avatar>
                       <Box>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#FFFFFF' }}>
+                        <Typography variant="subtitle2" sx={{ fontWeight: 600, color: '#0A0A0A' }}>
                           {t.name}
                         </Typography>
-                        <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.45)' }}>
+                        <Typography variant="caption" sx={{ color: '#6B7280' }}>
                           {t.role}, {t.school}
                         </Typography>
                       </Box>
@@ -266,14 +268,14 @@ export default function HomePage() {
         </Container>
       </Box>
 
-      {/* Download the App — dark section */}
-      <Box sx={{ bgcolor: '#111111', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
+      {/* Download the App — white background */}
+      <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center', borderBottom: '1px solid rgba(0,0,0,0.08)' }}>
         <Container maxWidth="md">
-          <SmartphoneIcon sx={{ fontSize: 48, color: '#0066CC', mb: 2 }} />
-          <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, color: '#FFFFFF' }}>
+          <SmartphoneIcon sx={{ fontSize: 48, color: '#0A0A0A', mb: 2 }} />
+          <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, color: '#0A0A0A' }}>
             Download the App
           </Typography>
-          <Typography variant="body1" sx={{ mb: 4, maxWidth: 520, mx: 'auto', color: 'rgba(255,255,255,0.5)' }}>
+          <Typography variant="body1" sx={{ mb: 4, maxWidth: 520, mx: 'auto', color: '#6B7280' }}>
             Get BrightPath on your phone for attendance, grades, and payments on the go.
           </Typography>
           <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', flexWrap: 'wrap', mb: 4 }}>
@@ -282,15 +284,15 @@ export default function HomePage() {
               size="large"
               href="https://play.google.com/store/apps/details?id=school.brightpath.brightpath"
               sx={{
-                bgcolor: '#FFFFFF',
-                color: '#0A0A0A',
+                bgcolor: '#0A0A0A',
+                color: '#FFFFFF',
                 px: 3,
                 py: 1.5,
                 borderRadius: 2,
                 textTransform: 'none',
                 fontSize: '1rem',
                 fontWeight: 600,
-                '&:hover': { bgcolor: 'rgba(255,255,255,0.9)' },
+                '&:hover': { bgcolor: '#222222' },
               }}
             >
               Available on Google Play
@@ -305,14 +307,14 @@ export default function HomePage() {
                 borderRadius: 2,
                 textTransform: 'none',
                 fontSize: '1rem',
-                borderColor: 'rgba(255,255,255,0.2)',
-                color: 'rgba(255,255,255,0.35)',
+                borderColor: 'rgba(0,0,0,0.2)',
+                color: 'rgba(0,0,0,0.35)',
               }}
             >
               Coming Soon on App Store
             </Button>
           </Box>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, color: 'rgba(255,255,255,0.4)' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, color: '#6B7280' }}>
             <QrCode2Icon sx={{ fontSize: 20 }} />
             <Typography variant="body2">
               Scan the QR code on our Play Store listing to download instantly

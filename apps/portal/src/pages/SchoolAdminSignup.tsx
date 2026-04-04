@@ -12,7 +12,7 @@ import RadioGroup from "@mui/material/RadioGroup";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import FormControl from "@mui/material/FormControl";
 import FormLabel from "@mui/material/FormLabel";
-import FormHelperText from "@mui/material/FormHelperText";
+
 import MenuItem from "@mui/material/MenuItem";
 import Divider from "@mui/material/Divider";
 import Paper from "@mui/material/Paper";
@@ -55,7 +55,7 @@ function SchoolAdminSignup() {
         alignItems: "center",
         justifyContent: "center",
         p: { xs: 2, sm: 3 },
-        bgcolor: "#FFFFFF",
+        bgcolor: "background.default",
       }}
     >
       <Box sx={{ position: "absolute", top: { xs: 8, sm: 16 }, right: { xs: 8, sm: 16 } }}>
@@ -73,7 +73,7 @@ function SchoolAdminSignup() {
       >
         {/* Header */}
         <Box sx={{ textAlign: "center", mb: 3 }}>
-          <SchoolIcon sx={{ fontSize: 48, color: "#0A0A0A", mb: 1 }} />
+          <SchoolIcon sx={{ fontSize: 48, color: "text.primary", mb: 1 }} />
           <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>
             Welcome to BrightPath
           </Typography>
@@ -158,12 +158,9 @@ function SchoolAdminSignup() {
               placeholder="Min 12 chars, upper, lower, digit, special"
               required
               showStrength={true}
+              error={!!errors.password}
+              helperText={errors.password}
             />
-            {errors.password && (
-              <FormHelperText error sx={{ ml: 1.5 }}>
-                {errors.password}
-              </FormHelperText>
-            )}
           </Box>
 
           {/* School / Organization Name */}
@@ -304,7 +301,7 @@ function SchoolAdminSignup() {
               variant="outlined"
               onClick={() => handleSocialSignup("azure")}
               startIcon={
-                <Box component="span" sx={{ color: "#0A0A0A", fontSize: 16, display: "flex" }}><FaMicrosoft /></Box>
+                <Box component="span" sx={{ color: "text.primary", fontSize: 16, display: "flex" }}><FaMicrosoft /></Box>
               }
               sx={{
                 height: 44,

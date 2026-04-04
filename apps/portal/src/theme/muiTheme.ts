@@ -146,7 +146,7 @@ const typography: ThemeOptions['typography'] = {
   },
   button: {
     fontSize: '0.875rem',
-    fontWeight: 500,
+    fontWeight: 600,
     letterSpacing: '0.02857em',
     textTransform: 'none', // Google style - no uppercase buttons
   },

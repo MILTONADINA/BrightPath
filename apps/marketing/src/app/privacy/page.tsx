@@ -7,7 +7,7 @@ const LAST_UPDATED = '1 April 2026';
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <Typography variant="h5" component="h2" sx={{ fontWeight: 600, mt: 4, mb: 1.5 }}>
+    <Typography variant="h2" component="h2" sx={{ fontWeight: 700, mt: 4, mb: 1.5, fontSize: '1.35rem' }}>
       {children}
     </Typography>
   );
@@ -15,7 +15,7 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 
 function SubHeading({ children }: { children: React.ReactNode }) {
   return (
-    <Typography variant="subtitle1" sx={{ fontWeight: 600, mt: 2, mb: 0.5 }}>
+    <Typography variant="h3" component="h3" sx={{ fontWeight: 600, mt: 2, mb: 0.5, fontSize: '1.05rem' }}>
       {children}
     </Typography>
   );
@@ -35,8 +35,8 @@ function Bullets({ items }: { items: string[] }) {
 
 export default function PrivacyPage() {
   return (
-    <Container maxWidth="md" sx={{ py: { xs: 4, md: 8 } }}>
-      <Typography variant="h3" component="h1" sx={{ fontWeight: 700, mb: 1, textAlign: 'center' }}>
+    <Container maxWidth="md" sx={{ py: { xs: 8, md: 10 } }}>
+      <Typography variant="h1" sx={{ fontWeight: 800, mb: 1, textAlign: 'center', fontSize: { xs: '2.2rem', sm: '2.8rem', md: '3rem' }, letterSpacing: '-0.03em' }}>
         Privacy Policy
       </Typography>
       <Typography variant="body1" color="text.secondary" sx={{ textAlign: 'center', mb: 5 }}>

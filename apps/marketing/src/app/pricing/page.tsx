@@ -86,17 +86,17 @@ export default function PricingPage() {
       {/* Hero — white */}
       <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
         <Container maxWidth="md">
-          <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.02em', color: '#0A0A0A' }}>
+          <Typography variant="h1" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.03em', color: '#0A0A0A', fontSize: { xs: '2.2rem', sm: '2.8rem', md: '3rem' } }}>
             Simple, Transparent Pricing
           </Typography>
-          <Typography variant="h6" sx={{ color: '#6B7280', fontWeight: 400 }}>
+          <Typography variant="body1" sx={{ color: '#6B7280', fontSize: { xs: '1rem', md: '1.15rem' } }}>
             No hidden fees. No per-teacher charges. Pay per student, per year.
           </Typography>
         </Container>
       </Box>
 
       {/* Pricing cards on white */}
-      <Container maxWidth="lg" sx={{ py: { xs: 6, md: 10 } }}>
+      <Container maxWidth="lg" sx={{ py: { xs: 8, md: 10 } }}>
         <Grid container spacing={4} justifyContent="center">
           {plans.map((plan) => (
             <Grid size={{ xs: 12, md: 4 }} key={plan.name}>
@@ -106,7 +106,7 @@ export default function PricingPage() {
                   height: '100%',
                   display: 'flex',
                   flexDirection: 'column',
-                  borderRadius: 3,
+                  borderRadius: 2,
                   border: '1px solid',
                   borderColor: plan.highlight ? '#0A0A0A' : 'rgba(0,0,0,0.1)',
                   ...(plan.highlight && {
@@ -130,8 +130,8 @@ export default function PricingPage() {
                     }}
                   />
                 )}
-                <CardContent sx={{ flexGrow: 1, p: 4 }}>
-                  <Typography variant="h5" sx={{ fontWeight: 700, mb: 1, color: '#0A0A0A' }}>{plan.name}</Typography>
+                <CardContent sx={{ flexGrow: 1, p: 3 }}>
+                  <Typography variant="h2" component="h2" sx={{ fontWeight: 700, mb: 1, color: '#0A0A0A', fontSize: '1.35rem' }}>{plan.name}</Typography>
                   <Typography variant="body2" sx={{ mb: 3, color: '#6B7280' }}>{plan.description}</Typography>
                   <Box sx={{ mb: 3 }}>
                     <Typography component="span" variant="h3" sx={{ fontWeight: 800, color: '#0A0A0A' }}>{plan.price}</Typography>
@@ -165,15 +165,15 @@ export default function PricingPage() {
                       <ListItem key={f.text} disableGutters sx={{ py: 0.5 }}>
                         <ListItemIcon sx={{ minWidth: 32 }}>
                           {f.included
-                            ? <CheckIcon sx={{ color: '#0A0A0A', fontSize: 18 }} />
-                            : <CloseIcon sx={{ color: 'rgba(0,0,0,0.2)', fontSize: 18 }} />
+                            ? <CheckIcon aria-hidden="true" sx={{ color: '#0A0A0A', fontSize: 18 }} />
+                            : <CloseIcon aria-hidden="true" sx={{ color: 'rgba(0,0,0,0.2)', fontSize: 18 }} />
                           }
                         </ListItemIcon>
                         <ListItemText
                           primary={f.text}
                           primaryTypographyProps={{
                             variant: 'body2',
-                            sx: { color: f.included ? '#1A1A1A' : 'rgba(0,0,0,0.3)' },
+                            sx: { color: f.included ? '#1A1A1A' : '#9CA3AF', textDecoration: f.included ? 'none' : 'line-through' },
                           }}
                         />
                       </ListItem>
@@ -198,7 +198,7 @@ export default function PricingPage() {
       {/* Enterprise CTA — white */}
       <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center', borderBottom: '1px solid rgba(0,0,0,0.08)' }}>
         <Container maxWidth="sm">
-          <Typography variant="h4" sx={{ fontWeight: 700, mb: 2, letterSpacing: '-0.01em', color: '#0A0A0A' }}>
+          <Typography variant="h2" sx={{ fontWeight: 700, mb: 2, color: '#0A0A0A', fontSize: { xs: '1.5rem', md: '2rem' } }}>
             Need a Custom Plan?
           </Typography>
           <Typography variant="body1" sx={{ color: '#6B7280', mb: 4 }}>
@@ -226,13 +226,13 @@ export default function PricingPage() {
       {/* FAQ — light bg */}
       <Box sx={{ bgcolor: '#F8F9FA', py: { xs: 8, md: 10 } }}>
         <Container maxWidth="md">
-          <Typography variant="h4" sx={{ fontWeight: 700, textAlign: 'center', mb: 6, color: '#0A0A0A' }}>
+          <Typography variant="h2" sx={{ fontWeight: 700, textAlign: 'center', mb: 6, color: '#0A0A0A', fontSize: { xs: '1.75rem', md: '2.25rem' } }}>
             Frequently Asked Questions
           </Typography>
           {faqs.map((faq) => (
             <Box key={faq.q} sx={{ mb: 4 }}>
-              <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, color: '#0A0A0A' }}>{faq.q}</Typography>
-              <Typography variant="body1" sx={{ color: '#6B7280', lineHeight: 1.7 }}>{faq.a}</Typography>
+              <Typography variant="h3" sx={{ fontWeight: 600, mb: 1, color: '#0A0A0A', fontSize: '1.1rem' }}>{faq.q}</Typography>
+              <Typography variant="body1" sx={{ color: '#6B7280' }}>{faq.a}</Typography>
             </Box>
           ))}
         </Container>
@@ -241,8 +241,8 @@ export default function PricingPage() {
       {/* Platform Availability — white */}
       <Box sx={{ py: { xs: 8, md: 10 }, textAlign: 'center', bgcolor: '#FFFFFF' }}>
         <Container maxWidth="sm">
-          <DevicesIcon sx={{ fontSize: 40, color: '#0A0A0A', mb: 1.5 }} />
-          <Typography variant="h5" sx={{ fontWeight: 700, mb: 1.5, color: '#0A0A0A' }}>
+          <DevicesIcon aria-hidden="true" sx={{ fontSize: 40, color: '#0A0A0A', mb: 1.5 }} />
+          <Typography variant="h2" sx={{ fontWeight: 700, mb: 1.5, color: '#0A0A0A', fontSize: { xs: '1.5rem', md: '1.75rem' } }}>
             Works on Every Platform
           </Typography>
           <Typography variant="body1" sx={{ mb: 2, color: '#6B7280' }}>

@@ -10,7 +10,6 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { fetchAdminRecentActivity, type ActivityLog } from "@/lib/api/admin";
-import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { SetupChecklist } from "@/components/dashboard/SetupChecklist";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
@@ -19,6 +18,7 @@ import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
+import CircularProgress from "@mui/material/CircularProgress";
 
 export default function AdminDashboard() {
   const { data: stats, isLoading: statsLoading, error: statsError } = useSchoolStats();
@@ -31,8 +31,11 @@ export default function AdminDashboard() {
 
   if (statsLoading) {
     return (
-      <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}>
-        <LoadingSpinner />
+      <Box sx={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", height: "60vh", gap: 2 }}>
+        <CircularProgress size={40} sx={{ color: "text.primary" }} />
+        <Typography variant="body2" color="text.secondary">
+          Loading dashboard...
+        </Typography>
       </Box>
     );
   }
@@ -67,25 +70,25 @@ export default function AdminDashboard() {
       label: "Total Students",
       value: displayStats.totalStudents.toString(),
       icon: SchoolIcon,
-      color: "#0A0A0A",
+      color: "text.primary",
     },
     {
       label: "Staff Members",
       value: displayStats.totalStaff.toString(),
       icon: BadgeIcon,
-      color: "#0A0A0A",
+      color: "text.primary",
     },
     {
       label: "Active Terms",
       value: displayStats.activeTerms.toString(),
       icon: MenuBookIcon,
-      color: "#0A0A0A",
+      color: "text.primary",
     },
     {
       label: "Pending Invites",
       value: displayStats.pendingInvites.toString(),
       icon: PersonAddIcon,
-      color: "#0A0A0A",
+      color: "text.primary",
     },
   ];
 
@@ -106,7 +109,7 @@ export default function AdminDashboard() {
       >
         {statItems.map((stat, index) => (
           <Card key={index}>
-            <CardContent sx={{ p: { xs: 2, sm: 2.5 }, "&:last-child": { pb: { xs: 2, sm: 2.5 } } }}>
+            <CardContent sx={{ p: 2.5, "&:last-child": { pb: 2.5 } }}>
               <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
                 <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }} noWrap>
                   {stat.label}
@@ -134,7 +137,7 @@ export default function AdminDashboard() {
       >
         {/* Quick Actions */}
         <Card>
-          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+          <CardContent sx={{ p: 3 }}>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
               Quick Actions
             </Typography>
@@ -178,19 +181,28 @@ export default function AdminDashboard() {
 
         {/* Recent Activity */}
         <Card>
-          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+          <CardContent sx={{ p: 3 }}>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
               Recent Activity
             </Typography>
             {activityLoading ? (
-              <Box sx={{ display: "flex", justifyContent: "center", py: 2 }}>
-                <LoadingSpinner />
+              <Box sx={{ display: "flex", justifyContent: "center", py: 3 }}>
+                <CircularProgress size={28} sx={{ color: "text.primary" }} />
               </Box>
             ) : activityError ? (
               <Typography variant="body2" color="error.main">
                 Failed to load activity.
               </Typography>
-            ) : recentActivity && recentActivity.length > 0 ? (
+            ) : !recentActivity || recentActivity.length === 0 ? (
+              <Box sx={{ textAlign: "center", py: 3 }}>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                  No recent activity yet.
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Activity will appear here as you add students, staff, and configure your school.
+                </Typography>
+              </Box>
+            ) : (
               <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
                 {recentActivity.map((log: ActivityLog) => (
                   <Box
@@ -216,10 +228,6 @@ export default function AdminDashboard() {
                   </Box>
                 ))}
               </Box>
-            ) : (
-              <Typography variant="body2" color="text.secondary">
-                No recent activity recorded.
-              </Typography>
             )}
           </CardContent>
         </Card>

@@ -12,3 +12,4 @@
 | 8 | H — Flutter App Complete Mobile Audit | 2026-04-04T21:00Z | 22 | 0 | 4 god screens split + sync failure banner (1 cert pin external blocker documented) | COMPLETE |
 | 9 | I — RBAC Business Logic & Permissions | 2026-04-04T22:00Z | 4 | 0 | 3 fixes: dev role ceiling, invitation throttle, acceptance audit log | COMPLETE |
 | 10 | J — Payment Integrations Financial Audit | 2026-04-05T00:00Z | 17 | 0 | 10 fixes: float→int arithmetic, receipt uniqueness, webhook idempotency, secret exposure, race condition, cooldown, tenant check + M-Pesa Daraja implementation + refund API (7 endpoints) | COMPLETE |
+| 11 | K — Notifications All Channels All Flows | 2026-04-05T02:00Z | 10 | 0 | 6 fixes: SMS processor unsubbed, prefs tenant-scoped, soft deletes, OTP hashing, SSE auth, quiet hours | COMPLETE |

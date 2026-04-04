@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/widgets/sync_status_indicator.dart';
 import '../models/grade_entry.dart';
 import '../providers/grade_entry_provider.dart';
+import '../widgets/grade_save_bar.dart';
+import '../widgets/grade_selectors.dart';
+import '../widgets/student_grade_row.dart';
 
 /// Teacher grade entry screen.
 ///
@@ -83,7 +85,6 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
       if (!mounted) return;
       final marks = double.tryParse(value);
       if (marks != null && marks > maxMarks) {
-        // Clamp to max marks
         final clamped = maxMarks.toInt().toString();
         _markControllers[studentId]?.text = clamped;
         _markControllers[studentId]?.selection = TextSelection.fromPosition(
@@ -162,88 +163,17 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
       ),
       body: Column(
         children: [
-          // Class and assessment selectors
-          _buildSelectors(theme, classesAsync, gradeState),
-
-          // Student grade list
+          GradeSelectors(
+            selectedClassId: _selectedClassId,
+            classesAsync: classesAsync,
+            gradeState: gradeState,
+            onClassSelected: _onClassSelected,
+            onAssessmentSelected: _onAssessmentSelected,
+          ),
           Expanded(child: _buildBody(theme, gradeState)),
-
-          // Save bar
           if (gradeState.entries.isNotEmpty &&
               gradeState.selectedAssessmentId != null)
-            _buildSaveBar(theme, gradeState),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSelectors(
-    ThemeData theme,
-    AsyncValue<List<Map<String, dynamic>>> classesAsync,
-    GradeEntryState gradeState,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      color: theme.colorScheme.surfaceContainerLow,
-      child: Column(
-        children: [
-          // Class dropdown
-          classesAsync.when(
-            loading: () => const LinearProgressIndicator(),
-            error: (_, __) => const Text('Failed to load classes'),
-            data: (classes) => DropdownButtonFormField<String>(
-              value: _selectedClassId,
-              decoration: const InputDecoration(
-                labelText: 'Select Class',
-                isDense: true,
-                border: OutlineInputBorder(),
-              ),
-              items: classes.map((c) {
-                final id = c['id'] as String? ?? '';
-                final name = c['name'] as String? ?? 'Class';
-                return DropdownMenuItem(value: id, child: Text(name));
-              }).toList(),
-              onChanged: (id) {
-                if (id == null) return;
-                final cls = classes.firstWhere((c) => c['id'] == id);
-                _onClassSelected(id, cls['name'] as String? ?? 'Class');
-              },
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Assessment dropdown
-          if (gradeState.isLoadingAssessments)
-            const LinearProgressIndicator()
-          else if (gradeState.assessments.isNotEmpty)
-            DropdownButtonFormField<String>(
-              value: gradeState.selectedAssessmentId,
-              decoration: const InputDecoration(
-                labelText: 'Select Assessment',
-                isDense: true,
-                border: OutlineInputBorder(),
-              ),
-              items: gradeState.assessments.map((a) {
-                final subject =
-                    a.subjectName != null ? '${a.subjectName}, ' : '';
-                return DropdownMenuItem(
-                  value: a.id,
-                  child: Text(
-                      '${a.name} (${subject}max: ${a.maxMarks.toInt()})'),
-                );
-              }).toList(),
-              onChanged: (id) {
-                if (id != null) _onAssessmentSelected(id);
-              },
-            )
-          else if (_selectedClassId != null &&
-              !gradeState.isLoadingAssessments)
-            Text(
-              'No assessments found for this class',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
+            GradeSaveBar(gradeState: gradeState, onSave: _saveGrades),
         ],
       ),
     );
@@ -302,21 +232,18 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
       );
     }
 
-    final assessment = gradeState.selectedAssessment;
-    final maxMarks = assessment?.maxMarks ?? 100;
+    final maxMarks = gradeState.selectedAssessment?.maxMarks ?? 100;
 
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemCount: gradeState.entries.length,
       itemBuilder: (context, index) {
         final entry = gradeState.entries[index];
-        final controller = _controllerFor(entry);
-        final remarksController = _remarksControllerFor(entry);
-        return _StudentGradeRow(
+        return StudentGradeRow(
           entry: entry,
           maxMarks: maxMarks,
-          controller: controller,
-          remarksController: remarksController,
+          controller: _controllerFor(entry),
+          remarksController: _remarksControllerFor(entry),
           onMarksChanged: (value) =>
               _onMarksChanged(entry.studentId, value, maxMarks),
           onRemarksChanged: (value) =>
@@ -325,252 +252,5 @@ class _GradeEntryScreenState extends ConsumerState<GradeEntryScreen> {
         );
       },
     );
-  }
-
-  Widget _buildSaveBar(ThemeData theme, GradeEntryState gradeState) {
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border(
-          top: BorderSide(color: theme.colorScheme.outlineVariant, width: 1),
-        ),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                '${gradeState.filledCount} of ${gradeState.entries.length} students graded',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: gradeState.isSaving || gradeState.filledCount == 0
-                    ? null
-                    : _saveGrades,
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size(double.infinity, 48),
-                ),
-                icon: gradeState.isSaving
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.save),
-                label: Text(
-                  gradeState.isSaving ? 'Saving...' : 'Save Grades',
-                  style: const TextStyle(fontSize: 16),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Individual student row for grade entry.
-/// Kept as a separate widget to minimize rebuilds in ListView.builder.
-class _StudentGradeRow extends StatefulWidget {
-  final GradeEntryModel entry;
-  final double maxMarks;
-  final TextEditingController controller;
-  final TextEditingController remarksController;
-  final ValueChanged<String> onMarksChanged;
-  final ValueChanged<String> onRemarksChanged;
-  final int index;
-
-  const _StudentGradeRow({
-    required this.entry,
-    required this.maxMarks,
-    required this.controller,
-    required this.remarksController,
-    required this.onMarksChanged,
-    required this.onRemarksChanged,
-    required this.index,
-  });
-
-  @override
-  State<_StudentGradeRow> createState() => _StudentGradeRowState();
-}
-
-class _StudentGradeRowState extends State<_StudentGradeRow> {
-  bool _showRemarks = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // Show remarks if they already have content
-    _showRemarks = widget.entry.remarks?.isNotEmpty == true;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final hasMarks = widget.entry.marksObtained != null;
-    final letterGrade = widget.entry.letterGrade;
-    final hasAdmission = widget.entry.admissionNumber.isNotEmpty;
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                // Student number
-                SizedBox(
-                  width: 28,
-                  child: Text(
-                    '${widget.index + 1}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-
-                // Student name + admission number
-                Expanded(
-                  flex: 3,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        widget.entry.studentName,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w500,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      if (hasAdmission)
-                        Text(
-                          widget.entry.admissionNumber,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontSize: 11,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-
-                // Marks input
-                SizedBox(
-                  width: 72,
-                  child: TextField(
-                    controller: widget.controller,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(
-                        widget.maxMarks.toInt().toString().length + 1,
-                      ),
-                    ],
-                    textAlign: TextAlign.center,
-                    decoration: InputDecoration(
-                      hintText: '/${widget.maxMarks.toInt()}',
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 10),
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: widget.onMarksChanged,
-                  ),
-                ),
-                const SizedBox(width: 8),
-
-                // Letter grade chip
-                SizedBox(
-                  width: 36,
-                  child: hasMarks && letterGrade != null
-                      ? CircleAvatar(
-                          radius: 16,
-                          backgroundColor:
-                              _gradeColor(letterGrade).withValues(alpha: 0.15),
-                          child: Text(
-                            letterGrade,
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                              color: _gradeColor(letterGrade),
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-
-                // Remarks toggle
-                SizedBox(
-                  width: 32,
-                  child: IconButton(
-                    icon: Icon(
-                      _showRemarks ? Icons.comment : Icons.comment_outlined,
-                      size: 18,
-                      color: _showRemarks
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: 32,
-                      minHeight: 32,
-                    ),
-                    tooltip: 'Add remarks',
-                    onPressed: () {
-                      setState(() => _showRemarks = !_showRemarks);
-                    },
-                  ),
-                ),
-              ],
-            ),
-
-            // Remarks field (collapsible)
-            if (_showRemarks)
-              Padding(
-                padding: const EdgeInsets.only(left: 28, top: 8),
-                child: TextField(
-                  controller: widget.remarksController,
-                  decoration: const InputDecoration(
-                    hintText: 'Optional remarks...',
-                    isDense: true,
-                    contentPadding:
-                        EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    border: OutlineInputBorder(),
-                  ),
-                  style: theme.textTheme.bodySmall,
-                  maxLines: 1,
-                  onChanged: widget.onRemarksChanged,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Color _gradeColor(String grade) {
-    switch (grade) {
-      case 'A':
-        return Colors.green;
-      case 'B':
-        return Colors.blue;
-      case 'C':
-        return Colors.orange;
-      default:
-        return Colors.red;
-    }
   }
 }

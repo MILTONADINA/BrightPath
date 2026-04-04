@@ -6,6 +6,7 @@ import '../responsive/desktop_shell.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/dashboard/screens/home_screen.dart';
 import '../../features/attendance/screens/attendance_list_screen.dart';
+import '../../features/attendance/screens/attendance_detail_panels.dart';
 import '../../features/grades/screens/grades_screen.dart';
 import '../../features/grades/screens/grade_entry_screen.dart';
 import '../../features/messaging/screens/messages_screen.dart';

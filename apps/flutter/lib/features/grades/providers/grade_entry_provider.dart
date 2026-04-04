@@ -210,6 +210,7 @@ class GradeEntryNotifier extends StateNotifier<GradeEntryState> {
         id: const Uuid().v4(),
         type: SyncOperationType.create,
         table: 'grades',
+        entityId: payload['assessmentId'] as String? ?? const Uuid().v4(),
         data: payload,
         tenantId: _tenantId ?? '',
       ));

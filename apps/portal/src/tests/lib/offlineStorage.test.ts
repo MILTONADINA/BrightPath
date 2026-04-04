@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { offlineStorage, STORES } from "@/lib/offlineStorage";
+import { offlineStorage, STORES } from "@/lib/offline/offlineStorage";
 
 describe("OfflineStorage", () => {
   beforeEach(async () => {

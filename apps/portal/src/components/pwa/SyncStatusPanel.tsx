@@ -28,7 +28,7 @@ import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { format } from "date-fns";
 import { ConflictResolutionDialog } from "@/components/offline/ConflictResolutionDialog";
 import { SyncOperationsList } from "./SyncOperationsList";
-import type { QueuedOperation } from "@/lib/offlineQueue";
+import type { QueuedOperation } from "@/lib/offline/offlineQueue";
 import { Box } from "@mui/material";
 
 export function SyncStatusPanel() {

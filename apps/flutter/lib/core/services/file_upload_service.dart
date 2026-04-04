@@ -215,6 +215,7 @@ class FileUploadService {
       id: 'upload_${DateTime.now().millisecondsSinceEpoch}',
       type: SyncOperationType.create,
       table: 'file_uploads',
+      entityId: file.path,
       tenantId: '', // populated by sync service on retry
       data: {
         'filePath': file.path,

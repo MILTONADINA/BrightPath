@@ -1,7 +1,11 @@
 import { Container, Typography, Box, Paper, Divider } from '@mui/material';
 import Link from 'next/link';
 
-export const metadata = { title: 'Terms of Service — BrightPath' };
+export const metadata = {
+  title: 'Terms of Service — BrightPath',
+  description:
+    'Read the BrightPath Terms of Service. Covers subscriptions, data ownership, acceptable use, and payment terms for schools across Africa.',
+};
 
 const EFFECTIVE_DATE = '1 April 2026';
 const LAST_UPDATED = '1 April 2026';

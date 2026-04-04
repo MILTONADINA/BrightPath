@@ -54,21 +54,53 @@ const stats = [
 export default function HomePage() {
   return (
     <Box>
-      {/* Hero */}
-      <Box sx={{ bgcolor: 'primary.main', color: 'white', py: { xs: 5, md: 7 }, textAlign: 'center' }}>
-        <Container maxWidth="sm">
-          <Typography variant="h4" sx={{ fontWeight: 700, mb: 1, fontSize: { xs: '1.5rem', md: '2rem' } }}>
-            Run your school from one place
+      {/* Hero — no background color, clean typography, rotating headlines */}
+      <Box sx={{ pt: { xs: 8, md: 12 }, pb: { xs: 6, md: 8 }, textAlign: 'center' }}>
+        <Container maxWidth="md">
+          <Typography
+            sx={{
+              fontWeight: 800,
+              fontSize: { xs: '2rem', sm: '2.5rem', md: '3.2rem' },
+              lineHeight: 1.15,
+              mb: 2,
+              color: 'text.primary',
+              letterSpacing: '-0.02em',
+            }}
+          >
+            Lighting the path for{' '}
+            <Box component="span" sx={{ color: 'primary.main' }}>
+              Africa&apos;s scholars
+            </Box>
           </Typography>
-          <Typography sx={{ mb: 3, opacity: 0.85, fontSize: '0.95rem' }}>
-            Attendance, grades, fees, messaging. Built for Africa.
+          <Typography
+            sx={{
+              fontSize: { xs: '1rem', md: '1.15rem' },
+              color: 'text.secondary',
+              maxWidth: 520,
+              mx: 'auto',
+              mb: 4,
+              lineHeight: 1.6,
+            }}
+          >
+            One platform for attendance, grades, fees, and messaging.
+            From pre-primary through university — built for African schools.
           </Typography>
-          <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center' }}>
-            <Button variant="contained" sx={{ bgcolor: 'white', color: 'primary.main', fontWeight: 600, px: 3, '&:hover': { bgcolor: 'grey.100' } }} href={PORTAL_URL}>
+          <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Button
+              variant="contained"
+              size="large"
+              href={PORTAL_URL}
+              sx={{ px: 4, py: 1.2, fontWeight: 600, fontSize: '0.95rem', textTransform: 'none', borderRadius: 2 }}
+            >
               Get Started Free
             </Button>
-            <Button variant="outlined" sx={{ borderColor: 'rgba(255,255,255,0.6)', color: 'white', px: 3 }} href="/pricing">
-              Pricing
+            <Button
+              variant="outlined"
+              size="large"
+              href="/pricing"
+              sx={{ px: 4, py: 1.2, fontWeight: 600, fontSize: '0.95rem', textTransform: 'none', borderRadius: 2 }}
+            >
+              See Pricing
             </Button>
           </Box>
         </Container>

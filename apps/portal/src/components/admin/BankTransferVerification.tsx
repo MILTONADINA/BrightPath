@@ -35,6 +35,7 @@ import {
 import { useToast } from '@/hooks/useToast';
 import { formatCurrency } from '@/lib/utils';
 import { Box } from "@mui/material";
+import { getTransferStatusBadge } from "./bankTransferStatusBadge";
 
 export function BankTransferVerification() {
   const [requests, setRequests] = useState<BankTransferRequest[]>([]);
@@ -97,25 +98,6 @@ export function BankTransferVerification() {
     } finally {
       setIsVerifying(false);
     }
-  };
-
-  const getStatusBadge = (status: string) => {
-    const variants: Record<string, { variant: 'default' | 'secondary' | 'destructive'; icon: typeof CheckCircle }> = {
-      pending: { variant: 'secondary', icon: AccessTimeIcon },
-      instructions_sent: { variant: 'default', icon: AccessTimeIcon },
-      verified: { variant: 'default', icon: CheckCircleIcon },
-      rejected: { variant: 'destructive', icon: CancelIcon },
-    };
-
-    const config = variants[status] || variants.pending;
-    const Icon = config.icon;
-
-    return (
-      <Badge variant={config.variant} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-        <Icon sx={{ height: 12, width: 12 }} />
-        {status.replace('_', ' ')}
-      </Badge>
-    );
   };
 
   const filteredRequests = requests.filter(
@@ -191,7 +173,7 @@ export function BankTransferVerification() {
                         <TableCell>{formatCurrency(request.amount)}</TableCell>
                         <TableCell>{request.user_account_name}</TableCell>
                         <TableCell>{request.user_bank_name}</TableCell>
-                        <TableCell>{getStatusBadge(request.status)}</TableCell>
+                        <TableCell>{getTransferStatusBadge(request.status)}</TableCell>
                         <TableCell>{new Date(request.created_at).toLocaleDateString()}</TableCell>
                         <TableCell>
                           <Button

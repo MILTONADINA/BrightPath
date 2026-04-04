@@ -31,6 +31,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import type { StaffMember } from "@/types/common";
 import { Box } from "@mui/material";
+import { getInitials } from "./staffUtils";
 
 interface StaffDirectoryTabProps {
   initialRoleFilter?: string;
@@ -96,17 +97,6 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
     if (deleteConfirmation.id) {
       await deleteMutation.mutateAsync(deleteConfirmation.id);
     }
-  };
-
-
-
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
   };
 
   return (

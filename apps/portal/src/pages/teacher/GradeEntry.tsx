@@ -32,7 +32,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTeacherTimetable } from "@/hooks/useTimetable";
 import { teacherPortalService } from "@/lib/api/teacher-portal";
-import { format } from "date-fns";
+import { GradeEntryStatusCard } from "./GradeEntryStatusCard";
 import {
   Select,
   SelectContent,
@@ -160,19 +160,6 @@ const GradeEntry = () => {
     );
   }
 
-  const getStatusBadge = (assessmentId: string) => {
-    const gradeCount = gradeStatus?.get(assessmentId) || 0;
-    const total = studentCount || 0;
-
-    if (gradeCount === 0) {
-      return <Badge variant="secondary"><AccessTimeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Not Started</Badge>;
-    } else if (gradeCount >= total && total > 0) {
-      return <Badge variant="default" className="bg-green-500"><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Complete</Badge>;
-    } else {
-      return <Badge variant="default"><EditIcon sx={{ height: 12, width: 12, mr: 0.5 }} />{gradeCount}/{total} Entered</Badge>;
-    }
-  };
-
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
@@ -292,46 +279,14 @@ const GradeEntry = () => {
 
       {/* Quick Status Overview */}
       {selectedClass && assessments && assessments.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <SchoolIcon sx={{ height: 20, width: 20 }} />
-              Grade Entry Status
-            </CardTitle>
-            <CardDescription>Overview of grade entry progress for {selectedClass.class_name}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {assessments.map((assessment) => (
-                <Box
-                  key={assessment.id}
-                  sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2, '&:hover': { bgcolor: 'action.hover' }, cursor: 'pointer', transition: 'background-color 0.2s' }}
-                  onClick={() => navigate(
-                    `/teacher/grade-entry/${assessment.id}?class=${selectedClass.class_id}&subject=${selectedClass.subject_id}`
-                  )}
-                >
-                  <Box>
-                    <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
-                      <Badge variant="outline" className="text-xs">{assessment.type}</Badge>
-                      <span>Max: {assessment.max_marks}</span>
-                      {assessment.due_date && (
-                        <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                          <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
-                          {format(new Date(assessment.due_date), "MMM d, yyyy")}
-                        </Box>
-                      )}
-                    </Box>
-                  </Box>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    {getStatusBadge(assessment.id)}
-                    <ArrowForwardIcon sx={{ height: 16, width: 16, color: "text.secondary" }} />
-                  </Box>
-                </Box>
-              ))}
-            </Box>
-          </CardContent>
-        </Card>
+        <GradeEntryStatusCard
+          assessments={assessments}
+          gradeStatus={gradeStatus}
+          studentCount={studentCount || 0}
+          classId={selectedClass.class_id}
+          subjectId={selectedClass.subject_id}
+          onNavigate={navigate}
+        />
       )}
     </Box>
   );

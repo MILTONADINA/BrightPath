@@ -15,21 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { VisitorCheckInDialog } from "./VisitorCheckInDialog";
 import { format } from "date-fns";
 import {
   useSecurityStats,
@@ -298,80 +284,14 @@ export default function SecurityDashboard() {
       </Tabs>
 
       {/* Check In Dialog */}
-      <Dialog open={isCheckInDialogOpen} onOpenChange={setIsCheckInDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Visitor Check-In</DialogTitle>
-            <DialogDescription>Register a new visitor</DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Visitor Name</label>
-              <Input
-                value={newVisitor.visitor_name}
-                onChange={(e) => setNewVisitor({ ...newVisitor, visitor_name: e.target.value })}
-                placeholder="Full name"
-                sx={{ mt: 0.5 }}
-              />
-            </div>
-            <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Phone Number</label>
-              <Input
-                value={newVisitor.visitor_phone}
-                onChange={(e) => setNewVisitor({ ...newVisitor, visitor_phone: e.target.value })}
-                placeholder="Contact number"
-                sx={{ mt: 0.5 }}
-              />
-            </div>
-            <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Purpose of Visit</label>
-              <Select
-                value={newVisitor.purpose}
-                onValueChange={(value) => setNewVisitor({ ...newVisitor, purpose: value })}
-              >
-                <SelectTrigger sx={{ mt: 0.5 }}>
-                  <SelectValue placeholder="Select purpose" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="meeting">Meeting</SelectItem>
-                  <SelectItem value="delivery">Delivery</SelectItem>
-                  <SelectItem value="parent">Parent/Guardian</SelectItem>
-                  <SelectItem value="contractor">Contractor</SelectItem>
-                  <SelectItem value="interview">Interview</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Visiting</label>
-              <Input
-                value={newVisitor.visiting}
-                onChange={(e) => setNewVisitor({ ...newVisitor, visiting: e.target.value })}
-                placeholder="Person/Department to visit"
-                sx={{ mt: 0.5 }}
-              />
-            </div>
-            <div>
-              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Vehicle Registration (Optional)</label>
-              <Input
-                value={newVisitor.vehicle_registration}
-                onChange={(e) => setNewVisitor({ ...newVisitor, vehicle_registration: e.target.value })}
-                placeholder="License plate"
-                sx={{ mt: 0.5 }}
-              />
-            </div>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCheckInDialogOpen(false)}>Cancel</Button>
-            <Button
-              onClick={handleCheckIn}
-              disabled={checkInMutation.isPending || !newVisitor.visitor_name || !newVisitor.purpose}
-            >
-              {checkInMutation.isPending ? "Checking In..." : "Check In"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <VisitorCheckInDialog
+        open={isCheckInDialogOpen}
+        onOpenChange={setIsCheckInDialogOpen}
+        newVisitor={newVisitor}
+        setNewVisitor={setNewVisitor}
+        onCheckIn={handleCheckIn}
+        isPending={checkInMutation.isPending}
+      />
     </Box>
   );
 }

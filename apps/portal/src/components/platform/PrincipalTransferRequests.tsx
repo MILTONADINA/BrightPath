@@ -9,27 +9,15 @@ import {
   reviewTransferRequest,
   TransferRequest,
 } from "@/lib/api/platform";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/useToast";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Box } from "@mui/material";
+import { partitionRequests } from "./transferRequestHelpers";
 
 export function PrincipalTransferRequests() {
   const { toast } = useToast();
@@ -99,8 +87,7 @@ export function PrincipalTransferRequests() {
     return <LoadingSpinner />;
   }
 
-  const pendingRequests = requests?.filter((r) => r.status === "pending") || [];
-  const reviewedRequests = requests?.filter((r) => r.status !== "pending") || [];
+  const { pendingRequests, reviewedRequests } = partitionRequests(requests);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

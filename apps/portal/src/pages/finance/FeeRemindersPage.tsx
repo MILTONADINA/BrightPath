@@ -1,10 +1,7 @@
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AddIcon from "@mui/icons-material/Add";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import ChatIcon from "@mui/icons-material/Chat";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DeleteIcon from "@mui/icons-material/Delete";
-import NotificationsIcon from "@mui/icons-material/Notifications";
 import Box from "@mui/material/Box";
 import {
   Card,
@@ -44,9 +41,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { format } from "date-fns";
 import { useFeeRemindersData } from "@/hooks/useFeeRemindersData";
 import { ReminderRuleDialog } from "@/components/finance/ReminderRuleDialog";
+import { FeeRemindersLogsTab } from "./FeeRemindersLogsTab";
+import { FeesSummaryStats } from "./FeesSummaryStats";
 
 const Phone = ChatIcon;
 const Mail = ChatIcon;
@@ -92,44 +90,7 @@ export default function FeeRemindersPage() {
       </div>
 
       {/* Stats Cards */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Rules</CardTitle>
-            <NotificationsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.activeRules || 0}</Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sent This Month</CardTitle>
-            <ChatIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.sentThisMonth || 0}</Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Delivery Rate</CardTitle>
-            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.deliveryRate || 0}%</Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Collection</CardTitle>
-            <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>+{stats?.collectionImpact || 0}%</Box>
-          </CardContent>
-        </Card>
-      </Box>
+      <FeesSummaryStats stats={stats} />
 
       <Tabs defaultValue="rules" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
@@ -308,40 +269,7 @@ export default function FeeRemindersPage() {
 
         {/* Logs Tab */}
         <TabsContent value="logs">
-          <Card>
-            <CardHeader>
-              <CardTitle>Send History</CardTitle>
-              <CardDescription>Recent reminder delivery log</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Sent</TableHead>
-                    <TableHead>Recipient</TableHead>
-                    <TableHead>Channel</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Rule</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {logs?.map((log) => (
-                    <TableRow key={log.id}>
-                      <TableCell>{format(new Date(log.sent_at), "MMM d, h:mm a")}</TableCell>
-                      <TableCell>{log.recipient_contact}</TableCell>
-                      <TableCell sx={{ textTransform: 'capitalize' }}>{log.channel}</TableCell>
-                      <TableCell>
-                        <Badge variant={log.status === "delivered" ? "default" : log.status === "failed" ? "destructive" : "secondary"}>
-                          {log.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>{log.rule_name || "-"}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+          <FeeRemindersLogsTab logs={logs} />
         </TabsContent>
       </Tabs>
     </Box>

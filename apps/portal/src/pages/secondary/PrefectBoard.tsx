@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { fetchPrefectBoard, appointPrefectBoardMember, removePrefectBoardMember, fetchPrefectDutyRoster, fetchActiveStudents, type PrefectBoardMember, type PrefectDutyAssignment } from '@/lib/api/institution';
 import PrefectDialog, { HOUSES, EMPTY_PREFECT_FORM, type PrefectFormData } from '@/components/secondary/PrefectDialog';
+import { PrefectStatsCards } from './PrefectStatsCards';
 
 import Box from "@mui/material/Box";
 
@@ -122,32 +123,7 @@ const PrefectBoard: React.FC = () => {
       </Box>
 
       {/* Stats */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Prefects</CardTitle></CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{prefects?.length || 0}</Box></CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>School Prefects</CardTitle></CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
-              {prefects?.filter((p: PrefectBoardMember) => p.category === 'school').length || 0}
-            </Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>House Prefects</CardTitle></CardHeader>
-          <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>
-              {prefects?.filter((p: PrefectBoardMember) => p.category === 'house').length || 0}
-            </Box>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Duties This Week</CardTitle></CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{dutyRoster?.length || 0}</Box></CardContent>
-        </Card>
-      </Box>
+      <PrefectStatsCards prefects={prefects} dutyRoster={dutyRoster} />
 
       {/* Filter */}
       <Card>

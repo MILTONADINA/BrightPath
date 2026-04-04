@@ -7,8 +7,6 @@ import { useState, useMemo } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import ErrorIcon from "@mui/icons-material/Error";
-import MenuBookIcon from "@mui/icons-material/MenuBook";
-import PeopleIcon from "@mui/icons-material/People";
 import PlaceIcon from "@mui/icons-material/Place";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,23 +19,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTeacherTimetable } from "@/hooks/useTimetable";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
-
-interface TimetableSlot {
-  id: string;
-  day_of_week: number;
-  start_time: string;
-  end_time: string;
-  room_number?: string;
-  courses?: {
-    id: string;
-    name: string;
-    code: string;
-  } | null;
-  class_sections?: {
-    id: string;
-    name: string;
-  } | null;
-}
+import { TimetableSlotCard, type TimetableSlot } from "./TimetableSlotCard";
 
 const DAYS_OF_WEEK = [
   { value: 1, label: "Monday", short: "Mon" },
@@ -285,49 +267,13 @@ const TeacherTimetable = () => {
             {DAYS_OF_WEEK.map((day) => (
               <TabsContent key={day.value} value={String(day.value)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {slotsByDay[day.value] && slotsByDay[day.value].length > 0 ? (
-                  slotsByDay[day.value].map((slot) => {
-                    const isCurrentSlot =
-                      day.value === currentDayOfWeek &&
-                      currentPeriod?.id === slot.id;
-
-                    return (
-                      <div
-                        key={slot.id}
-                      >
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                          <Box sx={{  fontFamily: 'monospace' ,  fontSize: '0.875rem', bgcolor: 'action.hover', px: 1.5, py: 1, borderRadius: 1, minWidth: '110px', textAlign: 'center'  }}>
-                            {slot.start_time} - {slot.end_time}
-                          </Box>
-                          <div>
-                            <Box component="p" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <MenuBookIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-                              {slot.courses?.name || "Class"}
-                              {slot.courses?.code && (
-                                <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
-                                  {slot.courses.code}
-                                </Badge>
-                              )}
-                            </Box>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 0.5, fontSize: '0.875rem', color: 'text.secondary' }}>
-                              <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                <PeopleIcon sx={{ height: 12, width: 12 }} />
-                                {slot.class_sections?.name || "Class"}
-                              </Box>
-                              {slot.room_number && (
-                                <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                  <PlaceIcon sx={{ height: 12, width: 12 }} />
-                                  Room {slot.room_number}
-                                </Box>
-                              )}
-                            </Box>
-                          </div>
-                        </Box>
-                        {isCurrentSlot && (
-                          <Badge variant="default">Current</Badge>
-                        )}
-                      </div>
-                    );
-                  })
+                  slotsByDay[day.value].map((slot) => (
+                    <TimetableSlotCard
+                      key={slot.id}
+                      slot={slot}
+                      isCurrentSlot={day.value === currentDayOfWeek && currentPeriod?.id === slot.id}
+                    />
+                  ))
                 ) : (
                   <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                     <CalendarTodayIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />

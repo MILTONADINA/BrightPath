@@ -24,6 +24,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { formatDistanceToNow } from "date-fns";
 import { useToast } from "@/hooks/useToast";
 import { useInvitations } from "@/hooks/useInvitations";
+import { InvitationAnalyticsCards } from "./InvitationAnalyticsCards";
 import Box from "@mui/material/Box";
 
 export default function UserInvitations() {
@@ -119,55 +120,7 @@ export default function UserInvitations() {
       </Box>
 
       {/* Analytics Cards */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Invitations</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <TrendingUpIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{analytics.total}</Box>
-            </Box>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Pending</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <AccessTimeIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
-              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{analytics.pending}</Box>
-            </Box>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Accepted</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{analytics.accepted}</Box>
-            </Box>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Expired/Cancelled</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <CloseIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
-              <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{analytics.expired + analytics.cancelled}</Box>
-            </Box>
-          </CardContent>
-        </Card>
-      </Box>
+      <InvitationAnalyticsCards analytics={analytics} />
 
       <Box sx={{ display: 'grid', gap: 2 }}>
         {invitations?.map((invitation) => (

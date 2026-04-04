@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
 import BarChartIcon from "@mui/icons-material/BarChart";
-import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
@@ -19,6 +17,7 @@ import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { backendApi } from '@/lib/backend-api';
+import { KCSEGradeDistribution } from './KCSEGradeDistribution';
 
 import Box from "@mui/material/Box";
 
@@ -46,50 +45,27 @@ const KCSEAnalytics: React.FC = () => {
 
   // Use API data if available, otherwise show empty state
   const kcseStats = kcseData || {
-    totalCandidates: 185,
-    meanScore: 62.5,
-    meanGrade: 'B+',
-    universityQualified: 142, // C+ and above
-    collegeQualified: 35,
-    topScore: 'A (87 points)',
-    improvement: '+2.3',
+    totalCandidates: 185, meanScore: 62.5, meanGrade: 'B+', universityQualified: 142,
+    collegeQualified: 35, topScore: 'A (87 points)', improvement: '+2.3',
     subjectAnalysis: [
-      { subject: 'Mathematics', mean: 58.2, grade: 'C+', improvement: '+1.5' },
-      { subject: 'English', mean: 62.4, grade: 'B', improvement: '+0.8' },
-      { subject: 'Kiswahili', mean: 65.1, grade: 'B', improvement: '+2.1' },
-      { subject: 'Physics', mean: 55.8, grade: 'C+', improvement: '-0.5' },
-      { subject: 'Chemistry', mean: 54.2, grade: 'C', improvement: '+1.2' },
-      { subject: 'Biology', mean: 61.5, grade: 'B-', improvement: '+3.0' },
-      { subject: 'History', mean: 68.4, grade: 'B+', improvement: '+1.8' },
-      { subject: 'Geography', mean: 64.2, grade: 'B', improvement: '+0.5' }
+      { subject: 'Mathematics', mean: 58.2, grade: 'C+', improvement: '+1.5' }, { subject: 'English', mean: 62.4, grade: 'B', improvement: '+0.8' },
+      { subject: 'Kiswahili', mean: 65.1, grade: 'B', improvement: '+2.1' }, { subject: 'Physics', mean: 55.8, grade: 'C+', improvement: '-0.5' },
+      { subject: 'Chemistry', mean: 54.2, grade: 'C', improvement: '+1.2' }, { subject: 'Biology', mean: 61.5, grade: 'B-', improvement: '+3.0' },
+      { subject: 'History', mean: 68.4, grade: 'B+', improvement: '+1.8' }, { subject: 'Geography', mean: 64.2, grade: 'B', improvement: '+0.5' },
     ],
     gradeDistribution: [
-      { grade: 'A', plain: 5, count: 8 },
-      { grade: 'A-', plain: 4, count: 15 },
-      { grade: 'B+', plain: 3, count: 28 },
-      { grade: 'B', plain: 2, count: 35 },
-      { grade: 'B-', plain: 1, count: 32 },
-      { grade: 'C+', plain: 0, count: 24 },
-      { grade: 'C', plain: -1, count: 18 },
-      { grade: 'C-', plain: -2, count: 12 },
-      { grade: 'D+', plain: -3, count: 8 },
-      { grade: 'D', plain: -4, count: 4 },
-      { grade: 'D-', plain: -5, count: 1 },
-      { grade: 'E', plain: -6, count: 0 }
+      { grade: 'A', plain: 5, count: 8 }, { grade: 'A-', plain: 4, count: 15 }, { grade: 'B+', plain: 3, count: 28 },
+      { grade: 'B', plain: 2, count: 35 }, { grade: 'B-', plain: 1, count: 32 }, { grade: 'C+', plain: 0, count: 24 },
+      { grade: 'C', plain: -1, count: 18 }, { grade: 'C-', plain: -2, count: 12 }, { grade: 'D+', plain: -3, count: 8 },
+      { grade: 'D', plain: -4, count: 4 }, { grade: 'D-', plain: -5, count: 1 }, { grade: 'E', plain: -6, count: 0 },
     ],
     streamPerformance: [
-      { stream: 'Form 4A (Sciences)', mean: 65.2, candidates: 42, topGrade: 'A' },
-      { stream: 'Form 4B (Sciences)', mean: 63.8, candidates: 40, topGrade: 'A-' },
-      { stream: 'Form 4C (Arts)', mean: 61.5, candidates: 52, topGrade: 'A-' },
-      { stream: 'Form 4D (Commerce)', mean: 59.2, candidates: 51, topGrade: 'B+' }
+      { stream: 'Form 4A (Sciences)', mean: 65.2, candidates: 42, topGrade: 'A' }, { stream: 'Form 4B (Sciences)', mean: 63.8, candidates: 40, topGrade: 'A-' },
+      { stream: 'Form 4C (Arts)', mean: 61.5, candidates: 52, topGrade: 'A-' }, { stream: 'Form 4D (Commerce)', mean: 59.2, candidates: 51, topGrade: 'B+' },
     ],
     yearlyTrend: [
-      { year: '2021', mean: 54.2 },
-      { year: '2022', mean: 56.8 },
-      { year: '2023', mean: 58.5 },
-      { year: '2024', mean: 60.2 },
-      { year: '2025', mean: 62.5 }
-    ]
+      { year: '2021', mean: 54.2 }, { year: '2022', mean: 56.8 }, { year: '2023', mean: 58.5 }, { year: '2024', mean: 60.2 }, { year: '2025', mean: 62.5 },
+    ],
   };
 
   return (
@@ -200,41 +176,10 @@ const KCSEAnalytics: React.FC = () => {
         </TabsList>
 
         <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {/* Grade Distribution */}
-          <Card>
-            <CardHeader>
-              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <EmojiEventsIcon sx={{ height: 20, width: 20 }} />
-                Grade Distribution
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                {kcseStats.gradeDistribution.map((item) => (
-                  <Box key={item.grade} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <Box sx={{ width: '48px', fontWeight: 700, textAlign: 'center' }}>
-                      <Badge variant={item.plain >= 0 ? 'default' : 'secondary'}>
-                        {item.grade}
-                      </Badge>
-                    </Box>
-                    <Box sx={{ flex: 1 }}>
-                      <Box sx={{ height: '24px', bgcolor: 'action.hover', borderRadius: '9999px', overflow: 'hidden' }}>
-                        <Box
-                          className={`h-full transition-all ${
-                            item.grade.startsWith('A') ? 'bg-yellow-500' :
-                            item.grade.startsWith('B') ? 'bg-green-500' :
-                            item.grade.startsWith('C') ? 'bg-blue-500' : 'bg-gray-400'
-                          }`}
-                          sx={{ width: `${(item.count / kcseStats.totalCandidates) * 100 * 3}%` }}
-                        />
-                      </Box>
-                    </Box>
-                    <Box sx={{ width: '64px', textAlign: 'right', fontWeight: 500 }}>{item.count}</Box>
-                  </Box>
-                ))}
-              </Box>
-            </CardContent>
-          </Card>
+          <KCSEGradeDistribution
+            gradeDistribution={kcseStats.gradeDistribution}
+            totalCandidates={kcseStats.totalCandidates}
+          />
         </TabsContent>
 
         <TabsContent value="subjects" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

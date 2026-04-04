@@ -26,6 +26,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { format, addDays } from 'date-fns';
 
 import Box from "@mui/material/Box";
+import { CreateHomeworkDialog } from "./CreateHomeworkDialog";
 
 const HomeworkTracker: React.FC = () => {
   const { user, tenantId } = useAuth();
@@ -240,105 +241,16 @@ const HomeworkTracker: React.FC = () => {
         </Card>
 
         {/* Create Dialog */}
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogContent sx={{ maxWidth: 'lg' }}>
-            <DialogHeader>
-              <DialogTitle>Create Homework Assignment</DialogTitle>
-              <DialogDescription>
-                Assign homework to a class
-              </DialogDescription>
-            </DialogHeader>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <div>
-                <Label>Title</Label>
-                <Input
-                  placeholder="e.g., Math Chapter 5 Exercises"
-                  value={newHomework.title}
-                  onChange={(e) => setNewHomework(prev => ({ ...prev, title: e.target.value }))}
-                />
-              </div>
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-                <div>
-                  <Label>Class</Label>
-                  <Select 
-                    value={newHomework.class_id} 
-                    onValueChange={(v) => setNewHomework(prev => ({ ...prev, class_id: v }))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select class" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {classes?.map(cls => (
-                        <SelectItem key={cls.id} value={cls.id}>{cls.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Subject</Label>
-                  <Select 
-                    value={newHomework.subject_id} 
-                    onValueChange={(v) => setNewHomework(prev => ({ ...prev, subject_id: v }))}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select subject" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {subjects?.map(sub => (
-                        <SelectItem key={sub.id} value={sub.id}>{sub.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </Box>
-              <div>
-                <Label>Description</Label>
-                <Textarea
-                  placeholder="Instructions for the assignment..."
-                  value={newHomework.description}
-                  onChange={(e) => setNewHomework(prev => ({ ...prev, description: e.target.value }))}
-                />
-              </div>
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
-                <div>
-                  <Label>Due Date</Label>
-                  <Input
-                    type="date"
-                    value={newHomework.due_date}
-                    onChange={(e) => setNewHomework(prev => ({ ...prev, due_date: e.target.value }))}
-                  />
-                </div>
-                <div>
-                  <Label>Est. Minutes</Label>
-                  <Input
-                    type="number"
-                    value={newHomework.estimated_minutes}
-                    onChange={(e) => setNewHomework(prev => ({ ...prev, estimated_minutes: parseInt(e.target.value) || 30 }))}
-                  />
-                </div>
-                <div>
-                  <Label>Max Points</Label>
-                  <Input
-                    type="number"
-                    value={newHomework.max_points}
-                    onChange={(e) => setNewHomework(prev => ({ ...prev, max_points: parseInt(e.target.value) || 10 }))}
-                  />
-                </div>
-              </Box>
-            </Box>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-                Cancel
-              </Button>
-              <Button 
-                onClick={handleCreateHomework}
-                disabled={!newHomework.title || !newHomework.class_id || createHomeworkMutation.isPending}
-              >
-                {createHomeworkMutation.isPending ? "Creating..." : "Create Assignment"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <CreateHomeworkDialog
+          open={isCreateDialogOpen}
+          onOpenChange={setIsCreateDialogOpen}
+          newHomework={newHomework}
+          setNewHomework={setNewHomework}
+          onSubmit={handleCreateHomework}
+          isPending={createHomeworkMutation.isPending}
+          classes={classes}
+          subjects={subjects}
+        />
       </Box>
     </>
   );

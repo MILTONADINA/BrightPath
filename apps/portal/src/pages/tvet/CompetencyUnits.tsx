@@ -43,8 +43,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { CompetencyUnitDialog } from "./CompetencyUnitDialog";
 import {
   Select,
   SelectContent,
@@ -241,99 +240,14 @@ export default function CompetencyUnits() {
       </Card>
 
       {/* Create Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
-          <DialogHeader>
-            <DialogTitle>Create Competency Unit</DialogTitle>
-            <DialogDescription>
-              Add a new competency unit to the curriculum
-            </DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="code">Unit Code *</Label>
-                <Input
-                  id="code"
-                  placeholder="e.g., ICT-101"
-                  value={formData.code}
-                  onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="level">Level</Label>
-                <Select
-                  value={formData.level}
-                  onValueChange={(value) => setFormData({ ...formData, level: value })}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select level" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {levels.map((level) => (
-                      <SelectItem key={level.value} value={level.value}>
-                        {level.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="title">Unit Title *</Label>
-              <Input
-                id="title"
-                placeholder="e.g., Introduction to Computer Systems"
-                value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              />
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                placeholder="Unit description and learning objectives..."
-                value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              />
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="theory">Theory Hours</Label>
-                <Input
-                  id="theory"
-                  type="number"
-                  min={0}
-                  value={formData.theory_hours}
-                  onChange={(e) =>
-                    setFormData({ ...formData, theory_hours: parseInt(e.target.value) || 0 })
-                  }
-                />
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="practical">Practical Hours</Label>
-                <Input
-                  id="practical"
-                  type="number"
-                  min={0}
-                  value={formData.practical_hours}
-                  onChange={(e) =>
-                    setFormData({ ...formData, practical_hours: parseInt(e.target.value) || 0 })
-                  }
-                />
-              </Box>
-            </Box>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleCreate} disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Creating..." : "Create Unit"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CompetencyUnitDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+        formData={formData}
+        onFormDataChange={setFormData}
+        onSubmit={handleCreate}
+        isPending={createMutation.isPending}
+      />
 
       {/* Delete Confirmation */}
       <AlertDialog open={!!deleteUnitId} onOpenChange={() => setDeleteUnitId(null)}>

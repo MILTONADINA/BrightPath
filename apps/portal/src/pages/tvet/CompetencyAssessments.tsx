@@ -47,6 +47,7 @@ import {
   useCreateCompetencyAssessment,
 } from "@/hooks/useTvet";
 import { format } from "date-fns";
+import { CompetencyAssessmentDialog } from "./CompetencyAssessmentDialog";
 
 import Box from "@mui/material/Box";
 
@@ -249,106 +250,15 @@ export default function CompetencyAssessments() {
       </Card>
 
       {/* Create Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
-          <DialogHeader>
-            <DialogTitle>Record Competency Assessment</DialogTitle>
-            <DialogDescription>
-              Assess student competency for a specific unit
-            </DialogDescription>
-          </DialogHeader>
-          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="student">Student *</Label>
-              <Input
-                id="student"
-                placeholder="Enter student ID"
-                value={formData.student_id}
-                onChange={(e) => setFormData({ ...formData, student_id: e.target.value })}
-              />
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="unit">Competency Unit *</Label>
-              <Select
-                value={formData.competency_unit_id}
-                onValueChange={(value) =>
-                  setFormData({ ...formData, competency_unit_id: value })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select unit" />
-                </SelectTrigger>
-                <SelectContent>
-                  {units?.map((unit) => (
-                    <SelectItem key={unit.id} value={unit.id}>
-                      {unit.code} - {unit.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="theory">Theory Result</Label>
-                <Select
-                  value={formData.theory_result}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, theory_result: value })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select result" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {resultOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="practical">Practical Result</Label>
-                <Select
-                  value={formData.practical_result}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, practical_result: value })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select result" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {resultOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Box>
-            </Box>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="remarks">Remarks</Label>
-              <Textarea
-                id="remarks"
-                placeholder="Assessment feedback and notes..."
-                value={formData.remarks}
-                onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
-              />
-            </Box>
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleCreate} disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Saving..." : "Save Assessment"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CompetencyAssessmentDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+        formData={formData}
+        onFormDataChange={setFormData}
+        units={units}
+        onSubmit={handleCreate}
+        isPending={createMutation.isPending}
+      />
     </Box>
   );
 }

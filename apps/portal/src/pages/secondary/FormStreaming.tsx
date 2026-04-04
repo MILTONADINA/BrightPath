@@ -18,8 +18,8 @@ import {
   fetchSubjectCombinations,
   type FormStream,
   type FormStudentRanking,
-  type SubjectCombination
 } from '@/lib/api/institution';
+import { FormStreamingCombinationsTab } from './FormStreamingCombinationsTab';
 
 import Box from "@mui/material/Box";
 
@@ -259,55 +259,7 @@ const FormStreaming: React.FC = () => {
         </TabsContent>
 
         <TabsContent value="combinations" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {combinations?.length === 0 ? (
-            <Card>
-              <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
-                No subject combinations defined yet.
-              </CardContent>
-            </Card>
-          ) : (
-            <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
-              {combinations?.map((combo: SubjectCombination) => (
-                <Card key={combo.id}>
-                  <CardHeader>
-                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-                      <div>
-                        <CardTitle sx={{ fontSize: '1.125rem' }}>{combo.name}</CardTitle>
-                        <CardDescription>{combo.code}</CardDescription>
-                      </div>
-                      <Badge className={getStreamColor(combo.stream_type)}>
-                        {combo.stream_type}
-                      </Badge>
-                    </Box>
-                  </CardHeader>
-                  <CardContent>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                      {combo.compulsory_subjects && (
-                        <div>
-                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Compulsory</Box>
-                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                            {combo.compulsory_subjects.map((subject: string) => (
-                              <Badge key={subject} variant="secondary" sx={{ fontSize: '0.75rem' }}>{subject}</Badge>
-                            ))}
-                          </Box>
-                        </div>
-                      )}
-                      {combo.elective_subjects && (
-                        <div>
-                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Electives</Box>
-                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                            {combo.elective_subjects.map((subject: string) => (
-                              <Badge key={subject} variant="outline" sx={{ fontSize: '0.75rem' }}>{subject}</Badge>
-                            ))}
-                          </Box>
-                        </div>
-                      )}
-                    </Box>
-                  </CardContent>
-                </Card>
-              ))}
-            </Box>
-          )}
+          <FormStreamingCombinationsTab combinations={combinations} />
         </TabsContent>
       </Tabs>
     </Box>

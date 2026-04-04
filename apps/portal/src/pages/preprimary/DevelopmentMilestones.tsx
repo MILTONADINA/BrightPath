@@ -1,11 +1,8 @@
 ﻿import React from 'react';
-import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ChildCareIcon from "@mui/icons-material/ChildCare";
 import CircleIcon from "@mui/icons-material/Circle";
-import FavoriteIcon from "@mui/icons-material/Favorite";
 import FilterListIcon from "@mui/icons-material/FilterList";
-import PaletteIcon from "@mui/icons-material/Palette";
 import SearchIcon from "@mui/icons-material/Search";
 import StarIcon from "@mui/icons-material/Star";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
@@ -23,9 +20,9 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
+import { MilestoneRecordDialog } from './MilestoneRecordDialog';
+import { domainConfig, statusConfig, getSampleMilestones } from './milestonesConfig';
 import { toast } from 'sonner';
 import { useState } from 'react';
 
@@ -46,24 +43,6 @@ interface _ProgressData {
   notes: string;
 }
 
-// Domain icons and colors
-const domainConfig = {
-  cognitive: { icon: Brain, color: 'text-blue-500', bgColor: 'bg-blue-50', label: 'Cognitive' },
-  language: { icon: ChatBubbleIcon, color: 'text-green-500', bgColor: 'bg-green-50', label: 'Language' },
-  physical_motor: { icon: Hand, color: 'text-orange-500', bgColor: 'bg-orange-50', label: 'Physical & Motor' },
-  social_emotional: { icon: FavoriteIcon, color: 'text-pink-500', bgColor: 'bg-pink-50', label: 'Social-Emotional' },
-  self_help: { icon: ChildCareIcon, color: 'text-purple-500', bgColor: 'bg-purple-50', label: 'Self-Help' },
-  creative: { icon: PaletteIcon, color: 'text-yellow-500', bgColor: 'bg-yellow-50', label: 'Creative' }
-};
-
-// Status progression
-const statusConfig = {
-  not_started: { label: 'Not Started', color: 'bg-gray-200', order: 0 },
-  emerging: { label: 'Emerging', color: 'bg-yellow-300', order: 1 },
-  developing: { label: 'Developing', color: 'bg-blue-300', order: 2 },
-  achieved: { label: 'Achieved', color: 'bg-green-400', order: 3 },
-  exceeded: { label: 'Exceeded', color: 'bg-purple-400', order: 4 }
-};
 
 const DevelopmentMilestones: React.FC = () => {
   useAuth();
@@ -290,77 +269,17 @@ const DevelopmentMilestones: React.FC = () => {
         )}
 
         {/* Record Progress Dialog */}
-        <Dialog open={isRecordDialogOpen} onOpenChange={setIsRecordDialogOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Record Milestone Progress</DialogTitle>
-              <DialogDescription>
-                {selectedMilestone?.milestone_name}
-              </DialogDescription>
-            </DialogHeader>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <div>
-                <Label>Progress Status</Label>
-                <Select 
-                  value={recordForm.status} 
-                  onValueChange={(v) => setRecordForm(prev => ({ ...prev, status: v }))}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.entries(statusConfig).map(([key, config]) => (
-                      <SelectItem key={key} value={key}>{config.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div>
-                <Label>Observation Notes</Label>
-                <Textarea
-                  placeholder="Enter observations about this milestone..."
-                  value={recordForm.notes}
-                  onChange={(e) => setRecordForm(prev => ({ ...prev, notes: e.target.value }))}
-                />
-              </div>
-            </Box>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsRecordDialogOpen(false)}>
-                Cancel
-              </Button>
-              <Button 
-                onClick={() => recordProgressMutation.mutate(recordForm)}
-                disabled={!recordForm.status}
-              >
-                Save Progress
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <MilestoneRecordDialog
+          open={isRecordDialogOpen}
+          onOpenChange={setIsRecordDialogOpen}
+          selectedMilestone={selectedMilestone}
+          recordForm={recordForm}
+          onFormChange={setRecordForm}
+          onSubmit={() => recordProgressMutation.mutate(recordForm)}
+        />
       </Box>
     </>
   );
 };
-
-// Sample milestones when database is empty
-function getSampleMilestones() {
-  return [
-    { id: '1', domain: 'cognitive', milestone_name: 'Sorts objects by color', description: 'Can group objects by their color', age_range_months_min: 24, age_range_months_max: 36 },
-    { id: '2', domain: 'cognitive', milestone_name: 'Counts to 5', description: 'Can count objects up to 5', age_range_months_min: 36, age_range_months_max: 48 },
-    { id: '3', domain: 'cognitive', milestone_name: 'Recognizes shapes', description: 'Identifies circle, square, triangle', age_range_months_min: 30, age_range_months_max: 42 },
-    { id: '4', domain: 'language', milestone_name: 'Uses 2-3 word sentences', description: 'Combines words to express needs', age_range_months_min: 24, age_range_months_max: 30 },
-    { id: '5', domain: 'language', milestone_name: 'Follows 2-step instructions', description: 'Can follow two-part directions', age_range_months_min: 24, age_range_months_max: 36 },
-    { id: '6', domain: 'language', milestone_name: 'Names familiar objects', description: 'Can identify and name everyday items', age_range_months_min: 18, age_range_months_max: 24 },
-    { id: '7', domain: 'physical_motor', milestone_name: 'Runs confidently', description: 'Can run without falling', age_range_months_min: 24, age_range_months_max: 30 },
-    { id: '8', domain: 'physical_motor', milestone_name: 'Holds pencil correctly', description: 'Uses tripod grip for writing', age_range_months_min: 36, age_range_months_max: 48 },
-    { id: '9', domain: 'physical_motor', milestone_name: 'Catches a ball', description: 'Can catch a large ball with both hands', age_range_months_min: 36, age_range_months_max: 48 },
-    { id: '10', domain: 'social_emotional', milestone_name: 'Plays with other children', description: 'Engages in cooperative play', age_range_months_min: 36, age_range_months_max: 48 },
-    { id: '11', domain: 'social_emotional', milestone_name: 'Shows empathy', description: 'Responds to others feelings', age_range_months_min: 30, age_range_months_max: 42 },
-    { id: '12', domain: 'self_help', milestone_name: 'Uses toilet independently', description: 'Goes to toilet with minimal help', age_range_months_min: 30, age_range_months_max: 42 },
-    { id: '13', domain: 'self_help', milestone_name: 'Feeds self with spoon', description: 'Can eat using utensils', age_range_months_min: 18, age_range_months_max: 24 },
-    { id: '14', domain: 'creative', milestone_name: 'Draws recognizable shapes', description: 'Can draw basic shapes intentionally', age_range_months_min: 36, age_range_months_max: 48 },
-    { id: '15', domain: 'creative', milestone_name: 'Sings simple songs', description: 'Remembers and sings nursery rhymes', age_range_months_min: 24, age_range_months_max: 36 }
-  ];
-}
 
 export default DevelopmentMilestones;

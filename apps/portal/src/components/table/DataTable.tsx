@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@mui/material";
+import { DataTablePagination } from "./DataTablePagination";
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -200,12 +201,9 @@ export function DataTable<TData, TValue>({
       <Box sx={{ borderRadius: 2, border: 1, borderColor: 'divider', overflow: 'hidden' }}>
         <Box sx={{ overflowX: 'auto', px: { sm: 0 }, mx: { sm: 0 } }}>
           <Table role="table" aria-label={caption || "Data table"} sx={{ minWidth: '100%' }}>
-            {caption && (
-              <Box component="caption" sx={{ position: 'absolute', width: 1, height: 1, p: 0, m: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}>{caption}</Box>
-            )}
-            {!caption && (
-              <Box component="caption" sx={{ position: 'absolute', width: 1, height: 1, p: 0, m: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}>Data table with {table.getRowModel().rows.length} rows</Box>
-            )}
+            <Box component="caption" sx={{ position: 'absolute', width: 1, height: 1, p: 0, m: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}>
+              {caption || `Data table with ${table.getRowModel().rows.length} rows`}
+            </Box>
           <TableHeader sx={{ position: 'sticky', top: 0, bgcolor: 'background.default', zIndex: 10 }}>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
@@ -258,22 +256,11 @@ export function DataTable<TData, TValue>({
                       e.preventDefault();
                       row.toggleSelected();
                     }
-                    // Arrow key navigation
-                    if (e.key === 'ArrowDown') {
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                       e.preventDefault();
-                      const nextRow = table.getRowModel().rows[row.index + 1];
-                      if (nextRow) {
-                        const nextElement = document.querySelector(`[data-row-id="${nextRow.id}"]`) as HTMLElement;
-                        nextElement?.focus();
-                      }
-                    }
-                    if (e.key === 'ArrowUp') {
-                      e.preventDefault();
-                      const prevRow = table.getRowModel().rows[row.index - 1];
-                      if (prevRow) {
-                        const prevElement = document.querySelector(`[data-row-id="${prevRow.id}"]`) as HTMLElement;
-                        prevElement?.focus();
-                      }
+                      const offset = e.key === 'ArrowDown' ? 1 : -1;
+                      const target = table.getRowModel().rows[row.index + offset];
+                      if (target) (document.querySelector(`[data-row-id="${target.id}"]`) as HTMLElement)?.focus();
                     }
                   }}
                   data-row-id={row.id}
@@ -305,37 +292,7 @@ export function DataTable<TData, TValue>({
       </Box>
 
       {/* Pagination */}
-      <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: 'center', justifyContent: 'space-between', gap: 1.5 }}>
-        <Box sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', order: { xs: 2, sm: 1 } }}>
-          {table.getFilteredSelectedRowModel().rows.length} of{" "}
-          {table.getFilteredRowModel().rows.length} row(s) selected
-        </Box>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, order: { xs: 1, sm: 2 } }} role="navigation" aria-label="Table pagination">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.previousPage()}
-            disabled={!table.getCanPreviousPage()}
-            aria-label="Go to previous page"
-          >
-            <Box component="span" sx={{ display: { sm: 'inline' } }}>Previous</Box>
-            <Box component="span" sx={{ display: { sm: 'none' } }}>Prev</Box>
-          </Button>
-          <Box sx={{ fontSize: { sm: '0.875rem' }, whiteSpace: 'nowrap' }} aria-live="polite" aria-atomic="true">
-            Page {table.getState().pagination.pageIndex + 1} of{" "}
-            {table.getPageCount()}
-          </Box>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => table.nextPage()}
-            disabled={!table.getCanNextPage()}
-            aria-label="Go to next page"
-          >
-            Next
-          </Button>
-        </Box>
-      </Box>
+      <DataTablePagination table={table} />
     </Box>
   );
 }

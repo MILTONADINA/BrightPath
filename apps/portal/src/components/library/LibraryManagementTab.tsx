@@ -18,10 +18,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+// Table components still used for Books Inventory table
 import { AddBookDialog } from "./BookDialog";
 import { IssueBookDialog } from "./IssueBookDialog";
+import { RecentBookIssuesTable } from "./RecentBookIssuesTable";
 import { useLibraryBooks, useLibraryTransactions } from "@/hooks/useLibrary";
-import { format } from "date-fns";
 import { Box } from "@mui/material";
 
 export function LibraryManagementTab() {
@@ -66,19 +67,6 @@ export function LibraryManagementTab() {
     if (!transactions) return [];
     return transactions.slice(0, 10);
   }, [transactions]);
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "active":
-        return "default";
-      case "overdue":
-        return "destructive";
-      case "returned":
-        return "secondary";
-      default:
-        return "outline";
-    }
-  };
 
   if (booksLoading || transactionsLoading) {
     return (
@@ -253,61 +241,7 @@ export function LibraryManagementTab() {
           <CardDescription sx={{ fontSize: { sm: '0.75rem' } }}>Latest book borrowing records</CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Student</TableHead>
-                <TableHead>Book</TableHead>
-                <TableHead>Issue Date</TableHead>
-                <TableHead>Due Date</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recentTransactions.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                    No book issues yet
-                  </TableCell>
-                </TableRow>
-              ) : (
-                recentTransactions.map((transaction) => {
-                  const isOverdue = transaction.status === 'issued' && 
-                    new Date(transaction.due_date) < new Date();
-                  const status = isOverdue ? 'overdue' : transaction.status;
-                  
-                  return (
-                    <TableRow key={transaction.id}>
-                      <TableCell>
-                        <div>
-                          <Box component="p" sx={{ fontWeight: 500 }}>
-                            {transaction.student?.profile?.full_name || 'Unknown'}
-                          </Box>
-                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                            {transaction.student?.admission_number || '-'}
-                          </Box>
-                        </div>
-                      </TableCell>
-                      <TableCell>{transaction.book?.title || 'Unknown'}</TableCell>
-                      <TableCell>{format(new Date(transaction.issue_date), 'PP')}</TableCell>
-                      <TableCell>{format(new Date(transaction.due_date), 'PP')}</TableCell>
-                      <TableCell>
-                        <Badge variant={getStatusColor(status)}>{status}</Badge>
-                      </TableCell>
-                      <TableCell>
-                        {transaction.status === 'issued' && (
-                          <Button variant="outline" size="sm">
-                            Return
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
+          <RecentBookIssuesTable transactions={recentTransactions} />
         </CardContent>
       </Card>
 

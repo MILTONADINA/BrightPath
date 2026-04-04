@@ -1,17 +1,14 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
-import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import ErrorIcon from "@mui/icons-material/Error";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ScheduleEntryDialog, DAYS_OF_WEEK, type ScheduleFormData } from "./ScheduleEntryDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import {
@@ -24,30 +21,12 @@ import {
   type ScheduleCreatorEntry,
 } from "@/lib/api/scheduling";
 
-const DAYS_OF_WEEK = [
-  { value: "monday", label: "Monday" },
-  { value: "tuesday", label: "Tuesday" },
-  { value: "wednesday", label: "Wednesday" },
-  { value: "thursday", label: "Thursday" },
-  { value: "friday", label: "Friday" },
-];
-
-const TIME_SLOTS = [
-  { start: "08:00", end: "09:00", period: 1 },
-  { start: "09:00", end: "10:00", period: 2 },
-  { start: "10:00", end: "11:00", period: 3 },
-  { start: "11:00", end: "12:00", period: 4 },
-  { start: "13:00", end: "14:00", period: 5 },
-  { start: "14:00", end: "15:00", period: 6 },
-  { start: "15:00", end: "16:00", period: 7 },
-];
-
 const ScheduleCreator = () => {
   useAuth();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<ScheduleFormData>({
     class_id: "",
     subject_id: "",
     teacher_id: "",
@@ -159,140 +138,18 @@ const ScheduleCreator = () => {
             {activeTimetable.name} - Create class schedule entries
           </Box>
         </Box>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Add Entry
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md">
-            <form onSubmit={handleSubmit}>
-              <DialogHeader>
-                <DialogTitle>Create Schedule Entry</DialogTitle>
-                <DialogDescription>
-                  Add a new timetable entry for {activeTimetable.name}
-                </DialogDescription>
-              </DialogHeader>
-              <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
-                <Box sx={{ display: 'grid', gap: 1 }}>
-                  <Label>Class *</Label>
-                  <Select
-                    value={formData.class_id}
-                    onValueChange={(value) => setFormData({ ...formData, class_id: value })}
-                    required
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select class" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {classes?.map((cls) => (
-                        <SelectItem key={cls.id} value={cls.id}>
-                          {cls.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Box>
-
-                <Box sx={{ display: 'grid', gap: 1 }}>
-                  <Label>Subject *</Label>
-                  <Select
-                    value={formData.subject_id}
-                    onValueChange={(value) => setFormData({ ...formData, subject_id: value })}
-                    required
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select subject" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {subjects?.map((subject) => (
-                        <SelectItem key={subject.id} value={subject.id}>
-                          {subject.code} - {subject.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Box>
-
-                <Box sx={{ display: 'grid', gap: 1 }}>
-                  <Label>Teacher</Label>
-                  <Select
-                    value={formData.teacher_id}
-                    onValueChange={(value) => setFormData({ ...formData, teacher_id: value })}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select teacher (optional)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {teachers?.map((teacher) => (
-                        <SelectItem key={teacher.id} value={teacher.id}>
-                          {teacher.profiles?.full_name || "Unknown"}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Box>
-
-                <Box sx={{ display: 'grid', gap: 1 }}>
-                  <Label>Day *</Label>
-                  <Select
-                    value={formData.day_of_week}
-                    onValueChange={(value) => setFormData({ ...formData, day_of_week: value })}
-                    required
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select day" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DAYS_OF_WEEK.map((day) => (
-                        <SelectItem key={day.value} value={day.value}>
-                          {day.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Box>
-
-                <Box sx={{ display: 'grid', gap: 1 }}>
-                  <Label>Time Slot *</Label>
-                  <Select
-                    value={`${formData.start_time}-${formData.end_time}-${formData.period_number}`}
-                    onValueChange={(value) => {
-                      const [start, end, period] = value.split("-");
-                      setFormData({
-                        ...formData,
-                        start_time: start,
-                        end_time: end,
-                        period_number: parseInt(period) || 1
-                      });
-                    }}
-                    required
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select time" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {TIME_SLOTS.map((slot) => (
-                        <SelectItem key={`${slot.start}-${slot.end}`} value={`${slot.start}-${slot.end}-${slot.period}`}>
-                          Period {slot.period}: {slot.start} - {slot.end}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Box>
-              </Box>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={createMutation.isPending}>
-                  {createMutation.isPending ? "Creating..." : "Create Entry"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
+        <ScheduleEntryDialog
+          open={isDialogOpen}
+          onOpenChange={setIsDialogOpen}
+          formData={formData}
+          setFormData={setFormData}
+          timetableName={activeTimetable.name}
+          classes={classes}
+          subjects={subjects}
+          teachers={teachers}
+          onSubmit={handleSubmit}
+          isPending={createMutation.isPending}
+        />
       </Box>
 
       {/* Summary Card */}

@@ -1,9 +1,6 @@
 import { useState, useEffect } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
-import ErrorIcon from "@mui/icons-material/Error";
-import InfoIcon from "@mui/icons-material/Info";
-import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
@@ -14,18 +11,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -33,6 +18,8 @@ import { signInWithOAuth } from "@/lib/services/authService";
 import { fetchSsoSettings, upsertSsoSettings } from "@/lib/api/settings";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Box } from "@mui/material";
+import { OAuthTabContent } from "./OAuthTabContent";
+import { SAMLTabContent } from "./SAMLTabContent";
 
 interface SSOConfigDialogProps {
   open: boolean;
@@ -70,7 +57,6 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
     is_enabled: false,
   });
 
-  // Load existing SSO settings
   const { data: ssoSettings, isLoading } = useQuery({
     queryKey: ["sso-settings", profile?.tenant_id],
     queryFn: async () => {
@@ -80,7 +66,6 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
     enabled: open && !!profile?.tenant_id,
   });
 
-  // Update form when settings load
   useEffect(() => {
     if (ssoSettings) {
       if (ssoSettings.provider_type === "oauth") {
@@ -107,13 +92,9 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
     }
   }, [ssoSettings]);
 
-  // Save OAuth settings mutation
   const saveOAuthMutation = useMutation({
     mutationFn: async () => {
-      if (!profile?.tenant_id) {
-        throw new Error("Tenant information not found");
-      }
-
+      if (!profile?.tenant_id) throw new Error("Tenant information not found");
       await upsertSsoSettings({
         tenant_id: profile.tenant_id,
         provider_type: "oauth",
@@ -136,20 +117,12 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
     },
   });
 
-  // Save SAML settings mutation
   const saveSAMLMutation = useMutation({
     mutationFn: async () => {
-      if (!profile?.tenant_id) {
-        throw new Error("Tenant information not found");
-      }
-
+      if (!profile?.tenant_id) throw new Error("Tenant information not found");
       let attributeMapping;
-      try {
-        attributeMapping = JSON.parse(samlFormData.attribute_mapping);
-      } catch {
-        throw new Error("Invalid JSON in attribute mapping");
-      }
-
+      try { attributeMapping = JSON.parse(samlFormData.attribute_mapping); }
+      catch { throw new Error("Invalid JSON in attribute mapping"); }
       await upsertSsoSettings({
         tenant_id: profile.tenant_id,
         provider_type: "saml",
@@ -172,10 +145,8 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
     },
   });
 
-  // Test OAuth connection
   const handleTestOAuth = async () => {
     if (oauthFormData.provider === "google" || oauthFormData.provider === "azure") {
-      // For built-in providers, redirect to OAuth flow
       setIsTesting(true);
       try {
         await signInWithOAuth(
@@ -219,208 +190,25 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
               <TabsTrigger value="oauth">OAuth 2.0</TabsTrigger>
               <TabsTrigger value="saml">SAML 2.0</TabsTrigger>
             </TabsList>
-
             <TabsContent value="oauth" sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
-              <Alert>
-                <InfoIcon sx={{ height: 16, width: 16 }} />
-                <AlertDescription>
-                  <Box component="p" sx={{ mb: 1 }}>
-                    For Google and Microsoft, Supabase handles OAuth automatically. Configure in Supabase Dashboard
-                    under Authentication → Providers.
-                  </Box>
-                  <Box component="p" sx={{ fontSize: '0.875rem' }}>
-                    Callback URL: <code sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 0.5, py: 0.25, borderRadius: 1 }}>{callbackUrl}</code>
-                  </Box>
-                </AlertDescription>
-              </Alert>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="oauth-provider">OAuth Provider</Label>
-                <Select
-                  value={oauthFormData.provider}
-                  onValueChange={(value) => setOauthFormData({ ...oauthFormData, provider: value })}
-                >
-                  <SelectTrigger id="oauth-provider">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="google">Google (via Supabase)</SelectItem>
-                    <SelectItem value="microsoft">Microsoft (via Supabase)</SelectItem>
-                    <SelectItem value="custom">Custom OAuth Provider</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Box>
-
-              {oauthFormData.provider === "custom" && (
-                <>
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label htmlFor="oauth-client-id">Client ID *</Label>
-                    <Input
-                      id="oauth-client-id"
-                      value={oauthFormData.client_id}
-                      onChange={(e) => setOauthFormData({ ...oauthFormData, client_id: e.target.value })}
-                      placeholder="Enter OAuth Client ID"
-                      required
-                    />
-                  </Box>
-
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label htmlFor="oauth-client-secret">Client Secret *</Label>
-                    <Input
-                      id="oauth-client-secret"
-                      type="password"
-                      value={oauthFormData.client_secret}
-                      onChange={(e) => setOauthFormData({ ...oauthFormData, client_secret: e.target.value })}
-                      placeholder="Enter OAuth Client Secret"
-                      required
-                    />
-                  </Box>
-
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Label htmlFor="oauth-redirect-uri">Redirect URI</Label>
-                    <Input
-                      id="oauth-redirect-uri"
-                      value={oauthFormData.redirect_uri}
-                      onChange={(e) => setOauthFormData({ ...oauthFormData, redirect_uri: e.target.value })}
-                      placeholder={callbackUrl}
-                    />
-                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Leave empty to use default callback URL</Box>
-                  </Box>
-                </>
-              )}
-
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
-                  <Label>Enable OAuth SSO</Label>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Enable OAuth-based single sign-on</Box>
-                </Box>
-                <Switch
-                  checked={oauthFormData.is_enabled}
-                  onCheckedChange={(checked) => setOauthFormData({ ...oauthFormData, is_enabled: checked })}
-                />
-              </Box>
-
-              {oauthFormData.is_enabled && (
-                <Alert>
-                  <ErrorIcon sx={{ height: 16, width: 16 }} />
-                  <AlertDescription>
-                    OAuth SSO is enabled. Users will see OAuth login options on the login page.
-                  </AlertDescription>
-                </Alert>
-              )}
+              <OAuthTabContent formData={oauthFormData} onChange={setOauthFormData} callbackUrl={callbackUrl} />
             </TabsContent>
-
             <TabsContent value="saml" sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
-              <Alert>
-                <InfoIcon sx={{ height: 16, width: 16 }} />
-                <AlertDescription>
-                  <Box component="p" sx={{ mb: 1 }}>
-                    Configure SAML 2.0 authentication. You'll need your Identity Provider's metadata or configuration
-                    details.
-                  </Box>
-                  <Box
-                    component="a"
-                    href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    sx={{ color: 'primary.main', fontSize: '0.875rem', display: 'inline-flex', alignItems: 'center', gap: 0.5, '&:hover': { textDecoration: 'underline' } }}
-                  >
-                    View SAML Documentation <OpenInNewIcon sx={{ height: 12, width: 12 }} />
-                  </Box>
-                </AlertDescription>
-              </Alert>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="saml-entity-id">Entity ID *</Label>
-                <Input
-                  id="saml-entity-id"
-                  value={samlFormData.entity_id}
-                  onChange={(e) => setSamlFormData({ ...samlFormData, entity_id: e.target.value })}
-                  placeholder="https://your-idp.com/entity"
-                  required
-                />
-                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Your Identity Provider's Entity ID</Box>
-              </Box>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="saml-sso-url">SSO URL *</Label>
-                <Input
-                  id="saml-sso-url"
-                  value={samlFormData.sso_url}
-                  onChange={(e) => setSamlFormData({ ...samlFormData, sso_url: e.target.value })}
-                  placeholder="https://your-idp.com/sso"
-                  required
-                />
-                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Single Sign-On URL from your Identity Provider</Box>
-              </Box>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="saml-certificate">X.509 Certificate *</Label>
-                <Textarea
-                  id="saml-certificate"
-                  value={samlFormData.certificate}
-                  onChange={(e) => setSamlFormData({ ...samlFormData, certificate: e.target.value })}
-                  placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----"
-                  rows={6}
-                  required
-                />
-                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Public certificate from your Identity Provider</Box>
-              </Box>
-
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="saml-attribute-mapping">Attribute Mapping (JSON)</Label>
-                <Textarea
-                  id="saml-attribute-mapping"
-                  value={samlFormData.attribute_mapping}
-                  onChange={(e) => setSamlFormData({ ...samlFormData, attribute_mapping: e.target.value })}
-                  rows={8}
-                />
-                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                  Map SAML attributes to user profile fields (JSON format)
-                </Box>
-              </Box>
-
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
-                  <Label>Enable SAML SSO</Label>
-                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Enable SAML-based single sign-on</Box>
-                </Box>
-                <Switch
-                  checked={samlFormData.is_enabled}
-                  onCheckedChange={(checked) => setSamlFormData({ ...samlFormData, is_enabled: checked })}
-                />
-              </Box>
-
-              {samlFormData.is_enabled && (
-                <Alert>
-                  <ErrorIcon sx={{ height: 16, width: 16 }} />
-                  <AlertDescription>
-                    SAML SSO is enabled. Users will see SAML login option on the login page.
-                  </AlertDescription>
-                </Alert>
-              )}
+              <SAMLTabContent formData={samlFormData} onChange={setSamlFormData} />
             </TabsContent>
           </Tabs>
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
           {activeTab === "oauth" && (
             <>
               {(oauthFormData.provider === "google" || oauthFormData.provider === "microsoft") && (
                 <Button variant="outline" onClick={handleTestOAuth} disabled={isTesting}>
                   {isTesting ? (
-                    <>
-                      <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
-                      Testing...
-                    </>
+                    <><CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />Testing...</>
                   ) : (
-                    <>
-                      <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                      Test Connection
-                    </>
+                    <><CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />Test Connection</>
                   )}
                 </Button>
               )}
@@ -429,13 +217,8 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
                 disabled={saveOAuthMutation.isPending || (oauthFormData.provider === "custom" && (!oauthFormData.client_id || !oauthFormData.client_secret))}
               >
                 {saveOAuthMutation.isPending ? (
-                  <>
-                    <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
-                    Saving...
-                  </>
-                ) : (
-                  "Save OAuth Configuration"
-                )}
+                  <><CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />Saving...</>
+                ) : "Save OAuth Configuration"}
               </Button>
             </>
           )}
@@ -445,13 +228,8 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
               disabled={saveSAMLMutation.isPending || !samlFormData.entity_id || !samlFormData.sso_url || !samlFormData.certificate}
             >
               {saveSAMLMutation.isPending ? (
-                <>
-                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
-                  Saving...
-                </>
-              ) : (
-                "Save SAML Configuration"
-              )}
+                <><CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />Saving...</>
+              ) : "Save SAML Configuration"}
             </Button>
           )}
         </DialogFooter>
@@ -459,4 +237,3 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
     </Dialog>
   );
 }
-

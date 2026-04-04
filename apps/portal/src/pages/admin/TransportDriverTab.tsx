@@ -3,9 +3,6 @@ import CircularProgress from "@mui/material/CircularProgress";
 import CloseIcon from "@mui/icons-material/Close";
 import SearchIcon from "@mui/icons-material/Search";
 import {
-  useTransportRoute,
-  useCreateRouteStop,
-  useDeleteRouteStop,
   useAssignStudentToRoute,
   useRemoveStudentFromRoute,
   useRouteAssignments,
@@ -208,108 +205,4 @@ export function AssignStudentsDialog({
   );
 }
 
-// Route Stops Dialog Component
-export function RouteStopsDialog({
-  routeId,
-  onClose,
-}: {
-  routeId: string;
-  onClose: () => void;
-}) {
-  const { data: route } = useTransportRoute(routeId);
-  const stops = route?.stops || [];
-  const createStop = useCreateRouteStop();
-  const deleteStop = useDeleteRouteStop();
-  const [newStop, setNewStop] = useState({
-    name: "",
-    pickup_time: "",
-    dropoff_time: "",
-  });
-
-  const handleAddStop = () => {
-    if (!newStop.name) return;
-    createStop.mutate(
-      {
-        route_id: routeId,
-        name: newStop.name,
-        pickup_time: newStop.pickup_time || undefined,
-        dropoff_time: newStop.dropoff_time || undefined,
-        stop_order: (stops?.length || 0) + 1,
-      },
-      {
-        onSuccess: () => {
-          setNewStop({ name: "", pickup_time: "", dropoff_time: "" });
-        },
-      }
-    );
-  };
-
-  return (
-    <Dialog open={true} onOpenChange={() => onClose()}>
-      <DialogContent sx={{ maxWidth: { sm: 'lg' } }}>
-        <DialogHeader>
-          <DialogTitle>Route Stops</DialogTitle>
-          <DialogDescription>
-            Manage pickup and dropoff stops for this route
-          </DialogDescription>
-        </DialogHeader>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box sx={{ display: 'flex', gap: 1 }}>
-            <Input
-              placeholder="Stop name"
-              value={newStop.name}
-              onChange={(e) => setNewStop({ ...newStop, name: e.target.value })}
-            />
-            <Input
-              type="time"
-              placeholder="Pickup"
-              value={newStop.pickup_time}
-              onChange={(e) =>
-                setNewStop({ ...newStop, pickup_time: e.target.value })
-              }
-              sx={{ width: 112 }}
-            />
-            <Button onClick={handleAddStop} disabled={createStop.isPending}>
-              <Plus sx={{ height: 16, width: 16 }} />
-            </Button>
-          </Box>
-
-          <Box sx={{ maxHeight: '16rem', display: 'flex', flexDirection: 'column', gap: 1, overflow: 'auto' }}>
-            {stops?.map((stop, index) => (
-              <Box
-                key={stop.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                  <Badge variant="outline">{index + 1}</Badge>
-                  <div>
-                    <Box sx={{ fontWeight: 500 }}>{stop.name}</Box>
-                    <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {stop.pickup_time || "No time set"}
-                    </Box>
-                  </div>
-                </Box>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => deleteStop.mutate(stop.id)}
-                  disabled={deleteStop.isPending}
-                >
-                  <Trash2 sx={{ height: 16, width: 16 }} />
-                </Button>
-              </Box>
-            ))}
-            {stops?.length === 0 && (
-              <Box sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>
-                No stops added yet
-              </Box>
-            )}
-          </Box>
-        </Box>
-        <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Close
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
+export { RouteStopsDialog } from "./RouteStopsDialog";

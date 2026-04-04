@@ -24,6 +24,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
+import { GDPRRequestsTable } from "./GDPRRequestsTable";
 import { ErrorState } from "@/components/shared/ErrorState";
 import {
   usePlatformSettingsValue,
@@ -213,83 +214,13 @@ export default function GDPRDataExportTools() {
         </Alert>
 
         {/* Requests Table */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Data Requests</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Tenant</TableHead>
-                  <TableHead>Requester</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Created</TableHead>
-                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {requests?.map((request) => (
-                  <TableRow key={request.id}>
-                    <TableCell>{getTypeBadge(request.type)}</TableCell>
-                    <TableCell sx={{ fontWeight: 500 }}>{request.tenant_name}</TableCell>
-                    <TableCell>{request.requester_email}</TableCell>
-                    <TableCell>{getStatusBadge(request.status)}</TableCell>
-                    <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {formatDistanceToNow(new Date(request.created_at), { addSuffix: true })}
-                    </TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>
-                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
-                        {request.status === "pending" && (
-                          <>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => processMutation.mutate({ id: request.id, action: "approve" })}
-                            >
-                              Approve
-                            </Button>
-                            <Button
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => processMutation.mutate({ id: request.id, action: "reject" })}
-                            >
-                              Reject
-                            </Button>
-                          </>
-                        )}
-                        {request.status === "processing" && (
-                          <Button
-                            variant="default"
-                            size="sm"
-                            onClick={() => {
-                              if (request.type === "deletion") {
-                                setSelectedRequest(request);
-                                setConfirmDeleteOpen(true);
-                              } else {
-                                processMutation.mutate({ id: request.id, action: "complete" });
-                              }
-                            }}
-                          >
-                            {request.type === "deletion" ? <DeleteIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> : <DownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} />}
-                            Complete
-                          </Button>
-                        )}
-                        {request.status === "completed" && request.download_url && (
-                          <Button variant="outline" size="sm">
-                            <DownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
-                            Download
-                          </Button>
-                        )}
-                      </Box>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+        <GDPRRequestsTable
+          requests={requests || []}
+          onApprove={(id) => processMutation.mutate({ id, action: "approve" })}
+          onReject={(id) => processMutation.mutate({ id, action: "reject" })}
+          onComplete={(id) => processMutation.mutate({ id, action: "complete" })}
+          onConfirmDelete={(request) => { setSelectedRequest(request); setConfirmDeleteOpen(true); }}
+        />
 
         {/* New Request Dialog */}
         <Dialog open={newRequestOpen} onOpenChange={setNewRequestOpen}>

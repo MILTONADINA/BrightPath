@@ -27,6 +27,7 @@ import {
 import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { format } from "date-fns";
 import { ConflictResolutionDialog } from "@/components/offline/ConflictResolutionDialog";
+import { SyncOperationsList } from "./SyncOperationsList";
 import type { QueuedOperation } from "@/lib/offlineQueue";
 import { Box } from "@mui/material";
 
@@ -214,118 +215,15 @@ export function SyncStatusPanel() {
             </Card>
           )}
 
-          {/* Pending Operations */}
-          {pendingOperations.length > 0 && (
-            <Card>
-              <CardHeader>
-                <CardTitle sx={{ fontSize: '1rem' }}>Pending Changes</CardTitle>
-                <CardDescription>These changes will sync when online</CardDescription>
-              </CardHeader>
-              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                {pendingOperations.map((op: QueuedOperation) => (
-                  <Box
-                    key={op.id}
-                    sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}
-                  >
-                    <Box sx={{ flex: 1 }}>
-                      <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{getOperationLabel(op)}</Box>
-                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                        Queued {format(new Date(op.timestamp), "MMM d, h:mm a")}
-                      </Box>
-                    </Box>
-                    <Badge variant="outline">Pending</Badge>
-                  </Box>
-                ))}
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Failed Operations */}
-          {failedOperations.length > 0 && (
-            <Card sx={{ borderColor: 'error.main' }}>
-              <CardHeader>
-                <CardTitle sx={{ fontSize: '1rem', color: 'error.main' }}>Failed to Sync</CardTitle>
-                <CardDescription>These changes couldn't be synced</CardDescription>
-              </CardHeader>
-              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                {failedOperations.map((op: QueuedOperation) => (
-                  <Box
-                    key={op.id}
-                    sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'error.main', borderRadius: 2 }}
-                  >
-                    <Box sx={{ flex: 1 }}>
-                      <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{getOperationLabel(op)}</Box>
-                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-                        {op.error || "Sync failed"}
-                      </Box>
-                    </Box>
-                    <Box sx={{ display: 'flex', gap: 1 }}>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          // Retry failed operation
-                          syncQueue();
-                        }}
-                      >
-                        <RefreshIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-                        Retry
-                      </Button>
-                    </Box>
-                  </Box>
-                ))}
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Conflicted Operations */}
-          {conflictedOperations.length > 0 && (
-            <Card sx={{ borderColor: 'warning.main' }}>
-              <CardHeader>
-                <CardTitle sx={{ fontSize: '1rem', color: 'warning.main' }}>Conflicts Detected</CardTitle>
-                <CardDescription>These changes conflict with server data</CardDescription>
-              </CardHeader>
-              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                {conflictedOperations.map((op: QueuedOperation) => (
-                  <Box
-                    key={op.id}
-                    sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'warning.main', borderRadius: 2 }}
-                  >
-                    <Box sx={{ flex: 1 }}>
-                      <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{getOperationLabel(op)}</Box>
-                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-                        Data was modified on server
-                      </Box>
-                    </Box>
-                    <Box sx={{ display: 'flex', gap: 1 }}>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          if (resolveConflictManually) {
-                            resolveConflictManually(op.id, "server-wins");
-                          }
-                        }}
-                      >
-                        Keep Server
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          if (resolveConflictManually) {
-                            resolveConflictManually(op.id, "client-wins");
-                          }
-                        }}
-                      >
-                        Keep Mine
-                      </Button>
-                    </Box>
-                  </Box>
-                ))}
-              </CardContent>
-            </Card>
-          )}
+          {/* Operations Lists */}
+          <SyncOperationsList
+            pendingOperations={pendingOperations}
+            failedOperations={failedOperations}
+            conflictedOperations={conflictedOperations}
+            onRetrySync={syncQueue}
+            onResolveConflict={resolveConflictManually}
+            getOperationLabel={getOperationLabel}
+          />
 
           {/* Actions */}
           {isOnline && pendingCount > 0 && !isSyncing && (

@@ -10,6 +10,7 @@ interface AirtelCallback {
         status: string;
         message?: string;
         airtel_money_id?: string;
+        amount?: number;
     };
 }
 
@@ -61,6 +62,23 @@ serve(async (req) => {
         });
     }
 
+    // --- Idempotency check ---
+    // If this transaction was already processed (completed or failed), return 200 immediately.
+    const { data: existingPayment } = await supabase
+        .from('payments')
+        .select('id, status')
+        .eq('payment_reference', transactionId)
+        .in('status', ['completed', 'failed'])
+        .maybeSingle();
+
+    if (existingPayment) {
+        console.info('[Airtel Webhook] Already processed:', transactionId, existingPayment.status);
+        return new Response(JSON.stringify({ message: "Already processed" }), {
+            status: 200,
+            headers: JSON_HEADERS,
+        });
+    }
+
     // Find pending payment
     const { data: pendingPayment } = await supabase
         .from('payments')
@@ -79,8 +97,43 @@ serve(async (req) => {
     }
 
     if (status === 'SUCCESS' || status === 'TS') {
-         // Update payment as completed
-         await supabase
+         // --- Amount validation ---
+         // Verify the callback amount matches the pending payment amount (within 0.01 tolerance).
+         const callbackAmount = data.transaction?.amount;
+         if (callbackAmount !== undefined && callbackAmount !== null) {
+             if (Math.abs(Number(callbackAmount) - pendingPayment.amount) > 0.01) {
+                 console.error(
+                     '[Airtel Webhook] Amount mismatch! Expected:',
+                     pendingPayment.amount,
+                     'Received:',
+                     callbackAmount,
+                     'TxnId:',
+                     transactionId
+                 );
+                 // Mark as failed due to amount mismatch — do not credit the invoice
+                 await supabase
+                     .from('payments')
+                     .update({
+                         status: 'failed',
+                         metadata: {
+                             ...(pendingPayment.metadata as Record<string, unknown> || {}),
+                             error: 'Amount mismatch',
+                             expected_amount: pendingPayment.amount,
+                             callback_amount: callbackAmount,
+                         },
+                     })
+                     .eq('id', pendingPayment.id);
+
+                 return new Response(JSON.stringify({ error: "Amount mismatch" }), {
+                     status: 200,
+                     headers: JSON_HEADERS,
+                 });
+             }
+         }
+
+         // --- Atomic updates: payment status + invoice in sequence via service_role client ---
+         // Update payment as completed (optimistic lock: only update if still pending)
+         const { data: updatedPayment, error: updateError } = await supabase
              .from('payments')
              .update({
                  status: 'completed',
@@ -90,7 +143,19 @@ serve(async (req) => {
                      transactionDate: new Date().toISOString(),
                  },
              })
-             .eq('id', pendingPayment.id);
+             .eq('id', pendingPayment.id)
+             .eq('status', 'pending')
+             .select('id')
+             .maybeSingle();
+
+         // If update returned nothing, another webhook already processed this payment
+         if (!updatedPayment || updateError) {
+             console.info('[Airtel Webhook] Concurrent processing detected for:', transactionId);
+             return new Response(JSON.stringify({ message: "Already processed" }), {
+                 status: 200,
+                 headers: JSON_HEADERS,
+             });
+         }
 
          // Allocate to invoice if applicable
          if (pendingPayment.invoice_id) {
@@ -135,7 +200,7 @@ serve(async (req) => {
              });
          }
     } else {
-         // Mark payment as failed
+         // Mark payment as failed (only if still pending — optimistic lock)
          await supabase
              .from('payments')
              .update({
@@ -145,7 +210,8 @@ serve(async (req) => {
                      error: data.transaction?.message || 'Payment failed',
                  },
              })
-             .eq('id', pendingPayment.id);
+             .eq('id', pendingPayment.id)
+             .eq('status', 'pending');
     }
 
     return new Response(JSON.stringify({ success: true }), {

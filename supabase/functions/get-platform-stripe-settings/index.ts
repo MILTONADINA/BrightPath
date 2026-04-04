@@ -39,13 +39,12 @@ serve(async (req) => {
             });
         }
 
-        // Get platform Stripe settings (API keys, webhook secrets, etc.)
+        // Get platform Stripe settings — only return safe-to-expose values.
+        // NEVER return secret_key or webhook_secret to clients.
         const settings = {
             publishable_key: Deno.env.get("STRIPE_PUBLISHABLE_KEY") || "pk_test_mock",
-            secret_key: Deno.env.get("STRIPE_SECRET_KEY") || "sk_test_mock",
-            webhook_secret: Deno.env.get("STRIPE_WEBHOOK_SECRET") || "whsec_mock",
             currency: "usd",
-            enabled: true,
+            enabled: !!Deno.env.get("STRIPE_SECRET_KEY"),
         };
 
         return new Response(

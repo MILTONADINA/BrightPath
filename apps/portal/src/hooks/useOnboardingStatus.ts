@@ -103,7 +103,21 @@ export function useOnboardingStatus() {
         return;
       }
 
-      // Check for incomplete onboarding state (only for admin/owner roles)
+      // If user already has a tenant_id, they signed up via the single-screen
+      // flow and should NOT be forced into the onboarding wizard.
+      // The SetupChecklist on the dashboard guides remaining setup.
+      if (profile?.tenant_id) {
+        setStatus({
+          isLoading: false,
+          isComplete: true,
+          persona: null,
+          shouldRedirect: false,
+          redirectPath: null,
+        });
+        return;
+      }
+
+      // Check for incomplete onboarding state (only for admin/owner roles without tenant_id)
       const onboardingState = await analyticsApi.fetchIncompleteOnboardingState(user!.id);
 
       if (onboardingState) {
@@ -122,7 +136,7 @@ export function useOnboardingStatus() {
           'admin': '/onboarding/school-admin',       // admins use school-admin flow
           'platform_admin': '/onboarding/school-admin',
         };
-        
+
         const persona = onboardingState.persona || 'school_admin';
         const redirectPath = personaToRoute[persona] || '/onboarding/school-admin';
 

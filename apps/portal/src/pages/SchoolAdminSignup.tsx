@@ -1,23 +1,38 @@
-import ApartmentIcon from "@mui/icons-material/Apartment";
-import BusinessIcon from "@mui/icons-material/Business";
 import SchoolIcon from "@mui/icons-material/School";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import CircularProgress from "@mui/material/CircularProgress";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 import { FcGoogle } from "react-icons/fc";
-import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
+import { FaMicrosoft } from "react-icons/fa6";
 import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
+import TextField from "@mui/material/TextField";
+import Button from "@mui/material/Button";
+import Radio from "@mui/material/Radio";
+import RadioGroup from "@mui/material/RadioGroup";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import FormControl from "@mui/material/FormControl";
+import FormLabel from "@mui/material/FormLabel";
+import FormHelperText from "@mui/material/FormHelperText";
+import MenuItem from "@mui/material/MenuItem";
+import Divider from "@mui/material/Divider";
+import Paper from "@mui/material/Paper";
+import Link from "@mui/material/Link";
+import { PasswordInput } from "@/components/auth/PasswordInput";
+import { AFRICAN_COUNTRY_MAPPINGS } from "@/lib/constants/countryMappings";
 import { useSchoolAdminSignup } from "./hooks/useSchoolAdminSignup";
-import { SchoolAdminSignupPersonalInfo } from "./SchoolAdminSignupPersonalInfo";
-import { SchoolAdminSignupSchoolInfo } from "./SchoolAdminSignupSchoolInfo";
-import { SchoolAdminSignupConfirmation } from "./SchoolAdminSignupConfirmation";
+
+const SCHOOL_LEVELS = [
+  { value: "pre_primary", label: "Pre-Primary" },
+  { value: "primary", label: "Primary" },
+  { value: "secondary", label: "Secondary" },
+  { value: "tertiary", label: "Tertiary/University" },
+  { value: "vocational", label: "TVET/Vocational" },
+  { value: "combined", label: "Combined" },
+];
+
+const COUNTRIES = Object.values(AFRICAN_COUNTRY_MAPPINGS).sort((a, b) =>
+  a.name.localeCompare(b.name)
+);
 
 function SchoolAdminSignup() {
   const {
@@ -33,190 +48,302 @@ function SchoolAdminSignup() {
   } = useSchoolAdminSignup();
 
   return (
-    <Box sx={{ p: { sm: 3, xs: 2 }, display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center' }}>
-      <Box sx={{ position: 'absolute', top: { xs: 1, sm: 16 }, right: { xs: 1, sm: 16 } }}>
+    <Box
+      sx={{
+        display: "flex",
+        minHeight: "100vh",
+        alignItems: "center",
+        justifyContent: "center",
+        p: { xs: 2, sm: 3 },
+        bgcolor: "grey.50",
+      }}
+    >
+      <Box sx={{ position: "absolute", top: { xs: 8, sm: 16 }, right: { xs: 8, sm: 16 } }}>
         {import.meta.env.DEV && <CleanupTestUsers />}
       </Box>
-      <Card sx={{ width: '100%', maxWidth: 'md', boxShadow: 3 }}>
-        <CardHeader sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, textAlign: 'center', px: { sm: 3 }, pt: { sm: 4 } }}>
-          <Box sx={{ display: 'flex', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
-            <SchoolIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'primary.main' }} />
+
+      <Paper
+        elevation={3}
+        sx={{
+          width: "100%",
+          maxWidth: 520,
+          p: { xs: 3, sm: 4 },
+          borderRadius: 3,
+        }}
+      >
+        {/* Header */}
+        <Box sx={{ textAlign: "center", mb: 3 }}>
+          <SchoolIcon sx={{ fontSize: 48, color: "primary.main", mb: 1 }} />
+          <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>
+            Welcome to BrightPath
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Set up your school in 2 minutes
+          </Typography>
+        </Box>
+
+        <Box component="form" onSubmit={handleSignup} noValidate>
+          {/* Setup Type Radio */}
+          <FormControl sx={{ mb: 2.5, width: "100%" }}>
+            <FormLabel sx={{ fontWeight: 600, fontSize: "0.875rem", mb: 0.5 }}>
+              What are you setting up?
+            </FormLabel>
+            <RadioGroup
+              row
+              value={setupType}
+              onChange={(e) =>
+                setSetupType(e.target.value as "standalone" | "group")
+              }
+            >
+              <FormControlLabel
+                value="standalone"
+                control={<Radio size="small" />}
+                label="A single school"
+                sx={{ mr: 3 }}
+              />
+              <FormControlLabel
+                value="group"
+                control={<Radio size="small" />}
+                label="A group of schools"
+              />
+            </RadioGroup>
+          </FormControl>
+
+          {/* Full Name */}
+          <TextField
+            id="fullName"
+            label="Full Name"
+            placeholder="John Kamau"
+            value={formData.fullName}
+            onChange={(e) =>
+              setFormData({ ...formData, fullName: e.target.value })
+            }
+            error={!!errors.fullName}
+            helperText={errors.fullName}
+            required
+            fullWidth
+            size="small"
+            sx={{ mb: 2 }}
+            inputProps={{ autoComplete: "name" }}
+          />
+
+          {/* Email */}
+          <TextField
+            id="email"
+            label="Email"
+            type="email"
+            placeholder="admin@yourschool.edu"
+            value={formData.email}
+            onChange={(e) =>
+              setFormData({ ...formData, email: e.target.value })
+            }
+            error={!!errors.email}
+            helperText={errors.email}
+            required
+            fullWidth
+            size="small"
+            sx={{ mb: 2 }}
+            inputProps={{ autoComplete: "email" }}
+          />
+
+          {/* Password with strength indicator */}
+          <Box sx={{ mb: 2 }}>
+            <PasswordInput
+              id="password"
+              label="Password *"
+              value={formData.password}
+              onChange={(value) =>
+                setFormData({ ...formData, password: value })
+              }
+              placeholder="Min 12 chars, upper, lower, digit, special"
+              required
+              showStrength={true}
+            />
+            {errors.password && (
+              <FormHelperText error sx={{ ml: 1.5 }}>
+                {errors.password}
+              </FormHelperText>
+            )}
           </Box>
-          <CardTitle sx={{ fontSize: { sm: '1.5rem' }, fontWeight: 700 }}>
-            Setup Your School
-          </CardTitle>
-          <CardDescription sx={{ fontSize: { sm: '1rem' } }}>
-            Create your school administrator account to get started
-          </CardDescription>
-        </CardHeader>
-        <CardContent sx={{ px: { sm: 3 }, pb: { sm: 4 } }}>
-          {!setupType ? (
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 2.5 } }}>
-              <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', textAlign: 'center', mb: { sm: 3 } }}>
-                Choose how you want to set up your account
-              </Box>
 
-              <Box sx={{ display: 'grid', gap: { xs: 1.5, sm: 2 } }}>
-                <Card
-                  onClick={() => setSetupType("standalone")}
-                >
-                  <CardContent sx={{ p: { sm: 3 } }}>
-                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { xs: 1.5, sm: 2 } }}>
-                      <Box sx={{ p: { sm: 1.5, xs: 1 }, borderRadius: '8px', flexShrink: 0, bgcolor: 'primary.light' }}>
-                        <ApartmentIcon sx={{ height: { sm: 24 }, width: { sm: 24 }, color: 'primary.main' }} />
-                      </Box>
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1.125rem' }, mb: { sm: 1 } }}>
-                          Standalone School
-                        </Box>
-                        <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
-                          Perfect for individual schools. Set up and manage a
-                          single school with full administrative control.
-                        </Box>
-                      </Box>
-                    </Box>
-                  </CardContent>
-                </Card>
+          {/* School / Organization Name */}
+          <TextField
+            id="schoolName"
+            label={
+              setupType === "group" ? "Organization Name" : "School Name"
+            }
+            placeholder={
+              setupType === "group"
+                ? "Green Valley Education Group"
+                : "Green Valley High School"
+            }
+            value={formData.schoolName}
+            onChange={(e) =>
+              setFormData({ ...formData, schoolName: e.target.value })
+            }
+            error={!!errors.schoolName}
+            helperText={errors.schoolName}
+            required
+            fullWidth
+            size="small"
+            sx={{ mb: 2 }}
+          />
 
-                <Card
-                  onClick={() => setSetupType("group")}
-                >
-                  <CardContent sx={{ p: { sm: 3 } }}>
-                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { xs: 1.5, sm: 2 } }}>
-                      <Box sx={{ p: { sm: 1.5, xs: 1 }, borderRadius: '8px', flexShrink: 0, bgcolor: 'primary.light' }}>
-                        <BusinessIcon sx={{ height: { sm: 24 }, width: { sm: 24 }, color: 'primary.main' }} />
-                      </Box>
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1.125rem' }, mb: { sm: 1 } }}>
-                          Group of Schools
-                        </Box>
-                        <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
-                          Ideal for managing multiple schools under one
-                          organization with centralized oversight and reporting.
-                        </Box>
-                      </Box>
-                    </Box>
-                  </CardContent>
-                </Card>
-              </Box>
+          {/* Country + School Level row */}
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+              gap: 2,
+              mb: 3,
+            }}
+          >
+            <TextField
+              id="country"
+              label="Country"
+              select
+              value={formData.country}
+              onChange={(e) =>
+                setFormData({ ...formData, country: e.target.value })
+              }
+              error={!!errors.country}
+              helperText={errors.country}
+              required
+              fullWidth
+              size="small"
+              SelectProps={{ MenuProps: { PaperProps: { sx: { maxHeight: 300 } } } }}
+            >
+              <MenuItem value="" disabled>
+                Select country
+              </MenuItem>
+              {COUNTRIES.map((c) => (
+                <MenuItem key={c.code} value={c.code}>
+                  {c.name}
+                </MenuItem>
+              ))}
+            </TextField>
 
-              <Box sx={{ mt: { xs: 2, sm: 3 }, textAlign: 'center' }}>
-                <Button
-                  type="button"
-                  variant="link"
-                  sx={{ fontSize: { sm: '1rem' }, minHeight: '44px' }}
-                  onClick={() => navigate("/auth")}
-                >
-                  Already have an account? Sign in
-                </Button>
-              </Box>
-            </Box>
-          ) : (
-            <>
-              <Box sx={{ mb: 2, display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', gap: 1 }}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSetupType(null)}
-                  sx={{ minHeight: '44px' }}
-                >
-                  ← Change Setup Type
-                </Button>
-                <Box component="span" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
-                  {setupType === "standalone"
-                    ? "Standalone School"
-                    : "Group of Schools"}
-                </Box>
-              </Box>
+            <TextField
+              id="schoolLevel"
+              label="School Level"
+              select
+              value={formData.schoolLevel}
+              onChange={(e) =>
+                setFormData({ ...formData, schoolLevel: e.target.value })
+              }
+              error={!!errors.schoolLevel}
+              helperText={errors.schoolLevel}
+              required
+              fullWidth
+              size="small"
+            >
+              <MenuItem value="" disabled>
+                Select level
+              </MenuItem>
+              {SCHOOL_LEVELS.map((level) => (
+                <MenuItem key={level.value} value={level.value}>
+                  {level.label}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Box>
 
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 2 } }}>
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 } }}>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => handleSocialSignup("google")}
-                    sx={{ width: '100%', height: { sm: 48 }, fontSize: { sm: '1rem' } }}
-                  >
-                    <FcGoogle sx={{ mr: { sm: 1 }, height: { sm: 20 }, width: { sm: 20 } }} />
-                    <Box component="span" sx={{ display: { sm: 'inline' } }}>Google</Box>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => handleSocialSignup("azure")}
-                    sx={{ width: '100%', height: { sm: 48 }, fontSize: { sm: '1rem' } }}
-                  >
-                    <FaMicrosoft className="text-[#00A4EF]" sx={{ mr: { sm: 1 }, height: 16, width: 16 }} />
-                    <Box component="span" sx={{ display: { sm: 'inline' } }}>Microsoft</Box>
-                  </Button>
-                </Box>
+          {/* Submit Button */}
+          <Button
+            type="submit"
+            variant="contained"
+            fullWidth
+            disabled={isLoading}
+            sx={{
+              height: 48,
+              fontSize: "1rem",
+              fontWeight: 600,
+              textTransform: "none",
+              mb: 2.5,
+            }}
+          >
+            {isLoading ? (
+              <>
+                <CircularProgress size={20} sx={{ mr: 1, color: "inherit" }} />
+                Creating your school...
+              </>
+            ) : (
+              "Create My School"
+            )}
+          </Button>
 
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 } }}>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => handleSocialSignup("facebook")}
-                    sx={{ width: '100%', height: { sm: 48 } }}
-                    aria-label="Sign up with Facebook"
-                  >
-                    <FaFacebook
-                      className="text-[#1877F2]" sx={{ height: { sm: 20 }, width: { sm: 20 } }}
-                      aria-hidden="true"
-                    />
-                    <span className="sr-only">Facebook</span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => handleSocialSignup("twitter")}
-                    aria-label="Sign up with Twitter"
-                    sx={{ width: '100%', height: { sm: 48 } }}
-                  >
-                    <FaXTwitter
-                      sx={{ height: { sm: 20 }, width: { sm: 20 } }}
-                      aria-hidden="true"
-                    />
-                    <span className="sr-only">Twitter</span>
-                  </Button>
-                </Box>
+          {/* Social signup divider */}
+          <Divider sx={{ mb: 2 }}>
+            <Typography variant="caption" color="text.secondary">
+              or sign up with
+            </Typography>
+          </Divider>
 
-                <Box sx={{ position: 'relative' }}>
-                  <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center' }}>
-                    <Separator sx={{ width: '100%' }} />
-                  </Box>
-                  <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', fontSize: '0.75rem', textTransform: 'uppercase' }}>
-                    <Box component="span" sx={{ bgcolor: 'background.default', px: 1, color: 'text.secondary' }}>
-                      Or continue with email
-                    </Box>
-                  </Box>
-                </Box>
-              </Box>
+          {/* Social buttons */}
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: 1.5,
+              mb: 3,
+            }}
+          >
+            <Button
+              variant="outlined"
+              onClick={() => handleSocialSignup("google")}
+              startIcon={<FcGoogle />}
+              sx={{
+                height: 44,
+                textTransform: "none",
+                fontWeight: 500,
+              }}
+            >
+              Google
+            </Button>
+            <Button
+              variant="outlined"
+              onClick={() => handleSocialSignup("azure")}
+              startIcon={
+                <FaMicrosoft style={{ color: "#00A4EF", fontSize: 16 }} />
+              }
+              sx={{
+                height: 44,
+                textTransform: "none",
+                fontWeight: 500,
+              }}
+            >
+              Microsoft
+            </Button>
+          </Box>
 
-              <Box component="form" onSubmit={handleSignup} sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }} noValidate>
-                <SchoolAdminSignupPersonalInfo
-                  formData={formData}
-                  setFormData={setFormData}
-                  errors={errors}
-                />
+          {/* Sign in link */}
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ textAlign: "center" }}
+          >
+            Already have an account?{" "}
+            <Link
+              component="button"
+              type="button"
+              variant="body2"
+              onClick={() => navigate("/auth")}
+              sx={{ fontWeight: 600 }}
+            >
+              Sign in
+            </Link>
+          </Typography>
 
-                {setupType === "standalone" && (
-                  <SchoolAdminSignupSchoolInfo
-                    formData={formData}
-                    setFormData={setFormData}
-                    errors={errors}
-                  />
-                )}
-
-                <SchoolAdminSignupConfirmation
-                  isLoading={isLoading}
-                  navigate={navigate}
-                />
-              </Box>
-            </>
-          )}
-        </CardContent>
-      </Card>
+          {/* Terms */}
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ textAlign: "center", display: "block", mt: 1.5 }}
+          >
+            By creating an account, you agree to our Terms of Service
+          </Typography>
+        </Box>
+      </Paper>
     </Box>
   );
 }

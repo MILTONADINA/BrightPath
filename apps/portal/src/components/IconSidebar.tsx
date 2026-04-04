@@ -111,7 +111,7 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
         sx={{
           position: 'fixed',
           left: 0,
-          top: { xs: '56px', sm: '64px' },
+          top: { xs: 56, sm: 64 },
           bottom: 0,
           bgcolor: 'background.paper',
           borderRight: 1,
@@ -119,13 +119,13 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
           zIndex: 40,
           display: 'flex',
           flexDirection: 'column',
-          py: { xs: 3, sm: 2.5, md: 2, lg: 1.5 },
-          gap: { xs: 1.75, sm: 1.5, md: 1.25, lg: 1 },
+          py: 1.5,
+          gap: 0.5,
           overflowY: 'auto',
           transition: 'all 300ms',
-          width: isExpanded ? { xs: '20rem', sm: '18rem', md: '16rem', lg: '15rem' } : { xs: '5rem', sm: '4.5rem', md: '4rem', lg: '3.5rem' },
+          width: isExpanded ? '15rem' : '3.5rem',
           alignItems: isExpanded ? 'flex-start' : 'center',
-          px: isExpanded ? { xs: 3, sm: 2.5, md: 2, lg: 1.5 } : 0,
+          px: isExpanded ? 1.5 : 0,
         }}
       >
         {visibleMenuItems.map((item) => {
@@ -148,13 +148,13 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
                   cursor: 'pointer',
                   '&:hover': { bgcolor: 'error.light' },
                   ...(isExpanded
-                    ? { width: '100%', height: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, px: { xs: 3, sm: 2.5, md: 2, lg: 1.5 }, gap: { xs: 3, sm: 2.5, md: 2, lg: 1.5 } }
-                    : { width: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, height: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, minHeight: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, minWidth: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, justifyContent: 'center' }),
+                    ? { width: '100%', height: 40, px: 1.5, gap: 1.5 }
+                    : { width: 40, height: 40, minHeight: 40, minWidth: 40, justifyContent: 'center' }),
                 }}
                 aria-label={item.title}
               >
-                <Icon sx={{ height: { lg: 20 }, width: { lg: 20 }, flexShrink: 0 }} />
-                {isExpanded && <Box component="span" sx={{ fontSize: { lg: '0.875rem' }, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</Box>}
+                <Icon sx={{ fontSize: 20, flexShrink: 0 }} />
+                {isExpanded && <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</Box>}
               </Box>
             );
 
@@ -198,8 +198,8 @@ export function IconSidebar({ isExpanded }: IconSidebarProps) {
                   : { width: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, height: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, minHeight: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, minWidth: { xs: '64px', sm: '56px', md: '48px', lg: '44px' }, justifyContent: 'center' }),
               }}
             >
-              <Icon sx={{ height: { lg: 20 }, width: { lg: 20 }, flexShrink: 0 }} />
-              {isExpanded && <Box component="span" sx={{ fontSize: { lg: '0.875rem' }, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</Box>}
+              <Icon sx={{ fontSize: 20, flexShrink: 0 }} />
+              {isExpanded && <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</Box>}
             </Box>
             )}
             </Box>

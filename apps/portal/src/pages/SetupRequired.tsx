@@ -205,7 +205,7 @@ export default function SetupRequired() {
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", p: 2, bgcolor: "background.default" }}>
         <Paper elevation={3} sx={{ maxWidth: 440, width: "100%", p: { xs: 3, sm: 4 }, borderRadius: 3 }}>
           <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-            <CircularProgress size={48} sx={{ color: "#0A0A0A", mb: 3 }} />
+            <CircularProgress size={48} sx={{ color: "text.primary", mb: 3 }} />
             <Typography variant="h5" sx={{ fontWeight: 700, mb: 1.5 }}>
               {diagnosis === "has_onboarding_state" ? "Resuming Onboarding..." : "Checking Account Status..."}
             </Typography>
@@ -293,11 +293,11 @@ export default function SetupRequired() {
           <Box
             sx={{
               width: 64, height: 64, borderRadius: "50%",
-              bgcolor: "#F0F0F0", display: "flex",
+              bgcolor: "primary.light", display: "flex",
               alignItems: "center", justifyContent: "center", mb: 3,
             }}
           >
-            <SchoolIcon sx={{ fontSize: 32, color: "#0A0A0A" }} />
+            <SchoolIcon sx={{ fontSize: 32, color: "text.primary" }} />
           </Box>
 
           <Typography variant="h5" sx={{ fontWeight: 700, mb: 1.5 }}>

@@ -7,6 +7,7 @@ import Box from "@mui/material/Box";
 import TextField from "@mui/material/TextField";
 import IconButton from "@mui/material/IconButton";
 import InputAdornment from "@mui/material/InputAdornment";
+import Typography from "@mui/material/Typography";
 
 interface PasswordInputProps {
   id: string;
@@ -19,6 +20,8 @@ interface PasswordInputProps {
   matchValue?: string;
   showMatchIndicator?: boolean;
   onClear?: () => void;
+  error?: boolean;
+  helperText?: string;
 }
 
 export function PasswordInput({
@@ -32,6 +35,8 @@ export function PasswordInput({
   matchValue,
   showMatchIndicator = false,
   onClear,
+  error = false,
+  helperText,
 }: PasswordInputProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -86,6 +91,8 @@ export function PasswordInput({
         fullWidth
         size="small"
         autoComplete="new-password"
+        error={error}
+        helperText={helperText}
         slotProps={{
           input: {
             endAdornment: (
@@ -115,16 +122,16 @@ export function PasswordInput({
           {passwordsMatch ? (
             <>
               <CheckIcon sx={{ fontSize: 14, color: "success.main" }} />
-              <Box component="span" sx={{ fontSize: "0.75rem", color: "success.main", fontWeight: 500 }}>
+              <Typography variant="caption" sx={{ color: "success.main", fontWeight: 500 }}>
                 Passwords match
-              </Box>
+              </Typography>
             </>
           ) : (
             <>
               <CloseIcon sx={{ fontSize: 14, color: "error.main" }} />
-              <Box component="span" sx={{ fontSize: "0.75rem", color: "error.main" }}>
+              <Typography variant="caption" sx={{ color: "error.main" }}>
                 Passwords do not match
-              </Box>
+              </Typography>
             </>
           )}
         </Box>
@@ -146,16 +153,16 @@ export function PasswordInput({
                 display: "flex",
                 alignItems: "center",
                 gap: 0.75,
-                color: met ? "success.main" : "text.secondary",
-                fontSize: "0.75rem",
               }}
             >
               {met ? (
-                <CheckIcon sx={{ fontSize: 12 }} />
+                <CheckIcon sx={{ fontSize: 12, color: "success.main" }} />
               ) : (
-                <CloseIcon sx={{ fontSize: 12 }} />
+                <CloseIcon sx={{ fontSize: 12, color: "text.secondary" }} />
               )}
-              <span>{text}</span>
+              <Typography variant="caption" sx={{ color: met ? "success.main" : "text.secondary" }}>
+                {text}
+              </Typography>
             </Box>
           ))}
         </Box>

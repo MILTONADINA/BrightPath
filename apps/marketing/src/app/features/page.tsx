@@ -74,17 +74,17 @@ export default function FeaturesPage() {
       {/* Hero — white */}
       <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
         <Container maxWidth="md">
-          <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.02em', color: '#0A0A0A' }}>
+          <Typography variant="h1" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.03em', color: '#0A0A0A', fontSize: { xs: '2.2rem', sm: '2.8rem', md: '3rem' } }}>
             Features Built for African Schools
           </Typography>
-          <Typography variant="h6" sx={{ color: '#6B7280', fontWeight: 400 }}>
+          <Typography variant="body1" sx={{ color: '#6B7280', fontSize: { xs: '1rem', md: '1.15rem' } }}>
             From attendance to fee collection, everything your school needs in one platform.
           </Typography>
         </Container>
       </Box>
 
       {/* Platform features — light grey */}
-      <Box sx={{ bgcolor: '#F8F9FA', py: { xs: 6, md: 8 } }}>
+      <Box sx={{ bgcolor: '#F8F9FA', py: { xs: 8, md: 10 } }}>
         <Container maxWidth="lg">
           <Grid container spacing={3}>
             {platformFeatures.map((f) => (
@@ -102,9 +102,9 @@ export default function FeaturesPage() {
                     '&:hover': { borderColor: 'rgba(0,0,0,0.2)' },
                   }}
                 >
-                  <f.icon sx={{ fontSize: 48, color: '#0A0A0A', mb: 2 }} />
-                  <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, color: '#0A0A0A' }}>{f.title}</Typography>
-                  <Typography variant="body2" sx={{ color: '#6B7280', lineHeight: 1.6 }}>{f.desc}</Typography>
+                  <f.icon aria-hidden="true" sx={{ fontSize: 48, color: '#0A0A0A', mb: 2 }} />
+                  <Typography variant="h3" sx={{ fontWeight: 600, mb: 1, color: '#0A0A0A', fontSize: '1.1rem' }}>{f.title}</Typography>
+                  <Typography variant="body2" sx={{ color: '#6B7280' }}>{f.desc}</Typography>
                 </Card>
               </Grid>
             ))}
@@ -113,12 +113,12 @@ export default function FeaturesPage() {
       </Box>
 
       {/* Feature categories — white bg */}
-      <Container maxWidth="lg" sx={{ py: { xs: 6, md: 10 } }}>
+      <Container maxWidth="lg" sx={{ py: { xs: 8, md: 10 } }}>
         {categories.map((cat, idx) => (
           <Box key={cat.title} sx={{ mb: { xs: 6, md: 8 } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4 }}>
-              <cat.icon sx={{ fontSize: 36, color: '#0A0A0A' }} />
-              <Typography variant="h4" sx={{ fontWeight: 700, color: '#0A0A0A' }}>{cat.title}</Typography>
+              <cat.icon aria-hidden="true" sx={{ fontSize: 36, color: '#0A0A0A' }} />
+              <Typography variant="h2" sx={{ fontWeight: 700, color: '#0A0A0A', fontSize: { xs: '1.5rem', md: '1.75rem' } }}>{cat.title}</Typography>
             </Box>
             <Grid container spacing={3}>
               {cat.features.map((f) => (
@@ -133,8 +133,8 @@ export default function FeaturesPage() {
                       '&:hover': { borderColor: 'rgba(0,0,0,0.2)' },
                     }}
                   >
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1, color: '#0A0A0A' }}>{f.name}</Typography>
-                    <Typography variant="body2" sx={{ mb: 1, color: '#6B7280', lineHeight: 1.6 }}>{f.desc}</Typography>
+                    <Typography variant="h3" component="h3" sx={{ fontWeight: 600, mb: 1, color: '#0A0A0A', fontSize: '1rem' }}>{f.name}</Typography>
+                    <Typography variant="body2" sx={{ mb: 1, color: '#6B7280' }}>{f.desc}</Typography>
                     <Typography variant="caption" sx={{ color: '#6B7280', fontWeight: 500 }}>For: {f.for}</Typography>
                   </CardContent>
                 </Grid>

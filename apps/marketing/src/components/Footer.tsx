@@ -88,7 +88,7 @@ export default function Footer() {
               >
                 Google Play
               </Typography>
-              <Typography variant="body2" sx={{ color: 'rgba(0,0,0,0.3)' }}>
+              <Typography variant="body2" sx={{ color: '#9CA3AF' }}>
                 App Store (Coming Soon)
               </Typography>
             </Box>
@@ -100,10 +100,10 @@ export default function Footer() {
               Follow Us
             </Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Typography variant="body2" sx={{ color: 'rgba(0,0,0,0.3)' }}>
+              <Typography variant="body2" sx={{ color: '#9CA3AF' }}>
                 X (Coming Soon)
               </Typography>
-              <Typography variant="body2" sx={{ color: 'rgba(0,0,0,0.3)' }}>
+              <Typography variant="body2" sx={{ color: '#9CA3AF' }}>
                 LinkedIn (Coming Soon)
               </Typography>
             </Box>

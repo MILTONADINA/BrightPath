@@ -58,6 +58,7 @@ export default function HomePage() {
       <Box sx={{ pt: { xs: 10, md: 14 }, pb: { xs: 8, md: 10 }, textAlign: 'center', bgcolor: '#FFFFFF' }}>
         <Container maxWidth="md">
           <Typography
+            variant="h1"
             sx={{
               fontWeight: 800,
               fontSize: { xs: '2.2rem', sm: '2.8rem', md: '3.5rem' },
@@ -73,13 +74,13 @@ export default function HomePage() {
             </Box>
           </Typography>
           <Typography
+            variant="body1"
             sx={{
               fontSize: { xs: '1rem', md: '1.15rem' },
               color: '#6B7280',
               maxWidth: 520,
               mx: 'auto',
               mb: 4.5,
-              lineHeight: 1.7,
             }}
           >
             One platform for attendance, grades, fees, and messaging.
@@ -130,8 +131,8 @@ export default function HomePage() {
       <Box sx={{ bgcolor: '#F8F9FA', py: { xs: 8, md: 10 } }}>
         <Container maxWidth="lg">
           <Typography
-            variant="h3"
-            sx={{ fontWeight: 700, textAlign: 'center', mb: 1.5, color: '#0A0A0A', letterSpacing: '-0.01em' }}
+            variant="h2"
+            sx={{ fontWeight: 700, textAlign: 'center', mb: 1.5, color: '#0A0A0A', fontSize: { xs: '1.75rem', md: '2.25rem' } }}
           >
             Everything Your School Needs
           </Typography>
@@ -159,10 +160,10 @@ export default function HomePage() {
                     }}
                   >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
-                      <IconComponent sx={{ color: '#0A0A0A', fontSize: 28 }} />
-                      <Typography variant="h6" sx={{ fontWeight: 600, color: '#0A0A0A' }}>{feature.title}</Typography>
+                      <IconComponent aria-hidden="true" sx={{ color: '#0A0A0A', fontSize: 28 }} />
+                      <Typography variant="h3" sx={{ fontWeight: 600, color: '#0A0A0A', fontSize: '1.1rem' }}>{feature.title}</Typography>
                     </Box>
-                    <Typography variant="body2" sx={{ color: '#6B7280', lineHeight: 1.6 }}>{feature.desc}</Typography>
+                    <Typography variant="body2" sx={{ color: '#6B7280' }}>{feature.desc}</Typography>
                   </Box>
                 </Grid>
               );
@@ -172,7 +173,7 @@ export default function HomePage() {
       </Box>
 
       {/* Stats — white background */}
-      <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 6, md: 8 }, borderBottom: '1px solid rgba(0,0,0,0.08)' }}>
+      <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, borderBottom: '1px solid rgba(0,0,0,0.08)' }}>
         <Container maxWidth="lg">
           <Box
             sx={{
@@ -186,7 +187,8 @@ export default function HomePage() {
               <Box key={stat.label} sx={{ textAlign: 'center', minWidth: 140 }}>
                 <Typography
                   variant="h3"
-                  sx={{ fontWeight: 800, mb: 0.5, color: '#0A0A0A', letterSpacing: '-0.02em' }}
+                  component="span"
+                  sx={{ fontWeight: 800, mb: 0.5, display: 'block', color: '#0A0A0A', letterSpacing: '-0.02em' }}
                 >
                   {stat.value}
                 </Typography>
@@ -203,8 +205,8 @@ export default function HomePage() {
       <Box sx={{ bgcolor: '#F8F9FA', py: { xs: 8, md: 10 } }}>
         <Container maxWidth="lg">
           <Typography
-            variant="h3"
-            sx={{ fontWeight: 700, textAlign: 'center', mb: 2, color: '#0A0A0A', letterSpacing: '-0.01em' }}
+            variant="h2"
+            sx={{ fontWeight: 700, textAlign: 'center', mb: 2, color: '#0A0A0A', fontSize: { xs: '1.75rem', md: '2.25rem' } }}
           >
             What Educators Are Saying
           </Typography>
@@ -222,7 +224,7 @@ export default function HomePage() {
                     height: '100%',
                     display: 'flex',
                     flexDirection: 'column',
-                    borderRadius: 3,
+                    borderRadius: 2,
                     bgcolor: '#FFFFFF',
                     border: '1px solid rgba(0,0,0,0.08)',
                     boxShadow: 'none',
@@ -230,11 +232,11 @@ export default function HomePage() {
                     '&:hover': { borderColor: 'rgba(0,0,0,0.2)' },
                   }}
                 >
-                  <CardContent sx={{ flexGrow: 1, p: 3.5 }}>
-                    <FormatQuoteIcon sx={{ color: '#0A0A0A', fontSize: 32, mb: 1, transform: 'scaleX(-1)' }} />
+                  <CardContent sx={{ flexGrow: 1, p: 3 }}>
+                    <FormatQuoteIcon aria-hidden="true" sx={{ color: '#0A0A0A', fontSize: 32, mb: 1, transform: 'scaleX(-1)' }} />
                     <Typography
                       variant="body2"
-                      sx={{ mb: 3, lineHeight: 1.7, fontStyle: 'italic', color: '#6B7280' }}
+                      sx={{ mb: 3, fontStyle: 'italic', color: '#6B7280' }}
                     >
                       &ldquo;{t.quote}&rdquo;
                     </Typography>
@@ -271,8 +273,8 @@ export default function HomePage() {
       {/* Download the App — white background */}
       <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center', borderBottom: '1px solid rgba(0,0,0,0.08)' }}>
         <Container maxWidth="md">
-          <SmartphoneIcon sx={{ fontSize: 48, color: '#0A0A0A', mb: 2 }} />
-          <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, color: '#0A0A0A' }}>
+          <SmartphoneIcon aria-hidden="true" sx={{ fontSize: 48, color: '#0A0A0A', mb: 2 }} />
+          <Typography variant="h2" sx={{ fontWeight: 700, mb: 2, color: '#0A0A0A', fontSize: { xs: '1.75rem', md: '2.25rem' } }}>
             Download the App
           </Typography>
           <Typography variant="body1" sx={{ mb: 4, maxWidth: 520, mx: 'auto', color: '#6B7280' }}>
@@ -315,7 +317,7 @@ export default function HomePage() {
             </Button>
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1, color: '#6B7280' }}>
-            <QrCode2Icon sx={{ fontSize: 20 }} />
+            <QrCode2Icon aria-hidden="true" sx={{ fontSize: 20 }} />
             <Typography variant="body2">
               Scan the QR code on our Play Store listing to download instantly
             </Typography>
@@ -326,7 +328,7 @@ export default function HomePage() {
       {/* Final CTA — white background */}
       <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
         <Container maxWidth="sm">
-          <Typography variant="h4" sx={{ fontWeight: 700, mb: 2, color: '#0A0A0A' }}>
+          <Typography variant="h2" sx={{ fontWeight: 700, mb: 2, color: '#0A0A0A', fontSize: { xs: '1.5rem', md: '2rem' } }}>
             Ready to get started?
           </Typography>
           <Typography variant="body1" sx={{ mb: 4, color: '#6B7280' }}>

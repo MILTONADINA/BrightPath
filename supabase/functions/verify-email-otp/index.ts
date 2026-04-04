@@ -53,12 +53,19 @@ serve(async (req: Request) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Find valid OTP
+    // Hash the submitted OTP with SHA-256 to compare against stored hash
+    const encoder = new TextEncoder();
+    const hashBuffer = await crypto.subtle.digest("SHA-256", encoder.encode(otp));
+    const otpHash = Array.from(new Uint8Array(hashBuffer))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+
+    // Find valid OTP by comparing hashes
     const { data: otpRecord, error } = await supabase
       .from("email_otps")
       .select()
       .eq("email", email.toLowerCase())
-      .eq("otp", otp)
+      .eq("otp", otpHash)
       .eq("used", false)
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false })

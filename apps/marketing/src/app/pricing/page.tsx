@@ -83,13 +83,13 @@ const faqs = [
 export default function PricingPage() {
   return (
     <Box>
-      {/* Dark hero */}
-      <Box sx={{ bgcolor: '#0A0A0A', color: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
+      {/* Hero — white */}
+      <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
         <Container maxWidth="md">
-          <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.02em' }}>
+          <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.02em', color: '#0A0A0A' }}>
             Simple, Transparent Pricing
           </Typography>
-          <Typography variant="h6" sx={{ color: 'rgba(255,255,255,0.5)', fontWeight: 400 }}>
+          <Typography variant="h6" sx={{ color: '#6B7280', fontWeight: 400 }}>
             No hidden fees. No per-teacher charges. Pay per student, per year.
           </Typography>
         </Container>
@@ -108,7 +108,7 @@ export default function PricingPage() {
                   flexDirection: 'column',
                   borderRadius: 3,
                   border: '1px solid',
-                  borderColor: plan.highlight ? '#0066CC' : 'rgba(0,0,0,0.1)',
+                  borderColor: plan.highlight ? '#0A0A0A' : 'rgba(0,0,0,0.1)',
                   ...(plan.highlight && {
                     borderWidth: 2,
                     position: 'relative',
@@ -124,7 +124,7 @@ export default function PricingPage() {
                       top: -12,
                       left: '50%',
                       transform: 'translateX(-50%)',
-                      bgcolor: '#0066CC',
+                      bgcolor: '#0A0A0A',
                       color: '#FFFFFF',
                       fontWeight: 600,
                     }}
@@ -165,7 +165,7 @@ export default function PricingPage() {
                       <ListItem key={f.text} disableGutters sx={{ py: 0.5 }}>
                         <ListItemIcon sx={{ minWidth: 32 }}>
                           {f.included
-                            ? <CheckIcon sx={{ color: '#0066CC', fontSize: 18 }} />
+                            ? <CheckIcon sx={{ color: '#0A0A0A', fontSize: 18 }} />
                             : <CloseIcon sx={{ color: 'rgba(0,0,0,0.2)', fontSize: 18 }} />
                           }
                         </ListItemIcon>
@@ -195,13 +195,13 @@ export default function PricingPage() {
         </Box>
       </Container>
 
-      {/* Enterprise CTA — dark */}
-      <Box sx={{ bgcolor: '#0A0A0A', color: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
+      {/* Enterprise CTA — white */}
+      <Box sx={{ bgcolor: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center', borderBottom: '1px solid rgba(0,0,0,0.08)' }}>
         <Container maxWidth="sm">
-          <Typography variant="h4" sx={{ fontWeight: 700, mb: 2, letterSpacing: '-0.01em' }}>
+          <Typography variant="h4" sx={{ fontWeight: 700, mb: 2, letterSpacing: '-0.01em', color: '#0A0A0A' }}>
             Need a Custom Plan?
           </Typography>
-          <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.5)', mb: 4 }}>
+          <Typography variant="body1" sx={{ color: '#6B7280', mb: 4 }}>
             Running a large school network or university? We offer custom pricing, dedicated support, and on-site training for enterprise customers.
           </Typography>
           <Button
@@ -209,13 +209,13 @@ export default function PricingPage() {
             size="large"
             href="/contact"
             sx={{
-              bgcolor: '#FFFFFF',
-              color: '#0A0A0A',
+              bgcolor: '#0A0A0A',
+              color: '#FFFFFF',
               textTransform: 'none',
               borderRadius: 2,
               fontWeight: 600,
               px: 4,
-              '&:hover': { bgcolor: 'rgba(255,255,255,0.9)' },
+              '&:hover': { bgcolor: '#222222' },
             }}
           >
             Contact Us
@@ -241,7 +241,7 @@ export default function PricingPage() {
       {/* Platform Availability — white */}
       <Box sx={{ py: { xs: 8, md: 10 }, textAlign: 'center', bgcolor: '#FFFFFF' }}>
         <Container maxWidth="sm">
-          <DevicesIcon sx={{ fontSize: 40, color: '#0066CC', mb: 1.5 }} />
+          <DevicesIcon sx={{ fontSize: 40, color: '#0A0A0A', mb: 1.5 }} />
           <Typography variant="h5" sx={{ fontWeight: 700, mb: 1.5, color: '#0A0A0A' }}>
             Works on Every Platform
           </Typography>

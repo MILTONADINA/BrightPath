@@ -4,7 +4,7 @@ import { createTheme } from '@mui/material/styles';
 export const theme = createTheme({
   palette: {
     primary: { main: '#0A0A0A', dark: '#000000', light: '#333333' },
-    secondary: { main: '#0066CC', dark: '#004A99', light: '#3388DD' },
+    secondary: { main: '#0A0A0A', dark: '#000000', light: '#333333' },
     error: { main: '#DC143C' },
     warning: { main: '#FF8C00' },
     info: { main: '#4169E1' },

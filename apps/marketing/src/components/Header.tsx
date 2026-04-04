@@ -34,9 +34,8 @@ export default function Header() {
         position="sticky"
         elevation={0}
         sx={{
-          bgcolor: 'rgba(0,0,0,0.95)',
-          backdropFilter: 'blur(8px)',
-          borderBottom: '1px solid rgba(255,255,255,0.08)',
+          bgcolor: '#FFFFFF',
+          borderBottom: '1px solid rgba(0,0,0,0.08)',
         }}
       >
         <Toolbar sx={{ justifyContent: 'space-between' }}>
@@ -46,7 +45,7 @@ export default function Header() {
             variant="h6"
             sx={{
               fontWeight: 700,
-              color: '#FFFFFF',
+              color: '#0A0A0A',
               textDecoration: 'none',
               letterSpacing: '-0.01em',
             }}
@@ -62,10 +61,10 @@ export default function Header() {
                 component={Link}
                 href={link.href}
                 sx={{
-                  color: 'rgba(255,255,255,0.8)',
+                  color: '#0A0A0A',
                   textTransform: 'none',
                   fontWeight: 500,
-                  '&:hover': { color: '#FFFFFF', bgcolor: 'rgba(255,255,255,0.08)' },
+                  '&:hover': { color: '#0A0A0A', bgcolor: 'rgba(0,0,0,0.04)' },
                 }}
               >
                 {link.label}
@@ -78,10 +77,10 @@ export default function Header() {
                 ml: 1,
                 textTransform: 'none',
                 fontWeight: 600,
-                bgcolor: '#FFFFFF',
-                color: '#0A0A0A',
+                bgcolor: '#0A0A0A',
+                color: '#FFFFFF',
                 borderRadius: 2,
-                '&:hover': { bgcolor: 'rgba(255,255,255,0.9)' },
+                '&:hover': { bgcolor: '#222222' },
               }}
             >
               Get Started
@@ -93,7 +92,7 @@ export default function Header() {
             edge="end"
             aria-label="menu"
             onClick={() => setDrawerOpen(true)}
-            sx={{ display: { xs: 'flex', md: 'none' }, color: '#FFFFFF' }}
+            sx={{ display: { xs: 'flex', md: 'none' }, color: '#0A0A0A' }}
           >
             <MenuIcon />
           </IconButton>
@@ -107,8 +106,8 @@ export default function Header() {
         onClose={() => setDrawerOpen(false)}
         PaperProps={{
           sx: {
-            bgcolor: '#0A0A0A',
-            color: '#FFFFFF',
+            bgcolor: '#FFFFFF',
+            color: '#0A0A0A',
           },
         }}
       >
@@ -121,12 +120,12 @@ export default function Header() {
                   href={link.href}
                   onClick={() => setDrawerOpen(false)}
                   sx={{
-                    '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
+                    '&:hover': { bgcolor: 'rgba(0,0,0,0.04)' },
                   }}
                 >
                   <ListItemText
                     primary={link.label}
-                    primaryTypographyProps={{ sx: { color: 'rgba(255,255,255,0.8)' } }}
+                    primaryTypographyProps={{ sx: { color: '#0A0A0A' } }}
                   />
                 </ListItemButton>
               </ListItem>
@@ -137,12 +136,12 @@ export default function Header() {
                 href={PORTAL_URL}
                 onClick={() => setDrawerOpen(false)}
                 sx={{
-                  '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
+                  '&:hover': { bgcolor: 'rgba(0,0,0,0.04)' },
                 }}
               >
                 <ListItemText
                   primary="Get Started"
-                  primaryTypographyProps={{ sx: { color: '#0066CC', fontWeight: 600 } }}
+                  primaryTypographyProps={{ sx: { color: '#0A0A0A', fontWeight: 600 } }}
                 />
               </ListItemButton>
             </ListItem>

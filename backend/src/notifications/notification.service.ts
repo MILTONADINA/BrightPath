@@ -107,6 +107,22 @@ export class NotificationService implements OnModuleInit {
         return true;
       });
 
+      // Enforce quiet hours: suppress push/SMS but allow email and in-app
+      if ((prefs as Record<string, unknown>).quiet_hours_enabled) {
+        const quietStart = ((prefs as Record<string, unknown>).quiet_hours_start as string) || '22:00';
+        const quietEnd = ((prefs as Record<string, unknown>).quiet_hours_end as string) || '07:00';
+        const timezone = ((prefs as Record<string, unknown>).timezone as string) || 'UTC';
+
+        if (this.isInQuietHours(quietStart, quietEnd, timezone)) {
+          this.logger.debug(
+            `Quiet hours active for user ${notification.userId} (${quietStart}-${quietEnd} ${timezone}), suppressing push/SMS`,
+          );
+          notification.channels = notification.channels.filter(
+            (ch) => ch !== 'push' && ch !== 'sms',
+          );
+        }
+      }
+
       if (notification.channels.length === 0) {
         this.logger.debug(`All channels disabled for user ${notification.userId}`);
         return;
@@ -158,6 +174,45 @@ export class NotificationService implements OnModuleInit {
     this.logger.log(
       `Notification sent: ${fullNotification.id} via ${notification.channels.join(', ')}`,
     );
+  }
+
+  /**
+   * Check if the current time falls within quiet hours.
+   * Handles overnight ranges (e.g. 22:00-07:00) correctly.
+   */
+  private isInQuietHours(start: string, end: string, timezone: string): boolean {
+    let nowInTz: Date;
+    try {
+      // Get current time in the user's timezone
+      const formatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: timezone,
+        hour: 'numeric',
+        minute: 'numeric',
+        hour12: false,
+      });
+      const parts = formatter.formatToParts(new Date());
+      const hour = parseInt(parts.find((p) => p.type === 'hour')?.value ?? '0', 10);
+      const minute = parseInt(parts.find((p) => p.type === 'minute')?.value ?? '0', 10);
+      nowInTz = new Date(2000, 0, 1, hour, minute);
+    } catch {
+      // Fallback to UTC if timezone is invalid
+      const now = new Date();
+      nowInTz = new Date(2000, 0, 1, now.getUTCHours(), now.getUTCMinutes());
+    }
+
+    const [startH, startM] = start.split(':').map(Number);
+    const [endH, endM] = end.split(':').map(Number);
+
+    const currentMinutes = nowInTz.getHours() * 60 + nowInTz.getMinutes();
+    const startMinutes = startH * 60 + startM;
+    const endMinutes = endH * 60 + endM;
+
+    if (startMinutes <= endMinutes) {
+      // Same-day range (e.g. 09:00-17:00)
+      return currentMinutes >= startMinutes && currentMinutes < endMinutes;
+    }
+    // Overnight range (e.g. 22:00-07:00)
+    return currentMinutes >= startMinutes || currentMinutes < endMinutes;
   }
 
   /**
@@ -428,6 +483,7 @@ export class NotificationService implements OnModuleInit {
     const whereClause: Prisma.notificationsWhereInput = {
       recipient_id: userId,
       tenant_id: tenantId,
+      deleted_at: null,
     };
 
     if (options.unreadOnly) {
@@ -462,7 +518,7 @@ export class NotificationService implements OnModuleInit {
   async markAsRead(notificationId: string, userId: string, tenantId: string): Promise<void> {
     // Verify notification belongs to this user and tenant
     const existing = await this.prisma.notifications.findFirst({
-      where: { id: notificationId, recipient_id: userId, tenant_id: tenantId },
+      where: { id: notificationId, recipient_id: userId, tenant_id: tenantId, deleted_at: null },
     });
     if (!existing) {
       this.logger.warn(
@@ -484,7 +540,7 @@ export class NotificationService implements OnModuleInit {
    */
   async markAllAsRead(userId: string, tenantId: string): Promise<void> {
     await this.prisma.notifications.updateMany({
-      where: { recipient_id: userId, tenant_id: tenantId, status: { not: 'read' } },
+      where: { recipient_id: userId, tenant_id: tenantId, status: { not: 'read' }, deleted_at: null },
       data: { status: 'read' },
     });
     this.logger.log(`All notifications marked as read for user ${userId}`);
@@ -500,6 +556,7 @@ export class NotificationService implements OnModuleInit {
         recipient_id: userId,
         tenant_id: tenantId,
         status: { not: 'read' },
+        deleted_at: null,
       },
     });
   }
@@ -512,9 +569,9 @@ export class NotificationService implements OnModuleInit {
     userId: string,
     tenantId: string,
   ): Promise<void> {
-    // Verify notification belongs to this user and tenant
+    // Verify notification belongs to this user and tenant (and not already soft-deleted)
     const existing = await this.prisma.notifications.findFirst({
-      where: { id: notificationId, recipient_id: userId, tenant_id: tenantId },
+      where: { id: notificationId, recipient_id: userId, tenant_id: tenantId, deleted_at: null },
     });
     if (!existing) {
       this.logger.warn(
@@ -522,10 +579,12 @@ export class NotificationService implements OnModuleInit {
       );
       return;
     }
-    await this.prisma.notifications.deleteMany({
-      where: { id: notificationId, tenant_id: tenantId },
+    // Soft delete: set deleted_at timestamp instead of hard deleting
+    await this.prisma.notifications.update({
+      where: { id: notificationId },
+      data: { deleted_at: new Date() },
     });
-    this.logger.log(`Notification ${notificationId} deleted by ${userId}`);
+    this.logger.log(`Notification ${notificationId} soft-deleted by ${userId}`);
   }
 
   // ========== Convenience Methods for Common Notifications ==========
@@ -657,9 +716,15 @@ export class NotificationService implements OnModuleInit {
   /**
    * Get user's notification preferences
    */
-  async getPreferences(userId: string) {
-    let prefs = await this.prisma.notification_preferences.findUnique({
-      where: { user_id: userId },
+  async getPreferences(userId: string, tenantId?: string) {
+    // Query with tenant_id scoping when provided
+    const whereClause: Prisma.notification_preferencesWhereInput = {
+      user_id: userId,
+      ...(tenantId ? { tenant_id: tenantId } : {}),
+    };
+
+    let prefs = await this.prisma.notification_preferences.findFirst({
+      where: whereClause,
     });
 
     // Create default preferences if not exists
@@ -667,6 +732,7 @@ export class NotificationService implements OnModuleInit {
       prefs = await this.prisma.notification_preferences.create({
         data: {
           user_id: userId,
+          tenant_id: tenantId ?? null,
           email_enabled: true,
           sms_enabled: false,
           push_enabled: true,
@@ -675,6 +741,9 @@ export class NotificationService implements OnModuleInit {
           attendance_notifications: true,
           fee_notifications: true,
           announcement_notifications: true,
+          quiet_hours_enabled: false,
+          quiet_hours_start: '22:00',
+          quiet_hours_end: '07:00',
         },
       });
     }
@@ -696,13 +765,18 @@ export class NotificationService implements OnModuleInit {
       attendance_notifications?: boolean;
       fee_notifications?: boolean;
       announcement_notifications?: boolean;
+      quiet_hours_enabled?: boolean;
+      quiet_hours_start?: string;
+      quiet_hours_end?: string;
+      timezone?: string;
     },
+    tenantId?: string,
   ) {
-    // Ensure preferences exist first
-    await this.getPreferences(userId);
+    // Ensure preferences exist first (tenant-scoped)
+    const prefs = await this.getPreferences(userId, tenantId);
 
     return this.prisma.notification_preferences.update({
-      where: { user_id: userId },
+      where: { id: prefs.id },
       data: {
         ...data,
         updated_at: new Date(),

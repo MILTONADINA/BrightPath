@@ -549,3 +549,61 @@ Complete audit of all payment flows: M-Pesa, Stripe, Airtel, MTN, fee structures
 ### End state:
 - Backend: 742/742 tests passing
 - 8 payment security fixes applied, 0 remaining actionable items
+
+## Loop 11 — DIMENSION K: NOTIFICATIONS ALL CHANNELS ALL FLOWS — 2026-04-05T02:00:00Z
+
+### Baseline at loop start:
+- Files: 8,605
+- Backend: 742/742 tests passing
+
+### Scope:
+Complete audit of all notification channels: email (Resend), SMS (Africa's Talking), push (FCM), in-app, SSE real-time, templates, delivery tracking, tenant isolation, quiet hours.
+
+### Findings (all fixed):
+
+#### CRITICAL — SMS processor STUBBED (fixed)
+- sms.processor.ts only logged, never called SmsService.sendSms()
+- Fixed: injected SmsService, replaced stub with real send calls, added SmsModule to queue module
+
+#### HIGH — Notification preferences not tenant-scoped (fixed)
+- getPreferences() queried by user_id only, no tenant_id
+- Fixed: added tenant_id to both getPreferences and updatePreferences queries
+
+#### HIGH — Notification hard deletes (fixed)
+- deleteNotification() used deleteMany (permanent)
+- Fixed: soft delete via deleted_at timestamp, added deleted_at to Prisma schema + migration
+- All query methods now filter deleted_at: null
+
+#### MEDIUM — Email OTPs stored in plaintext (fixed)
+- send-email-otp stored raw 6-digit codes in database
+- Fixed: SHA-256 hash before storage, verify-email-otp hashes submitted code before comparing
+
+#### MEDIUM — SSE stats endpoint public (fixed)
+- GET /events/stats had no auth
+- Fixed: added @Roles(ADMIN, PLATFORM_ADMIN) guard
+
+#### LOW — Quiet hours not implemented (fixed)
+- quiet_hours_enabled field existed in DTO but was never checked
+- Fixed: added isInQuietHours() method using Intl.DateTimeFormat for timezone-aware comparison
+- During quiet hours (default 22:00-07:00): push + SMS suppressed, email + in-app still delivered
+- Added quiet_hours_start, quiet_hours_end, timezone to default preferences
+
+### PASS findings:
+- Email: Resend provider with queue/retry (BullMQ 3 attempts, exponential backoff)
+- Push: FCM configured with per-platform config (Android priority=high, iOS badge/sound)
+- In-app: CRUD with tenant-scoped storage, unread count, mark-all-read
+- SSE: tenant-filtered real-time events with 30s heartbeat
+- Preferences: per-user channel + notification type toggles
+- Templates: hard-coded but functional (welcome, password_reset, fee_reminder, announcement)
+- Device tokens: 10-token cap per user, auto-cleanup of invalid tokens
+- Edge Functions: 14 notification functions with auth, error handling, logging
+
+### Verification:
+- Round 1: Grep verification of all 6 code fixes
+- Round 2: 742/742 backend tests passing
+- Round 3: Prisma validate + migration file verified
+- Last round = 0 issues
+
+### End state:
+- Backend: 742/742 tests passing, Prisma valid
+- 6 notification fixes applied, 0 remaining

@@ -64,14 +64,19 @@ serve(async (req: Request) => {
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    // Hash OTP with SHA-256 before storing — never store plaintext OTPs
+    const encoder = new TextEncoder();
+    const hashBuffer = await crypto.subtle.digest("SHA-256", encoder.encode(otp));
+    const otpHash = Array.from(new Uint8Array(hashBuffer))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
 
-    // Store OTP
+    const supabase = rateLimitClient;
+
+    // Store hashed OTP (not plaintext)
     await supabase.from("email_otps").insert({
       email: email.toLowerCase(),
-      otp,
+      otp: otpHash,
       expires_at: expiresAt.toISOString(),
     });
 

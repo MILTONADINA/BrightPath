@@ -11,6 +11,7 @@ import { ReportProcessor } from './processors/report.processor';
 import { SmsProcessor } from './processors/sms.processor';
 import { ImportProcessor } from './processors/import.processor';
 import { EmailModule } from '../communication/email/email.module';
+import { SmsModule } from '../communication/sms/sms.module';
 import { ReportCardsModule } from '../academic/report-cards/report-cards.module';
 import { PrismaModule } from '../prisma/prisma.module';
 
@@ -48,6 +49,7 @@ export class QueueModule {
         ConfigModule,
         PrismaModule,
         EmailModule,
+        SmsModule,
         forwardRef(() => ReportCardsModule),
         NestBullModule.forRootAsync({
           imports: [ConfigModule],

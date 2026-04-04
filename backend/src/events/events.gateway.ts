@@ -16,7 +16,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EventsService } from './events.service';
 import { Public } from '../auth/public.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
-import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { ApiTags, ApiOperation, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
 import * as jwt from 'jsonwebtoken';
 
 /**
@@ -130,11 +131,13 @@ export class EventsGateway {
 
   /**
    * Health/stats endpoint for the SSE service.
+   * Restricted to ADMIN and PLATFORM_ADMIN roles.
    */
-  @Public()
+  @Roles(UserRole.ADMIN, UserRole.PLATFORM_ADMIN)
   @SkipSubscription()
   @Get('stats')
-  @ApiOperation({ summary: 'Get SSE connection statistics' })
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get SSE connection statistics (admin only)' })
   getStats() {
     return {
       connectedClients: this.eventsService.getClientCount(),

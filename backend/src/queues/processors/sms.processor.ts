@@ -2,7 +2,7 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { InternalServerErrorException, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { QUEUE_NAMES } from '../queue.constants';
-import { PrismaService } from '../../prisma/prisma.service';
+import { SmsService } from '../../communication/sms/sms.service';
 
 /** Job data types for type safety */
 interface SendSmsData {
@@ -20,13 +20,13 @@ type SmsJobData = SendSmsData | SendBulkSmsData;
 
 /**
  * SMS Queue Processor
- * Handles SMS sending asynchronously
+ * Handles SMS sending asynchronously via SmsService
  */
 @Processor(QUEUE_NAMES.SMS)
 export class SmsProcessor extends WorkerHost {
   private readonly logger = new Logger(SmsProcessor.name);
 
-  constructor(private readonly prisma: PrismaService) {
+  constructor(private readonly smsService: SmsService) {
     super();
   }
 
@@ -44,34 +44,32 @@ export class SmsProcessor extends WorkerHost {
       }
     } catch (error) {
       this.logger.error(`SMS job ${String(job.id)} failed:`, error);
-      throw error;
+      throw error; // Re-throw for BullMQ retry
     }
   }
 
   private async sendSMS(data: SendSmsData): Promise<void> {
-    this.logger.log(`Sending SMS to ${String(data.to)}`);
+    const phones = Array.isArray(data.to) ? data.to : [data.to];
+    const recipients = phones.map((phone) => ({ phone }));
 
-    // Simulate Sending
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    this.logger.log(`Sending SMS to ${phones.length} recipient(s)`);
 
-    // Log to DB
-    const recipientCount = Array.isArray(data.to) ? data.to.length : 1;
-    await this.prisma.broadcast_logs.create({
-      data: {
-        tenant_id: data.tenantId,
-        broadcast_type: 'sms',
-        subject: 'SMS Notification',
-        content: data.message,
-        recipient_count: recipientCount,
-        sent_count: recipientCount,
-        delivered_count: recipientCount,
-        initiated_by: '00000000-0000-0000-0000-000000000000',
-        sent_at: new Date(),
-        channels: ['sms'],
-      },
-    });
+    const results = await this.smsService.sendSms(
+      recipients,
+      data.message,
+      undefined,
+      data.tenantId,
+    );
 
-    this.logger.log(`SMS sent and logged for ${String(data.to)}`);
+    const failures = results.filter((r) => !r.success);
+    if (failures.length > 0) {
+      const errorMessages = failures.map((f) => f.error).join('; ');
+      throw new Error(
+        `SMS delivery failed for ${failures.length}/${results.length} recipients: ${errorMessages}`,
+      );
+    }
+
+    this.logger.log(`SMS sent successfully to ${results.length} recipient(s)`);
   }
 
   private async sendBulkSMS(data: SendBulkSmsData): Promise<{
@@ -83,25 +81,36 @@ export class SmsProcessor extends WorkerHost {
     let sent = 0;
     let failed = 0;
 
-    // Process in batches
+    // Process in batches of 10
     const batchSize = 10;
     for (let i = 0; i < data.recipients.length; i += batchSize) {
       const batch = data.recipients.slice(i, i + batchSize);
 
-      await Promise.allSettled(
+      const results = await Promise.allSettled(
         batch.map(async (recipient) => {
-          try {
-            await this.sendSMS({
-              to: recipient.phone,
-              message: recipient.message,
-              tenantId: data.tenantId,
-            });
-            sent++;
-          } catch {
-            failed++;
+          const smsResults = await this.smsService.sendSms(
+            [{ phone: recipient.phone }],
+            recipient.message,
+            undefined,
+            data.tenantId,
+          );
+
+          if (smsResults.some((r) => !r.success)) {
+            throw new Error(
+              smsResults.find((r) => !r.success)?.error || 'Send failed',
+            );
           }
         }),
       );
+
+      for (const result of results) {
+        if (result.status === 'fulfilled') {
+          sent++;
+        } else {
+          failed++;
+          this.logger.warn(`Bulk SMS recipient failed: ${result.reason}`);
+        }
+      }
     }
 
     this.logger.log(`Bulk SMS complete: ${sent} sent, ${failed} failed`);

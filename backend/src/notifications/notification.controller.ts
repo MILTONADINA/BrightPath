@@ -51,7 +51,7 @@ export class NotificationController {
   @ApiOperation({ summary: 'Get current user\'s notification preferences' })
   @ApiResponse({ status: 200, description: 'Notification channel and type preferences' })
   async getMyPreferences(@CurrentUser() user: AuthenticatedUser) {
-    return this.notificationService.getPreferences(user.sub);
+    return this.notificationService.getPreferences(user.sub, user.tenant_id);
   }
 
   @Patch('preferences')
@@ -62,7 +62,7 @@ export class NotificationController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: UpdateNotificationPreferencesDto,
   ) {
-    return this.notificationService.updatePreferences(user.sub, dto);
+    return this.notificationService.updatePreferences(user.sub, dto, user.tenant_id);
   }
 
   // ============ NOTIFICATIONS ============

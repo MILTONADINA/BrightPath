@@ -86,7 +86,7 @@ const App = () => {
         <CssBaseline />
         <ReduxProvider store={store}>
           <QueryClientProvider client={queryClient}>
-            <ThemeProvider defaultTheme="system" storageKey="school-hub-theme">
+            <ThemeProvider defaultTheme="light" storageKey="school-hub-theme">
               <TooltipProvider>
                 <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
                   {/* Inner ErrorBoundary: renders the rich "Something went wrong" UI */}

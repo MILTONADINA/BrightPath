@@ -123,7 +123,7 @@ function Auth() {
           alignItems: "center",
           justifyContent: "center",
           p: { xs: 2, sm: 3 },
-          bgcolor: "grey.50",
+          bgcolor: "#FFFFFF",
         }}
       >
         <Paper
@@ -132,7 +132,7 @@ function Auth() {
         >
           {/* Header */}
           <Box sx={{ textAlign: "center", mb: 3 }}>
-            <SchoolIcon sx={{ fontSize: 48, color: "primary.main", mb: 1 }} />
+            <SchoolIcon sx={{ fontSize: 48, color: "#0A0A0A", mb: 1 }} />
             <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>
               Reset Password
             </Typography>
@@ -198,14 +198,14 @@ function Auth() {
           alignItems: "center",
           justifyContent: "center",
           p: 3,
-          bgcolor: "grey.50",
+          bgcolor: "#FFFFFF",
         }}
       >
         <Paper
           elevation={3}
           sx={{ width: "100%", maxWidth: 440, p: 4, borderRadius: 3, textAlign: "center" }}
         >
-          <CircularProgress size={48} sx={{ color: "primary.main", mb: 2 }} />
+          <CircularProgress size={48} sx={{ color: "#0A0A0A", mb: 2 }} />
           <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
             Already Logged In
           </Typography>
@@ -225,7 +225,7 @@ function Auth() {
         alignItems: "center",
         justifyContent: "center",
         p: { xs: 2, sm: 3 },
-        bgcolor: "grey.50",
+        bgcolor: "#FFFFFF",
       }}
     >
       <Paper
@@ -234,7 +234,7 @@ function Auth() {
       >
         {/* Header */}
         <Box sx={{ textAlign: "center", mb: 3 }}>
-          <SchoolIcon sx={{ fontSize: 48, color: "primary.main", mb: 1 }} />
+          <SchoolIcon sx={{ fontSize: 48, color: "#0A0A0A", mb: 1 }} />
           <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>
             School Portal Login
           </Typography>

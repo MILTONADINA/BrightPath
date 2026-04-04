@@ -55,7 +55,7 @@ function SchoolAdminSignup() {
         alignItems: "center",
         justifyContent: "center",
         p: { xs: 2, sm: 3 },
-        bgcolor: "grey.50",
+        bgcolor: "#FFFFFF",
       }}
     >
       <Box sx={{ position: "absolute", top: { xs: 8, sm: 16 }, right: { xs: 8, sm: 16 } }}>
@@ -73,7 +73,7 @@ function SchoolAdminSignup() {
       >
         {/* Header */}
         <Box sx={{ textAlign: "center", mb: 3 }}>
-          <SchoolIcon sx={{ fontSize: 48, color: "primary.main", mb: 1 }} />
+          <SchoolIcon sx={{ fontSize: 48, color: "#0A0A0A", mb: 1 }} />
           <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>
             Welcome to BrightPath
           </Typography>
@@ -304,7 +304,7 @@ function SchoolAdminSignup() {
               variant="outlined"
               onClick={() => handleSocialSignup("azure")}
               startIcon={
-                <Box component="span" sx={{ color: "#00A4EF", fontSize: 16, display: "flex" }}><FaMicrosoft /></Box>
+                <Box component="span" sx={{ color: "#0A0A0A", fontSize: 16, display: "flex" }}><FaMicrosoft /></Box>
               }
               sx={{
                 height: 44,

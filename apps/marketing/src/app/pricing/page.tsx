@@ -83,51 +83,79 @@ const faqs = [
 export default function PricingPage() {
   return (
     <Box>
-      <Box sx={{ bgcolor: 'primary.main', color: 'white', py: { xs: 6, md: 8 }, textAlign: 'center' }}>
+      {/* Dark hero */}
+      <Box sx={{ bgcolor: '#0A0A0A', color: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
         <Container maxWidth="md">
-          <Typography variant="h3" sx={{ fontWeight: 700, mb: 2 }}>
+          <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.02em' }}>
             Simple, Transparent Pricing
           </Typography>
-          <Typography variant="h6" sx={{ opacity: 0.9 }}>
+          <Typography variant="h6" sx={{ color: 'rgba(255,255,255,0.5)', fontWeight: 400 }}>
             No hidden fees. No per-teacher charges. Pay per student, per year.
           </Typography>
         </Container>
       </Box>
 
-      <Container maxWidth="lg" sx={{ py: { xs: 4, md: 8 } }}>
+      {/* Pricing cards on white */}
+      <Container maxWidth="lg" sx={{ py: { xs: 6, md: 10 } }}>
         <Grid container spacing={4} justifyContent="center">
           {plans.map((plan) => (
             <Grid size={{ xs: 12, md: 4 }} key={plan.name}>
               <Card
-                variant={plan.highlight ? 'elevation' : 'outlined'}
+                variant="outlined"
                 sx={{
                   height: '100%',
                   display: 'flex',
                   flexDirection: 'column',
+                  borderRadius: 3,
+                  border: '1px solid',
+                  borderColor: plan.highlight ? '#0066CC' : 'rgba(0,0,0,0.1)',
                   ...(plan.highlight && {
-                    border: '2px solid',
-                    borderColor: 'primary.main',
-                    boxShadow: 6,
+                    borderWidth: 2,
                     position: 'relative',
                   }),
                 }}
               >
                 {plan.highlight && (
-                  <Chip label="Most Popular" color="primary" size="small" sx={{ position: 'absolute', top: -12, left: '50%', transform: 'translateX(-50%)' }} />
+                  <Chip
+                    label="Most Popular"
+                    size="small"
+                    sx={{
+                      position: 'absolute',
+                      top: -12,
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                      bgcolor: '#0066CC',
+                      color: '#FFFFFF',
+                      fontWeight: 600,
+                    }}
+                  />
                 )}
                 <CardContent sx={{ flexGrow: 1, p: 4 }}>
-                  <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>{plan.name}</Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>{plan.description}</Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 700, mb: 1, color: '#0A0A0A' }}>{plan.name}</Typography>
+                  <Typography variant="body2" sx={{ mb: 3, color: '#6B7280' }}>{plan.description}</Typography>
                   <Box sx={{ mb: 3 }}>
-                    <Typography component="span" variant="h3" sx={{ fontWeight: 700 }}>{plan.price}</Typography>
-                    {plan.period && <Typography component="span" variant="body1" color="text.secondary">{plan.period}</Typography>}
+                    <Typography component="span" variant="h3" sx={{ fontWeight: 800, color: '#0A0A0A' }}>{plan.price}</Typography>
+                    {plan.period && <Typography component="span" variant="body1" sx={{ color: '#6B7280' }}>{plan.period}</Typography>}
                   </Box>
                   <Button
-                    variant={plan.highlight ? 'contained' : 'outlined'}
+                    variant="contained"
                     fullWidth
                     size="large"
                     href={PORTAL_URL}
-                    sx={{ mb: 3 }}
+                    sx={{
+                      mb: 3,
+                      textTransform: 'none',
+                      borderRadius: 2,
+                      fontWeight: 600,
+                      bgcolor: plan.highlight ? '#0A0A0A' : 'transparent',
+                      color: plan.highlight ? '#FFFFFF' : '#0A0A0A',
+                      border: plan.highlight ? 'none' : '1px solid #0A0A0A',
+                      boxShadow: 'none',
+                      '&:hover': {
+                        bgcolor: plan.highlight ? '#222222' : 'rgba(10,10,10,0.04)',
+                        boxShadow: 'none',
+                      },
+                    }}
                   >
                     {plan.price === 'Free' ? 'Get Started Free' : 'Start Free Trial'}
                   </Button>
@@ -136,9 +164,18 @@ export default function PricingPage() {
                     {plan.features.map((f) => (
                       <ListItem key={f.text} disableGutters sx={{ py: 0.5 }}>
                         <ListItemIcon sx={{ minWidth: 32 }}>
-                          {f.included ? <CheckIcon color="success" fontSize="small" /> : <CloseIcon color="disabled" fontSize="small" />}
+                          {f.included
+                            ? <CheckIcon sx={{ color: '#0066CC', fontSize: 18 }} />
+                            : <CloseIcon sx={{ color: 'rgba(0,0,0,0.2)', fontSize: 18 }} />
+                          }
                         </ListItemIcon>
-                        <ListItemText primary={f.text} primaryTypographyProps={{ variant: 'body2', color: f.included ? 'text.primary' : 'text.disabled' }} />
+                        <ListItemText
+                          primary={f.text}
+                          primaryTypographyProps={{
+                            variant: 'body2',
+                            sx: { color: f.included ? '#1A1A1A' : 'rgba(0,0,0,0.3)' },
+                          }}
+                        />
                       </ListItem>
                     ))}
                   </List>
@@ -148,63 +185,77 @@ export default function PricingPage() {
           ))}
         </Grid>
 
-        <Box sx={{ mt: { xs: 6, md: 10 }, textAlign: 'center' }}>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        <Box sx={{ mt: { xs: 6, md: 8 }, textAlign: 'center' }}>
+          <Typography variant="body2" sx={{ mb: 1, color: '#6B7280' }}>
             All prices in USD. Local currency billing available via M-Pesa, MTN MoMo, Airtel Money.
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{ color: '#6B7280' }}>
             All plans include a 30-day free trial. No credit card required.
           </Typography>
         </Box>
       </Container>
 
-      {/* Enterprise CTA */}
-      <Box sx={{ bgcolor: 'primary.main', color: 'white', py: { xs: 5, md: 7 }, textAlign: 'center' }}>
+      {/* Enterprise CTA — dark */}
+      <Box sx={{ bgcolor: '#0A0A0A', color: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
         <Container maxWidth="sm">
-          <Typography variant="h4" sx={{ fontWeight: 700, mb: 2 }}>
+          <Typography variant="h4" sx={{ fontWeight: 700, mb: 2, letterSpacing: '-0.01em' }}>
             Need a Custom Plan?
           </Typography>
-          <Typography variant="body1" sx={{ opacity: 0.9, mb: 3 }}>
+          <Typography variant="body1" sx={{ color: 'rgba(255,255,255,0.5)', mb: 4 }}>
             Running a large school network or university? We offer custom pricing, dedicated support, and on-site training for enterprise customers.
           </Typography>
           <Button
             variant="contained"
             size="large"
             href="/contact"
-            sx={{ bgcolor: 'white', color: 'primary.main', '&:hover': { bgcolor: 'grey.100' } }}
+            sx={{
+              bgcolor: '#FFFFFF',
+              color: '#0A0A0A',
+              textTransform: 'none',
+              borderRadius: 2,
+              fontWeight: 600,
+              px: 4,
+              '&:hover': { bgcolor: 'rgba(255,255,255,0.9)' },
+            }}
           >
             Contact Us
           </Button>
         </Container>
       </Box>
 
-      <Box sx={{ bgcolor: 'grey.50', py: { xs: 6, md: 10 } }}>
+      {/* FAQ — light bg */}
+      <Box sx={{ bgcolor: '#F8F9FA', py: { xs: 8, md: 10 } }}>
         <Container maxWidth="md">
-          <Typography variant="h4" sx={{ fontWeight: 700, textAlign: 'center', mb: 6 }}>
+          <Typography variant="h4" sx={{ fontWeight: 700, textAlign: 'center', mb: 6, color: '#0A0A0A' }}>
             Frequently Asked Questions
           </Typography>
           {faqs.map((faq) => (
             <Box key={faq.q} sx={{ mb: 4 }}>
-              <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>{faq.q}</Typography>
-              <Typography variant="body1" color="text.secondary">{faq.a}</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, color: '#0A0A0A' }}>{faq.q}</Typography>
+              <Typography variant="body1" sx={{ color: '#6B7280', lineHeight: 1.7 }}>{faq.a}</Typography>
             </Box>
           ))}
         </Container>
       </Box>
 
-      {/* Platform Availability */}
-      <Box sx={{ py: { xs: 5, md: 7 }, textAlign: 'center' }}>
+      {/* Platform Availability — white */}
+      <Box sx={{ py: { xs: 8, md: 10 }, textAlign: 'center', bgcolor: '#FFFFFF' }}>
         <Container maxWidth="sm">
-          <DevicesIcon sx={{ fontSize: 40, color: 'primary.main', mb: 1.5 }} />
-          <Typography variant="h5" sx={{ fontWeight: 700, mb: 1.5 }}>
+          <DevicesIcon sx={{ fontSize: 40, color: '#0066CC', mb: 1.5 }} />
+          <Typography variant="h5" sx={{ fontWeight: 700, mb: 1.5, color: '#0A0A0A' }}>
             Works on Every Platform
           </Typography>
-          <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
+          <Typography variant="body1" sx={{ mb: 2, color: '#6B7280' }}>
             BrightPath runs on web, Android, iOS, Windows, and macOS — so your team can work from any device, anywhere.
           </Typography>
           <Box sx={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 1.5, mt: 3 }}>
             {['Web', 'Android', 'iOS', 'Windows', 'macOS'].map((platform) => (
-              <Chip key={platform} label={platform} variant="outlined" />
+              <Chip
+                key={platform}
+                label={platform}
+                variant="outlined"
+                sx={{ borderColor: 'rgba(0,0,0,0.15)', color: '#1A1A1A' }}
+              />
             ))}
           </Box>
         </Container>

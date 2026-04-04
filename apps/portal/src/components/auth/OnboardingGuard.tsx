@@ -49,22 +49,18 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
 
     const isAllowedPath = allowedPaths.some(path => location.pathname.startsWith(path));
 
-    // BYPASS: If profile has onboarding_complete=true, user is fully set up
-    // This is set by create-test-users.ts for E2E test users
-    if (profileData?.onboarding_complete === true) {
-      // User has completed onboarding - allow access to all routes
+    // Users with tenant_id are set up — let them through to dashboard.
+    // The SetupChecklist on the dashboard guides remaining configuration.
+    // The 12-step wizard is available at /onboarding/school-admin for those who want it.
+    if (profileData?.tenant_id) {
       return;
     }
 
-    // Case 1: Users with no tenant_id need to complete setup
-    // They must go to /setup to create a school/tenant
-    if (!profileData?.tenant_id && !isAllowedPath) {
-      navigate("/setup", { replace: true });
+    // Users with no tenant_id need to complete setup
+    if (!isAllowedPath) {
+      navigate("/setup-required", { replace: true });
       return;
     }
-
-    // Case 2: Users with tenant_id but no onboarding_complete
-    // may still be in progress - allow them to continue if on allowed path
 
   }, [profile, user, isLoading, location.pathname, navigate]);
 

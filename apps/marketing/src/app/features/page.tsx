@@ -30,7 +30,7 @@ const categories = [
   {
     title: 'Communication',
     icon: GroupsIcon,
-    color: '#00A86B',
+    color: '#0066CC',
     features: [
       { name: 'Teacher-Parent Messaging', desc: 'Direct messaging between teachers and parents. Push notifications on mobile.', for: 'Teachers, Parents' },
       { name: 'Announcements', desc: 'Broadcast announcements to entire school, specific classes, or individual parents.', for: 'Admins' },
@@ -40,7 +40,7 @@ const categories = [
   {
     title: 'Finance & Payments',
     icon: PaymentsIcon,
-    color: '#FF8C00',
+    color: '#0066CC',
     features: [
       { name: 'Fee Management', desc: 'Set fee structures, track payments, send reminders. Supports installment plans.', for: 'Finance Officers' },
       { name: 'M-Pesa Integration', desc: 'Parents pay school fees directly via M-Pesa. Automatic reconciliation.', for: 'Parents, Finance' },
@@ -51,7 +51,7 @@ const categories = [
   {
     title: 'Administration',
     icon: SettingsIcon,
-    color: '#DC143C',
+    color: '#0066CC',
     features: [
       { name: 'Multi-School Networks', desc: 'Manage multiple schools from one dashboard. Compare performance across branches.', for: 'School Owners' },
       { name: 'Staff Management', desc: 'HR records, leave tracking, performance reviews, payroll preparation.', for: 'HR Managers' },
@@ -71,43 +71,71 @@ const platformFeatures = [
 export default function FeaturesPage() {
   return (
     <Box>
-      <Box sx={{ bgcolor: 'primary.main', color: 'white', py: { xs: 6, md: 8 }, textAlign: 'center' }}>
+      {/* Dark hero */}
+      <Box sx={{ bgcolor: '#0A0A0A', color: '#FFFFFF', py: { xs: 8, md: 10 }, textAlign: 'center' }}>
         <Container maxWidth="md">
-          <Typography variant="h3" sx={{ fontWeight: 700, mb: 2 }}>
+          <Typography variant="h3" sx={{ fontWeight: 800, mb: 2, letterSpacing: '-0.02em' }}>
             Features Built for African Schools
           </Typography>
-          <Typography variant="h6" sx={{ opacity: 0.9 }}>
+          <Typography variant="h6" sx={{ color: 'rgba(255,255,255,0.5)', fontWeight: 400 }}>
             From attendance to fee collection, everything your school needs in one platform.
           </Typography>
         </Container>
       </Box>
 
-      <Container maxWidth="lg" sx={{ py: { xs: 4, md: 8 } }}>
-        <Grid container spacing={3} sx={{ mb: { xs: 6, md: 10 } }}>
-          {platformFeatures.map((f) => (
-            <Grid size={{ xs: 12, sm: 6, md: 3 }} key={f.title}>
-              <Card variant="outlined" sx={{ height: '100%', textAlign: 'center', p: 3 }}>
-                <f.icon sx={{ fontSize: 48, color: 'primary.main', mb: 2 }} />
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>{f.title}</Typography>
-                <Typography variant="body2" color="text.secondary">{f.desc}</Typography>
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
+      {/* Platform features — light grey */}
+      <Box sx={{ bgcolor: '#F8F9FA', py: { xs: 6, md: 8 } }}>
+        <Container maxWidth="lg">
+          <Grid container spacing={3}>
+            {platformFeatures.map((f) => (
+              <Grid size={{ xs: 12, sm: 6, md: 3 }} key={f.title}>
+                <Card
+                  sx={{
+                    height: '100%',
+                    textAlign: 'center',
+                    p: 3,
+                    border: '1px solid rgba(0,0,0,0.08)',
+                    borderRadius: 2,
+                    bgcolor: '#FFFFFF',
+                    boxShadow: 'none',
+                    transition: 'border-color 0.2s',
+                    '&:hover': { borderColor: 'rgba(0,0,0,0.2)' },
+                  }}
+                >
+                  <f.icon sx={{ fontSize: 48, color: '#0066CC', mb: 2 }} />
+                  <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, color: '#0A0A0A' }}>{f.title}</Typography>
+                  <Typography variant="body2" sx={{ color: '#6B7280', lineHeight: 1.6 }}>{f.desc}</Typography>
+                </Card>
+              </Grid>
+            ))}
+          </Grid>
+        </Container>
+      </Box>
 
-        {categories.map((cat) => (
+      {/* Feature categories — white bg */}
+      <Container maxWidth="lg" sx={{ py: { xs: 6, md: 10 } }}>
+        {categories.map((cat, idx) => (
           <Box key={cat.title} sx={{ mb: { xs: 6, md: 8 } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 4 }}>
-              <cat.icon sx={{ fontSize: 36, color: cat.color }} />
-              <Typography variant="h4" sx={{ fontWeight: 700 }}>{cat.title}</Typography>
+              <cat.icon sx={{ fontSize: 36, color: '#0066CC' }} />
+              <Typography variant="h4" sx={{ fontWeight: 700, color: '#0A0A0A' }}>{cat.title}</Typography>
             </Box>
             <Grid container spacing={3}>
               {cat.features.map((f) => (
                 <Grid size={{ xs: 12, sm: 6, md: 4 }} key={f.name}>
-                  <CardContent sx={{ border: 1, borderColor: 'divider', borderRadius: 2, height: '100%' }}>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>{f.name}</Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>{f.desc}</Typography>
-                    <Typography variant="caption" color="primary.main">For: {f.for}</Typography>
+                  <CardContent
+                    sx={{
+                      border: '1px solid',
+                      borderColor: 'rgba(0,0,0,0.08)',
+                      borderRadius: 2,
+                      height: '100%',
+                      transition: 'border-color 0.2s',
+                      '&:hover': { borderColor: 'rgba(0,0,0,0.2)' },
+                    }}
+                  >
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1, color: '#0A0A0A' }}>{f.name}</Typography>
+                    <Typography variant="body2" sx={{ mb: 1, color: '#6B7280', lineHeight: 1.6 }}>{f.desc}</Typography>
+                    <Typography variant="caption" sx={{ color: '#0066CC', fontWeight: 500 }}>For: {f.for}</Typography>
                   </CardContent>
                 </Grid>
               ))}

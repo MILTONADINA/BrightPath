@@ -32,9 +32,12 @@ export default function Header() {
     <>
       <AppBar
         position="sticky"
-        color="default"
-        elevation={1}
-        sx={{ bgcolor: 'background.paper' }}
+        elevation={0}
+        sx={{
+          bgcolor: 'rgba(0,0,0,0.95)',
+          backdropFilter: 'blur(8px)',
+          borderBottom: '1px solid rgba(255,255,255,0.08)',
+        }}
       >
         <Toolbar sx={{ justifyContent: 'space-between' }}>
           <Typography
@@ -43,8 +46,9 @@ export default function Header() {
             variant="h6"
             sx={{
               fontWeight: 700,
-              color: 'primary.main',
+              color: '#FFFFFF',
               textDecoration: 'none',
+              letterSpacing: '-0.01em',
             }}
           >
             BrightPath
@@ -57,7 +61,12 @@ export default function Header() {
                 key={link.href}
                 component={Link}
                 href={link.href}
-                sx={{ color: 'text.primary', textTransform: 'none', fontWeight: 500 }}
+                sx={{
+                  color: 'rgba(255,255,255,0.8)',
+                  textTransform: 'none',
+                  fontWeight: 500,
+                  '&:hover': { color: '#FFFFFF', bgcolor: 'rgba(255,255,255,0.08)' },
+                }}
               >
                 {link.label}
               </Button>
@@ -65,7 +74,15 @@ export default function Header() {
             <Button
               variant="contained"
               href={PORTAL_URL}
-              sx={{ ml: 1, textTransform: 'none', fontWeight: 600 }}
+              sx={{
+                ml: 1,
+                textTransform: 'none',
+                fontWeight: 600,
+                bgcolor: '#FFFFFF',
+                color: '#0A0A0A',
+                borderRadius: 2,
+                '&:hover': { bgcolor: 'rgba(255,255,255,0.9)' },
+              }}
             >
               Get Started
             </Button>
@@ -76,7 +93,7 @@ export default function Header() {
             edge="end"
             aria-label="menu"
             onClick={() => setDrawerOpen(true)}
-            sx={{ display: { xs: 'flex', md: 'none' } }}
+            sx={{ display: { xs: 'flex', md: 'none' }, color: '#FFFFFF' }}
           >
             <MenuIcon />
           </IconButton>
@@ -88,6 +105,12 @@ export default function Header() {
         anchor="right"
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
+        PaperProps={{
+          sx: {
+            bgcolor: '#0A0A0A',
+            color: '#FFFFFF',
+          },
+        }}
       >
         <Box sx={{ width: 260, pt: 2 }}>
           <List>
@@ -97,8 +120,14 @@ export default function Header() {
                   component={Link}
                   href={link.href}
                   onClick={() => setDrawerOpen(false)}
+                  sx={{
+                    '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
+                  }}
                 >
-                  <ListItemText primary={link.label} />
+                  <ListItemText
+                    primary={link.label}
+                    primaryTypographyProps={{ sx: { color: 'rgba(255,255,255,0.8)' } }}
+                  />
                 </ListItemButton>
               </ListItem>
             ))}
@@ -107,10 +136,13 @@ export default function Header() {
                 component="a"
                 href={PORTAL_URL}
                 onClick={() => setDrawerOpen(false)}
+                sx={{
+                  '&:hover': { bgcolor: 'rgba(255,255,255,0.08)' },
+                }}
               >
                 <ListItemText
                   primary="Get Started"
-                  primaryTypographyProps={{ color: 'primary', fontWeight: 600 }}
+                  primaryTypographyProps={{ sx: { color: '#0066CC', fontWeight: 600 } }}
                 />
               </ListItemButton>
             </ListItem>

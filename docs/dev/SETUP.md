@@ -5,7 +5,7 @@
 | Requirement | Version | Purpose |
 |-------------|---------|---------|
 | Node.js | 20+ | Runtime |
-| npm | 9+ | Package manager |
+| pnpm | 9+ | Package manager |
 | Git | 2.40+ | Version control |
 | Supabase CLI | Latest | Local development |
 
@@ -21,7 +21,7 @@ cd BrightPath
 ### 2. Install Dependencies
 
 ```bash
-npm install
+pnpm install
 ```
 
 ### 3. Environment Setup
@@ -45,7 +45,7 @@ npx supabase start
 npx supabase db push
 
 # Seed test data (optional)
-npm run db:seed
+pnpm run db:seed
 ```
 
 See [DATABASE.md](DATABASE.md) for full database setup.
@@ -53,7 +53,7 @@ See [DATABASE.md](DATABASE.md) for full database setup.
 ### 5. Start Development Server
 
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 Open [http://localhost:5173](http://localhost:5173)
@@ -68,7 +68,6 @@ Install extensions:
 - ESLint
 - Prettier
 - TypeScript Vue Plugin (Volar)
-- Tailwind CSS IntelliSense
 
 Settings are pre-configured in `.vscode/`.
 
@@ -86,7 +85,7 @@ Import settings from `.cursorrules`.
 # Kill process on port
 npx kill-port 5173
 # Or use different port
-npm run dev -- --port 3000
+pnpm run dev -- --port 3000
 ```
 
 ### Supabase connection failed

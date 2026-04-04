@@ -1,3 +1,5 @@
+> **See also**: For comprehensive monitoring setup including Sentry, Grafana, and UptimeRobot, see [`docs/MONITORING_OBSERVABILITY_SETUP.md`](../MONITORING_OBSERVABILITY_SETUP.md).
+
 # Monitoring & Observability
 
 ## Monitoring Stack

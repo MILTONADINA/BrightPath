@@ -607,3 +607,67 @@ Complete audit of all notification channels: email (Resend), SMS (Africa's Talki
 ### End state:
 - Backend: 742/742 tests passing, Prisma valid
 - 6 notification fixes applied, 0 remaining
+
+## Loop 12 — DIMENSION L: DOCUMENTATION FULL AUDIT & SYNCHRONISATION — 2026-04-05T03:00:00Z
+
+### Baseline at loop start:
+- Files: 8,606
+- ~130 markdown docs + ~200 dart-sdk API docs
+- Backend: 742/742 tests passing
+
+### Scope:
+Full audit of all documentation for accuracy against codebase: stale claims, contradictions, orphaned docs, wrong commands, deleted component references.
+
+### Findings (all fixed):
+
+#### HIGH — README.md npm→pnpm (fixed)
+- All npm commands replaced with correct pnpm workspace commands
+
+#### HIGH — frontend/FRONTEND_STATUS.md claimed Tailwind + shadcn (fixed)
+- Changed to "MUI 7 (Material Design — MUI-only)"
+
+#### HIGH — frontend/DECISIONS.md recommended shadcn + Tailwind (fixed)
+- Added ARCHIVED header pointing to MIGRATION_UI_MUI.md
+
+#### HIGH — frontend/UI_COMPONENT_CATALOG.md referenced 60 deleted shadcn components (fixed)
+- Added migration notice, updated component description
+
+#### HIGH — ENDPOINT_COVERAGE_MAP.md only mapped ~166 of 905+ endpoints (fixed)
+- Added header notice with accurate count + refund API note
+
+#### MEDIUM — architecture/OVERVIEW.md said 68 controllers (actually 72) (fixed)
+
+#### MEDIUM — deployment.md and ops/DEPLOYMENT.md stale/orphaned (fixed)
+- Added deprecation notices pointing to deployment/DEPLOYMENT_GUIDE.md
+
+#### MEDIUM — ops/MONITORING.md orphaned (fixed)
+- Added consolidation notice pointing to MONITORING_OBSERVABILITY_SETUP.md
+
+#### MEDIUM — architecture/GAP_ANALYSIS.md item 8 marked open but fixed (fixed)
+- Marked as RESOLVED (SG-17, April 2026)
+
+#### LOW — dev/SETUP.md listed Tailwind IntelliSense extension (fixed)
+- Removed unnecessary extension recommendation
+
+### PASS findings:
+- CLAUDE.md: accurate, no defects
+- BLUEPRINT.md: accurate
+- TECH_DEBT.md: current (9.25/10 score, all HIGH items closed)
+- STACK_GAPS.md: current (25/29 done, remaining blocked on custom domain)
+- LAUNCH_STATUS.md: current (all 15 workflows passing)
+- CTO_CERTIFICATION.md: current (v1.0.0 approved)
+- MIGRATION_UI_MUI.md: canonical UI architecture doc
+- SURFACE_GUARDRAILS.md: authoritative guardrails
+- ADR-001: correctly documents Capacitor→Flutter decision reversal
+- Sprint docs (2-4): accurate historical records
+- Zero brightpath.school references in docs
+
+### Verification:
+- Round 1: Grep for npm/Tailwind/shadcn/deprecated/controller count — all fixed
+- Round 2: Search for remaining Tailwind/domain contradictions — 0 found
+- Round 3: 742/742 backend tests passing
+- Last round = 0 issues
+
+### End state:
+- 11 documentation defects fixed, 0 remaining
+- All docs synchronized with current codebase state

@@ -13,3 +13,4 @@
 | 9 | I — RBAC Business Logic & Permissions | 2026-04-04T22:00Z | 4 | 0 | 3 fixes: dev role ceiling, invitation throttle, acceptance audit log | COMPLETE |
 | 10 | J — Payment Integrations Financial Audit | 2026-04-05T00:00Z | 17 | 0 | 10 fixes: float→int arithmetic, receipt uniqueness, webhook idempotency, secret exposure, race condition, cooldown, tenant check + M-Pesa Daraja implementation + refund API (7 endpoints) | COMPLETE |
 | 11 | K — Notifications All Channels All Flows | 2026-04-05T02:00Z | 10 | 0 | 6 fixes: SMS processor unsubbed, prefs tenant-scoped, soft deletes, OTP hashing, SSE auth, quiet hours | COMPLETE |
+| 12 | L — Documentation Full Audit & Sync | 2026-04-05T03:00Z | 11 | 0 | 11 fixes: README pnpm, 3 stale frontend docs, endpoint map, controller count, 3 deprecated docs, gap analysis, setup.md | COMPLETE |

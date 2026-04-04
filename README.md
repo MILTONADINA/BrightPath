@@ -57,7 +57,7 @@ See [Architecture Blueprint](docs/architecture/MULTI_SURFACE_BLUEPRINT.md) for d
 
 ### Prerequisites
 
-- Node.js 20+ and npm 9+ (for web surfaces and backend)
+- Node.js 20+ and pnpm 9+ (for web surfaces and backend)
 - Flutter 3.x and Dart 3.x (for native apps)
 - Supabase account
 - Git
@@ -69,16 +69,19 @@ git clone https://github.com/MILTONADINA/BrightPath.git
 cd BrightPath
 
 # Install web dependencies
-npm install
+pnpm install
 
 # Copy environment template
 cp .env.example .env
 
 # Start portal dev server (localhost:8080)
-npm run dev
+pnpm --filter portal dev
+
+# Start marketing dev server (localhost:3000)
+pnpm --filter marketing dev
 
 # Start backend (localhost:3000)
-cd backend && npm install && npm run start:dev
+pnpm --filter backend dev
 ```
 
 ### Flutter Development
@@ -141,13 +144,13 @@ Edit `.env` with your credentials:
 
 ```bash
 # Web portal tests
-npm test                    # Unit tests (Vitest)
-npm run test:e2e            # E2E tests (Playwright)
-npm run lint                # ESLint
-npm run typecheck           # TypeScript check
+pnpm --filter portal test            # Unit tests (Vitest)
+pnpm --filter portal test:e2e        # E2E tests (Playwright)
+pnpm --filter portal lint            # ESLint
+pnpm --filter portal typecheck       # TypeScript check
 
 # Backend tests
-cd backend && npm test      # Jest tests
+pnpm --filter backend test           # Jest tests
 
 # Flutter tests
 cd apps/flutter && flutter test    # Unit + widget tests

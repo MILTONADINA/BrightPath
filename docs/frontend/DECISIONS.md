@@ -1,5 +1,7 @@
 # Frontend Decisions
 
+> **ARCHIVED** — This document reflects decisions made before the UI migration to MUI (March 2026). For current architecture decisions, see `docs/MIGRATION_UI_MUI.md` and `CLAUDE.md` Rule 1 (MUI-only).
+
 > Last Updated: 2026-01-17
 
 ## Architecture Decisions

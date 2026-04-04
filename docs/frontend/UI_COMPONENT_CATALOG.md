@@ -1,10 +1,12 @@
 # UI Component Catalog
 
+> **Updated April 2026**: All UI components in `src/components/ui/` are now MUI-based wrappers. The shadcn/ui originals have been fully replaced. 11 unused components were deleted. See `docs/MIGRATION_UI_MUI.md`.
+
 > Last Updated: 2026-01-17
 
 ## UI Primitives (`src/components/ui/`)
 
-60 base components from shadcn/ui:
+MUI-based wrapper components (migrated from shadcn/ui):
 
 | Component | File | Purpose |
 |-----------|------|---------|

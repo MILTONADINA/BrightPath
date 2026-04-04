@@ -21,7 +21,7 @@ import Box from "@mui/material/Box";
 interface Assignment { id: string; title: string; status?: string; due_date?: string; assignment_type?: string; course?: { name: string }; class?: { name: string }; submission_count?: number; graded_count?: number; }
 
 export default function AssignmentsDashboard() {
-  const { data: assignments, isLoading, } = useTeacherAssignments();
+  const { data: assignments, isLoading, error, } = useTeacherAssignments();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

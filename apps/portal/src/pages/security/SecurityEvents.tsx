@@ -54,7 +54,7 @@ export default function SecurityEvents() {
   );
   const [activeTab, setActiveTab] = useState("all");
 
-  const { events, isLoading, resolveEvent } = useSecurityEvents({
+  const { events, isLoading, error, resolveEvent } = useSecurityEvents({
     severity: severityFilter,
     resolved: activeTab === "resolved" ? true : activeTab === "unresolved" ? false : undefined,
   });

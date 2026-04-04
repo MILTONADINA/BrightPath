@@ -24,7 +24,7 @@ interface Room { id: string; room_number: string; floor?: number; capacity: numb
 interface BoardingStats { totalDormitories: number; totalRooms: number; totalCapacity: number; occupiedBeds: number; availableBeds: number; occupancyRate: number; pendingExeats: number; studentsOnExeat: number; }
 
 export default function DormitoryManagement() {
-  const { data: dormitories, isLoading, } = useDormitories();
+  const { data: dormitories, isLoading, error, } = useDormitories();
   const { data: rooms, } = useDormitoryRooms();
   const { data: stats, } = useBoardingStats();
 

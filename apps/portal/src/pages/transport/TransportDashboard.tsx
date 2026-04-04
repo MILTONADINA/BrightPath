@@ -21,7 +21,7 @@ import Box from "@mui/material/Box";
 interface TransportRoute { id: string; name: string; vehicle_number?: string; driver_name?: string; capacity: number; current_passengers?: number; monthly_fee: number; is_active: boolean; stops?: Array<{ id: string }> }
 
 export default function TransportDashboard() {
-  const { data: routes, isLoading, } = useTransportRoutes();
+  const { data: routes, isLoading, error, } = useTransportRoutes();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

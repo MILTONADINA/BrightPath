@@ -28,7 +28,7 @@ export default function AcademicDataManager() {
   const { data: years, isLoading: yearsLoading, } = useAcademicYears();
   const { data: terms, isLoading: termsLoading, } = useTerms();
   const { data: programs, isLoading: programsLoading, } = usePrograms();
-  const { data: courses, isLoading: coursesLoading, } = useCourses();
+  const { data: courses, isLoading: coursesLoading, error, } = useCourses();
 
   const isLoading = yearsLoading || termsLoading || programsLoading || coursesLoading;
 

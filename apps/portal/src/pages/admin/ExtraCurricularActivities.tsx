@@ -75,7 +75,7 @@ export default function ExtraCurricularActivities() {
     max_participants: 30,
   });
 
-  const { data: activities, isLoading, } = useActivities(
+  const { data: activities, isLoading, error, } = useActivities(
     category !== "all" ? { category } : undefined
   );
   const { data: stats, } = useActivitiesStats();

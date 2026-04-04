@@ -66,7 +66,7 @@ export default function BackupRestoreConsole() {
   const [isCreatingBackup, setIsCreatingBackup] = useState(false);
 
   // Use hooks instead of inline Supabase calls
-  const { data: savedBackups, isLoading, } = usePlatformSettingsValue<BackupRecord[]>("backup_history");
+  const { data: savedBackups, isLoading, error, } = usePlatformSettingsValue<BackupRecord[]>("backup_history");
   const saveMutation = useSavePlatformSettingsValue();
 
   const backups = savedBackups || generateMockBackups();

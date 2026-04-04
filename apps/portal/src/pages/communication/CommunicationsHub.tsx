@@ -21,7 +21,7 @@ import Box from "@mui/material/Box";
 interface Communication { id: string; type: string; subject?: string; body: string; status: string; created_at: string; sent_at?: string; recipient_count?: number; }
 
 export default function CommunicationsHub() {
-  const { data: communications, isLoading, } = useCommunications(50);
+  const { data: communications, isLoading, error, } = useCommunications(50);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

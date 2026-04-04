@@ -28,7 +28,7 @@ export default function BorrowingHistory() {
   const [borrowerId, setBorrowerId] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
 
-  const { data: history, isLoading, } = useBorrowingHistory({
+  const { data: history, isLoading, error, } = useBorrowingHistory({
     borrowerType,
     borrowerId: borrowerId || undefined,
     status: statusFilter,

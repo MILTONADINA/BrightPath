@@ -22,7 +22,7 @@ interface Subject { id: string; code: string; name: string; description?: string
 interface OptionGroup { id: string; category: string; subjects_count: number }
 
 export default function SubjectCatalogManager() {
-  const { data: subjects, isLoading, } = useSubjects();
+  const { data: subjects, isLoading, error, } = useSubjects();
   const { data: optionGroups, } = useOptionGroups();
   const deleteSubject = useDeleteSubject();
 

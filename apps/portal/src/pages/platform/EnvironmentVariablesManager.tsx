@@ -56,7 +56,7 @@ export default function EnvironmentVariablesManager() {
   const [filterCategory, setFilterCategory] = useState<string>("all");
 
   // Use hooks instead of inline Supabase calls
-  const { data: savedVariables, isLoading, } = usePlatformSettingsValue<EnvVariable[]>("environment_variables");
+  const { data: savedVariables, isLoading, error, } = usePlatformSettingsValue<EnvVariable[]>("environment_variables");
   const saveMutation = useSavePlatformSettingsValue();
 
   const variables = savedVariables || DEFAULT_VARIABLES;

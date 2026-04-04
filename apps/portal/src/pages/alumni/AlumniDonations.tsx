@@ -28,7 +28,7 @@ interface AlumniStats { totalAlumni: number; activeAlumni: number; totalDonation
 export default function AlumniDonations() {
   const [year, setYear] = useState<number | undefined>(new Date().getFullYear());
   
-  const { data: donations, isLoading, } = useAlumniDonations({});
+  const { data: donations, isLoading, error, } = useAlumniDonations({});
   const { data: donationStats, } = useAlumniDonationStats(year);
   const { data: alumniStats, } = useAlumniStatistics();
 

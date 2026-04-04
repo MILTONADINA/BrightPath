@@ -22,7 +22,7 @@ import Box from "@mui/material/Box";
 interface ImpersonationLog { id: string; impersonator?: { first_name?: string; last_name?: string }; impersonated?: { first_name?: string; last_name?: string }; reason?: string; started_at: string; ended_at?: string }
 
 export default function ImpersonationAuditDashboard() {
-  const { data: logs, isLoading, } = useImpersonationAudit({ limit: 50 });
+  const { data: logs, isLoading, error, } = useImpersonationAudit({ limit: 50 });
   const { data: stats, } = useImpersonationStats("30d");
   const endImpersonation = useEndImpersonation();
 

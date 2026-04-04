@@ -65,7 +65,7 @@ export default function ReferralProgramManager() {
   const [newPartner, setNewPartner] = useState({ name: "", email: "", commission_rate: 10 });
 
   // Use hooks instead of inline Supabase calls
-  const { data: partners, isLoading, } = usePlatformSettingsValue<Partner[]>("referral_partners");
+  const { data: partners, isLoading, error, } = usePlatformSettingsValue<Partner[]>("referral_partners");
   const { data: referrals, } = usePlatformSettingsValue<Referral[]>("referrals");
   const saveMutation = useSavePlatformSettingsArrayItem<Partner>();
 

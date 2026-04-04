@@ -71,7 +71,7 @@ export default function CurrencyLocalizationSettings() {
   const { data: savedCurrencies } = usePlatformSettingsValue<Currency[]>("currencies");
   const { data: savedLanguages } = usePlatformSettingsValue<Language[]>("languages");
   const { data: savedDefaultCurrency, } = usePlatformSettingsValue<string>("default_currency");
-  const { data: savedDefaultLanguage, } = usePlatformSettingsValue<string>("default_language");
+  const { data: savedDefaultLanguage, error, } = usePlatformSettingsValue<string>("default_language");
   const saveMutation = useSavePlatformSettingsValue();
 
   const [currencies, setCurrencies] = useState<Currency[]>(DEFAULT_CURRENCIES);

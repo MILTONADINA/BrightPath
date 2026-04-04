@@ -23,7 +23,7 @@ interface LibraryBook { id: string; title: string; author: string; category?: st
 interface LibraryBorrowing { id: string; book_id: string; borrowed_at: string; due_date: string; returned_at?: string; fine_amount?: number }
 
 export default function LibraryManagementPage() {
-  const { data: books, isLoading: booksLoading, } = useLibraryBooks();
+  const { data: books, isLoading: booksLoading, error, } = useLibraryBooks();
   const { data: borrowings } = useLibraryBorrowings();
 
   const isLoading = booksLoading || transLoading;

@@ -20,49 +20,55 @@ export class PaymentsService {
       throw new ForbiddenException('User does not have a tenant assigned');
     }
 
-    // Overpayment guard: if invoice_id is provided, check balance
-    if (data.invoice_id) {
-      const invoice = await this.prisma.invoices.findFirst({
-        where: { id: data.invoice_id as string, tenant_id: user.tenant_id, deleted_at: null },
-      });
-      if (!invoice) {
-        throw new NotFoundException('Invoice not found or has been deleted');
-      }
-      const totalPaid = Number(invoice.amount_paid ?? 0);
-      const totalAmount = Number(invoice.total_amount ?? 0);
-      const outstanding = totalAmount - totalPaid;
-      if (Number(data.amount) > outstanding && outstanding >= 0) {
-        throw new BadRequestException(
-          `Payment amount (${data.amount}) exceeds outstanding balance (${outstanding}). Maximum payable: ${outstanding}`,
-        );
-      }
-    }
+    const tenantId = user.tenant_id;
 
-    // Idempotency: reject duplicate payment_reference within the same tenant
-    if (data.payment_reference) {
-      const existing = await this.prisma.payments.findFirst({
-        where: {
-          payment_reference: data.payment_reference as string,
-          tenant_id: user.tenant_id,
+    const payment = await this.prisma.$transaction(async (tx) => {
+      // 1. Overpayment guard: if invoice_id is provided, check balance
+      if (data.invoice_id) {
+        const invoice = await tx.invoices.findFirst({
+          where: { id: data.invoice_id as string, tenant_id: tenantId, deleted_at: null },
+        });
+        if (!invoice) {
+          throw new NotFoundException('Invoice not found or has been deleted');
+        }
+        const totalPaid = Number(invoice.amount_paid ?? 0);
+        const totalAmount = Number(invoice.total_amount ?? 0);
+        const outstanding = totalAmount - totalPaid;
+        if (Number(data.amount) > outstanding && outstanding >= 0) {
+          throw new BadRequestException(
+            `Payment amount (${data.amount}) exceeds outstanding balance (${outstanding}). Maximum payable: ${outstanding}`,
+          );
+        }
+      }
+
+      // 2. Idempotency: reject duplicate payment_reference within the same tenant
+      if (data.payment_reference) {
+        const existing = await tx.payments.findFirst({
+          where: {
+            payment_reference: data.payment_reference as string,
+            tenant_id: tenantId,
+          },
+          select: { id: true },
+        });
+        if (existing) {
+          throw new BadRequestException(
+            `Duplicate payment: a payment with reference '${data.payment_reference}' already exists`,
+          );
+        }
+      }
+
+      // 3. Create the payment
+      return tx.payments.create({
+        data: {
+          ...data,
+          tenant_id: tenantId,
         },
-        select: { id: true },
       });
-      if (existing) {
-        throw new BadRequestException(
-          `Duplicate payment: a payment with reference '${data.payment_reference}' already exists`,
-        );
-      }
-    }
-
-    const payment = await this.prisma.payments.create({
-      data: {
-        ...data,
-        tenant_id: user.tenant_id,
-      },
     });
 
+    // 4. Audit log (fire and forget, outside transaction)
     this.auditService.log({
-      tenantId: user.tenant_id,
+      tenantId,
       userId,
       action: 'CREATE',
       resourceType: 'Payment',

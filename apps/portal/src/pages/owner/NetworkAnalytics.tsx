@@ -233,7 +233,7 @@ export default function NetworkAnalytics() {
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <Box sx={{ width: '128px', bgcolor: 'action.hover', borderRadius: '9999px', height: '8px' }}>
                               <Box
-                                sx={{ bgcolor: 'primary.main', height: 8, borderRadius: '50%', width: `${(item.count / (aggregatedReport?.total_students || 1)) * 100}%` }}}
+                                sx={{ bgcolor: 'primary.main', height: 8, borderRadius: '50%', width: `${(item.count / (aggregatedReport?.total_students || 1)) * 100}%` }}
                               />
                             </Box>
                             <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, width: 48, textAlign: 'right' }}>
@@ -262,7 +262,7 @@ export default function NetworkAnalytics() {
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <Box sx={{ width: '128px', bgcolor: 'action.hover', borderRadius: '9999px', height: '8px' }}>
                               <Box
-                                sx={{ bgcolor: 'primary.main', height: 8, borderRadius: '50%', width: `${(item.amount / (aggregatedReport?.total_revenue || 1)) * 100}%` }}}
+                                sx={{ bgcolor: 'primary.main', height: 8, borderRadius: '50%', width: `${(item.amount / (aggregatedReport?.total_revenue || 1)) * 100}%` }}
                               />
                             </Box>
                             <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, width: 80, textAlign: 'right' }}>

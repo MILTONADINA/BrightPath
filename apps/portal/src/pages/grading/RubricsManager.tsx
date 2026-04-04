@@ -21,7 +21,7 @@ import Box from "@mui/material/Box";
 interface GradingRubric { id: string; name: string; description?: string; max_points?: number; is_template?: boolean; is_active?: boolean; created_at: string }
 
 export default function RubricsManager() {
-  const { data: rubrics, isLoading, } = useRubrics();
+  const { data: rubrics, isLoading, error, } = useRubrics();
   const deleteRubric = useDeleteRubric();
 
   if (isLoading) {

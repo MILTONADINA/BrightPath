@@ -37,7 +37,7 @@ export default function ChangelogManager() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ChangelogEntry | null>(null);
 
-  const { data: entries, isLoading, } = useChangelogEntries();
+  const { data: entries, isLoading, error, } = useChangelogEntries();
   const saveMutation = useSaveChangelogEntry();
   const deleteMutation = useDeleteChangelogEntry();
   const publishMutation = usePublishChangelogEntry();

@@ -24,7 +24,7 @@ interface Borrowing { id: string; borrowed_at: string; due_date: string; returne
 
 export default function LibraryDashboard() {
   const { data: books, isLoading: booksLoading, } = useLibraryBooks();
-  const { data: borrowings, isLoading: borrowingsLoading, } = useLibraryBorrowings();
+  const { data: borrowings, isLoading: borrowingsLoading, error, } = useLibraryBorrowings();
   const { data: stats, } = useLibraryStats();
 
   const isLoading = booksLoading || borrowingsLoading;

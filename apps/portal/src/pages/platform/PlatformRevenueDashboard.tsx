@@ -41,7 +41,7 @@ export default function PlatformRevenueDashboard() {
   const { data: revenueByPlan } = useRevenueByPlan();
   const { data: revenueByCountry } = useRevenueByCountry();
   const { data: topTenants } = useTopPayingTenants();
-  const { data: outstandingData } = useOutstandingInvoices();
+  const { data: outstandingData, error, } = useOutstandingInvoices();
 
   const isLoading = mrrLoading || revenueLoading || planLoading || countryLoading || tenantsLoading || outstandingLoading;
 

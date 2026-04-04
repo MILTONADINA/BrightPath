@@ -111,7 +111,7 @@ export default function SupportTicketsDashboard() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
 
   // Use hooks instead of inline Supabase calls
-  const { data: tickets, isLoading, } = usePlatformSettingsValue<SupportTicket[]>("support_tickets");
+  const { data: tickets, isLoading, error, } = usePlatformSettingsValue<SupportTicket[]>("support_tickets");
   const saveMutation = useSavePlatformSettingsArrayItem<SupportTicket>();
 
   const ticketsList = tickets || DEFAULT_TICKETS;

@@ -19,7 +19,7 @@ import Box from "@mui/material/Box";
 interface PricingTier { id: string; name: string; display_name: string; price_monthly: number; price_annual?: number; currency: string; max_students?: number; features?: string[] }
 
 export default function PricingTiersPage() {
-  const { data: tiers, isLoading, } = usePricingTiers();
+  const { data: tiers, isLoading, error, } = usePricingTiers();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

@@ -67,6 +67,14 @@ export default function OwnerPolicies() {
   } = useOwnerPolicies({ organizationId: selectedOrgId });
 
   const handleCreate = () => {
+    if (!selectedOrgId) {
+      toast({
+        title: "No organization selected",
+        description: "Please select an organization first",
+        variant: "destructive",
+      });
+      return;
+    }
     try {
       JSON.parse(formData.template_data);
       createTemplate({

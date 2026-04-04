@@ -69,7 +69,7 @@ export default function GuardianManagement() {
     email_opt_in: true,
   });
 
-  const { data: guardians, isLoading, } = useGuardians();
+  const { data: guardians, isLoading, error, } = useGuardians();
   const createGuardian = useCreateGuardian();
 
   const handleCreate = () => {

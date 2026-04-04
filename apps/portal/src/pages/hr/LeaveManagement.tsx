@@ -22,7 +22,7 @@ import Box from "@mui/material/Box";
 interface LeaveRequest { id: string; leave_type: string; start_date: string; end_date: string; days_requested: number; status: string; reason?: string; }
 
 export default function LeaveManagement() {
-  const { data: allRequests, isLoading, } = useLeaveRequests();
+  const { data: allRequests, isLoading, error, } = useLeaveRequests();
   const { data: pending, } = useLeaveRequests("pending");
   const { data: approved, } = useLeaveRequests("approved");
 

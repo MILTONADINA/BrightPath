@@ -21,7 +21,7 @@ interface Asset { id: string; asset_name: string; serial_number?: string; status
 interface Category { id: string; category_name: string; }
 
 export default function AssetInventory() {
-  const { data: assetsResponse, isLoading, } = useAssets();
+  const { data: assetsResponse, isLoading, error, } = useAssets();
   const { data: categories, } = useAssetCategories();
 
   if (isLoading) {

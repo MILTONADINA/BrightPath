@@ -51,7 +51,7 @@ export default function AcademicStanding() {
   const { user, } = useAuth();
 
   // Use existing hook instead of inline query
-  const { data: gpaRecordsData, isLoading, } = useStudentGPARecords(user?.id);
+  const { data: gpaRecordsData, isLoading, error, } = useStudentGPARecords(user?.id);
   
   // Transform data to include term_name from joined terms
   const gpaRecords: GPARecord[] = (gpaRecordsData || []).map((record: GPARecord) => ({

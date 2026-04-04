@@ -42,27 +42,29 @@ export class AttendanceService {
   }
 
   async upsertEntry(data: Prisma.attendance_entriesUncheckedCreateInput, tenantId: string) {
-    // Check if entry exists for this record and student (tenant-scoped)
-    const existing = await this.prisma.attendance_entries.findFirst({
-      where: {
-        attendance_record_id: data.attendance_record_id,
-        student_id: data.student_id,
-        tenant_id: tenantId,
-      },
-    });
-
-    if (existing) {
-      return this.prisma.attendance_entries.update({
-        where: { id: existing.id },
-        data: {
-          status: data.status,
-          notes: data.notes,
-          arrival_time: data.arrival_time,
+    return this.prisma.$transaction(async (tx) => {
+      // Check if entry exists for this record and student (tenant-scoped)
+      const existing = await tx.attendance_entries.findFirst({
+        where: {
+          attendance_record_id: data.attendance_record_id,
+          student_id: data.student_id,
+          tenant_id: tenantId,
         },
       });
-    }
 
-    return this.prisma.attendance_entries.create({ data: { ...data, tenant_id: tenantId } });
+      if (existing) {
+        return tx.attendance_entries.update({
+          where: { id: existing.id },
+          data: {
+            status: data.status,
+            notes: data.notes,
+            arrival_time: data.arrival_time,
+          },
+        });
+      }
+
+      return tx.attendance_entries.create({ data: { ...data, tenant_id: tenantId } });
+    });
   }
 
   async validateStudentEnrollments(studentIds: string[], classId: string, tenantId: string): Promise<void> {

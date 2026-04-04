@@ -49,7 +49,7 @@ export default function CustomReportBuilder() {
   const [previewLoading, setPreviewLoading] = useState(false);
 
   // Use hook instead of inline query
-  const { data: reports, isLoading, } = useCustomReports();
+  const { data: reports, isLoading, error, } = useCustomReports();
   const { saveReport, deleteReport } = useCustomReportMutations();
 
   // Save report

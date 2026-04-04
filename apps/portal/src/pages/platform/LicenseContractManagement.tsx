@@ -71,7 +71,7 @@ export default function LicenseContractManagement() {
   const [editing, setEditing] = useState<Contract | null>(null);
 
   // Use hooks instead of inline Supabase calls
-  const { data: savedContracts, isLoading, } = usePlatformSettingsValue<Contract[]>("contracts");
+  const { data: savedContracts, isLoading, error, } = usePlatformSettingsValue<Contract[]>("contracts");
   const saveMutation = useSavePlatformSettingsValue();
 
   const contracts = savedContracts || DEFAULT_CONTRACTS;

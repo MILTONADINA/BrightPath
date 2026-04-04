@@ -20,7 +20,7 @@ import Box from "@mui/material/Box";
 interface Guardian { id: string; first_name: string; last_name: string; title?: string; phone_primary: string; email?: string; occupation?: string; preferred_contact_method?: string; sms_opt_in?: boolean; email_opt_in?: boolean; }
 
 export default function GuardiansManager() {
-  const { data: guardians, isLoading, } = useGuardians();
+  const { data: guardians, isLoading, error, } = useGuardians();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

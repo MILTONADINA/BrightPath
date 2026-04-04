@@ -47,6 +47,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useRubrics, useCreateRubric, useDeleteRubric } from "@/hooks/useRubrics";
+import { toast } from "sonner";
 
 import Box from "@mui/material/Box";
 
@@ -55,6 +56,7 @@ export default function RubricsManagement() {
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [deleteRubricId, setDeleteRubricId] = useState<string | null>(null);
+  const [editRubricId, setEditRubricId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -62,7 +64,7 @@ export default function RubricsManagement() {
     is_template: false,
   });
 
-  const { data: rubrics, isLoading, } = useRubrics();
+  const { data: rubrics, isLoading, error, } = useRubrics();
   const createMutation = useCreateRubric();
   const deleteMutation = useDeleteRubric();
 
@@ -225,12 +227,29 @@ export default function RubricsManagement() {
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right' }}>
                       <Tooltip title="Edit Rubric">
-                        <IconButton size="small" onClick={() => {}} aria-label={`Edit ${rubric.name}`}>
+                        <IconButton size="small" onClick={() => {
+                          setFormData({
+                            name: rubric.name,
+                            description: rubric.description || "",
+                            max_points: rubric.max_points,
+                            is_template: rubric.is_template,
+                          });
+                          setEditRubricId(rubric.id);
+                          setIsCreateDialogOpen(true);
+                        }} aria-label={`Edit ${rubric.name}`}>
                           <EditIcon sx={{ height: 16, width: 16 }} />
                         </IconButton>
                       </Tooltip>
                       <Tooltip title="Duplicate Rubric">
-                        <IconButton size="small" onClick={() => {}} aria-label={`Duplicate ${rubric.name}`}>
+                        <IconButton size="small" onClick={() => {
+                          createMutation.mutate({
+                            name: `${rubric.name} (Copy)`,
+                            description: rubric.description || "",
+                            max_points: rubric.max_points,
+                            is_template: rubric.is_template,
+                          });
+                          toast.success(`Duplicated "${rubric.name}"`);
+                        }} aria-label={`Duplicate ${rubric.name}`}>
                           <ContentCopyIcon sx={{ height: 16, width: 16 }} />
                         </IconButton>
                       </Tooltip>
@@ -268,12 +287,15 @@ export default function RubricsManagement() {
       </Card>
 
       {/* Create Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+      <Dialog open={isCreateDialogOpen} onOpenChange={(open) => {
+        setIsCreateDialogOpen(open);
+        if (!open) { setEditRubricId(null); resetForm(); }
+      }}>
         <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
           <DialogHeader>
-            <DialogTitle>Create Rubric</DialogTitle>
+            <DialogTitle>{editRubricId ? "Edit Rubric" : "Create Rubric"}</DialogTitle>
             <DialogDescription>
-              Create a new grading rubric. You can add criteria after creation.
+              {editRubricId ? "Update the rubric details below." : "Create a new grading rubric. You can add criteria after creation."}
             </DialogDescription>
           </DialogHeader>
           <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
@@ -328,7 +350,7 @@ export default function RubricsManagement() {
               Cancel
             </Button>
             <Button onClick={handleCreate} disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Creating..." : "Create Rubric"}
+              {createMutation.isPending ? "Saving..." : editRubricId ? "Save Changes" : "Create Rubric"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -304,7 +304,7 @@ function SchoolAdminSignup() {
               variant="outlined"
               onClick={() => handleSocialSignup("azure")}
               startIcon={
-                <FaMicrosoft style={{ color: "#00A4EF", fontSize: 16 }} />
+                <Box component="span" sx={{ color: "#00A4EF", fontSize: 16, display: "flex" }}><FaMicrosoft /></Box>
               }
               sx={{
                 height: 44,

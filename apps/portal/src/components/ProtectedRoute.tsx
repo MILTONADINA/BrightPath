@@ -120,150 +120,17 @@ export function ProtectedRoute({ requiredRole, allowedRoles }: ProtectedRoutePro
     }
   }
 
-  // Check if profile setup is complete
-  // For Group Owners, school_id can be null (they manage the group, not a single school)
-  // So we only require tenant_id to be set. If onboarding was marked complete, allow access.
+  // Tenant check: users with tenant_id pass through to dashboard.
+  // The SetupChecklist on the dashboard handles remaining configuration.
+  // Users WITHOUT tenant_id are sent to /setup-required for recovery.
   if (!profile?.tenant_id) {
-    // No tenant_id means incomplete setup
-    // If we're on any onboarding route, always show the Setup Wizard
+    // Allow onboarding routes (user explicitly navigated there)
     if (location.pathname.startsWith("/onboarding")) {
       return <SetupWizard />;
     }
 
-    // Check if user has incomplete onboarding - redirect them to resume
-    if (shouldRedirectOnboarding && onboardingRedirectPath) {
-      return <Navigate to={onboardingRedirectPath} replace />;
-    }
-
-    // For non-onboarding routes, validate onboarding completion
-    // This ensures users complete required steps before accessing main app
-    if (profile?.tenant_id) {
-      // Validate onboarding asynchronously (don't block, but show warning if needed)
-      import("@/lib/onboarding/onboardingValidation")
-        .then(({ validateOnboardingCompletion }) => {
-          validateOnboardingCompletion(user.id, profile.tenant_id)
-            .then((validation) => {
-              if (
-                !validation.canProceed &&
-                validation.missingRequiredSteps.length > 0
-              ) {
-                // Redirect to onboarding if required steps missing
-                prodConsole.warn(
-                  "Required onboarding steps missing:",
-                  validation.missingRequiredSteps
-                );
-                // Note: This is handled by the onboarding redirect logic above
-              }
-            })
-            .catch(() => {
-              // Silent fail - don't block user
-            });
-        })
-        .catch(() => {
-          // Silent fail if validation module not available
-        });
-    }
-
-    // Admin/school_admin/principal roles can access SetupWizard or resume onboarding
-    const canSetupSchool =
-      hasRole("admin") || hasRole("school_admin") || hasRole("principal");
-    if (canSetupSchool) {
-      // During the grace period, avoid flashing an error and show a loader instead
-      if (!showSetupError) {
-        return (
-          <Box
-            sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}
-            role="status"
-            aria-label="Loading"
-          >
-            <CircularProgress
-              sx={{ height: { md: 32 }, width: { md: 32 }, animation: 'spin 1s linear infinite', color: 'primary.main' ,  height: '48px', width: '48px' }}
-              aria-hidden="true"
-            />
-            <span className="sr-only">Loading...</span>
-          </Box>
-        );
-      }
-
-      // For users who can set up (school admins), offer to resume/continue setup
-      return (
-        <Box
-          sx={{ p: { md: 2 } ,  display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', p: 3 }}
-          role="alert"
-        >
-          <Alert sx={{ maxWidth: 'md' }}>
-            <AlertDescription sx={{ textAlign: 'center', display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
-              <Box component="h2" sx={{ fontSize: { md: '1.25rem' } ,  fontSize: '1.875rem', fontWeight: 700 }}>
-                Complete Your Setup
-              </Box>
-              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' ,  fontSize: '1rem' }}>
-                Your account setup is incomplete. You can continue where you
-                left off.
-              </Box>
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                <Button
-                  onClick={() =>
-                    (window.location.href = "/onboarding/school-admin")
-                  }
-                  sx={{ width: '100%' }}
-                >
-                  Continue Setup
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => (window.location.href = "/resume-signup")}
-                  sx={{ width: '100%' }}
-                >
-                  Resume Signup
-                </Button>
-              </Box>
-            </AlertDescription>
-          </Alert>
-        </Box>
-      );
-    }
-
-    // During the grace period, avoid flashing an error and show a loader instead
-    if (!showSetupError) {
-      return (
-        <Box
-          sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}
-          role="status"
-          aria-label="Loading"
-        >
-          <CircularProgress
-            sx={{ height: { md: 32 }, width: { md: 32 }, animation: 'spin 1s linear infinite', color: 'primary.main' ,  height: '48px', width: '48px' }}
-            aria-hidden="true"
-          />
-          <span className="sr-only">Loading...</span>
-        </Box>
-      );
-    }
-
-    // Students, parents, and other staff should contact their admin
-    return (
-      <Box
-        sx={{ p: { md: 2 } ,  display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', p: 3 }}
-        role="alert"
-      >
-        <Alert variant="destructive" sx={{ maxWidth: 'md' }}>
-          <AlertDescription sx={{ textAlign: 'center', display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
-            <Box component="h2" sx={{ fontSize: { md: '1.25rem' } ,  fontSize: '1.875rem', fontWeight: 700 }}>
-              Account Setup Incomplete
-            </Box>
-            <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' ,  fontSize: '1rem' }}>
-              Your account has not been properly set up by your institution's
-              administrator. Please contact your school's IT department or
-              administration to complete your account setup.
-            </Box>
-            <Box component="p" sx={{ fontSize: { md: '0.75rem' }, color: 'text.secondary' ,  fontSize: '1rem' }}>
-              Staff members should be added by administrators with proper school
-              and role assignments.
-            </Box>
-          </AlertDescription>
-        </Alert>
-      </Box>
-    );
+    // No tenant_id and not on onboarding route → send to setup-required
+    return <Navigate to="/setup-required" replace />;
   }
 
   if (requiredRole && !hasRole(requiredRole)) {

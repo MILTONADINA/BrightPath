@@ -4,6 +4,7 @@ import { FeeStructuresService } from './finance/fee-structures.service';
 import { InvoicesService } from './finance/invoices.service';
 import { PaymentsService } from './finance/payments.service';
 import { ReconciliationService } from './finance/reconciliation.service';
+import { RefundsService } from './finance/refunds.service';
 import { PrismaService } from './prisma/prisma.service';
 import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
@@ -19,6 +20,7 @@ describe('FinanceController', () => {
         { provide: InvoicesService, useValue: {} },
         { provide: PaymentsService, useValue: {} },
         { provide: ReconciliationService, useValue: {} },
+        { provide: RefundsService, useValue: {} },
         { provide: PrismaService, useValue: {} },
       ],
     })

@@ -41,7 +41,7 @@ export default function ApiKeysManagement() {
   const [newKeyPermissions, setNewKeyPermissions] = useState<string[]>(["read"]);
   const [generatedKey, setGeneratedKey] = useState<string | null>(null);
 
-  const { data: apiKeys, isLoading, } = useApiKeys();
+  const { data: apiKeys, isLoading, error, } = useApiKeys();
   const createKeyMutation = useCreateApiKey();
   const deleteKeyMutation = useDeleteApiKey();
   const toggleKeyMutation = useToggleApiKey();

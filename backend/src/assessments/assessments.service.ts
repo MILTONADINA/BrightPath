@@ -120,7 +120,7 @@ export class AssessmentsService {
     // Let's assume 50% for now.
     // Need per-grade percentage.
     const passed = grades.filter(
-      (g) => Number(g.marks_obtained) / g.max_marks >= 0.5,
+      (g) => (g.max_marks && g.max_marks > 0 ? Number(g.marks_obtained) / g.max_marks : 0) >= 0.5,
     ).length;
     const passRate = (passed / grades.length) * 100;
 

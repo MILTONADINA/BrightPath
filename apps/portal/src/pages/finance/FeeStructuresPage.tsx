@@ -22,7 +22,7 @@ interface FeeStructure { id: string; name: string; description?: string; amount:
 interface FeeStats { totalInvoiced: number; totalCollected: number; totalOutstanding: number; collectionRate: number; invoiceCount: number; paidInvoices: number; overdueInvoices: number; }
 
 export default function FeeStructuresPage() {
-  const { data: structures, isLoading, } = useFeeStructures();
+  const { data: structures, isLoading, error, } = useFeeStructures();
   const { data: stats, } = useFeeStats();
 
   if (isLoading) {

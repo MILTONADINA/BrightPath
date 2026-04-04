@@ -65,7 +65,7 @@ export default function InstitutionLevelManager() {
   const { toast, } = useToast();
 
   // Use hooks instead of inline Supabase calls
-  const { data: settings, isLoading, } = usePlatformSettingsValue<Record<string, boolean>>("institution_levels_enabled");
+  const { data: settings, isLoading, error, } = usePlatformSettingsValue<Record<string, boolean>>("institution_levels_enabled");
   const saveMutation = useSavePlatformSettingsValue();
   const { data: tenantCounts, } = useTenantCountsByLevel();
 

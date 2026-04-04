@@ -23,7 +23,7 @@ interface ParentStudentLink { id: string; relationship?: string; is_primary?: bo
 
 export default function ParentStudentLinksPage() {
   const { user, } = useAuth();
-  const { data: links, isLoading, } = useParentStudentLinks(user?.id || "");
+  const { data: links, isLoading, error, } = useParentStudentLinks(user?.id || "");
   const deleteLink = useDeleteParentStudentLink();
 
   if (isLoading) {

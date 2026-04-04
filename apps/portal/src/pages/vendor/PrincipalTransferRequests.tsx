@@ -51,7 +51,7 @@ interface DecisionDialog {
 export default function PrincipalTransferRequests() {
   const [decisionDialog, setDecisionDialog] = useState<DecisionDialog | null>(null);
 
-  const { data: requests, isLoading, } = usePendingTransferRequests();
+  const { data: requests, isLoading, error, } = usePendingTransferRequests();
   const decideRequest = useDecideTransferRequest();
 
   const handleDecision = () => {

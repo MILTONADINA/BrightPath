@@ -59,7 +59,7 @@ export default function GDPRDataExportTools() {
   const [newRequest, setNewRequest] = useState({ tenant_name: "", requester_email: "", type: "export" as DataRequest["type"] });
 
   // Use hooks instead of inline Supabase calls
-  const { data: requests, isLoading, } = usePlatformSettingsValue<DataRequest[]>("gdpr_requests");
+  const { data: requests, isLoading, error, } = usePlatformSettingsValue<DataRequest[]>("gdpr_requests");
   const saveMutation = useSavePlatformSettingsArrayItem<DataRequest>();
 
   const requestsList = requests || DEFAULT_REQUESTS;

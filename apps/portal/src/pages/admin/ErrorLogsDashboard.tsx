@@ -22,7 +22,7 @@ import Box from "@mui/material/Box";
 interface ErrorLog { id: string; error_type: string; severity?: string; message: string; resolved?: boolean; created_at: string }
 
 export default function ErrorLogsDashboard() {
-  const { errors, isLoading, resolveError } = useErrorLogs();
+  const { errors, isLoading, resolveError, error, } = useErrorLogs();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

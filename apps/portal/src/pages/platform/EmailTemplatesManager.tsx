@@ -96,7 +96,7 @@ export default function EmailTemplatesManager() {
   const [filterType, setFilterType] = useState<string>("all");
 
   // Use hooks instead of inline Supabase calls
-  const { data: templates, isLoading, } = usePlatformSettingsValue<EmailTemplate[]>("email_templates");
+  const { data: templates, isLoading, error, } = usePlatformSettingsValue<EmailTemplate[]>("email_templates");
   const saveMutation = useSavePlatformSettingsArrayItem<EmailTemplate>();
   const deleteMutation = useDeletePlatformSettingsArrayItem<EmailTemplate>();
 

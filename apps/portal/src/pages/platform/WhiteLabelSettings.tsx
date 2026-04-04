@@ -62,7 +62,7 @@ export default function WhiteLabelSettings() {
   const [config, setConfig] = useState<WhiteLabelConfig>(DEFAULT_CONFIG);
 
   // Use hooks instead of inline Supabase calls
-  const { data: savedConfig, isLoading, } = usePlatformSettingsValue<WhiteLabelConfig>("whitelabel");
+  const { data: savedConfig, isLoading, error, } = usePlatformSettingsValue<WhiteLabelConfig>("whitelabel");
   const saveMutation = useSavePlatformSettingsValue();
 
   const handleSave = () => {

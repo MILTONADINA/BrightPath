@@ -21,7 +21,7 @@ import Box from "@mui/material/Box";
 interface SubscriptionPlan { id: string; name: string; description?: string; price_monthly?: number; price_annually?: number; is_active?: boolean; max_users?: number }
 
 export default function SubscriptionPlansManager() {
-  const { data: plans, isLoading, } = useSubscriptionPlans();
+  const { data: plans, isLoading, error, } = useSubscriptionPlans();
   const deletePlan = useDeleteSubscriptionPlan();
 
   if (isLoading) {

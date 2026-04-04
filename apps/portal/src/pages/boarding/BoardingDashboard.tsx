@@ -24,7 +24,7 @@ interface ExeatRequest { id: string; student_id: string; departure_date: string;
 
 export default function BoardingDashboard() {
   const { data: dormitories } = useDormitories();
-  const { data: exeatRequests } = useExeatRequests();
+  const { data: exeatRequests, error, } = useExeatRequests();
 
   const isLoading = dormLoading || exeatLoading;
 

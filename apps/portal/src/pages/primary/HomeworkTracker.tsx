@@ -54,10 +54,13 @@ const HomeworkTracker: React.FC = () => {
   const createHomeworkMutation = useCreateHomeworkAssignment();
 
   const handleCreateHomework = () => {
+    if (!tenantId || !user?.id) {
+      return;
+    }
     createHomeworkMutation.mutate({
         ...newHomework,
-        tenant_id: tenantId!,
-        assigned_by: user!.id,
+        tenant_id: tenantId,
+        assigned_by: user.id,
         status: 'active'
     }, {
         onSuccess: () => {

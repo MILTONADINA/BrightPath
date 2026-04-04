@@ -24,7 +24,7 @@ export default function NetworkAnalyticsDashboard() {
   const { data: orgsData } = useOrganizations();
   const orgId = (orgsData as Organization[] | undefined)?.[0]?.organization_id;
   const { data: analytics, isLoading: analyticsLoading, } = useNetworkAnalytics(orgId);
-  const { data: tenants, isLoading: tenantsLoading, } = useOrganizationTenants(orgId);
+  const { data: tenants, isLoading: tenantsLoading, error, } = useOrganizationTenants(orgId);
 
   const isLoading = orgsLoading || analyticsLoading || tenantsLoading;
 

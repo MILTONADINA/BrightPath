@@ -62,7 +62,7 @@ export default function InvoiceManagement() {
   const [filterStatus, setFilterStatus] = useState<string>("all");
 
   // Use existing hook instead of inline query
-  const { data: rawInvoices, isLoading, } = usePlatformInvoices();
+  const { data: rawInvoices, isLoading, error, } = usePlatformInvoices();
 
   // Transform invoices to match component's expected format
   const data = useMemo(() => {

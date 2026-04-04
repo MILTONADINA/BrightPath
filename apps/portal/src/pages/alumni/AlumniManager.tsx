@@ -24,7 +24,7 @@ interface Event { id: string; title: string; event_date: string; event_type?: st
 
 export default function AlumniManager() {
   const { data: alumni, isLoading: alumniLoading, } = useAlumni();
-  const { data: events, isLoading: eventsLoading, } = useAlumniEvents();
+  const { data: events, isLoading: eventsLoading, error, } = useAlumniEvents();
   const { data: stats, } = useAlumniStats();
 
   const isLoading = alumniLoading || eventsLoading;

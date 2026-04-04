@@ -19,7 +19,7 @@ import Box from "@mui/material/Box";
 interface DepartmentPreset { id: string; name: string; code: string; type?: string; description?: string; tags?: string[] }
 
 export default function DepartmentPresetsPage() {
-  const { data: presets, isLoading, } = useDepartmentPresets();
+  const { data: presets, isLoading, error, } = useDepartmentPresets();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

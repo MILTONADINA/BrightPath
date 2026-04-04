@@ -17,7 +17,7 @@ import Box from "@mui/material/Box";
 
 export default function SchoolOverviewDashboard() {
 
-  const { data: stats, isLoading, } = useSchoolStats();
+  const { data: stats, isLoading, error, } = useSchoolStats();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

@@ -77,7 +77,7 @@ export default function EmailSmsConfiguration() {
 
   // Use hooks instead of inline Supabase calls
   const { data: savedEmailSettings, isLoading: loadingEmail } = usePlatformSettingsValue<EmailSettings>("email_settings");
-  const { data: savedSmsSettings, isLoading: loadingSms } = usePlatformSettingsValue<SmsSettings>("sms_settings");
+  const { data: savedSmsSettings, isLoading: loadingSms, error, } = usePlatformSettingsValue<SmsSettings>("sms_settings");
   const saveMutation = useSavePlatformSettingsValue();
 
   const [emailSettings, setEmailSettings] = useState<EmailSettings>(DEFAULT_EMAIL);

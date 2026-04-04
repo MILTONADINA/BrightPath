@@ -56,7 +56,7 @@ export default function ErrorLogs() {
   const [activeTab, setActiveTab] = useState("all");
   const [selectedError, setSelectedError] = useState<(typeof errors)[0] | null>(null);
 
-  const { errors, isLoading, resolveError } = useErrorLogs();
+  const { errors, isLoading, resolveError, error, } = useErrorLogs();
 
   const filteredErrors = errors?.filter((error) => {
     if (activeTab === "unresolved") return !error.resolved;

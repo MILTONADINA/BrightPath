@@ -22,7 +22,7 @@ import Box from "@mui/material/Box";
 interface CourseMaterial { id: string; title: string; description?: string; file_name: string; file_path: string; file_size: number; file_type: string; category?: string; is_published?: boolean; download_count?: number; created_at: string }
 
 export default function CourseMaterialsPage() {
-  const { data: materials, isLoading, } = useCourseMaterials();
+  const { data: materials, isLoading, error, } = useCourseMaterials();
   const downloadMaterial = useDownloadCourseMaterial();
 
   if (isLoading) {

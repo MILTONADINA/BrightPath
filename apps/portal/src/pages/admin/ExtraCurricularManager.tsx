@@ -24,7 +24,7 @@ interface Session { id: string; session_date: string; start_time?: string; end_t
 interface Stats { totalActivities: number; activeActivities: number; totalParticipation: number; totalSessions: number; upcomingSessions: number; }
 
 export default function ExtraCurricularManager() {
-  const { data: activities, isLoading, } = useActivities();
+  const { data: activities, isLoading, error, } = useActivities();
   const { data: sessions, } = useActivitySessions({ upcoming: true });
   const { data: stats, } = useActivitiesStats();
 

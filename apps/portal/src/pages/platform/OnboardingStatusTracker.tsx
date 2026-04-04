@@ -34,7 +34,7 @@ export default function OnboardingStatusTracker() {
   const { toast, } = useToast();
 
   // Use hook instead of inline query
-  const { data: onboardingData, isLoading, } = useOnboardingStatus();
+  const { data: onboardingData, isLoading, error, } = useOnboardingStatus();
 
   const completeCount = onboardingData?.filter(t => t.status === "complete").length || 0;
   const inProgressCount = onboardingData?.filter(t => t.status === "in_progress").length || 0;

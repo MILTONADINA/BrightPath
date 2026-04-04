@@ -23,7 +23,7 @@ const _DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const dayColors: Record<string, string> = { monday: "bg-blue-100 text-blue-800", tuesday: "bg-green-100 text-green-800", wednesday: "bg-purple-100 text-purple-800", thursday: "bg-orange-100 text-orange-800", friday: "bg-pink-100 text-pink-800" };
 
 export default function TimetableDashboard() {
-  const { data: slots, isLoading, } = useTimetableSlots();
+  const { data: slots, isLoading, error, } = useTimetableSlots();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

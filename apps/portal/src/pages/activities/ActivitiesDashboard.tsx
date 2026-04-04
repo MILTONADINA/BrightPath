@@ -20,7 +20,7 @@ import Box from "@mui/material/Box";
 interface Activity { id: string; activity_name: string; activity_type?: string; status?: string; max_participants?: number; location?: string; _count?: { activity_participation: number }; }
 
 export default function ActivitiesDashboard() {
-  const { data: activities, isLoading, } = useActivities();
+  const { data: activities, isLoading, error, } = useActivities();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

@@ -77,7 +77,7 @@ export default function EventManagement() {
     is_all_day: false,
   });
 
-  const { data: events, isLoading, } = useEvents();
+  const { data: events, isLoading, error, } = useEvents();
   const { data: upcomingEvents } = useUpcomingEvents(undefined, 5);
   const createEvent = useCreateEvent();
   const deleteEvent = useDeleteEvent();

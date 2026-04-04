@@ -57,7 +57,7 @@ export default function IndustryAttachments() {
     end_date: "",
   });
 
-  const { data: attachments, isLoading, } = useIndustryAttachments();
+  const { data: attachments, isLoading, error, } = useIndustryAttachments();
   const createMutation = useCreateIndustryAttachment();
 
   const filteredAttachments = attachments?.filter(

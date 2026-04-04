@@ -23,7 +23,7 @@ interface CalendarEvent { id: string; title: string; description?: string; event
 export default function CalendarEventsPage() {
   const today = new Date().toISOString().split("T")[0];
   const nextMonth = addDays(new Date(), 30).toISOString().split("T")[0];
-  const { data: events, isLoading, } = useCalendarEvents(today, nextMonth);
+  const { data: events, isLoading, error, } = useCalendarEvents(today, nextMonth);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

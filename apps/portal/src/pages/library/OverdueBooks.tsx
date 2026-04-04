@@ -21,7 +21,7 @@ import Box from "@mui/material/Box";
 interface OverdueBook { id: string; book_title: string; borrower_name: string; borrower_type: string; due_date: string; borrowed_at: string; }
 
 export default function OverdueBooks() {
-  const { data: overdueBooks, isLoading, } = useOverdueBooks();
+  const { data: overdueBooks, isLoading, error, } = useOverdueBooks();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

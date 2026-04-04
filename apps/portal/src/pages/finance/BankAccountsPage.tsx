@@ -22,7 +22,7 @@ interface BankAccount { id: string; name: string; bank_name: string; account_num
 interface Transaction { id: string; amount: number; transaction_type: string; description?: string; transaction_date: string; bank_accounts?: { name: string }; }
 
 export default function BankAccountsPage() {
-  const { data: accounts, isLoading, } = useBankAccounts();
+  const { data: accounts, isLoading, error, } = useBankAccounts();
   const { data: transactions, } = useBankTransactions();
   const syncAccount = useSyncBankAccount();
 

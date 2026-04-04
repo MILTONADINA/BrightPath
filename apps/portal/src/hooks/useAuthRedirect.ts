@@ -15,6 +15,26 @@ export function useAuthRedirect() {
   const location = useLocation();
   const { toast } = useToast();
   const [showRedirectMessage, setShowRedirectMessage] = useState(false);
+  // Track how long we've been waiting for profile/roles to settle
+  const [profileWaitExpired, setProfileWaitExpired] = useState(false);
+
+  // Give profile + roles up to 6 seconds to load before we make redirect decisions
+  // with incomplete data. This prevents premature /setup-required redirects.
+  useEffect(() => {
+    if (isLoading || !user) {
+      setProfileWaitExpired(false);
+      return;
+    }
+    // If profile is already loaded, no need for timeout
+    if (profile) return;
+
+    const timeoutId = setTimeout(() => {
+      prodConsole.warn("[Auth] Profile wait expired after 6s, proceeding with available data");
+      setProfileWaitExpired(true);
+    }, 6000);
+
+    return () => clearTimeout(timeoutId);
+  }, [isLoading, user, profile]);
 
   useEffect(() => {
     if (isLoading || !user) {
@@ -22,20 +42,24 @@ export function useAuthRedirect() {
       return;
     }
 
-    // Wait for profile to be loaded
-    if (!profile) {
+    // Wait for profile to be loaded (with timeout fallback)
+    if (!profile && !profileWaitExpired) {
       prodConsole.log("[Auth] Profile not yet loaded, waiting...");
       return;
     }
 
-    // Wait for roles to load for users who have completed onboarding
+    // Wait for roles to load for users who have a tenant_id
+    // (they SHOULD have roles — give them time to arrive)
+    const hasTenantId = profile
+      ? "tenant_id" in profile && !!profile.tenant_id
+      : false;
     const isOnboardingComplete =
-      "onboarding_complete" in profile && profile.onboarding_complete === true;
+      profile && "onboarding_complete" in profile && profile.onboarding_complete === true;
     const hasNoRolesYet = !roles || roles.length === 0;
 
-    if (isOnboardingComplete && hasNoRolesYet) {
+    if ((isOnboardingComplete || hasTenantId) && hasNoRolesYet) {
       prodConsole.log(
-        "[Auth] User has completed onboarding but roles not loaded yet. Waiting..."
+        "[Auth] User has tenant/completed onboarding but roles not loaded yet. Waiting..."
       );
       return;
     }
@@ -153,7 +177,7 @@ export function useAuthRedirect() {
         });
       }, 0);
     }
-  }, [user, isLoading, roles, hasRole, navigate, location.state, toast, profile]);
+  }, [user, isLoading, roles, hasRole, navigate, location.state, toast, profile, profileWaitExpired]);
 
   return { user, isLoading, showRedirectMessage };
 }

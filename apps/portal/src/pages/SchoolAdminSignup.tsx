@@ -150,7 +150,7 @@ function SchoolAdminSignup() {
           <Box sx={{ mb: 2 }}>
             <PasswordInput
               id="password"
-              label="Password *"
+              label="Password"
               value={formData.password}
               onChange={(value) =>
                 setFormData({ ...formData, password: value })

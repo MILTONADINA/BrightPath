@@ -1,14 +1,8 @@
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { getCurrencyForCountry, getCountryPreset, getTimezoneForCountry } from "@/lib/constants/countryMappings";
 import Box from "@mui/material/Box";
+import TextField from "@mui/material/TextField";
+import MenuItem from "@mui/material/MenuItem";
+import Typography from "@mui/material/Typography";
 import type { SignupFormData } from "./hooks/useSchoolAdminSignup";
 
 interface SchoolAdminSignupSchoolInfoProps {
@@ -17,6 +11,71 @@ interface SchoolAdminSignupSchoolInfoProps {
   errors: Record<string, string>;
 }
 
+const SCHOOL_TYPES = [
+  { value: "primary", label: "Primary" },
+  { value: "secondary", label: "Secondary" },
+  { value: "tertiary", label: "Tertiary/College" },
+  { value: "vocational", label: "Vocational" },
+  { value: "other", label: "Other" },
+];
+
+const COUNTRIES = [
+  { code: "DZ", name: "Algeria" },
+  { code: "AO", name: "Angola" },
+  { code: "BJ", name: "Benin" },
+  { code: "BW", name: "Botswana" },
+  { code: "BF", name: "Burkina Faso" },
+  { code: "BI", name: "Burundi" },
+  { code: "CV", name: "Cabo Verde" },
+  { code: "CM", name: "Cameroon" },
+  { code: "CF", name: "Central African Republic" },
+  { code: "TD", name: "Chad" },
+  { code: "KM", name: "Comoros" },
+  { code: "CG", name: "Congo" },
+  { code: "CD", name: "Congo (DRC)" },
+  { code: "CI", name: "Cote d'Ivoire" },
+  { code: "DJ", name: "Djibouti" },
+  { code: "EG", name: "Egypt" },
+  { code: "GQ", name: "Equatorial Guinea" },
+  { code: "ER", name: "Eritrea" },
+  { code: "SZ", name: "Eswatini" },
+  { code: "ET", name: "Ethiopia" },
+  { code: "GA", name: "Gabon" },
+  { code: "GM", name: "Gambia" },
+  { code: "GH", name: "Ghana" },
+  { code: "GN", name: "Guinea" },
+  { code: "GW", name: "Guinea-Bissau" },
+  { code: "KE", name: "Kenya" },
+  { code: "LS", name: "Lesotho" },
+  { code: "LR", name: "Liberia" },
+  { code: "LY", name: "Libya" },
+  { code: "MG", name: "Madagascar" },
+  { code: "MW", name: "Malawi" },
+  { code: "ML", name: "Mali" },
+  { code: "MR", name: "Mauritania" },
+  { code: "MU", name: "Mauritius" },
+  { code: "MA", name: "Morocco" },
+  { code: "MZ", name: "Mozambique" },
+  { code: "NA", name: "Namibia" },
+  { code: "NE", name: "Niger" },
+  { code: "NG", name: "Nigeria" },
+  { code: "RW", name: "Rwanda" },
+  { code: "ST", name: "Sao Tome and Principe" },
+  { code: "SN", name: "Senegal" },
+  { code: "SC", name: "Seychelles" },
+  { code: "SL", name: "Sierra Leone" },
+  { code: "SO", name: "Somalia" },
+  { code: "ZA", name: "South Africa" },
+  { code: "SS", name: "South Sudan" },
+  { code: "SD", name: "Sudan" },
+  { code: "TZ", name: "Tanzania" },
+  { code: "TG", name: "Togo" },
+  { code: "TN", name: "Tunisia" },
+  { code: "UG", name: "Uganda" },
+  { code: "ZM", name: "Zambia" },
+  { code: "ZW", name: "Zimbabwe" },
+];
+
 export function SchoolAdminSignupSchoolInfo({
   formData,
   setFormData,
@@ -24,157 +83,124 @@ export function SchoolAdminSignupSchoolInfo({
 }: SchoolAdminSignupSchoolInfoProps) {
   return (
     <>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <Label
-          htmlFor="schoolName"
-          sx={{ fontSize: { sm: '1rem' } }}
-        >
-          School name *
-        </Label>
-        <Input
-          id="schoolName"
-          type="text"
-          placeholder="Green Valley High School"
-          value={formData.schoolName}
+      <TextField
+        id="schoolName"
+        label="School name"
+        placeholder="Green Valley High School"
+        value={formData.schoolName}
+        onChange={(e) =>
+          setFormData({ ...formData, schoolName: e.target.value })
+        }
+        error={!!errors.schoolName}
+        helperText={errors.schoolName}
+        required
+        fullWidth
+        size="small"
+      />
+
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+          gap: 2,
+        }}
+      >
+        <TextField
+          id="schoolType"
+          label="School Type"
+          select
+          value={formData.schoolType}
           onChange={(e) =>
-            setFormData({ ...formData, schoolName: e.target.value })
+            setFormData({ ...formData, schoolType: e.target.value })
           }
-          sx={{ height: { sm: 48 }, fontSize: '1rem' }}
+          error={!!errors.schoolType}
+          helperText={errors.schoolType}
           required
-        />
-        {errors.schoolName && (
-          <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
-            {errors.schoolName}
+          fullWidth
+          size="small"
+        >
+          <MenuItem value="" disabled>
+            Select type
+          </MenuItem>
+          {SCHOOL_TYPES.map((t) => (
+            <MenuItem key={t.value} value={t.value}>
+              {t.label}
+            </MenuItem>
+          ))}
+        </TextField>
+
+        <TextField
+          id="country"
+          label="Country"
+          select
+          value={formData.country}
+          onChange={(e) =>
+            setFormData({ ...formData, country: e.target.value })
+          }
+          error={!!errors.country}
+          helperText={errors.country}
+          required
+          fullWidth
+          size="small"
+          SelectProps={{
+            MenuProps: { PaperProps: { sx: { maxHeight: 300 } } },
+          }}
+        >
+          <MenuItem value="" disabled>
+            Select country
+          </MenuItem>
+          {COUNTRIES.map((c) => (
+            <MenuItem key={c.code} value={c.code}>
+              {c.name}
+            </MenuItem>
+          ))}
+        </TextField>
+      </Box>
+
+      {/* Currency & Timezone auto-populated from selected country */}
+      {formData.country && (
+        <Box
+          sx={{
+            p: 1.5,
+            borderRadius: 1,
+            border: 1,
+            borderColor: "divider",
+            bgcolor: "action.hover",
+          }}
+        >
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr",
+              gap: 1.5,
+            }}
+          >
+            <Box>
+              <Typography variant="caption" color="text.secondary">
+                Currency
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 600, color: "primary.main" }}>
+                {getCurrencyForCountry(formData.country)}
+              </Typography>
+            </Box>
+            <Box>
+              <Typography variant="caption" color="text.secondary">
+                Timezone
+              </Typography>
+              <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                {getTimezoneForCountry(formData.country)}
+              </Typography>
+            </Box>
           </Box>
-        )}
-      </Box>
-
-
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Label htmlFor="schoolType">School Type *</Label>
-          <Select
-            value={formData.schoolType}
-            onValueChange={(value) =>
-              setFormData({ ...formData, schoolType: value })
-            }
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: "block", mt: 1, pt: 1, borderTop: 1, borderColor: "divider" }}
           >
-            <SelectTrigger id="schoolType" sx={{ height: { sm: 48 } }}>
-              <SelectValue placeholder="Select type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="primary">Primary</SelectItem>
-              <SelectItem value="secondary">Secondary</SelectItem>
-              <SelectItem value="tertiary">Tertiary/College</SelectItem>
-              <SelectItem value="vocational">Vocational</SelectItem>
-              <SelectItem value="other">Other</SelectItem>
-            </SelectContent>
-          </Select>
-          {errors.schoolType && (
-            <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
-              {errors.schoolType}
-            </Box>
-          )}
+            Auto-detected: {getCountryPreset(formData.country)?.name}
+          </Typography>
         </Box>
-
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Label htmlFor="country">Country *</Label>
-          <Select
-            value={formData.country}
-            onValueChange={(value) =>
-              setFormData({ ...formData, country: value })
-            }
-          >
-            <SelectTrigger id="country" sx={{ height: { sm: 48 } }}>
-              <SelectValue placeholder="Select country" />
-            </SelectTrigger>
-            <SelectContent sx={{ maxHeight: '300px' }}>
-              {/* All 54 African Countries */}
-              <SelectItem value="DZ">Algeria</SelectItem>
-              <SelectItem value="AO">Angola</SelectItem>
-              <SelectItem value="BJ">Benin</SelectItem>
-              <SelectItem value="BW">Botswana</SelectItem>
-              <SelectItem value="BF">Burkina Faso</SelectItem>
-              <SelectItem value="BI">Burundi</SelectItem>
-              <SelectItem value="CV">Cabo Verde</SelectItem>
-              <SelectItem value="CM">Cameroon</SelectItem>
-              <SelectItem value="CF">Central African Republic</SelectItem>
-              <SelectItem value="TD">Chad</SelectItem>
-              <SelectItem value="KM">Comoros</SelectItem>
-              <SelectItem value="CG">Congo</SelectItem>
-              <SelectItem value="CD">Congo (DRC)</SelectItem>
-              <SelectItem value="CI">Côte d'Ivoire</SelectItem>
-              <SelectItem value="DJ">Djibouti</SelectItem>
-              <SelectItem value="EG">Egypt</SelectItem>
-              <SelectItem value="GQ">Equatorial Guinea</SelectItem>
-              <SelectItem value="ER">Eritrea</SelectItem>
-              <SelectItem value="SZ">Eswatini</SelectItem>
-              <SelectItem value="ET">Ethiopia</SelectItem>
-              <SelectItem value="GA">Gabon</SelectItem>
-              <SelectItem value="GM">Gambia</SelectItem>
-              <SelectItem value="GH">Ghana</SelectItem>
-              <SelectItem value="GN">Guinea</SelectItem>
-              <SelectItem value="GW">Guinea-Bissau</SelectItem>
-              <SelectItem value="KE">Kenya</SelectItem>
-              <SelectItem value="LS">Lesotho</SelectItem>
-              <SelectItem value="LR">Liberia</SelectItem>
-              <SelectItem value="LY">Libya</SelectItem>
-              <SelectItem value="MG">Madagascar</SelectItem>
-              <SelectItem value="MW">Malawi</SelectItem>
-              <SelectItem value="ML">Mali</SelectItem>
-              <SelectItem value="MR">Mauritania</SelectItem>
-              <SelectItem value="MU">Mauritius</SelectItem>
-              <SelectItem value="MA">Morocco</SelectItem>
-              <SelectItem value="MZ">Mozambique</SelectItem>
-              <SelectItem value="NA">Namibia</SelectItem>
-              <SelectItem value="NE">Niger</SelectItem>
-              <SelectItem value="NG">Nigeria</SelectItem>
-              <SelectItem value="RW">Rwanda</SelectItem>
-              <SelectItem value="ST">São Tomé and Príncipe</SelectItem>
-              <SelectItem value="SN">Senegal</SelectItem>
-              <SelectItem value="SC">Seychelles</SelectItem>
-              <SelectItem value="SL">Sierra Leone</SelectItem>
-              <SelectItem value="SO">Somalia</SelectItem>
-              <SelectItem value="ZA">South Africa</SelectItem>
-              <SelectItem value="SS">South Sudan</SelectItem>
-              <SelectItem value="SD">Sudan</SelectItem>
-              <SelectItem value="TZ">Tanzania</SelectItem>
-              <SelectItem value="TG">Togo</SelectItem>
-              <SelectItem value="TN">Tunisia</SelectItem>
-              <SelectItem value="UG">Uganda</SelectItem>
-              <SelectItem value="ZM">Zambia</SelectItem>
-              <SelectItem value="ZW">Zimbabwe</SelectItem>
-            </SelectContent>
-          </Select>
-          {errors.country && (
-            <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
-              {errors.country}
-            </Box>
-          )}
-          {/* Currency & Timezone auto-populated from selected country */}
-          {formData.country && (
-            <Box sx={{ mt: { sm: 1.5, xs: 1 }, p: { sm: 1.5, xs: 1 }, borderRadius: '6px', border: 1, borderColor: 'divider', bgcolor: 'action.hover' }}>
-              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: { xs: 1, sm: 1.5 } }}>
-                <div>
-                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Currency</Box>
-                  <Box component="p" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600, color: 'primary.main' }}>
-                    {getCurrencyForCountry(formData.country)}
-                  </Box>
-                </div>
-                <div>
-                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Timezone</Box>
-                  <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500, color: 'text.primary' }}>
-                    {getTimezoneForCountry(formData.country)}
-                  </Box>
-                </div>
-              </Box>
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
-                Auto-detected: {getCountryPreset(formData.country)?.name}
-              </Box>
-            </Box>
-          )}
-        </Box>
-      </Box>
+      )}
     </>
   );
 }

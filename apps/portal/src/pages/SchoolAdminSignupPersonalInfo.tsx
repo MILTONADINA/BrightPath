@@ -1,7 +1,6 @@
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import Box from "@mui/material/Box";
+import TextField from "@mui/material/TextField";
 import type { SignupFormData } from "./hooks/useSchoolAdminSignup";
 
 interface SchoolAdminSignupPersonalInfoProps {
@@ -17,73 +16,60 @@ export function SchoolAdminSignupPersonalInfo({
 }: SchoolAdminSignupPersonalInfoProps) {
   return (
     <>
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', sm: 'repeat(2, 1fr)' }, gap: { xs: 1.5, sm: 2 } }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Label htmlFor="firstName" sx={{ fontSize: { sm: '1rem' } }}>
-            First name *
-          </Label>
-          <Input
-            id="firstName"
-            type="text"
-            placeholder="John"
-            value={formData.firstName}
-            onChange={(e) =>
-              setFormData({ ...formData, firstName: e.target.value })
-            }
-            sx={{ height: { sm: 48 }, fontSize: '1rem' }}
-            required
-          />
-          {errors.firstName && (
-            <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
-              {errors.firstName}
-            </Box>
-          )}
-        </Box>
-
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Label htmlFor="lastName" sx={{ fontSize: { sm: '1rem' } }}>
-            Last name *
-          </Label>
-          <Input
-            id="lastName"
-            type="text"
-            placeholder="Doe"
-            value={formData.lastName}
-            onChange={(e) =>
-              setFormData({ ...formData, lastName: e.target.value })
-            }
-            sx={{ height: { sm: 48 }, fontSize: '1rem' }}
-            required
-          />
-          {errors.lastName && (
-            <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
-              {errors.lastName}
-            </Box>
-          )}
-        </Box>
-      </Box>
-
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <Label htmlFor="email" sx={{ fontSize: { sm: '1rem' } }}>
-          Email address *
-        </Label>
-        <Input
-          id="email"
-          type="email"
-          placeholder="admin@yourschool.edu"
-          value={formData.email}
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+          gap: 2,
+        }}
+      >
+        <TextField
+          id="firstName"
+          label="First name"
+          placeholder="John"
+          value={formData.firstName}
           onChange={(e) =>
-            setFormData({ ...formData, email: e.target.value })
+            setFormData({ ...formData, firstName: e.target.value })
           }
-          sx={{ height: { sm: 48 }, fontSize: '1rem' }}
+          error={!!errors.firstName}
+          helperText={errors.firstName}
           required
+          fullWidth
+          size="small"
         />
-        {errors.email && (
-          <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
-            {errors.email}
-          </Box>
-        )}
+
+        <TextField
+          id="lastName"
+          label="Last name"
+          placeholder="Doe"
+          value={formData.lastName}
+          onChange={(e) =>
+            setFormData({ ...formData, lastName: e.target.value })
+          }
+          error={!!errors.lastName}
+          helperText={errors.lastName}
+          required
+          fullWidth
+          size="small"
+        />
       </Box>
+
+      <TextField
+        id="email"
+        label="Email address"
+        type="email"
+        placeholder="admin@yourschool.edu"
+        value={formData.email}
+        onChange={(e) =>
+          setFormData({ ...formData, email: e.target.value })
+        }
+        error={!!errors.email}
+        helperText={errors.email}
+        required
+        fullWidth
+        size="small"
+        inputProps={{ autoComplete: "email" }}
+      />
 
       <PasswordInput
         id="password"

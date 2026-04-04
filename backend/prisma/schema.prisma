@@ -412,7 +412,7 @@ model alumni {
   status                     String?                      @default("active") @db.VarChar(50)
   full_name                  String?                      @db.VarChar(255)
   last_class_id              String?                      @db.Uuid
-  classes                    classes?                     @relation(fields: [last_class_id], references: [id], onUpdate: NoAction)
+  classes                    classes?                     @relation(fields: [last_class_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   students                   students                     @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                    tenants                      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   alumni_contributions       alumni_contributions[]
@@ -462,7 +462,7 @@ model alumni_contributions {
   created_at             DateTime  @default(now()) @db.Timestamptz(6)
   updated_at             DateTime  @default(now()) @db.Timestamptz(6)
   alumni                 alumni    @relation(fields: [alumni_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  students               students? @relation(fields: [beneficiary_student_id], references: [id], onUpdate: NoAction)
+  students               students? @relation(fields: [beneficiary_student_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   tenants                tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([alumni_id], map: "idx_alumni_contributions_alumni")
@@ -594,8 +594,8 @@ model assessments {
   workflow_status  String?   @default("draft")
   description      String?
   classes          classes?  @relation(fields: [class_section_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  courses          courses?  @relation(fields: [course_id], references: [id], onUpdate: NoAction)
-  subjects         subjects? @relation(fields: [subject_id], references: [id], onUpdate: NoAction)
+  courses          courses?  @relation(fields: [course_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  subjects         subjects? @relation(fields: [subject_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   tenants          tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   terms            terms?    @relation(fields: [term_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   grades           grades[]
@@ -662,8 +662,8 @@ model assets {
   notes             String?
   created_at        DateTime         @default(now()) @db.Timestamptz(6)
   updated_at        DateTime         @default(now()) @db.Timestamptz(6)
-  asset_categories  asset_categories @relation(fields: [asset_category_id], references: [id], onUpdate: NoAction)
-  staff             staff?           @relation(fields: [assigned_to], references: [id], onUpdate: NoAction)
+  asset_categories  asset_categories @relation(fields: [asset_category_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  staff             staff?           @relation(fields: [assigned_to], references: [id], onDelete: SetNull, onUpdate: NoAction)
   organizations     organizations    @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants           tenants          @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -875,7 +875,7 @@ model audit_logs {
   created_at    DateTime      @default(now()) @db.Timestamptz(6)
   updated_at    DateTime?     @default(now()) @db.Timestamptz(6)
   tenants       tenants?      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users         public_users? @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+  users         public_users? @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([action, created_at(sort: Desc)], map: "idx_audit_logs_action")
   @@index([created_at(sort: Desc)], map: "idx_audit_logs_created_at")
@@ -937,7 +937,7 @@ model behavior_incidents {
   status                 String?                  @default("reported") @db.VarChar(50)
   created_at             DateTime                 @default(now()) @db.Timestamptz(6)
   updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
-  users                  public_users             @relation(fields: [reported_by], references: [id], onUpdate: NoAction)
+  users                  public_users             @relation(fields: [reported_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students               students                 @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                tenants                  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   disciplinary_hearings  disciplinary_hearings[]
@@ -1017,7 +1017,7 @@ model calendar_events {
   sync_to_calendar                                  Boolean?       @default(false)
   reminder_enabled                                  Boolean?       @default(false)
   reminder_hours_before                             Int?           @default(24)
-  classes_calendar_events_class_section_idToclasses classes?       @relation("calendar_events_class_section_idToclasses", fields: [class_section_id], references: [id], onUpdate: NoAction)
+  classes_calendar_events_class_section_idToclasses classes?       @relation("calendar_events_class_section_idToclasses", fields: [class_section_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   organizations                                     organizations? @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   classes_calendar_events_target_class_idToclasses  classes?       @relation("calendar_events_target_class_idToclasses", fields: [target_class_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   grade_levels                                      grade_levels?  @relation(fields: [target_grade_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
@@ -1053,7 +1053,7 @@ model career_assessments {
   follow_up_date        DateTime? @db.Date
   created_at            DateTime  @default(now()) @db.Timestamptz(6)
   updated_at            DateTime? @default(now()) @db.Timestamptz(6)
-  staff                 staff?    @relation(fields: [assessed_by], references: [id], onUpdate: NoAction)
+  staff                 staff?    @relation(fields: [assessed_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
   students              students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants               tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -1101,7 +1101,7 @@ model child_milestone_progress {
   evidence_url             String?
   created_at               DateTime                 @default(now()) @db.Timestamptz(6)
   updated_at               DateTime                 @default(now()) @db.Timestamptz(6)
-  staff                    staff?                   @relation(fields: [assessed_by], references: [id], onUpdate: NoAction)
+  staff                    staff?                   @relation(fields: [assessed_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
   developmental_milestones developmental_milestones @relation(fields: [milestone_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   students                 students                 @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                  tenants                  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -1133,8 +1133,8 @@ model class_sections {
   class_id            String?               @db.Uuid
   academic_years      academic_years?       @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   classes             classes?              @relation(fields: [class_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  grade_levels        grade_levels?         @relation(fields: [grade_level_id], references: [id], onUpdate: NoAction)
-  programs            programs?             @relation(fields: [program_id], references: [id], onUpdate: NoAction)
+  grade_levels        grade_levels?         @relation(fields: [grade_level_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  programs            programs?             @relation(fields: [program_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   tenants             tenants               @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   class_subjects      class_subjects[]
   grades              grades[]
@@ -1161,7 +1161,7 @@ model class_subjects {
   updated_at       DateTime?      @default(now()) @db.Timestamptz(6)
   class_sections   class_sections @relation(fields: [class_section_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   subjects         subjects       @relation(fields: [subject_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users            public_users?  @relation(fields: [teacher_id], references: [id], onUpdate: NoAction)
+  users            public_users?  @relation(fields: [teacher_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants          tenants        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([class_section_id, subject_id])
@@ -1197,10 +1197,10 @@ model classes {
   calendar_events_calendar_events_target_class_idToclasses  calendar_events[]           @relation("calendar_events_target_class_idToclasses")
   class_sections                                            class_sections[]
   academic_years                                            academic_years              @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  grade_levels                                              grade_levels                @relation(fields: [grade_level_id], references: [id], onUpdate: NoAction)
+  grade_levels                                              grade_levels                @relation(fields: [grade_level_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   organizations                                             organizations               @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                                                   tenants                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  staff                                                     staff?                      @relation(fields: [class_teacher_id], references: [id], onUpdate: NoAction, map: "fk_classes_class_teacher")
+  staff                                                     staff?                      @relation(fields: [class_teacher_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "fk_classes_class_teacher")
   course_materials                                          course_materials[]
   jss_practical_assessments                                 jss_practical_assessments[]
   lms_assignments                                           lms_assignments[]
@@ -1537,7 +1537,7 @@ model course_offerings {
   updated_at         DateTime          @default(now()) @db.Timestamptz(6)
   academic_years     academic_years    @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   courses            courses           @relation(fields: [course_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  staff              staff?            @relation(fields: [lecturer_id], references: [id], onUpdate: NoAction)
+  staff              staff?            @relation(fields: [lecturer_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   tenants            tenants           @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   lms_assignments    lms_assignments[]
 
@@ -1630,8 +1630,8 @@ model credit_notes {
   created_at               DateTime                   @default(now()) @db.Timestamptz(6)
   updated_at               DateTime                   @default(now()) @db.Timestamptz(6)
   created_by               String?                    @db.Uuid
-  users                    auth_users?                @relation(fields: [created_by], references: [id], onUpdate: NoAction)
-  refunds                  refunds?                   @relation(fields: [refund_id], references: [id], onUpdate: NoAction)
+  users                    auth_users?                @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  refunds                  refunds?                   @relation(fields: [refund_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   students                 students                   @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                  tenants                    @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   deleted_at               DateTime?                  @db.Timestamptz(6)
@@ -1667,7 +1667,7 @@ model daily_activity_reports {
   parent_acknowledged  Boolean?  @default(false)
   created_at           DateTime  @default(now()) @db.Timestamptz(6)
   updated_at           DateTime  @default(now()) @db.Timestamptz(6)
-  staff                staff?    @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+  staff                staff?    @relation(fields: [created_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
   students             students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants              tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -1816,7 +1816,7 @@ model disciplinary_sanctions {
   notes                   String?
   created_at              DateTime               @default(now()) @db.Timestamptz(6)
   updated_at              DateTime               @default(now()) @db.Timestamptz(6)
-  disciplinary_hearings   disciplinary_hearings? @relation(fields: [hearing_id], references: [id], onUpdate: NoAction)
+  disciplinary_hearings   disciplinary_hearings? @relation(fields: [hearing_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   users                   public_users?          @relation(fields: [imposed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   behavior_incidents      behavior_incidents     @relation(fields: [incident_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   students                students               @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -1849,7 +1849,7 @@ model discipline_actions {
   notes              String?
   created_at         DateTime           @default(now()) @db.Timestamptz(6)
   updated_at         DateTime           @default(now()) @db.Timestamptz(6)
-  users              public_users       @relation(fields: [assigned_by], references: [id], onUpdate: NoAction)
+  users              public_users       @relation(fields: [assigned_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   behavior_incidents behavior_incidents @relation(fields: [incident_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants            tenants            @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -1883,10 +1883,10 @@ model dormitories {
   created_at                                   DateTime          @default(now()) @db.Timestamptz(6)
   updated_at                                   DateTime          @default(now()) @db.Timestamptz(6)
   bed_allocations                              bed_allocations[]
-  staff_dormitories_assistant_warden_idTostaff staff?            @relation("dormitories_assistant_warden_idTostaff", fields: [assistant_warden_id], references: [id], onUpdate: NoAction)
+  staff_dormitories_assistant_warden_idTostaff staff?            @relation("dormitories_assistant_warden_idTostaff", fields: [assistant_warden_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   organizations                                organizations     @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                                      tenants           @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  staff_dormitories_warden_idTostaff           staff?            @relation("dormitories_warden_idTostaff", fields: [warden_id], references: [id], onUpdate: NoAction)
+  staff_dormitories_warden_idTostaff           staff?            @relation("dormitories_warden_idTostaff", fields: [warden_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   dormitory_rooms                              dormitory_rooms[]
 
   @@unique([tenant_id, organization_id, name])
@@ -1942,7 +1942,7 @@ model driver_vehicle_assignments {
   created_at         DateTime           @default(now()) @db.Timestamptz(6)
   updated_at         DateTime           @default(now()) @db.Timestamptz(6)
   transport_drivers  transport_drivers  @relation(fields: [driver_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  transport_routes   transport_routes?  @relation(fields: [route_id], references: [id], onUpdate: NoAction)
+  transport_routes   transport_routes?  @relation(fields: [route_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   tenants            tenants            @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   transport_vehicles transport_vehicles @relation(fields: [vehicle_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -2000,7 +2000,7 @@ model exam_sessions {
   created_at             DateTime                 @default(now()) @db.Timestamptz(6)
   updated_at             DateTime                 @default(now()) @db.Timestamptz(6)
   academic_years         academic_years           @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users                  public_users             @relation(fields: [created_by], references: [id], onUpdate: NoAction)
+  users                  public_users             @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   organizations          organizations            @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                tenants                  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   terms                  terms?                   @relation(fields: [term_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -2077,10 +2077,10 @@ model exeat_requests {
   notes                                    String?
   created_at                               DateTime      @default(now()) @db.Timestamptz(6)
   updated_at                               DateTime      @default(now()) @db.Timestamptz(6)
-  users_exeat_requests_approved_byTousers  public_users? @relation("exeat_requests_approved_byTousers", fields: [approved_by], references: [id], onUpdate: NoAction)
+  users_exeat_requests_approved_byTousers  public_users? @relation("exeat_requests_approved_byTousers", fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   users_exeat_requests_requested_byTousers public_users  @relation("exeat_requests_requested_byTousers", fields: [requested_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  users_exeat_requests_sign_in_byTousers   public_users? @relation("exeat_requests_sign_in_byTousers", fields: [sign_in_by], references: [id], onUpdate: NoAction)
-  users_exeat_requests_sign_out_byTousers  public_users? @relation("exeat_requests_sign_out_byTousers", fields: [sign_out_by], references: [id], onUpdate: NoAction)
+  users_exeat_requests_sign_in_byTousers   public_users? @relation("exeat_requests_sign_in_byTousers", fields: [sign_in_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users_exeat_requests_sign_out_byTousers  public_users? @relation("exeat_requests_sign_out_byTousers", fields: [sign_out_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students                                 students      @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                                  tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -2144,7 +2144,7 @@ model faculties {
   created_at           DateTime               @default(now()) @db.Timestamptz(6)
   updated_at           DateTime               @default(now()) @db.Timestamptz(6)
   academic_departments academic_departments[]
-  staff                staff?                 @relation(fields: [dean_id], references: [id], onUpdate: NoAction)
+  staff                staff?                 @relation(fields: [dean_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   organizations        organizations          @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants              tenants                @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -2205,7 +2205,7 @@ model feeding_logs {
   recorded_by       String?   @db.Uuid
   created_at        DateTime  @default(now()) @db.Timestamptz(6)
   updated_at        DateTime? @default(now()) @db.Timestamptz(6)
-  staff             staff?    @relation(fields: [recorded_by], references: [id], onUpdate: NoAction)
+  staff             staff?    @relation(fields: [recorded_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
   students          students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants           tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -2341,7 +2341,7 @@ model guardians {
   created_at               DateTime            @default(now()) @db.Timestamptz(6)
   updated_at               DateTime            @default(now()) @db.Timestamptz(6)
   tenants                  tenants             @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users                    public_users?       @relation(fields: [user_id], references: [id], onUpdate: NoAction)
+  users                    public_users?       @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   payments                 payments[]
   student_guardians        student_guardians[]
 
@@ -2392,7 +2392,7 @@ model hostel_allocations {
   created_at                    DateTime                    @default(now()) @db.Timestamptz(6)
   updated_at                    DateTime                    @default(now()) @db.Timestamptz(6)
   hostel_rooms                  hostel_rooms                @relation(fields: [hostel_room_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  semesters                     semesters?                  @relation(fields: [semester_id], references: [id], onUpdate: NoAction)
+  semesters                     semesters?                  @relation(fields: [semester_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   student_program_enrollments   student_program_enrollments @relation(fields: [student_program_enrollment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                       tenants                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   mess_bills                    mess_bills[]
@@ -2450,10 +2450,10 @@ model house_points {
   created_at       DateTime        @default(now()) @db.Timestamptz(6)
   updated_at       DateTime?       @default(now()) @db.Timestamptz(6)
   academic_year_id String?         @db.Uuid
-  academic_years   academic_years? @relation(fields: [academic_year_id], references: [id], onUpdate: NoAction)
-  users            public_users    @relation(fields: [awarded_by], references: [id], onUpdate: NoAction)
+  academic_years   academic_years? @relation(fields: [academic_year_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  users            public_users    @relation(fields: [awarded_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   houses           houses          @relation(fields: [house_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  students         students?       @relation(fields: [student_id], references: [id], onUpdate: NoAction)
+  students         students?       @relation(fields: [student_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   tenants          tenants         @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([academic_year_id], map: "idx_house_points_academic_year")
@@ -2480,7 +2480,7 @@ model houses {
   created_at                DateTime                    @default(now()) @db.Timestamptz(6)
   updated_at                DateTime                    @default(now()) @db.Timestamptz(6)
   house_points              house_points[]
-  staff                     staff?                      @relation(fields: [house_master_id], references: [id], onUpdate: NoAction)
+  staff                     staff?                      @relation(fields: [house_master_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   organizations             organizations               @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                   tenants                     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   student_house_assignments student_house_assignments[]
@@ -3092,7 +3092,7 @@ model messages {
   sent_at            DateTime             @db.Timestamptz(6)
   created_at         DateTime             @default(now()) @db.Timestamptz(6)
   message_recipients message_recipients[]
-  messages           messages?            @relation("messagesTomessages", fields: [parent_message_id], references: [id], onUpdate: NoAction)
+  messages           messages?            @relation("messagesTomessages", fields: [parent_message_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   other_messages     messages[]           @relation("messagesTomessages")
   users              public_users         @relation(fields: [sender_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants            tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3138,7 +3138,7 @@ model nap_logs {
   recorded_by      String?   @db.Uuid
   created_at       DateTime  @default(now()) @db.Timestamptz(6)
   updated_at       DateTime? @default(now()) @db.Timestamptz(6)
-  staff            staff?    @relation(fields: [recorded_by], references: [id], onUpdate: NoAction)
+  staff            staff?    @relation(fields: [recorded_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
   students         students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants          tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -3275,7 +3275,7 @@ model organizations {
   lab_chemicals               lab_chemicals[]
   lab_equipment               lab_equipment[]
   library_books               library_books[]
-  organizations               organizations?                @relation("organizationsToorganizations", fields: [parent_organization_id], references: [id], onUpdate: NoAction)
+  organizations               organizations?                @relation("organizationsToorganizations", fields: [parent_organization_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   other_organizations         organizations[]               @relation("organizationsToorganizations")
   tenants                     tenants                       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   payments                    payments[]
@@ -3364,8 +3364,8 @@ model payments {
   currency             String?                @default("KES") @db.VarChar(3)
   organization_id      String?                @db.Uuid
   payment_history      payment_history[]
-  guardians            guardians?             @relation(fields: [guardian_id], references: [id], onUpdate: NoAction)
-  invoices             invoices?              @relation(fields: [invoice_id], references: [id], onUpdate: NoAction)
+  guardians            guardians?             @relation(fields: [guardian_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  invoices             invoices?              @relation(fields: [invoice_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   organizations        organizations?         @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users                public_users?          @relation(fields: [processed_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students             students               @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -3597,7 +3597,7 @@ model profiles {
   payment_history               payment_history[]
   prefect_board                 prefect_board[]
   users                         auth_users                      @relation(fields: [id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  organizations                 organizations?                  @relation(fields: [school_id], references: [id], onUpdate: NoAction)
+  organizations                 organizations?                  @relation(fields: [school_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   tenants                       tenants?                        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   schools                       schools[]
   staff                         staff[]
@@ -3682,7 +3682,7 @@ model reading_levels {
   next_target_level   String?  @db.VarChar(100)
   created_at          DateTime @default(now()) @db.Timestamptz(6)
   updated_at          DateTime? @default(now()) @db.Timestamptz(6)
-  staff               staff?   @relation(fields: [assessed_by], references: [id], onUpdate: NoAction)
+  staff               staff?   @relation(fields: [assessed_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
   students            students @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants             tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -3712,9 +3712,9 @@ model refunds {
   updated_at                        DateTime       @default(now()) @db.Timestamptz(6)
   deleted_at                        DateTime?      @db.Timestamptz(6)
   credit_notes                      credit_notes[]
-  users_refunds_approved_byTousers  auth_users?    @relation("refunds_approved_byTousers", fields: [approved_by], references: [id], onUpdate: NoAction)
+  users_refunds_approved_byTousers  auth_users?    @relation("refunds_approved_byTousers", fields: [approved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   payments                          payments       @relation(fields: [payment_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users_refunds_requested_byTousers auth_users?    @relation("refunds_requested_byTousers", fields: [requested_by], references: [id], onUpdate: NoAction)
+  users_refunds_requested_byTousers auth_users?    @relation("refunds_requested_byTousers", fields: [requested_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   students                          students       @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                           tenants        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -4220,7 +4220,7 @@ model student_clubs {
   updated_at       DateTime           @default(now()) @db.Timestamptz(6)
   club_memberships club_memberships[]
   organizations    organizations?     @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  staff            staff?             @relation(fields: [patron_id], references: [id], onUpdate: NoAction)
+  staff            staff?             @relation(fields: [patron_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   tenants          tenants            @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([category], map: "idx_student_clubs_category")
@@ -4270,7 +4270,7 @@ model student_enrollments {
   updated_at                DateTime              @default(now()) @db.Timestamptz(6)
   academic_years            academic_years        @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   class_sections            class_sections        @relation(fields: [class_section_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  grade_levels              grade_levels          @relation(fields: [grade_level_id], references: [id], onUpdate: NoAction)
+  grade_levels              grade_levels          @relation(fields: [grade_level_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   student_enrollments       student_enrollments?  @relation("student_enrollmentsTostudent_enrollments", fields: [promoted_to], references: [id], onDelete: NoAction, onUpdate: NoAction)
   other_student_enrollments student_enrollments[] @relation("student_enrollmentsTostudent_enrollments")
   students                  students              @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -4424,7 +4424,7 @@ model student_subject_combinations {
   created_at           DateTime             @default(now()) @db.Timestamptz(6)
   updated_at           DateTime             @default(now()) @db.Timestamptz(6)
   academic_years       academic_years?      @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  staff                staff?               @relation(fields: [approved_by], references: [id], onUpdate: NoAction)
+  staff                staff?               @relation(fields: [approved_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
   subject_combinations subject_combinations @relation(fields: [combination_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   students             students             @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants              tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
@@ -4552,7 +4552,7 @@ model subject_assignments {
   subjects         subjects       @relation(fields: [subject_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users            public_users   @relation(fields: [teacher_user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants          tenants        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  terms            terms?         @relation(fields: [term_id], references: [id], onUpdate: NoAction)
+  terms            terms?         @relation(fields: [term_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
   @@index([academic_year_id], map: "idx_subject_assignments_academic_year_id_fk")
   @@index([class_id], map: "idx_subject_assignments_class")
@@ -4982,7 +4982,7 @@ model timetable_entries {
   updated_at       DateTime       @default(now()) @db.Timestamptz(6)
   class_sections   class_sections @relation(fields: [class_section_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   subjects         subjects       @relation(fields: [subject_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  staff            staff?         @relation(fields: [teacher_id], references: [id], onUpdate: NoAction)
+  staff            staff?         @relation(fields: [teacher_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   tenants          tenants        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   timetables       timetables     @relation(fields: [timetable_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -5043,7 +5043,7 @@ model toilet_training_logs {
   recorded_by String?  @db.Uuid
   created_at  DateTime  @default(now()) @db.Timestamptz(6)
   updated_at  DateTime? @default(now()) @db.Timestamptz(6)
-  staff       staff?    @relation(fields: [recorded_by], references: [id], onUpdate: NoAction)
+  staff       staff?    @relation(fields: [recorded_by], references: [id], onDelete: SetNull, onUpdate: NoAction)
   students    students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants     tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -5119,7 +5119,7 @@ model transport_assignments {
   updated_at       DateTime         @default(now()) @db.Timestamptz(6)
   academic_years   academic_years   @relation(fields: [academic_year_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   transport_routes transport_routes @relation(fields: [route_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  route_stops      route_stops?     @relation(fields: [stop_id], references: [id], onUpdate: NoAction)
+  route_stops      route_stops?     @relation(fields: [stop_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   students         students         @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants          tenants          @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -5157,7 +5157,7 @@ model transport_drivers {
   updated_at                 DateTime                     @default(now()) @db.Timestamptz(6)
   driver_vehicle_assignments driver_vehicle_assignments[]
   organizations              organizations                @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  staff                      staff?                       @relation(fields: [staff_id], references: [id], onUpdate: NoAction)
+  staff                      staff?                       @relation(fields: [staff_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   tenants                    tenants                      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([organization_id], map: "idx_transport_drivers_org")
@@ -5254,7 +5254,7 @@ model university_applications {
   counselor_id        String?   @db.Uuid
   created_at          DateTime  @default(now()) @db.Timestamptz(6)
   updated_at          DateTime  @default(now()) @db.Timestamptz(6)
-  staff               staff?    @relation(fields: [counselor_id], references: [id], onUpdate: NoAction)
+  staff               staff?    @relation(fields: [counselor_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   students            students  @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants             tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -5319,7 +5319,7 @@ model university_hostels {
   hostel_rooms      hostel_rooms[]
   organizations     organizations  @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants           tenants        @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  staff             staff?         @relation(fields: [warden_id], references: [id], onUpdate: NoAction)
+  staff             staff?         @relation(fields: [warden_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
 
   @@unique([tenant_id, organization_id, hostel_code])
   @@index([organization_id], map: "idx_university_hostels_org")
@@ -5480,7 +5480,7 @@ model user_roles {
   role          String         @db.VarChar(100)
   created_at    DateTime?      @default(now()) @db.Timestamptz(6)
   updated_at    DateTime?      @default(now()) @db.Timestamptz(6)
-  organizations organizations? @relation(fields: [school_id], references: [id], onUpdate: NoAction, map: "user_roles_new_school_id_fkey")
+  organizations organizations? @relation(fields: [school_id], references: [id], onDelete: SetNull, onUpdate: NoAction, map: "user_roles_new_school_id_fkey")
   tenants       tenants?       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "user_roles_new_tenant_id_fkey")
   users         auth_users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "user_roles_new_user_id_fkey")
 
@@ -5694,7 +5694,7 @@ model security_audit_events {
   created_at                                     DateTime?   @default(now()) @db.Timestamptz(6)
   users_security_audit_events_resolved_byTousers auth_users? @relation("security_audit_events_resolved_byTousers", fields: [resolved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants                                        tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users_security_audit_events_user_idTousers     auth_users? @relation("security_audit_events_user_idTousers", fields: [user_id], references: [id], onUpdate: NoAction)
+  users_security_audit_events_user_idTousers     auth_users? @relation("security_audit_events_user_idTousers", fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@index([tenant_id], map: "idx_security_audit_events_tenant")
   @@schema("public")
@@ -5729,7 +5729,7 @@ model invoice_items {
   amount           Decimal?        @db.Decimal(15, 2)
   created_at       DateTime        @default(now()) @db.Timestamptz(6)
   updated_at       DateTime?       @default(now()) @db.Timestamptz(6)
-  fee_structures   fee_structures? @relation(fields: [fee_structure_id], references: [id], onUpdate: NoAction)
+  fee_structures   fee_structures? @relation(fields: [fee_structure_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   invoices         invoices        @relation(fields: [invoice_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants          tenants         @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
@@ -5755,7 +5755,7 @@ model payment_installments {
   updated_at         DateTime      @default(now()) @db.Timestamptz(6)
   deleted_at         DateTime?     @db.Timestamptz(6)
   tenant_id          String?       @db.Uuid
-  payments           payments?     @relation(fields: [payment_id], references: [id], onUpdate: NoAction)
+  payments           payments?     @relation(fields: [payment_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   payment_plans      payment_plans @relation(fields: [payment_plan_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants            tenants?      @relation(fields: [tenant_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
@@ -5785,7 +5785,7 @@ model payment_plans {
   deleted_at             DateTime?              @db.Timestamptz(6)
   created_by             String?                @db.Uuid
   payment_installments   payment_installments[]
-  invoices               invoices?              @relation(fields: [invoice_id], references: [id], onUpdate: NoAction)
+  invoices               invoices?              @relation(fields: [invoice_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
   students               students               @relation(fields: [student_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants                tenants                @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 

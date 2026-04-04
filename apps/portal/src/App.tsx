@@ -3,6 +3,7 @@ import { Provider as ReduxProvider } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
 import { ThemeProvider as MuiThemeProvider, CssBaseline, Box, Button } from "@mui/material";
 import * as Sentry from "@sentry/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { AppRoutes } from "@/routes";
@@ -112,6 +113,7 @@ const App = () => {
           </QueryClientProvider>
         </ReduxProvider>
       </MuiThemeProvider>
+      <SpeedInsights />
     </Sentry.ErrorBoundary>
   );
 };

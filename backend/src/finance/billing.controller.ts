@@ -25,9 +25,7 @@ import {
   RecordUsageDto,
 } from './dto/billing.dto';
 
-interface AuthenticatedRequest extends Request {
-  user: { sub: string; tenant_id?: string };
-}
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 /**
  * Billing Controller
@@ -58,10 +56,9 @@ export class BillingController {
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   async getCurrentUsage(
     @Request() req: AuthenticatedRequest,
-    @Query('tenantId') tenantId?: string,
     @Query('featureKey') featureKey?: string,
   ) {
-    const effectiveTenantId = tenantId || req.user.tenant_id;
+    const effectiveTenantId = req.user.tenant_id;
 
     if (!effectiveTenantId || !featureKey) {
       return { current_value: 0 };
@@ -131,9 +128,8 @@ export class BillingController {
   @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   async getUsageSummary(
     @Request() req: AuthenticatedRequest,
-    @Query('tenantId') tenantId?: string,
   ) {
-    const effectiveTenantId = tenantId || req.user.tenant_id;
+    const effectiveTenantId = req.user.tenant_id;
 
     if (!effectiveTenantId) {
       return [];

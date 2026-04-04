@@ -19,6 +19,7 @@ import {
 } from '@nestjs/swagger';
 import { Prisma } from '@prisma/client';
 import { UsersService } from './users.service';
+import { SecurityService } from '../security/security.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -38,7 +39,10 @@ interface AuthenticatedUser {
 @Controller('users')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+  constructor(
+    private readonly usersService: UsersService,
+    private readonly securityService: SecurityService,
+  ) {}
 
   // ==================== Profile Endpoints ====================
 
@@ -194,9 +198,9 @@ export class UsersController {
   @ApiResponse({ status: 201, description: 'Password change acknowledged' })
   @ApiResponse({ status: 400, description: 'Password does not meet policy requirements' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  markPasswordChanged(
-    @CurrentUser() _user: AuthenticatedUser,
-    @Body() body: { newPassword?: string },
+  async markPasswordChanged(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() body: { newPassword?: string; currentSessionId?: string },
   ) {
     // If a new password is provided, validate against the password policy
     if (body?.newPassword) {
@@ -208,6 +212,18 @@ export class UsersController {
         });
       }
     }
+
+    // Invalidate all other sessions on password change for security
+    if (body?.currentSessionId) {
+      await this.securityService.executeTerminateAllOtherSessions(
+        user.sub,
+        body.currentSessionId,
+      );
+    } else {
+      // No current session ID provided — terminate ALL sessions
+      await this.securityService.terminateAllSessions(user.sub);
+    }
+
     return { success: true };
   }
 

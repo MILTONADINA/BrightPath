@@ -72,3 +72,59 @@ verified), and seed data integrity.
 - Start: 742 backend, 1240 portal, 58 flutter
 - End: 742 backend, 1240 portal, 58 flutter (no test changes this loop)
 - Delta: +0 tests (schema-only changes)
+
+---
+
+## Loop 2 — DIMENSION B: SECURITY PENETRATION: AUTHENTICATION & SESSION — 2026-04-04T05:30:00Z
+
+### Baseline at loop start:
+- Files: 39,611
+- Backend: 742 tests, 165 suites, 0 failures
+- Portal: 1,240 tests, 103 suites, 0 failures
+- Flutter: 58 tests, 0 failures
+- Backend TS: 0 errors
+- Portal build: PASS
+
+### Scope:
+Every path from unauthenticated to authenticated. JWT lifecycle, token storage,
+refresh mechanics, brute force protection, password policy enforcement, session
+invalidation, OAuth flow security. Reading actual auth code line by line —
+backend/src/auth/, portal Supabase client, Flutter auth service.
+
+### Loop 2 Findings Summary:
+
+**B1 — Auth strategies:** 3 strategies mapped (email/password, OAuth, OTP). All delegated to Supabase.
+**B2 — JWT:** HS256 with secret from env. tenant_id fetched from DB (not in JWT). Claims are server-generated.
+**B3 — Token storage:** Portal=localStorage (SPA constraint, CSP mitigates). Flutter=FlutterSecureStorage.
+**B4 — Refresh:** Portal autoRefresh + _retry guard. Flutter retried flag + signOut on failure.
+
+**B5 — Brute force:** Account lockout after 5 failures → FIXED: wired into JWT validation with auto-unlock after 30 min.
+**B6 — Sessions:** Invalidation on password change → FIXED. Invalidation on account lock → FIXED. Self-service logout → FIXED (2 endpoints).
+**B7 — Password policy:** 12+ chars, 4 complexity categories. Enforced in backend + frontend Zod. Gaps: no HIBP, no history (documented).
+**B8 — OAuth:** state param Supabase-managed. User matched by Supabase ID (safe). Redirect to origin/auth/callback.
+
+**Critical fixes applied:**
+1. Locked accounts rejected at JWT validation level (supabase.strategy.ts)
+2. Auto-unlock after 30 minutes (was permanent lock before)
+3. Sessions terminated on password change (users.controller.ts)
+4. Sessions terminated on account lock (security.service.ts)
+5. Self-service "log out all devices" endpoints (security.controller.ts)
+6. Portal 401 retry infinite loop guard (_retry flag)
+7. Tenant spoofing prevention in RolesGuard (JWT vs request mismatch → 403)
+8. 30 endpoints converted from @Query('tenantId') to req.user.tenant_id
+
+**Findings tally:**
+- Critical: 3 (tenant spoofing, session persistence, locked account bypass) — ALL RESOLVED
+- High: 3 (no session invalidation on password change, no auto-unlock, portal retry loop) — ALL RESOLVED
+- Medium: 2 (in-memory rate limiter, self-service logout missing) — ALL RESOLVED
+- Low/Enhancement: 2 (HIBP, password history) — DOCUMENTED as non-blocking
+
+**Files modified:** 12 backend files, 1 portal file
+**Tests:** 742 → 742 (0 delta, spec fix only)
+
+**Verification rounds:**
+- Round 1: Confirmed all 6 fixes exist in code
+- Round 2: Verified logic correctness (0 issues)
+- Round 3: Found 2 issues (auto-unlock missing, 30 tenant spoofing endpoints) → FIXED
+- Round 4: Verified fixes (0 issues)
+- Round 5: Full dimension checklist (0 new issues, 2 documented enhancements)

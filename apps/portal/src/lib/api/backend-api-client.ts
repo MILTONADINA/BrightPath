@@ -1,10 +1,17 @@
 /**
  * Backend API Client
- * 
+ *
  * Uses Supabase JWT tokens for authentication with the NestJS backend.
  * All requests automatically include the current user's session token.
  */
 import axios from 'axios';
+
+// Extend Axios config to include retry flag for 401 loop prevention
+declare module 'axios' {
+  interface InternalAxiosRequestConfig {
+    _retry?: boolean;
+  }
+}
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { getConfig } from '../config';
@@ -73,8 +80,13 @@ backendApi.interceptors.response.use(
     },
     async (error) => {
         // Handle auth errors (401/403)
-        if (error.response?.status === 401) {
+        if (error.response?.status === 401 && !error.config?._retry) {
             prodConsole.warn('[BackendAPI] Unauthorized request - session may have expired');
+
+            // Mark as retried to prevent infinite loop
+            if (error.config) {
+                error.config._retry = true;
+            }
 
             // Attempt to refresh the session
             try {

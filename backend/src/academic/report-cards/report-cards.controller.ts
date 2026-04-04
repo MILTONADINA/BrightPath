@@ -8,13 +8,14 @@ import {
   Req,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
-import { Response, Request } from 'express';
+import { Response } from 'express';
 import { ReportCardsService } from './report-cards.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { ParentChildGuard } from '../../common/guards/parent-child.guard';
 import { QueueService } from '../../queues/queue.service';
+import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 
 @ApiTags('Report Cards')
 @ApiBearerAuth('supabase-jwt')
@@ -34,7 +35,6 @@ export class ReportCardsController {
   @ApiOperation({ summary: 'Generate report card for a student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   @ApiQuery({ name: 'termId', required: true, description: 'Term ID for the report card' })
-  @ApiQuery({ name: 'tenantId', required: true, description: 'Tenant ID' })
   @ApiResponse({ status: 200, description: 'PDF report card file' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Student or term not found' })
@@ -50,10 +50,10 @@ export class ReportCardsController {
   async generateReportCard(
     @Param('studentId') studentId: string,
     @Query('termId') termId: string,
-    @Query('tenantId') tenantId: string,
-    @Req() _req: Request,
+    @Req() req: AuthenticatedRequest,
     @Res() res: Response,
   ) {
+    const tenantId = req.user.tenant_id || '';
     // For single report, generate synchronously and stream back
     const pdfBuffer = await this.reportCardsService.generateReportCard(
       studentId,
@@ -74,7 +74,6 @@ export class ReportCardsController {
   @ApiOperation({ summary: 'Generate bulk report cards for a class' })
   @ApiParam({ name: 'classId', format: 'uuid' })
   @ApiQuery({ name: 'termId', required: true, description: 'Term ID for report cards' })
-  @ApiQuery({ name: 'tenantId', required: true, description: 'Tenant ID' })
   @ApiResponse({ status: 200, description: 'Bulk generation job started' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Class not found' })
@@ -87,10 +86,10 @@ export class ReportCardsController {
   async generateBulkReportCards(
     @Param('classId') classId: string,
     @Query('termId') termId: string,
-    @Query('tenantId') tenantId: string,
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
   ) {
-    const userId = req.user!.sub;
+    const userId = req.user.sub;
+    const tenantId = req.user.tenant_id || '';
 
     // For bulk reports, offload to queue via QueueService
     const job = await this.queueService.generateBulkReportCards({

@@ -77,8 +77,23 @@ export class RolesGuard implements CanActivate {
       throw new UnauthorizedException('User not authenticated');
     }
 
+    // Get tenant_id from JWT profile (set by SupabaseStrategy)
+    const jwtTenantId = user?.tenant_id;
     // Get tenant_id from request - can be in header, query, or body
-    const tenantId = this.getTenantId(request);
+    const requestTenantId = this.getTenantId(request);
+
+    // SECURITY: Prevent tenant spoofing — if both JWT and request provide
+    // tenant_id, they must match. Otherwise a user could send a crafted
+    // X-Tenant-ID header to access another tenant's data.
+    if (requestTenantId && jwtTenantId && requestTenantId !== jwtTenantId) {
+      this.logger.warn(
+        `Tenant context mismatch: JWT=${jwtTenantId}, request=${requestTenantId}, userId=${userId}`,
+      );
+      throw new ForbiddenException('Tenant context mismatch');
+    }
+
+    // Use JWT tenant if available, fall back to request tenant
+    const tenantId = jwtTenantId || requestTenantId;
 
     // Query user roles from database WITH TENANT SCOPE
     const whereClause: {

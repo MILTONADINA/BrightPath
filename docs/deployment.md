@@ -1,3 +1,5 @@
+> **DEPRECATED** — This document is outdated. For current deployment instructions, see [`docs/deployment/DEPLOYMENT_GUIDE.md`](deployment/DEPLOYMENT_GUIDE.md).
+
 # BrightPath Deployment Guide
 
 **Version:** 1.0  

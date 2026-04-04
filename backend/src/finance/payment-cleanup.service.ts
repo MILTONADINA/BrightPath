@@ -109,57 +109,57 @@ export class PaymentCleanupService {
       }
     }
 
-    // Batch all DB updates in a single transaction
+    // Process all DB updates in an interactive transaction for idempotency.
+    // Using an interactive transaction so we can check updateMany results
+    // before incrementing invoice balances — prevents double-crediting if
+    // a provider callback already processed the payment between our query
+    // and this write.
     if (completedPayments.length > 0 || failedPayments.length > 0 || stillPendingPayments.length > 0) {
-      const operations: Prisma.PrismaPromise<unknown>[] = [];
-
-      for (const { payment, metadata, retryCount } of completedPayments) {
-        operations.push(
-          this.prisma.payments.update({
-            where: { id: payment.id },
+      await this.prisma.$transaction(async (tx) => {
+        for (const { payment, metadata } of completedPayments) {
+          // Idempotency guard: only transition payments still in 'pending' status.
+          const result = await tx.payments.updateMany({
+            where: { id: payment.id, status: 'pending' },
             data: {
               status: 'completed',
-              metadata: { ...metadata, resolved_by: 'cleanup_job', resolved_at: new Date().toISOString() },
+              metadata: { ...metadata, resolved_by: 'cleanup_job', resolved_at: new Date().toISOString() } as unknown as Prisma.InputJsonValue,
             },
-          }),
-        );
-        if (payment.invoice_id) {
-          operations.push(
-            this.prisma.invoices.update({
+          });
+
+          // Only increment invoice if the payment was actually transitioned.
+          // result.count === 0 means a callback already processed it.
+          if (result.count > 0 && payment.invoice_id) {
+            await tx.invoices.update({
               where: { id: payment.invoice_id },
               data: { amount_paid: { increment: Number(payment.amount) } },
-            }),
-          );
+            });
+            this.logger.log(`Payment ${payment.id} → COMPLETED (confirmed by provider)`);
+          } else if (result.count === 0) {
+            this.logger.warn(`Payment ${payment.id} — skipped, no longer pending (already processed)`);
+          }
         }
-        this.logger.log(`Payment ${payment.id} → COMPLETED (confirmed by provider)`);
-      }
 
-      for (const { payment, metadata, retryCount } of failedPayments) {
-        operations.push(
-          this.prisma.payments.update({
-            where: { id: payment.id },
+        for (const { payment, metadata, retryCount } of failedPayments) {
+          await tx.payments.updateMany({
+            where: { id: payment.id, status: 'pending' },
             data: {
               status: 'failed',
-              metadata: { ...metadata, cleanup_retries: retryCount + 1, failed_reason: 'Provider confirmed failure', resolved_at: new Date().toISOString() },
+              metadata: { ...metadata, cleanup_retries: retryCount + 1, failed_reason: 'Provider confirmed failure', resolved_at: new Date().toISOString() } as unknown as Prisma.InputJsonValue,
             },
-          }),
-        );
-        this.logger.log(`Payment ${payment.id} → FAILED (confirmed by provider)`);
-      }
+          });
+          this.logger.log(`Payment ${payment.id} → FAILED (confirmed by provider)`);
+        }
 
-      for (const { payment, metadata, retryCount } of stillPendingPayments) {
-        operations.push(
-          this.prisma.payments.update({
+        for (const { payment, metadata, retryCount } of stillPendingPayments) {
+          await tx.payments.update({
             where: { id: payment.id },
             data: {
               metadata: { ...metadata, cleanup_retries: retryCount + 1 },
             },
-          }),
-        );
-        this.logger.log(`Payment ${payment.id} — still pending, retry ${retryCount + 1}/5`);
-      }
-
-      await this.prisma.$transaction(operations);
+          });
+          this.logger.log(`Payment ${payment.id} — still pending, retry ${retryCount + 1}/5`);
+        }
+      });
 
       // Log resolutions after the transaction succeeds
       await Promise.all([

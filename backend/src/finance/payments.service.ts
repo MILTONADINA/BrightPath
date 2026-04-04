@@ -31,17 +31,27 @@ export class PaymentsService {
         if (!invoice) {
           throw new NotFoundException('Invoice not found or has been deleted');
         }
-        const totalPaid = Number(invoice.amount_paid ?? 0);
-        const totalAmount = Number(invoice.total_amount ?? 0);
-        const outstanding = totalAmount - totalPaid;
-        if (Number(data.amount) > outstanding && outstanding >= 0) {
+        const totalPaid = Math.round(Number(invoice.amount_paid ?? 0) * 100) / 100;
+        const totalAmount = Math.round(Number(invoice.total_amount ?? 0) * 100) / 100;
+        const outstanding = Math.round((totalAmount - totalPaid) * 100) / 100;
+        if (Math.round(Number(data.amount) * 100) / 100 > outstanding && outstanding >= 0) {
           throw new BadRequestException(
             `Payment amount (${data.amount}) exceeds outstanding balance (${outstanding}). Maximum payable: ${outstanding}`,
           );
         }
       }
 
-      // 2. Idempotency: reject duplicate payment_reference within the same tenant
+      // 2. Receipt uniqueness: reject duplicate receipt_number within the same tenant
+      if (data.receipt_number) {
+        const existingReceipt = await tx.payments.findFirst({
+          where: { receipt_number: data.receipt_number as string, tenant_id: tenantId, deleted_at: null },
+        });
+        if (existingReceipt) {
+          throw new BadRequestException(`Duplicate receipt: a payment with receipt '${data.receipt_number}' already exists`);
+        }
+      }
+
+      // 3. Idempotency: reject duplicate payment_reference within the same tenant
       if (data.payment_reference) {
         const existing = await tx.payments.findFirst({
           where: {
@@ -57,7 +67,7 @@ export class PaymentsService {
         }
       }
 
-      // 3. Create the payment
+      // 4. Create the payment
       return tx.payments.create({
         data: {
           ...data,
@@ -66,7 +76,7 @@ export class PaymentsService {
       });
     });
 
-    // 4. Audit log (fire and forget, outside transaction)
+    // 5. Audit log (fire and forget, outside transaction)
     this.auditService.log({
       tenantId,
       userId,
@@ -299,9 +309,9 @@ export class PaymentsService {
       // 3. Update the invoice balance (only add if not already counted)
       const invoice = payment.invoices;
       const newPaidAmount =
-        (Number(invoice.amount_paid) || 0) + (Number(payment.amount) || 0);
+        Math.round(((Number(invoice.amount_paid) || 0) + (Number(payment.amount) || 0)) * 100) / 100;
       const newStatus =
-        newPaidAmount >= (Number(invoice.total_amount) || 0) ? 'paid' : 'partial';
+        newPaidAmount >= Math.round((Number(invoice.total_amount) || 0) * 100) / 100 ? 'paid' : 'partial';
 
       await tx.invoices.update({
         where: { id: invoice.id },
@@ -376,9 +386,12 @@ export class PaymentsService {
         },
       });
 
-      // Fix floating-point: use floor for base amount, last installment absorbs remainder
-      const baseAmount = Math.floor((data.totalAmount * 100) / data.installmentsCount) / 100;
-      const lastAmount = Math.round((data.totalAmount - baseAmount * (data.installmentsCount - 1)) * 100) / 100;
+      // Safe integer arithmetic: convert to cents first to avoid floating-point errors
+      const totalCents = Math.round(data.totalAmount * 100);
+      const baseCents = Math.floor(totalCents / data.installmentsCount);
+      const lastCents = totalCents - baseCents * (data.installmentsCount - 1);
+      const baseAmount = baseCents / 100;
+      const lastAmount = lastCents / 100;
 
       for (let i = 0; i < data.installmentsCount; i++) {
         const dueDate = new Date(startDate);

@@ -10,6 +10,7 @@ interface MTNCallback {
     status: string;
     reason?: string;
     financialTransactionId?: string;
+    amount?: number | string;
 }
 
 serve(async (req) => {
@@ -59,6 +60,23 @@ serve(async (req) => {
         });
     }
 
+    // --- Idempotency check ---
+    // If this transaction was already processed (completed or failed), return 200 immediately.
+    const { data: existingPayment } = await supabase
+        .from('payments')
+        .select('id, status')
+        .eq('payment_reference', referenceId)
+        .in('status', ['completed', 'failed'])
+        .maybeSingle();
+
+    if (existingPayment) {
+        console.info('[MTN Webhook] Already processed:', referenceId, existingPayment.status);
+        return new Response(JSON.stringify({ message: "Already processed" }), {
+            status: 200,
+            headers: JSON_HEADERS,
+        });
+    }
+
     // Find pending payment
     const { data: pendingPayment } = await supabase
         .from('payments')
@@ -76,8 +94,43 @@ serve(async (req) => {
     }
 
     if (status === 'SUCCESSFUL') {
-         // Update payment as completed
-         await supabase
+         // --- Amount validation ---
+         // Verify the callback amount matches the pending payment amount (within 0.01 tolerance).
+         const callbackAmount = data.amount;
+         if (callbackAmount !== undefined && callbackAmount !== null) {
+             if (Math.abs(Number(callbackAmount) - pendingPayment.amount) > 0.01) {
+                 console.error(
+                     '[MTN Webhook] Amount mismatch! Expected:',
+                     pendingPayment.amount,
+                     'Received:',
+                     callbackAmount,
+                     'RefId:',
+                     referenceId
+                 );
+                 // Mark as failed due to amount mismatch — do not credit the invoice
+                 await supabase
+                     .from('payments')
+                     .update({
+                         status: 'failed',
+                         metadata: {
+                             ...(pendingPayment.metadata as Record<string, unknown> || {}),
+                             error: 'Amount mismatch',
+                             expected_amount: pendingPayment.amount,
+                             callback_amount: callbackAmount,
+                         },
+                     })
+                     .eq('id', pendingPayment.id);
+
+                 return new Response(JSON.stringify({ error: "Amount mismatch" }), {
+                     status: 200,
+                     headers: JSON_HEADERS,
+                 });
+             }
+         }
+
+         // --- Atomic updates: payment status + invoice via service_role client ---
+         // Update payment as completed (optimistic lock: only update if still pending)
+         const { data: updatedPayment, error: updateError } = await supabase
              .from('payments')
              .update({
                  status: 'completed',
@@ -87,7 +140,19 @@ serve(async (req) => {
                      transactionDate: new Date().toISOString(),
                  },
              })
-             .eq('id', pendingPayment.id);
+             .eq('id', pendingPayment.id)
+             .eq('status', 'pending')
+             .select('id')
+             .maybeSingle();
+
+         // If update returned nothing, another webhook already processed this payment
+         if (!updatedPayment || updateError) {
+             console.info('[MTN Webhook] Concurrent processing detected for:', referenceId);
+             return new Response(JSON.stringify({ message: "Already processed" }), {
+                 status: 200,
+                 headers: JSON_HEADERS,
+             });
+         }
 
          // Allocate to invoice if applicable
          if (pendingPayment.invoice_id) {
@@ -131,7 +196,7 @@ serve(async (req) => {
             });
          }
     } else {
-         // Mark payment as failed
+         // Mark payment as failed (only if still pending — optimistic lock)
          await supabase
              .from('payments')
              .update({
@@ -141,7 +206,8 @@ serve(async (req) => {
                      error: data.reason || 'Payment failed',
                  },
              })
-             .eq('id', pendingPayment.id);
+             .eq('id', pendingPayment.id)
+             .eq('status', 'pending');
     }
 
     return new Response(JSON.stringify({ success: true }), {

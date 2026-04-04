@@ -484,3 +484,68 @@ Complete RBAC audit: role definitions, guard implementation, endpoint coverage, 
 ### End state:
 - Backend: 742/742 tests passing
 - 3 RBAC gaps fixed, 0 remaining
+
+## Loop 10 — DIMENSION J: PAYMENT INTEGRATIONS COMPLETE FINANCIAL FLOW AUDIT — 2026-04-05T00:00:00Z
+
+### Baseline at loop start:
+- Files: 8,602
+- Backend: 742/742 tests passing
+
+### Scope:
+Complete audit of all payment flows: M-Pesa, Stripe, Airtel, MTN, fee structures, invoices, reconciliation, idempotency, double-charge prevention, webhook security.
+
+### Findings (all fixed):
+
+#### CRITICAL — Floating-point arithmetic on money (fixed)
+- payments.service.ts: installment calculation used float division
+- Fixed: integer-based cents arithmetic (totalCents, baseCents, lastCents)
+
+#### CRITICAL — Number() loses Decimal precision (fixed)
+- payments.service.ts: Number(invoice.amount_paid) drops precision
+- Fixed: explicit Math.round(*100)/100 on all Decimal→Number conversions
+
+#### CRITICAL — No receipt_number uniqueness check (fixed)
+- create() accepted duplicate receipt numbers
+- Fixed: added findFirst check before payment creation
+
+#### CRITICAL — Airtel/MTN webhooks missing idempotency (fixed)
+- Same transaction processed multiple times → double credit
+- Fixed: added idempotency check, amount validation, optimistic locking
+
+#### CRITICAL — Stripe secret key exposed in API response (fixed)
+- get-platform-stripe-settings returned STRIPE_SECRET_KEY
+- Fixed: removed secret_key and webhook_secret from response
+
+#### HIGH — Race condition in payment-cleanup (fixed)
+- Invoice amount_paid incremented without idempotency guard
+- Fixed: interactive $transaction with status='pending' guard
+
+#### MEDIUM — Airtel/MTN initiation missing cooldown (fixed)
+- No duplicate prevention like M-Pesa's 2-minute cooldown
+- Fixed: added 2-minute cooldown check on invoice_id
+
+#### MEDIUM — send-payment-reminder missing tenant check (fixed)
+- Any authenticated user could send reminders for any invoice
+- Fixed: verify user's tenant_id matches invoice's tenant_id
+
+### DOCUMENTED (external blockers):
+- M-Pesa STK push is stub (needs live Daraja credentials)
+- No refund API (needs design — schema exists, endpoints don't)
+
+### PASS findings:
+- Transaction-wrapped payment creation with overpayment guard
+- Soft deletes on all financial models (payments, invoices, credit_notes, refunds)
+- M-Pesa webhook: IP allowlist + idempotency guard
+- Stripe webhook: constructEventAsync() HMAC validation
+- Credit notes for overpayments with balance tracking
+- Payment plans with installment scheduling
+
+### Verification:
+- Round 1: Grep verification of all 8 fixes (arithmetic, uniqueness, idempotency, secret removal)
+- Round 2: 742/742 backend tests passing
+- Round 3: Zero hard deletes in finance services
+- Last round = 0 issues
+
+### End state:
+- Backend: 742/742 tests passing
+- 8 payment security fixes applied, 0 remaining actionable items

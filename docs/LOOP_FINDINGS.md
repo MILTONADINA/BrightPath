@@ -720,3 +720,54 @@ Complete audit of all CI/CD workflows: triggers, security (pinned versions, no h
 - 22 workflows, all with pinned dependencies
 - Zero redundant workflows
 - Zero unresolved TODOs (except Flutter channel — external blocker)
+
+## Loop 14 — DIMENSION N: PERFORMANCE EVERY SURFACE MEASURABLE BENCHMARKS — 2026-04-05T05:00:00Z
+
+### Baseline at loop start:
+- Files: 8,606
+- Backend: 742/742 tests passing
+
+### Scope:
+Complete performance audit: portal bundle size, lazy loading, N+1 queries, unbounded queries, analytics query limits, ExcelJS code splitting.
+
+### Findings (all fixed):
+
+#### CRITICAL — 3 N+1 query patterns (fixed)
+- backup.service.ts: sequential create() in loop → createMany() batch inserts
+- grades.service.ts: findFirst+create/update loop → upsert() with compound unique
+- gdpr.service.ts: sequential update() in loop → batched $transaction
+
+#### CRITICAL — 27 unbounded findMany queries bounded (fixed)
+- teacher.service.ts: 3 queries bounded (take: 100-500)
+- advanced-analytics.service.ts: 7 queries reduced (take: 5000→500)
+- insights.service.ts: 4 parallel queries bounded (take: 500)
+- exams.service.ts: 8 queries bounded (take: 100-500)
+- enrollments.service.ts: 5 queries bounded (take: 100)
+
+#### HIGH — ExcelJS 937KB not lazy-loaded (fixed)
+- 7 files converted from static import to dynamic import("exceljs")
+- Added exceljs to Vite manualChunks for isolated code splitting
+- Estimated main bundle reduction: ~270KB gzipped
+
+#### HIGH — owner.service.ts take: 10000 (fixed)
+- Reduced to take: 500
+
+### PASS findings:
+- Route-based code splitting: 88+ lazy-loaded components via lazyWithRetry()
+- Service worker caching: NetworkFirst for API, StaleWhileRevalidate for static
+- Background sync: attendance, grades, messages
+- Web Vitals monitoring configured
+- Lighthouse budget configured
+- 370 memoization instances (useMemo, useCallback, React.memo)
+
+### Verification:
+- Round 1: 742/742 backend tests, clean portal compile
+- Round 2: createMany verified in backup, take counts verified, zero take>5000 remaining
+- Round 3: Zero static ExcelJS imports remaining
+- Last round = 0 issues
+
+### End state:
+- Backend: 742/742 tests passing
+- 3 N+1 patterns eliminated
+- 28 unbounded queries bounded
+- ExcelJS code-split out of main bundle

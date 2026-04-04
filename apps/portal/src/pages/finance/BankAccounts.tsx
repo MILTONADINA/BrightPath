@@ -33,7 +33,7 @@ import {
 import type { BankTransaction } from "@/types/database";
 import { BankAccountDetailsDialog } from "@/components/finance/BankAccountDetailsDialog";
 import { ConnectBankAccountDialog } from "@/components/finance/ConnectBankAccountDialog";
-import ExcelJS from "exceljs";
+
 import Box from "@mui/material/Box";
 import { BankAccountsStatsCards } from "./BankAccountsStatsCards";
 import { BankTransactionsTable } from "./BankTransactionsTable";
@@ -101,6 +101,7 @@ const BankAccounts = () => {
         Category: txn.category || "N/A",
         Reconciled: txn.is_reconciled ? "Yes" : "No",
       }));
+      const ExcelJS = await import("exceljs");
       const workbook = new ExcelJS.Workbook();
       const ws = workbook.addWorksheet("Transactions");
       if (exportData.length > 0) {

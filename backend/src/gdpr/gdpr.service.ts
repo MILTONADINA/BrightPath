@@ -269,19 +269,23 @@ export class GdprService {
         setting_category: { startsWith: `user_consent_${userId}` },
       },
     });
-    for (const consent of consents) {
-      await this.prisma.tenant_settings.update({
-        where: { id: consent.id },
-        data: {
-          settings: {
-            ...(consent.settings as Record<string, unknown>),
-            granted: false,
-            revoked_at: now.toISOString(),
-            revoked_reason: 'data_erasure',
-          },
-          updated_at: now,
-        },
-      });
+    if (consents.length > 0) {
+      await this.prisma.$transaction(
+        consents.map((consent) =>
+          this.prisma.tenant_settings.update({
+            where: { id: consent.id },
+            data: {
+              settings: {
+                ...(consent.settings as Record<string, unknown>),
+                granted: false,
+                revoked_at: now.toISOString(),
+                revoked_reason: 'data_erasure',
+              },
+              updated_at: now,
+            },
+          }),
+        ),
+      );
     }
     counts.consentsRevoked = consents.length;
 

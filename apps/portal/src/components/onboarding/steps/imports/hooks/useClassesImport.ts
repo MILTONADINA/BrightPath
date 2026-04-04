@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import ExcelJS from "exceljs";
+
 import {
   getClassImportContext,
   getProgramsForClassImport,
@@ -38,6 +38,7 @@ export function useClassesImport(correlationId: string, onComplete: () => void) 
     ];
 
     if (format === "xlsx") {
+      const ExcelJS = await import("exceljs");
       const workbook = new ExcelJS.Workbook();
       const ws = workbook.addWorksheet("Classes");
 

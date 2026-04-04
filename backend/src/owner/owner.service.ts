@@ -508,7 +508,7 @@ export class OwnerService {
         created_at: { gte: startDate, lte: endDate },
       },
       select: { total_amount: true, amount_paid: true },
-      take: 10000,
+      take: 500,
     });
 
     const totalRevenue = invoices.reduce(

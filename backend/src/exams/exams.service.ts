@@ -259,6 +259,7 @@ export class ExamsService {
     const entries = await this.prisma.exam_timetable_entries.findMany({
       where: { exam_session_id: examSessionId, tenant_id: tenantId },
       select: { id: true },
+      take: 100,
     });
 
     const entryIds = entries.map((e) => e.id);
@@ -322,7 +323,7 @@ export class ExamsService {
     const assessments = await this.prisma.assessments.findMany({
       where: { tenant_id: tenantId, term_id: termId },
       select: { id: true, name: true, type: true },
-      take: 5000,
+      take: 200,
     });
 
     if (assessments.length === 0) return [];
@@ -341,14 +342,14 @@ export class ExamsService {
         class_sections: { select: { id: true, name: true } },
         subjects: { select: { id: true, name: true } },
       },
-      take: 50000,
+      take: 500,
     });
 
     // Get enrollments
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: { tenant_id: tenantId, status: 'active' },
       select: { student_id: true, class_section_id: true },
-      take: 5000,
+      take: 500,
     });
 
     // Build completion data
@@ -451,6 +452,7 @@ export class ExamsService {
           },
         },
       },
+      take: 100,
     });
 
     const grades = await this.prisma.grades.findMany({
@@ -460,6 +462,7 @@ export class ExamsService {
         class_section_id: classSectionId,
       },
       select: { student_id: true },
+      take: 100,
     });
 
     const gradedStudentIds = new Set(grades.map((g) => g.student_id));
@@ -494,6 +497,7 @@ export class ExamsService {
     const assessments = await this.prisma.assessments.findMany({
       where: whereClause,
       select: { id: true, max_marks: true },
+      take: 100,
     });
 
     if (assessments.length === 0) return null;
@@ -504,6 +508,7 @@ export class ExamsService {
         tenant_id: tenantId,
       },
       select: { marks_obtained: true, assessment_id: true },
+      take: 100,
     });
 
     if (grades.length === 0) return null;
@@ -569,6 +574,7 @@ export class ExamsService {
         type: true,
         max_marks: true,
       },
+      take: 100,
     });
 
     if (assessments.length === 0) {

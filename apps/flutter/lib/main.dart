@@ -94,15 +94,25 @@ Future<void> main() async {
     // ── Open offline database before first frame ────────────────────────────
     final db = await AppDatabase.open();
 
+    // ── Initialise sync queue before first frame ───────────────────────────
+    // The queue must be initialised (loading persisted operations) before the
+    // widget tree accesses syncQueueProvider. This ensures Riverpod consumers
+    // and the deferred SyncService share the same instance.
+    final syncQueue = SyncQueueManager();
+    await syncQueue.init();
+
     // ── Non-critical init deferred to after first frame ─────────────────────
     // Defer push notifications, background sync, and performance tracking so
     // that the first frame (login / dashboard) paints without waiting for
     // Firebase and WorkManager initialisation — critical on low-end Android.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _deferredInit());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _deferredInit(syncQueue));
 
     runApp(
       ProviderScope(
-        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          syncQueueProvider.overrideWithValue(syncQueue),
+        ],
         child: const BrightPathApp(),
       ),
     );
@@ -113,22 +123,20 @@ Future<void> main() async {
 ///
 /// Called via [addPostFrameCallback], so the UI is already visible when this
 /// runs. Failures here are logged and swallowed — they must never crash the app.
-Future<void> _deferredInit() async {
-  // Sync queue — load persisted operations from secure storage and start the
-  // 30-second periodic flush. Must run before any offline write can be replayed.
+///
+/// [syncQueue] is the same initialised instance passed to ProviderScope so
+/// that the deferred SyncService and Riverpod consumers share one queue.
+Future<void> _deferredInit(SyncQueueManager syncQueue) async {
+  // Sync service — start the 30-second periodic flush using the shared queue
+  // instance that was already initialised and injected into ProviderScope.
   try {
-    final queue = SyncQueueManager();
-    await queue.init();
-    // Wire up to SyncService and start periodic sync.
-    // The Riverpod syncQueueProvider vends its own instance for UI state reads;
-    // this instance drives the actual startup flush independent of the widget tree.
     final syncService = SyncService(
       api: ApiClient(),
-      queue: queue,
+      queue: syncQueue,
     );
     syncService.startPeriodicSync();
   } catch (e) {
-    debugPrint('[Startup] Sync queue init failed (non-fatal): $e');
+    debugPrint('[Startup] Sync service init failed (non-fatal): $e');
   }
 
   // Push notifications — Firebase adds ~100 ms to startup on Galaxy A03.
@@ -143,7 +151,7 @@ Future<void> _deferredInit() async {
   if (Platform.isWindows || Platform.isMacOS || Platform.isLinux) {
     try {
       await TrayService.instance.initialize(
-        onSyncRequested: () => SyncService(api: ApiClient(), queue: SyncQueueManager()).processQueue(),
+        onSyncRequested: () => SyncService(api: ApiClient(), queue: syncQueue).processQueue(),
       );
       windowManager.addListener(TrayWindowListener());
       await windowManager.setPreventClose(true);

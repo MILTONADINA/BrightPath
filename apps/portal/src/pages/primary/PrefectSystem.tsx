@@ -62,7 +62,7 @@ const PrefectSystem: React.FC = () => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
           <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <EmojiEventsIcon sx={{ height: 32, width: 32, color: 'warning.main' }} />
@@ -130,7 +130,7 @@ const PrefectSystem: React.FC = () => {
           <CardDescription>Key student leadership positions</CardDescription>
         </CardHeader>
         <CardContent>
-          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
             {prefectPositions.map((position, _index) => {
               const holder = prefects?.find(p => p.position === position.title);
               return (
@@ -183,7 +183,7 @@ const PrefectSystem: React.FC = () => {
           {isLoading ? (
             <Box sx={{ textAlign: 'center', py: 4 }}>Loading...</Box>
           ) : filteredPrefects?.length ? (
-            <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
               {filteredPrefects.map((prefect) => (
                 <Box key={prefect.id} sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                   <Box sx={{ width: '48px', height: '48px', borderRadius: '9999px', bgcolor: 'gray.200', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.125rem', fontWeight: 700 }}>

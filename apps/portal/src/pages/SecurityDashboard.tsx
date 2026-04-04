@@ -12,7 +12,7 @@ import Box from "@mui/material/Box";
 export default function SecurityDashboard() {
   return (
     <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '72rem', mx: 'auto', px: 3, py: 5 }}>
-      <Box sx={{ mb: { sm: 3 } ,  mb: 4 }}>
+      <Box sx={{ mb: { xs: 4, sm: 3 } }}>
         <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, display: 'flex', alignItems: 'center', gap: { sm: 1 } }}>
           <SecurityIcon sx={{ height: { sm: 32 }, width: { sm: 32 } }} />
           Security Dashboard

@@ -57,7 +57,7 @@ export default function AssetManagementPage() {
             />
 
             <Card sx={{ p: 3 }}>
-                <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2, mb: 3 }}>
+                <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2, mb: 3 }}>
                     <Box sx={{ flex: 1 }}>
                         <Box sx={{ position: 'relative' }}>
                             <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />

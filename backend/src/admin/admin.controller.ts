@@ -1,4 +1,4 @@
-import { Controller, Get, Delete, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Delete, Query, UseGuards, Logger } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -15,6 +15,8 @@ import { CurrentUser } from '../auth/current-user.decorator';
 @Controller('admin')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AdminController {
+  private readonly logger = new Logger(AdminController.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   /**
@@ -48,7 +50,8 @@ export class AdminController {
         orderBy: { created_at: 'desc' },
       });
       return logs;
-    } catch {
+    } catch (error) {
+      this.logger.error('getImportHistory failed', error instanceof Error ? error.message : error);
       return [];
     }
   }

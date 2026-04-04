@@ -175,7 +175,7 @@ export default function ConversationsPage() {
         </Box>
       </Box>
 
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 3, height: 'calc(100vh-200px)' }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', md: 'repeat(3, 1fr)' }, gap: 3, height: 'calc(100vh-200px)' }}>
         {/* Conversation List */}
         <Card sx={{ gridColumn: { md: 'span 1' } }}>
           <CardHeader sx={{ pb: 1 }}>

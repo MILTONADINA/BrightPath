@@ -91,14 +91,14 @@ export function IncidentTable({
   return (
     <Card>
       <CardHeader>
-        <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: 'space-between', gap: 2 }}>
           <div>
             <CardTitle>Behavior Incidents</CardTitle>
             <CardDescription>
               Track and manage student behavior incidents
             </CardDescription>
           </div>
-          <Box sx={{ flexDirection: { sm: 'row' }, display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1 }}>
             <Box sx={{ position: 'relative' }}>
               <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
               <Input

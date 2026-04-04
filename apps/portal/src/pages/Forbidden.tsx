@@ -89,7 +89,7 @@ export default function Forbidden() {
             </Box>
           </FeatureGate>
 
-          <Box sx={{ flexDirection: { sm: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5 }}>
             <Button onClick={() => navigate(getHomeRoute())} sx={{ flex: 1 }}>
               <HomeIcon sx={{  mr: 1 ,  height: '16px', width: '16px'  }} />
               Go to Dashboard

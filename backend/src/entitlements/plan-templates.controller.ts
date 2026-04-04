@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { Controller, Get, Post, Body, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Query, UseGuards, Logger } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -21,6 +21,8 @@ import { CreatePlanTemplateDto } from './dto/create-plan-template.dto';
 @SkipSubscription()
 @UseGuards(SupabaseGuard, RolesGuard)
 export class PlanTemplatesController {
+  private readonly logger = new Logger(PlanTemplatesController.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   /**
@@ -43,7 +45,8 @@ export class PlanTemplatesController {
         orderBy: { created_at: 'asc' },
       });
       return templates;
-    } catch {
+    } catch (error) {
+      this.logger.error('findAll failed', error instanceof Error ? error.message : error);
       return [];
     }
   }

@@ -137,7 +137,7 @@ const ResearchProjects = () => {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Skeleton sx={{ height: 40, width: 256 }} />
-        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' } }}>
           {[1, 2, 3, 4].map((i) => (
             <Skeleton key={i} sx={{ height: 96 }} />
           ))}
@@ -161,7 +161,7 @@ const ResearchProjects = () => {
       </Box>
 
       {/* Stats */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' } }}>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
             <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -211,7 +211,7 @@ const ResearchProjects = () => {
       {/* Search and Filter */}
       <Card>
         <CardContent sx={{ pt: 3 }}>
-          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
             <Box sx={{ position: 'relative', flex: 1 }}>
               <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
               <Input

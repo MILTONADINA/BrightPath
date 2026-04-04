@@ -241,7 +241,7 @@ export default function BroadcastCenter() {
                     </Box>
                   </CardHeader>
                   <CardContent>
-                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridTemplateColumns: { md: 'repeat(4, 1fr)' }, gap: 3, mb: 3 }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 3, mb: 3 }}>
                       <div>
                         <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Recipients</Box>
                         <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>{log.recipient_count}</Box>

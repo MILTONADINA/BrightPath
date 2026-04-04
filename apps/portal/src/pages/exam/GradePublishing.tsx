@@ -276,7 +276,7 @@ export default function GradePublishing() {
       {/* Filters */}
       <Card>
         <CardContent sx={{ pt: 3 }}>
-          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
             <Select value={termFilter} onValueChange={setTermFilter}>
               <SelectTrigger sx={{ width: { md: '200px' } }}>
                 <SelectValue placeholder="All Terms" />

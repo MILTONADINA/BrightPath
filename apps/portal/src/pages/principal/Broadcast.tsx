@@ -152,7 +152,7 @@ const Broadcast = () => {
               {/* Target Audience */}
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 <Label>Target Audience</Label>
-                <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 1.5 }}>
                   {[
                     { value: "all", label: "Everyone", icon: PeopleIcon, count: totalRecipients },
                     { value: "staff", label: "Staff", icon: HowToRegIcon, count: recipientCounts?.staff || 0 },

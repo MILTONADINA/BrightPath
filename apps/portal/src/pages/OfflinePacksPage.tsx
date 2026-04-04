@@ -38,8 +38,8 @@ export default function OfflinePacksPage() {
   };
 
   return (
-    <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
-      <Box sx={{ mb: { sm: 3 } ,  mb: 4 }}>
+    <Box sx={{ maxWidth: '80rem', mx: 'auto', px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 } }}>
+      <Box sx={{ mb: { xs: 4, sm: 3 } }}>
         <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, display: 'flex', alignItems: 'center', gap: { sm: 1.5 } }}>
           <DownloadIcon sx={{ height: { sm: 32 }, width: { sm: 32 }, color: 'primary.main' }} />
           Offline Content Packs
@@ -50,8 +50,8 @@ export default function OfflinePacksPage() {
       </Box>
 
       {/* Search */}
-      <Box sx={{ mb: { sm: 3 } ,  mb: 4 }}>
-        <Box sx={{ maxWidth: { sm: 'md' } ,  position: 'relative', maxWidth: '42rem' }}>
+      <Box sx={{ mb: { xs: 4, sm: 3 } }}>
+        <Box sx={{ position: 'relative', maxWidth: { xs: '42rem', sm: 'md' } }}>
           <SearchIcon sx={{ position: 'absolute', left: { sm: 12 }, top: { sm: 12 }, height: { sm: 16 }, width: { sm: 16 }, color: 'text.secondary' }} />
           <Input
             placeholder="Search packs..."
@@ -78,7 +78,7 @@ export default function OfflinePacksPage() {
           </Box>
         </Box>
       ) : (
-        <Box sx={{ gap: { sm: 3 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 4 }}>
+        <Box sx={{ display: 'grid', gap: { xs: 4, sm: 3 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
           {filteredPacks.map((pack) => (
             <OfflinePackCard
               key={pack.id}

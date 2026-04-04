@@ -26,118 +26,120 @@ export class ReconciliationService {
    * Match a payment to invoices
    */
   async reconcilePayment(paymentId: string, tenantId: string): Promise<ReconciliationResult> {
-    const payment = await this.prisma.payments.findFirst({
-      where: { id: paymentId, tenant_id: tenantId },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const payment = await tx.payments.findFirst({
+        where: { id: paymentId, tenant_id: tenantId },
+      });
 
-    if (!payment) {
-      throw new NotFoundException(`Payment ${paymentId} not found`);
-    }
+      if (!payment) {
+        throw new NotFoundException(`Payment ${paymentId} not found`);
+      }
 
-    // Step 1: Find candidate invoices
-    const candidates = await this.findCandidateInvoices(payment);
+      // Step 1: Find candidate invoices (scoped to transaction)
+      const candidates = await this.findCandidateInvoicesTx(tx, payment);
 
-    if (candidates.length === 0) {
+      if (candidates.length === 0) {
+        return {
+          payment_id: payment.id,
+          matched_invoices: [],
+          status: 'no_match' as const,
+          confidence: 0,
+          notes: 'No matching invoices found for this student',
+        };
+      }
+
+      const paymentAmount = Number(payment.amount);
+      const paymentCurrency = payment.currency || 'USD';
+
+      // Step 2: Exact amount match
+      const exactMatch = candidates.find(
+        (inv) =>
+          Math.abs(Number(inv.total_amount) - paymentAmount) < 0.01 &&
+          (inv.currency || 'USD') === paymentCurrency,
+      );
+
+      if (exactMatch) {
+        await this.applyPaymentToInvoice(
+          payment.id,
+          exactMatch.id,
+          paymentAmount,
+          tenantId,
+        );
+        return {
+          payment_id: payment.id,
+          matched_invoices: [exactMatch.id],
+          status: 'matched' as const,
+          confidence: 100,
+          notes: 'Exact amount match',
+        };
+      }
+
+      // Step 3: Multiple invoice match (payment covers multiple invoices)
+      const multiMatch = await this.tryMultipleInvoiceMatch(payment, candidates, tenantId);
+      if (multiMatch) {
+        return multiMatch;
+      }
+
+      // Step 4: Partial payment match
+      const partialMatch = await this.tryPartialMatch(payment, candidates, tenantId);
+      if (partialMatch) {
+        return partialMatch;
+      }
+
+      // Step 5: Check for overpayment
+      const smallestInvoice = candidates.reduce((min, inv) =>
+        Number(inv.total_amount) < Number(min.total_amount) ? inv : min,
+      );
+
+      if (paymentAmount > Number(smallestInvoice.total_amount)) {
+        const appliedAmount = Number(smallestInvoice.total_amount);
+        await this.applyPaymentToInvoice(
+          payment.id,
+          smallestInvoice.id,
+          appliedAmount,
+          tenantId,
+        );
+
+        const remainingAmount = paymentAmount - appliedAmount;
+
+        // Create a credit note for the overpayment amount
+        let creditNoteId: string | null = null;
+        if (payment.student_id && payment.tenant_id) {
+          const creditNote = await this.createCreditNote({
+            tenantId: payment.tenant_id,
+            studentId: payment.student_id,
+            amount: remainingAmount,
+            currency: paymentCurrency,
+            reason: `Overpayment on payment ${payment.id} against invoice ${smallestInvoice.id}`,
+          });
+          creditNoteId = creditNote.id;
+          this.logger.log(
+            `Credit note ${creditNote.id} created for overpayment: ${paymentCurrency} ${remainingAmount.toFixed(2)} ` +
+            `for student ${payment.student_id} (payment ${payment.id}).`,
+          );
+        }
+
+        return {
+          payment_id: payment.id,
+          matched_invoices: [smallestInvoice.id],
+          status: 'overpayment' as const,
+          confidence: 80,
+          notes: `Overpayment of ${paymentCurrency} ${remainingAmount.toFixed(2)}. ` +
+            (creditNoteId
+              ? `Credit note ${creditNoteId} created automatically.`
+              : `No student linked — manual credit note required.`),
+        };
+      }
+
+      // Step 6: Flag for manual review
       return {
         payment_id: payment.id,
         matched_invoices: [],
-        status: 'no_match',
+        status: 'flagged' as const,
         confidence: 0,
-        notes: 'No matching invoices found for this student',
+        notes: 'Requires manual review - ambiguous match',
       };
-    }
-
-    const paymentAmount = Number(payment.amount);
-    const paymentCurrency = payment.currency || 'USD';
-
-    // Step 2: Exact amount match
-    const exactMatch = candidates.find(
-      (inv) =>
-        Math.abs(Number(inv.total_amount) - paymentAmount) < 0.01 &&
-        (inv.currency || 'USD') === paymentCurrency,
-    );
-
-    if (exactMatch) {
-      await this.applyPaymentToInvoice(
-        payment.id,
-        exactMatch.id,
-        paymentAmount,
-        tenantId,
-      );
-      return {
-        payment_id: payment.id,
-        matched_invoices: [exactMatch.id],
-        status: 'matched',
-        confidence: 100,
-        notes: 'Exact amount match',
-      };
-    }
-
-    // Step 3: Multiple invoice match (payment covers multiple invoices)
-    const multiMatch = await this.tryMultipleInvoiceMatch(payment, candidates, tenantId);
-    if (multiMatch) {
-      return multiMatch;
-    }
-
-    // Step 4: Partial payment match
-    const partialMatch = await this.tryPartialMatch(payment, candidates, tenantId);
-    if (partialMatch) {
-      return partialMatch;
-    }
-
-    // Step 5: Check for overpayment
-    const smallestInvoice = candidates.reduce((min, inv) =>
-      Number(inv.total_amount) < Number(min.total_amount) ? inv : min,
-    );
-
-    if (paymentAmount > Number(smallestInvoice.total_amount)) {
-      const appliedAmount = Number(smallestInvoice.total_amount);
-      await this.applyPaymentToInvoice(
-        payment.id,
-        smallestInvoice.id,
-        appliedAmount,
-        tenantId,
-      );
-
-      const remainingAmount = paymentAmount - appliedAmount;
-
-      // Create a credit note for the overpayment amount
-      let creditNoteId: string | null = null;
-      if (payment.student_id && payment.tenant_id) {
-        const creditNote = await this.createCreditNote({
-          tenantId: payment.tenant_id,
-          studentId: payment.student_id,
-          amount: remainingAmount,
-          currency: paymentCurrency,
-          reason: `Overpayment on payment ${payment.id} against invoice ${smallestInvoice.id}`,
-        });
-        creditNoteId = creditNote.id;
-        this.logger.log(
-          `Credit note ${creditNote.id} created for overpayment: ${paymentCurrency} ${remainingAmount.toFixed(2)} ` +
-          `for student ${payment.student_id} (payment ${payment.id}).`,
-        );
-      }
-
-      return {
-        payment_id: payment.id,
-        matched_invoices: [smallestInvoice.id],
-        status: 'overpayment',
-        confidence: 80,
-        notes: `Overpayment of ${paymentCurrency} ${remainingAmount.toFixed(2)}. ` +
-          (creditNoteId
-            ? `Credit note ${creditNoteId} created automatically.`
-            : `No student linked — manual credit note required.`),
-      };
-    }
-
-    // Step 6: Flag for manual review
-    return {
-      payment_id: payment.id,
-      matched_invoices: [],
-      status: 'flagged',
-      confidence: 0,
-      notes: 'Requires manual review - ambiguous match',
-    };
+    });
   }
 
   /**
@@ -148,9 +150,23 @@ export class ReconciliationService {
     status: string;
     tenant_id: string;
   }) {
+    return this.findCandidateInvoicesTx(this.prisma as unknown as Prisma.TransactionClient, payment);
+  }
+
+  /**
+   * Find candidate invoices using a transaction client
+   */
+  private async findCandidateInvoicesTx(
+    tx: Prisma.TransactionClient,
+    payment: {
+      student_id: string | null;
+      status: string;
+      tenant_id: string;
+    },
+  ): Promise<InvoiceCandidate[]> {
     if (!payment.student_id) return [];
 
-    return this.prisma.invoices.findMany({
+    return tx.invoices.findMany({
       where: {
         student_id: payment.student_id,
         status: { in: ['pending', 'partially_paid'] },

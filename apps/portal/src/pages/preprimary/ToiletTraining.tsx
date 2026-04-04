@@ -89,7 +89,7 @@ const ToiletTraining: React.FC = () => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
           <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <ChildCareIcon sx={{ height: 32, width: 32, color: 'success.main' }} />
@@ -104,7 +104,7 @@ const ToiletTraining: React.FC = () => {
       {/* Child Selection */}
       <Card>
         <CardContent sx={{ pt: 3 }}>
-          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: 2 }}>
             <Box sx={{ flex: 1 }}>
               <Label>Select Child</Label>
               <Select value={selectedChild} onValueChange={setSelectedChild}>
@@ -141,7 +141,7 @@ const ToiletTraining: React.FC = () => {
               <CardDescription>Record a toilet training event quickly</CardDescription>
             </CardHeader>
             <CardContent>
-              <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
                 <Button 
                   variant="outline" 
                   className="hover:bg-blue-100 border-blue-200" sx={{ height: 96, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'primary.light' }}

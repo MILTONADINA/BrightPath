@@ -295,7 +295,7 @@ export default function NetworkAnalytics() {
                   </Box>
                 </CardHeader>
                 <CardContent>
-                  <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' }, gap: 2 }}>
                     <div>
                       <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         Average Attendance Rate

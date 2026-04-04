@@ -91,7 +91,7 @@ const LMSDashboard = () => {
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Skeleton sx={{ height: 40, width: 256 }} />
-        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' } }}>
           {[1, 2, 3, 4].map((i) => (
             <Skeleton key={i} sx={{ height: 96 }} />
           ))}
@@ -126,7 +126,7 @@ const LMSDashboard = () => {
       </Box>
 
       {/* Stats Cards */}
-      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, 1fr)' } }}>
         <Card>
           <CardHeader sx={{ pb: 1 }}>
             <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

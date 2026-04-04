@@ -58,7 +58,12 @@ class MpesaFlowNotifier extends Notifier<MpesaFlowState> {
   static const _pollInterval = Duration(seconds: 5);
 
   @override
-  MpesaFlowState build() => const MpesaFlowState();
+  MpesaFlowState build() {
+    ref.onDispose(() {
+      _pollingTimer?.cancel();
+    });
+    return const MpesaFlowState();
+  }
 
   /// Initiate M-Pesa STK Push
   Future<void> initiate({

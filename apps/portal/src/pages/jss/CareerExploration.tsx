@@ -112,7 +112,7 @@ const CareerExploration: React.FC = () => {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
             <ExploreIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
@@ -173,7 +173,7 @@ const CareerExploration: React.FC = () => {
           <CardDescription>Explore different career pathways</CardDescription>
         </CardHeader>
         <CardContent>
-          <Box sx={{ gridTemplateColumns: { lg: 'repeat(6, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(6, 1fr)' }, gap: 2 }}>
             {careerClusters.map((cluster) => (
               <Box key={cluster.id} sx={{ transition: 'color 150ms, background-color 150ms', textAlign: 'center', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', cursor: 'pointer', '&:hover': { borderColor: 'primary.main' } }}>
                 <div className={`w-12 h-12 mx-auto rounded-full ${cluster.color} flex items-center justify-center mb-2`}>

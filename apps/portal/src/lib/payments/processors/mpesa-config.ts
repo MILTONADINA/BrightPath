@@ -10,7 +10,7 @@ export const mpesaConfig: MpesaConfig = {
     passkey: import.meta.env.VITE_MPESA_PASSKEY || '',
     shortcode: import.meta.env.VITE_MPESA_SHORTCODE || '',
     environment: (import.meta.env.VITE_MPESA_ENVIRONMENT as 'sandbox' | 'production') || 'sandbox',
-    callbackUrl: import.meta.env.VITE_MPESA_CALLBACK_URL || 'https://api.brightpath.school/webhooks/mpesa',
+    callbackUrl: import.meta.env.VITE_MPESA_CALLBACK_URL || 'https://brightpath-1-8lx7.onrender.com/api/v1/webhooks/mpesa',
 };
 
 /**

@@ -14,7 +14,7 @@ export const mtnConfig: MtnMomoConfig = {
     apiUser: import.meta.env.VITE_MTN_API_USER || '',
     apiKey: import.meta.env.VITE_MTN_API_KEY || '',
     environment: (import.meta.env.VITE_MTN_ENVIRONMENT as 'sandbox' | 'production') || 'sandbox',
-    callbackUrl: import.meta.env.VITE_MTN_CALLBACK_URL || 'https://api.brightpath.school/webhooks/mtn',
+    callbackUrl: import.meta.env.VITE_MTN_CALLBACK_URL || 'https://brightpath-1-8lx7.onrender.com/api/v1/webhooks/mtn',
     targetEnvironment: import.meta.env.VITE_MTN_TARGET_ENVIRONMENT || 'sandbox',
 };
 

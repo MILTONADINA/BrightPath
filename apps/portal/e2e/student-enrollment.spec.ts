@@ -19,7 +19,7 @@ test.describe('Student Enrollment Flow', () => {
         access_token: 'mock-token-for-e2e',
         refresh_token: 'mock-refresh',
         expires_at: Date.now() + 3600000,
-        user: { id: 'e2e-admin', email: 'admin@brightpath.school', role: 'admin' },
+        user: { id: 'e2e-admin', email: 'admin@example.com', role: 'admin' },
       }));
     });
   });

@@ -6,7 +6,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://brightpath.school'),
+  metadataBase: new URL('https://marketing-plum-sigma.vercel.app'),
   title: 'BrightPath — School Management for Africa',
   description: 'Multi-tenant school management platform built for African education. Manage students, staff, grades, fees, and more across pre-primary through university.',
   keywords: ['school management', 'Africa', 'education', 'SaaS', 'school ERP', 'Kenya', 'Nigeria', 'South Africa'],

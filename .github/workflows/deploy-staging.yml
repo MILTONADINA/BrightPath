@@ -49,7 +49,7 @@ jobs:
       - name: Run smoke tests
         run: pnpm --filter @brightpath/portal test:e2e -- --grep @smoke
         env:
-          BASE_URL: https://staging.brightpath.school
+          BASE_URL: https://bright-path-ten.vercel.app
 
       - name: Notify team
         if: always()

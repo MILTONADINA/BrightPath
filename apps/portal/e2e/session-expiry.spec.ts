@@ -42,7 +42,7 @@ test.describe('Session Expiry & Token Invalidation', () => {
           access_token: 'totally-invalid-garbage-token',
           refresh_token: 'invalid-refresh',
           expires_at: Date.now() - 3600000, // 1 hour in the past
-          user: { id: 'expired-user', email: 'expired@brightpath.school', role: 'admin' },
+          user: { id: 'expired-user', email: 'expired@example.com', role: 'admin' },
         }),
       );
     });
@@ -80,7 +80,7 @@ test.describe('Session Expiry & Token Invalidation', () => {
           access_token: '',
           refresh_token: 'mock-refresh',
           expires_at: Date.now() + 3600000,
-          user: { id: 'partial-user', email: 'partial@brightpath.school', role: 'admin' },
+          user: { id: 'partial-user', email: 'partial@example.com', role: 'admin' },
         }),
       );
     });

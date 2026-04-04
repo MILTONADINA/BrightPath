@@ -86,7 +86,7 @@ Last updated: 2026-03-30
 ## Open Items Before Domain Setup
 
 See `docs/deployment/DOMAIN_SETUP.md` for full checklist:
-- [ ] Purchase brightpath.school domain
+- [ ] Purchase marketing-plum-sigma.vercel.app domain
 - [ ] Configure DNS (3 CNAME records)
 - [ ] Update FRONTEND_URL on Render
 - [ ] Update VITE_API_URL on Vercel

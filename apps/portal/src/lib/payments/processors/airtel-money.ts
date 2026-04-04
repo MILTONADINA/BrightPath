@@ -12,7 +12,7 @@ export const airtelConfig: AirtelMoneyConfig = {
     clientId: import.meta.env.VITE_AIRTEL_CLIENT_ID || '',
     clientSecret: import.meta.env.VITE_AIRTEL_CLIENT_SECRET || '',
     environment: (import.meta.env.VITE_AIRTEL_ENVIRONMENT as 'sandbox' | 'production') || 'sandbox',
-    callbackUrl: import.meta.env.VITE_AIRTEL_CALLBACK_URL || 'https://api.brightpath.school/webhooks/airtel',
+    callbackUrl: import.meta.env.VITE_AIRTEL_CALLBACK_URL || 'https://brightpath-1-8lx7.onrender.com/api/v1/webhooks/airtel',
 };
 
 /**

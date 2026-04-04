@@ -18,8 +18,8 @@ This document covers external uptime monitoring for all BrightPath surfaces usin
 |---|---|---|---|---|
 | BrightPath API Health | `https://brightpath-1-8lx7.onrender.com/api/v1/health` | HTTP(S) GET | 5 min | `"ok"` |
 | BrightPath API Detailed | `https://brightpath-1-8lx7.onrender.com/api/v1/health/detailed` | HTTP(S) GET | 5 min | `"healthy"` |
-| BrightPath Portal | `https://app.brightpath.school` | HTTP(S) | 5 min | -- |
-| BrightPath Marketing | `https://brightpath.school` | HTTP(S) | 5 min | -- |
+| BrightPath Portal | `https://bright-path-ten.vercel.app` | HTTP(S) | 5 min | -- |
+| BrightPath Marketing | `https://marketing-plum-sigma.vercel.app` | HTTP(S) | 5 min | -- |
 
 ### Why keyword monitoring for the API?
 
@@ -74,14 +74,14 @@ UptimeRobot offers free public status pages.
 1. Go to https://uptimerobot.com/dashboard#statusPages
 2. Click **Add Status Page**
 3. Name: `BrightPath Status`
-4. Custom domain (optional): `status.brightpath.school`
-   - Add a CNAME record: `status.brightpath.school` -> `stats.uptimerobot.com`
+4. Custom domain (optional): `status.marketing-plum-sigma.vercel.app`
+   - Add a CNAME record: `status.marketing-plum-sigma.vercel.app` -> `stats.uptimerobot.com`
 5. Select all four monitors to display
 6. Save -- the page is live immediately at `https://stats.uptimerobot.com/xxxxx`
 
 ### Custom Domain DNS
 
-If using `status.brightpath.school`:
+If using `status.marketing-plum-sigma.vercel.app`:
 
 ```
 CNAME  status  stats.uptimerobot.com  TTL=3600

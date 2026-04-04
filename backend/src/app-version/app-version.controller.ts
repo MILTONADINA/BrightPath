@@ -155,7 +155,7 @@ export class AppVersionController {
       case 'windows':
         return 'https://apps.microsoft.com/store/detail/brightpath/0000';
       default:
-        return 'https://brightpath.school/download';
+        return 'https://marketing-plum-sigma.vercel.app/download';
     }
   }
 

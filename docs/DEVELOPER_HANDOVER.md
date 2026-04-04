@@ -16,8 +16,8 @@ BrightPath is a **school management SaaS platform built specifically for African
 
 | Surface | URL | Purpose | Tech | Status |
 |---------|-----|---------|------|--------|
-| **Web Admin Portal** | app.brightpath.school | Admin workflows: enrollment, billing, config, reports | React 18 + Vite + MUI | **Built, deployed on Vercel** |
-| **Marketing Website** | brightpath.school | Public site: pricing, features, lead capture | Next.js + MUI | **Built, needs Vercel project** |
+| **Web Admin Portal** | bright-path-ten.vercel.app | Admin workflows: enrollment, billing, config, reports | React 18 + Vite + MUI | **Built, deployed on Vercel** |
+| **Marketing Website** | marketing-plum-sigma.vercel.app | Public site: pricing, features, lead capture | Next.js + MUI | **Built, needs Vercel project** |
 | **Native Mobile Apps** | App Store / Play Store | Daily ops: attendance, grades, messaging, timetables | Flutter (truly native) | **Built, APK compiles, not published** |
 | **PWA Fallback** | Same as portal | Offline fallback when native apps unavailable | Same React SPA + Service Worker | **Built (SW + manifest)** |
 
@@ -156,7 +156,7 @@ BrightPath/
 ## 5. What the End Product Should Look Like
 
 ### For a School Administrator (Primary User)
-1. Goes to `app.brightpath.school`, signs up, enters school details
+1. Goes to `bright-path-ten.vercel.app`, signs up, enters school details
 2. Onboarding wizard walks through: academic year, terms, classes, subjects, fee structure
 3. Invites teachers and staff via email/SMS
 4. Manages everything from the web portal: enrollment, billing, reports, settings
@@ -293,7 +293,7 @@ cd apps/flutter && flutter test          # Flutter tests
 | `SUPABASE_JWT_SECRET` | Yes | JWT verification secret |
 | `ENCRYPTION_KEY` | Yes | 32-char key for integration credential encryption |
 | `REDIS_ENABLED` | No | Set to "true" to enable Redis caching |
-| `FRONTEND_URL` | Yes | CORS origin (e.g., https://app.brightpath.school) |
+| `FRONTEND_URL` | Yes | CORS origin (e.g., https://bright-path-ten.vercel.app) |
 
 ### Portal (VITE_ env vars)
 | Variable | Required | Description |
@@ -346,7 +346,7 @@ See `.env.example`, `.env.payment.example`, and `.env.vercel.example` for comple
 
 ### P3 — Marketing & Growth (ongoing)
 1. Deploy marketing site to Vercel as separate project
-2. Set up custom domains (brightpath.school, app.brightpath.school, api.brightpath.school)
+2. Set up custom domains (marketing-plum-sigma.vercel.app, bright-path-ten.vercel.app, brightpath-1-8lx7.onrender.com)
 3. SEO optimization, Google Analytics
 4. Content: case studies, testimonials, blog
 

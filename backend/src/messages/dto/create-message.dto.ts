@@ -45,7 +45,7 @@ export class CreateMessageDto {
 
   @ApiPropertyOptional({
     description: 'URL of an attached file (stored in Supabase Storage)',
-    example: 'https://storage.brightpath.school/messages/file.pdf',
+    example: 'https://storage.example.com/messages/file.pdf',
   })
   @IsOptional()
   @IsUrl()

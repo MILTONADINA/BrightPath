@@ -78,7 +78,7 @@ k6 run \
   -e BASE_URL=https://brightpath-1-8lx7.onrender.com/api/v1 \
   -e SUPABASE_URL=https://your-project.supabase.co \
   -e SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIs... \
-  -e TEACHER_EMAIL=teacher@test.brightpath.school \
+  -e TEACHER_EMAIL=teacher@test.example.com \
   -e TEACHER_PASSWORD=Test1234! \
   k6/scenarios/attendance-marking.js
 ```
@@ -194,7 +194,7 @@ After a run, k6 prints a summary including:
 | `BASE_URL` | `http://localhost:3000/api/v1` | API base URL |
 | `SUPABASE_URL` | (none) | Supabase project URL for auth |
 | `SUPABASE_ANON_KEY` | (none) | Supabase anonymous key for auth |
-| `TEACHER_EMAIL` | `teacher@test.brightpath.school` | Test teacher account |
+| `TEACHER_EMAIL` | `teacher@test.example.com` | Test teacher account |
 | `TEACHER_PASSWORD` | `Test1234!` | Test teacher password |
-| `ADMIN_EMAIL` | `admin@test.brightpath.school` | Test admin account |
+| `ADMIN_EMAIL` | `admin@test.example.com` | Test admin account |
 | `ADMIN_PASSWORD` | `Test1234!` | Test admin password |

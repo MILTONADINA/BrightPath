@@ -6,7 +6,7 @@
 #
 # Usage:
 #   ./header-audit.sh [URL]
-#   ./header-audit.sh https://api.brightpath.school/api/v1
+#   ./header-audit.sh https://brightpath-1-8lx7.onrender.com/api/v1
 #
 # Default: http://localhost:3000
 # =============================================================================

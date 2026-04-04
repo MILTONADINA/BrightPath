@@ -399,10 +399,10 @@ export default function Terms() {
                 BrightPath Education Technologies Ltd
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Email: legal@brightpath.school
+                Email: miltonadina@gmail.com
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Web: https://brightpath.school/contact
+                Web: https://marketing-plum-sigma.vercel.app/contact
               </Typography>
             </Box>
           </Section>
@@ -412,8 +412,8 @@ export default function Terms() {
           <Box sx={{ textAlign: "center", pb: 2 }}>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
               These Terms of Service apply to all BrightPath services including the
-              BrightPath web portal (app.brightpath.school), native mobile applications, and
-              the marketing website (brightpath.school).
+              BrightPath web portal (bright-path-ten.vercel.app), native mobile applications, and
+              the marketing website (marketing-plum-sigma.vercel.app).
             </Typography>
             <Typography variant="body2" color="text.secondary">
               See also:{" "}

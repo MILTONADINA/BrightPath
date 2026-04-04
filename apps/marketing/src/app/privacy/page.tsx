@@ -277,10 +277,10 @@ export default function PrivacyPage() {
             BrightPath Education Technologies Ltd
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Email: privacy@brightpath.school
+            Email: miltonadina@gmail.com
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Web: https://brightpath.school/contact
+            Web: https://marketing-plum-sigma.vercel.app/contact
           </Typography>
         </Box>
         <Typography variant="body2" color="text.secondary">

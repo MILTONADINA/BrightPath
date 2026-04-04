@@ -70,7 +70,7 @@ void main() {
         '    ^ This is a placeholder. Replace with the real SHA-256 SPKI '
         'Base64 pin.\n'
         '    Generate with:\n'
-        '      openssl s_client -connect api.brightpath.school:443 </dev/null \\\n'
+        '      openssl s_client -connect brightpath-1-8lx7.onrender.com:443 </dev/null \\\n'
         '        | openssl x509 -pubkey -noout \\\n'
         '        | openssl pkey -pubin -outform DER \\\n'
         '        | openssl dgst -sha256 -binary \\\n'

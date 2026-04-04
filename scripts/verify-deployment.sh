@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────
 # BrightPath — Post-Deploy Verification Script
-# Usage: ./scripts/verify-deployment.sh https://api.brightpath.school
+# Usage: ./scripts/verify-deployment.sh https://brightpath-1-8lx7.onrender.com
 # Exit code 0 = all tests pass, 1 = at least one failure
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
@@ -13,7 +13,7 @@ NC='\033[0m' # No Color
 
 if [ -z "${1:-}" ]; then
   echo "Usage: $0 <API_BASE_URL>"
-  echo "Example: $0 https://api.brightpath.school"
+  echo "Example: $0 https://brightpath-1-8lx7.onrender.com"
   exit 1
 fi
 
@@ -59,14 +59,14 @@ echo "2. CORS Headers — OPTIONS /api/v1/health"
 
 CORS_HEADERS=$(curl -s -D - -o /dev/null \
   -X OPTIONS \
-  -H "Origin: https://app.brightpath.school" \
+  -H "Origin: https://bright-path-ten.vercel.app" \
   -H "Access-Control-Request-Method: GET" \
   "${BASE_URL}/api/v1/health" 2>/dev/null || echo "")
 
 CORS_ORIGIN=$(echo "$CORS_HEADERS" | grep -i "access-control-allow-origin" || echo "")
 
-if echo "$CORS_ORIGIN" | grep -qi "app.brightpath.school"; then
-  pass "Access-Control-Allow-Origin includes app.brightpath.school"
+if echo "$CORS_ORIGIN" | grep -qi "bright-path-ten.vercel.app"; then
+  pass "Access-Control-Allow-Origin includes bright-path-ten.vercel.app"
 else
   fail "CORS origin header missing or incorrect"
   info "Headers: ${CORS_ORIGIN:-<none>}"

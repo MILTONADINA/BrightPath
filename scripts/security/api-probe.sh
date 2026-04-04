@@ -6,7 +6,7 @@
 #
 # Usage:
 #   ./api-probe.sh [BASE_URL]
-#   ./api-probe.sh https://api.brightpath.school/api/v1
+#   ./api-probe.sh https://brightpath-1-8lx7.onrender.com/api/v1
 #
 # Default: http://localhost:3000/api/v1
 # =============================================================================

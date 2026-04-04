@@ -201,7 +201,7 @@ These MUST be completed before any real school data enters the system:
 | Item | Blocker |
 |------|---------|
 | iOS app distribution | Apple Developer Program ($99/year) |
-| Custom domains | Domain purchase (brightpath.school) |
+| Custom domains | Domain purchase (marketing-plum-sigma.vercel.app) |
 | M-Pesa live credentials | Safaricom Go Live approval |
 | Africa's Talking live SMS | Production credentials |
 | Redis production | Scale trigger (>50 concurrent users) |

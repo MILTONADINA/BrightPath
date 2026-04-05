@@ -125,7 +125,7 @@ describe('TransportService', () => {
       );
     });
 
-    it('should apply search filter', async () => {
+    it('should apply search filter with OR conditions', async () => {
       mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
 
       await service.findAllVehicles('tenant-1', { search: 'Toyota' });
@@ -135,6 +135,34 @@ describe('TransportService', () => {
           where: expect.objectContaining({ OR: expect.any(Array) }),
         }),
       );
+    });
+  });
+
+  describe('findVehicleById', () => {
+    it('should return vehicle when found', async () => {
+      const vehicle = { id: 'v-1', tenant_id: 'tenant-1' };
+      mockPrismaService.transport_vehicles.findFirst.mockResolvedValue(vehicle);
+      const result = await service.findVehicleById('v-1', 'tenant-1');
+      expect(result).toEqual(vehicle);
+    });
+
+    it('should throw NotFoundException when vehicle not found', async () => {
+      mockPrismaService.transport_vehicles.findFirst.mockResolvedValue(null);
+      await expect(service.findVehicleById('bad', 'tenant-1')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('updateVehicle', () => {
+    it('should update vehicle after verifying it exists', async () => {
+      mockPrismaService.transport_vehicles.findFirst.mockResolvedValue({ id: 'v-1' });
+      mockPrismaService.transport_vehicles.update.mockResolvedValue({ id: 'v-1', make: 'Isuzu' });
+      const result = await service.updateVehicle('v-1', 'tenant-1', { make: 'Isuzu' } as any);
+      expect(result.make).toBe('Isuzu');
+    });
+
+    it('should throw NotFoundException when vehicle not found', async () => {
+      mockPrismaService.transport_vehicles.findFirst.mockResolvedValue(null);
+      await expect(service.updateVehicle('bad', 'tenant-1', {} as any)).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -193,6 +221,16 @@ describe('TransportService', () => {
       );
     });
 
+    it('should apply status filter', async () => {
+      mockPrismaService.transport_drivers.findMany.mockResolvedValue([]);
+      await service.findAllDrivers('tenant-1', { status: 'active' });
+      expect(mockPrismaService.transport_drivers.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ status: 'active' }),
+        }),
+      );
+    });
+
     it('should apply search filter with OR conditions', async () => {
       mockPrismaService.transport_drivers.findMany.mockResolvedValue([]);
 
@@ -203,6 +241,34 @@ describe('TransportService', () => {
           where: expect.objectContaining({ OR: expect.any(Array) }),
         }),
       );
+    });
+  });
+
+  describe('findDriverById', () => {
+    it('should return driver when found', async () => {
+      const driver = { id: 'd-1' };
+      mockPrismaService.transport_drivers.findFirst.mockResolvedValue(driver);
+      const result = await service.findDriverById('d-1', 'tenant-1');
+      expect(result).toEqual(driver);
+    });
+
+    it('should throw NotFoundException when driver not found', async () => {
+      mockPrismaService.transport_drivers.findFirst.mockResolvedValue(null);
+      await expect(service.findDriverById('bad', 'tenant-1')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('updateDriver', () => {
+    it('should update driver after verifying it exists', async () => {
+      mockPrismaService.transport_drivers.findFirst.mockResolvedValue({ id: 'd-1' });
+      mockPrismaService.transport_drivers.update.mockResolvedValue({ id: 'd-1', first_name: 'Jane' });
+      const result = await service.updateDriver('d-1', 'tenant-1', { first_name: 'Jane' } as any);
+      expect(result.first_name).toBe('Jane');
+    });
+
+    it('should throw NotFoundException when driver not found', async () => {
+      mockPrismaService.transport_drivers.findFirst.mockResolvedValue(null);
+      await expect(service.updateDriver('bad', 'tenant-1', {} as any)).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -280,6 +346,34 @@ describe('TransportService', () => {
     });
   });
 
+  describe('findRouteById', () => {
+    it('should return route when found', async () => {
+      const route = { id: 'r-1' };
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue(route);
+      const result = await service.findRouteById('r-1', 'tenant-1');
+      expect(result).toEqual(route);
+    });
+
+    it('should throw NotFoundException when route not found', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
+      await expect(service.findRouteById('bad', 'tenant-1')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('updateRoute', () => {
+    it('should update route after verifying it exists', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({ id: 'r-1' });
+      mockPrismaService.transport_routes.update.mockResolvedValue({ id: 'r-1', route_name: 'Route B' });
+      const result = await service.updateRoute('r-1', 'tenant-1', { route_name: 'Route B' } as any);
+      expect(result.route_name).toBe('Route B');
+    });
+
+    it('should throw NotFoundException when route not found', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
+      await expect(service.updateRoute('bad', 'tenant-1', {} as any)).rejects.toThrow(NotFoundException);
+    });
+  });
+
   describe('deleteRoute', () => {
     it('should delete a route after verifying it exists', async () => {
       const route = { id: 'r-1', tenant_id: 'tenant-1', route_stops: [], transport_assignments: [] };
@@ -314,6 +408,20 @@ describe('TransportService', () => {
     });
   });
 
+  describe('updateRouteStop', () => {
+    it('should update a route stop after verifying ownership', async () => {
+      mockPrismaService.route_stops.findFirst.mockResolvedValue({ id: 's-1' });
+      mockPrismaService.route_stops.update.mockResolvedValue({ id: 's-1', stop_name: 'Updated' });
+      const result = await service.updateRouteStop('s-1', 'tenant-1', { stop_name: 'Updated' } as any);
+      expect(result.stop_name).toBe('Updated');
+    });
+
+    it('should throw NotFoundException when route stop not found', async () => {
+      mockPrismaService.route_stops.findFirst.mockResolvedValue(null);
+      await expect(service.updateRouteStop('bad', 'tenant-1', {} as any)).rejects.toThrow(NotFoundException);
+    });
+  });
+
   describe('deleteRouteStop', () => {
     it('should delete a route stop after verifying ownership', async () => {
       const stop = { id: 's-1', route_id: 'r-1' };
@@ -331,6 +439,24 @@ describe('TransportService', () => {
       await expect(service.deleteRouteStop('bad-id', 'tenant-1')).rejects.toThrow(
         NotFoundException,
       );
+    });
+  });
+
+  describe('reorderRouteStops', () => {
+    it('should reorder stops in a transaction', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue({ id: 'r-1' });
+      const stopOrders = [{ stopId: 's-1', order: 2 }, { stopId: 's-2', order: 1 }];
+
+      await service.reorderRouteStops('r-1', stopOrders, 'tenant-1');
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+    });
+
+    it('should throw NotFoundException when route not found', async () => {
+      mockPrismaService.transport_routes.findFirst.mockResolvedValue(null);
+      await expect(
+        service.reorderRouteStops('bad', [{ stopId: 's-1', order: 1 }], 'tenant-1'),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -358,6 +484,20 @@ describe('TransportService', () => {
         data: { end_date: expect.any(Date) },
       });
       expect(result).toEqual(newAssignment);
+    });
+  });
+
+  describe('endDriverAssignment', () => {
+    it('should end a driver assignment', async () => {
+      mockPrismaService.driver_vehicle_assignments.findFirst.mockResolvedValue({ id: 'dva-1' });
+      mockPrismaService.driver_vehicle_assignments.update.mockResolvedValue({ id: 'dva-1', end_date: new Date() });
+      const result = await service.endDriverAssignment('dva-1', 'tenant-1');
+      expect(result.end_date).toBeDefined();
+    });
+
+    it('should throw NotFoundException when assignment not found', async () => {
+      mockPrismaService.driver_vehicle_assignments.findFirst.mockResolvedValue(null);
+      await expect(service.endDriverAssignment('bad', 'tenant-1')).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -390,6 +530,48 @@ describe('TransportService', () => {
           tenantId: 'tenant-1',
         }),
       ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  describe('removeStudentFromRoute', () => {
+    it('should deactivate student assignment', async () => {
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue({ id: 'ta-1' });
+      mockPrismaService.transport_assignments.update.mockResolvedValue({ id: 'ta-1', is_active: false });
+      const result = await service.removeStudentFromRoute('ta-1', 'tenant-1');
+      expect(result.is_active).toBe(false);
+    });
+
+    it('should throw NotFoundException when assignment not found', async () => {
+      mockPrismaService.transport_assignments.findFirst.mockResolvedValue(null);
+      await expect(service.removeStudentFromRoute('bad', 'tenant-1')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('findStudentAssignments', () => {
+    it('should return assignments for a tenant', async () => {
+      mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
+      const result = await service.findStudentAssignments('tenant-1');
+      expect(result).toEqual([]);
+    });
+
+    it('should apply filters', async () => {
+      mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
+      await service.findStudentAssignments('tenant-1', { routeId: 'r-1', active: true });
+      expect(mockPrismaService.transport_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ route_id: 'r-1', is_active: true }),
+        }),
+      );
+    });
+
+    it('should filter by studentId', async () => {
+      mockPrismaService.transport_assignments.findMany.mockResolvedValue([]);
+      await service.findStudentAssignments('tenant-1', { studentId: 's-1' });
+      expect(mockPrismaService.transport_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: 's-1' }),
+        }),
+      );
     });
   });
 

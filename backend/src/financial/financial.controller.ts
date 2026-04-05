@@ -11,6 +11,7 @@ import {
   Query,
   NotFoundException,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { FinancialService } from './financial.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -208,6 +209,7 @@ export class FinancialController {
   // ============================================================================
 
   @Post('payments')
+  @Throttle({ long: { ttl: 60000, limit: 5 } })
   @ApiOperation({ summary: 'Record a payment' })
   @Roles('admin', 'bursar')
   recordPayment(
@@ -243,6 +245,7 @@ export class FinancialController {
   // ============================================================================
 
   @Post('mpesa/stk-push')
+  @Throttle({ long: { ttl: 60000, limit: 3 } })
   @ApiOperation({ summary: 'Initiate M-Pesa STK push payment' })
   @Roles('admin', 'bursar', 'parent')
   initiateMpesaPayment(

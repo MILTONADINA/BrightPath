@@ -12,8 +12,13 @@ export function formatRelativeTime(date: string | Date): string {
   return formatDistanceToNow(new Date(date), { addSuffix: true });
 }
 
-export function formatPercentage(value: number, decimals: number = 2): string {
-  return `${(value * 100).toFixed(decimals)}%`;
+export function formatPercentage(value: number, decimals: number = 2, locale?: string): string {
+  const effectiveLocale = locale || navigator.language || 'en-KE';
+  return new Intl.NumberFormat(effectiveLocale, {
+    style: 'percent',
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(value);
 }
 
 export function formatPhoneNumber(phone: string): string {
@@ -25,8 +30,14 @@ export function formatPhoneNumber(phone: string): string {
   return phone;
 }
 
-export function formatCurrency(amount: number, currency: string = "KES"): string {
-  return `${currency} ${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export function formatCurrency(amount: number, currency: string = "KES", locale?: string): string {
+  const effectiveLocale = locale || navigator.language || 'en-KE';
+  return new Intl.NumberFormat(effectiveLocale, {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
 }
 
 export function formatName(firstName: string, lastName: string): string {

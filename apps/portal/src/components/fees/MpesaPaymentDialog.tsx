@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import Box from "@mui/material/Box";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -23,6 +24,7 @@ interface MpesaPaymentDialogProps {
 }
 
 export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: MpesaPaymentDialogProps) {
+  const { t } = useTranslation('payments');
   const [formData, setFormData] = useState({
     phone_number: "",
     amount: balance?.toString() || ""
@@ -41,8 +43,8 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
       const timeout = setTimeout(() => {
         setPaymentError(new Error("PAYMENT_TIMEOUT"));
         toast({
-          title: "Payment timed out",
-          description: "The payment request timed out. Please check your phone for the M-Pesa prompt, or try again.",
+          title: t('mpesa.error.timeout_title'),
+          description: t('mpesa.error.timeout_description'),
           variant: "destructive",
         });
       }, 30000); // 30 seconds
@@ -71,10 +73,10 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
     // Validate phone number
     const phoneInput = formData.phone_number.replace(/\s/g, "");
     if (!phoneInput || phoneInput.length < 9) {
-      setPaymentError(new Error("Invalid phone number format. Please enter a valid phone number."));
+      setPaymentError(new Error(t('mpesa.error.invalid_phone_format')));
       toast({
-        title: "Invalid Phone Number",
-        description: "Please enter a valid phone number (e.g., 0712345678 or 254712345678)",
+        title: t('mpesa.error.invalid_phone_title'),
+        description: t('mpesa.error.invalid_phone_description'),
         variant: "destructive",
       });
       return;
@@ -91,10 +93,10 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
     // Validate amount
     const amount = parseFloat(formData.amount);
     if (isNaN(amount) || amount <= 0) {
-      setPaymentError(new Error("Invalid amount. Please enter a valid amount."));
+      setPaymentError(new Error(t('mpesa.error.invalid_amount_format')));
       toast({
-        title: "Invalid Amount",
-        description: "Please enter a valid payment amount greater than 0",
+        title: t('mpesa.error.invalid_amount_title'),
+        description: t('mpesa.error.invalid_amount_description'),
         variant: "destructive",
       });
       return;
@@ -113,7 +115,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
         setLastPaymentId(result.paymentId);
       } else if (result?.success === false) {
         // Error already shown by mutation
-        setPaymentError(result.error || new Error("Payment initiation failed"));
+        setPaymentError(result.error || new Error(t('mpesa.error.initiation_failed')));
         return;
       }
     } catch (error: unknown) {
@@ -123,26 +125,26 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
       // Check for specific error types
       if (errorMessage.includes("insufficient funds") || errorMessage.includes("balance too low")) {
         toast({
-          title: "Insufficient funds",
-          description: "Payment failed because there aren't enough funds in your M-Pesa account. Please top up and try again.",
+          title: t('mpesa.error.insufficient_funds_title'),
+          description: t('mpesa.error.insufficient_funds_description'),
           variant: "destructive",
         });
       } else if (errorMessage.includes("timeout") || errorMessage.includes("timed out")) {
         toast({
-          title: "Payment timed out",
-          description: "Your payment request timed out. Please check your phone for the payment prompt, or try again.",
+          title: t('mpesa.error.timeout_title'),
+          description: t('mpesa.error.timeout_description_retry'),
           variant: "destructive",
         });
       } else if (errorMessage.includes("unavailable") || errorMessage.includes("service down")) {
         toast({
-          title: "M-Pesa service unavailable",
-          description: "M-Pesa is temporarily unavailable. Please try again in a few minutes, or pay directly at the school office.",
+          title: t('mpesa.error.service_unavailable_title'),
+          description: t('mpesa.error.service_unavailable_description'),
           variant: "destructive",
         });
       } else {
         toast({
-          title: "Payment failed",
-          description: "We couldn't process your payment. Please try again or contact support if the problem persists.",
+          title: t('mpesa.error.generic_title'),
+          description: t('mpesa.error.generic_description'),
           variant: "destructive",
         });
       }
@@ -163,12 +165,12 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent sx={{ maxWidth: { sm: 'md' } }} data-testid="mpesa-payment-dialog">
         <DialogHeader>
-          <DialogTitle>M-Pesa Payment</DialogTitle>
+          <DialogTitle>{t('mpesa.dialog_title')}</DialogTitle>
           <DialogDescription>
             {lastPaymentId ? (
-              "Waiting for payment confirmation..."
+              t('mpesa.waiting_confirmation')
             ) : (
-              "Pay your invoice using M-Pesa. You will receive an STK Push prompt on your phone."
+              t('mpesa.dialog_description')
             )}
           </DialogDescription>
         </DialogHeader>
@@ -197,13 +199,13 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
             <Alert>
               <InfoIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
-                Make sure your phone number is registered with M-Pesa. You will receive a prompt to enter your M-Pesa PIN.
+                {t('mpesa.phone_registration_hint')}
               </AlertDescription>
             </Alert>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="phone">Phone Number</Label>
+                <Label htmlFor="phone">{t('mpesa.phone_label')}</Label>
                 <Input
                   id="phone"
                   aria-label="Phone Number"
@@ -215,7 +217,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
               </Box>
 
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Label htmlFor="amount">Amount (KES)</Label>
+                <Label htmlFor="amount">{t('mpesa.amount_label')}</Label>
                 <Input
                   id="amount"
                   aria-label="Amount"
@@ -238,12 +240,12 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
                 onClick={handleClose}
                 disabled={isCheckingStatus}
               >
-                Close
+                {t('mpesa.close')}
               </Button>
               {paymentStatus?.status === "completed" && (
                 <Button onClick={handleClose}>
                   <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                  Done
+                  {t('mpesa.done')}
                 </Button>
               )}
               {paymentStatus?.status === "failed" && (
@@ -255,14 +257,14 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
                   sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
                 >
                   <RefreshIcon sx={{ height: 16, width: 16 }} />
-                  Try Again
+                  {t('mpesa.try_again')}
                 </Button>
               )}
             </>
           ) : (
             <>
               <Button variant="outline" onClick={handleClose}>
-                Cancel
+                {t('mpesa.cancel')}
               </Button>
               <Button
                 onClick={handleSubmit}
@@ -273,10 +275,10 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
                 {initiateMpesaMutation.isPending ? (
                   <>
                     <CircularProgress sx={{ mr: 1, height: 16, width: 16 }} />
-                    Sending...
+                    {t('mpesa.sending')}
                   </>
                 ) : (
-                  "Send M-Pesa Prompt"
+                  t('mpesa.send_prompt')
                 )}
               </Button>
             </>

@@ -14,6 +14,13 @@
     "academic_structure": "Structure académique",
     "success": "Tout est prêt!"
   },
+  "generic": {
+    "skip_for_now": "Passer pour le moment",
+    "configuration_error": "Erreur de Configuration",
+    "step_not_configured": "Cette étape d'intégration n'a pas été correctement configurée. Veuillez contacter le support.",
+    "step_id": "ID de l'étape",
+    "config_error_desc": "Toutes les étapes doivent être mappées. Ceci est un repli qui ne devrait jamais être atteint."
+  },
   "org_basics": {
     "title": "Parlez-nous de votre école",
     "school_name": "Nom de l'école",
@@ -40,7 +47,27 @@
     "annual": "Annuel",
     "save_20": "Économisez 20%",
     "start_trial": "Commencer l'essai de 30 jours",
-    "select_plan": "Sélectionner le plan"
+    "select_plan": "Sélectionner le plan",
+    "plans_title": "Choisissez Votre Plan",
+    "plans_subtitle": "Sélectionnez un plan adapté aux besoins de votre {{entity}}. Vous pouvez passer à un plan supérieur à tout moment.",
+    "plans_custom_title": "Créer un Plan Personnalisé",
+    "plans_flexible_pricing": "Tarification Flexible",
+    "plans_feature_specific": "Choisissez des fonctionnalités spécifiques",
+    "plans_feature_capacity": "Définissez les limites de capacité",
+    "plans_feature_scale": "Évoluez au fur et à mesure",
+    "plans_custom_badge": "Pour des besoins uniques",
+    "plans_error_title": "Impossible de charger les plans",
+    "plans_error_desc": "Erreur de connexion à la base de données. Veuillez actualiser la page ou contacter le support.",
+    "organization": "organisation",
+    "school": "école",
+    "schools": "écoles",
+    "volume_pricing": "Tarification volume appliquée",
+    "month_short": "mois",
+    "show_less": "Afficher moins",
+    "more_features": "fonctionnalités supplémentaires",
+    "back": "Retour",
+    "continue": "Continuer",
+    "processing": "Traitement..."
   },
   "completion": {
     "congratulations": "Félicitations!",

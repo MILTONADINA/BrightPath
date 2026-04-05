@@ -11,9 +11,8 @@
  *     the initial JS chunk.
  *
  * Missing translations:
- *   - ar, ha, yo, am do not yet have a `pages` namespace file.
- *     The loader below handles this gracefully (namespace is simply skipped).
- *     Adding those files is a content task, not a code task.
+ *   - All 7 languages now have all 5 namespace files (common, onboarding, payments, errors, pages).
+ *     The loader handles missing files gracefully (namespace is simply skipped).
  */
 
 import i18n from 'i18next';
@@ -66,7 +65,7 @@ async function loadNamespace(lng: string, ns: Namespace): Promise<Record<string,
           case 'onboarding':  return (await import('./languages/ar/onboarding.json')).default;
           case 'payments':    return (await import('./languages/ar/payments.json')).default;
           case 'errors':      return (await import('./languages/ar/errors.json')).default;
-          case 'pages':       return null; // pages.json not yet available for Arabic
+          case 'pages':       return (await import('./languages/ar/pages.json')).default;
         }
         break;
       case 'ha':
@@ -75,7 +74,7 @@ async function loadNamespace(lng: string, ns: Namespace): Promise<Record<string,
           case 'onboarding':  return (await import('./languages/ha/onboarding.json')).default;
           case 'payments':    return (await import('./languages/ha/payments.json')).default;
           case 'errors':      return (await import('./languages/ha/errors.json')).default;
-          case 'pages':       return null; // pages.json not yet available for Hausa
+          case 'pages':       return (await import('./languages/ha/pages.json')).default;
         }
         break;
       case 'yo':
@@ -84,7 +83,7 @@ async function loadNamespace(lng: string, ns: Namespace): Promise<Record<string,
           case 'onboarding':  return (await import('./languages/yo/onboarding.json')).default;
           case 'payments':    return (await import('./languages/yo/payments.json')).default;
           case 'errors':      return (await import('./languages/yo/errors.json')).default;
-          case 'pages':       return null; // pages.json not yet available for Yoruba
+          case 'pages':       return (await import('./languages/yo/pages.json')).default;
         }
         break;
       case 'am':
@@ -93,7 +92,7 @@ async function loadNamespace(lng: string, ns: Namespace): Promise<Record<string,
           case 'onboarding':  return (await import('./languages/am/onboarding.json')).default;
           case 'payments':    return (await import('./languages/am/payments.json')).default;
           case 'errors':      return (await import('./languages/am/errors.json')).default;
-          case 'pages':       return null; // pages.json not yet available for Amharic
+          case 'pages':       return (await import('./languages/am/pages.json')).default;
         }
         break;
       default:

@@ -23,7 +23,85 @@ describe('MedicalRecordsController', () => {
     controller = module.get<MedicalRecordsController>(MedicalRecordsController);
   });
 
+  const mockMedRecordsService = {
+    create: jest.fn(),
+    findAll: jest.fn(),
+    findByStudent: jest.fn(),
+    getEmergencyInfo: jest.fn(),
+    update: jest.fn(),
+    remove: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    const module2: TestingModule = await Test.createTestingModule({
+      controllers: [MedicalRecordsController],
+      providers: [{ provide: MedicalRecordsService, useValue: mockMedRecordsService }],
+    })
+      .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module2.get<MedicalRecordsController>(MedicalRecordsController);
+  });
+
+  afterEach(() => jest.clearAllMocks());
+
   it('should be defined', () => {
     expect(controller).toBeDefined();
+  });
+
+  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+
+  describe('create', () => {
+    it('should create a medical record with tenant', async () => {
+      mockMedRecordsService.create.mockResolvedValue({ id: 'mr1' });
+      const dto: any = { student_id: 's1', record_type: 'visit' };
+      const result = await controller.create(dto, req);
+      expect(result).toEqual({ id: 'mr1' });
+      expect(dto.tenant_id).toBe('t1');
+    });
+  });
+
+  describe('findAll', () => {
+    it('should list medical records for tenant', async () => {
+      mockMedRecordsService.findAll.mockResolvedValue([]);
+      await controller.findAll(req);
+      expect(mockMedRecordsService.findAll).toHaveBeenCalledWith('t1');
+    });
+  });
+
+  describe('findByStudent', () => {
+    it('should get records for a student', async () => {
+      mockMedRecordsService.findByStudent.mockResolvedValue([{ id: 'mr1' }]);
+      const result = await controller.findByStudent('s1', req);
+      expect(result).toHaveLength(1);
+      expect(mockMedRecordsService.findByStudent).toHaveBeenCalledWith('s1', 't1');
+    });
+  });
+
+  describe('getEmergencyInfo', () => {
+    it('should get emergency info for a student', async () => {
+      mockMedRecordsService.getEmergencyInfo.mockResolvedValue({ allergies: ['peanuts'] });
+      const result = await controller.getEmergencyInfo('s1', req);
+      expect(result.allergies).toEqual(['peanuts']);
+    });
+  });
+
+  describe('update', () => {
+    it('should update medical record', async () => {
+      mockMedRecordsService.update.mockResolvedValue({ id: 'mr1', notes: 'Updated' });
+      const result = await controller.update('s1', { notes: 'Updated' } as any, req);
+      expect(result.notes).toBe('Updated');
+    });
+  });
+
+  describe('remove', () => {
+    it('should delete medical record', async () => {
+      mockMedRecordsService.remove.mockResolvedValue({ count: 1 });
+      const result = await controller.remove('s1', req);
+      expect(result).toEqual({ count: 1 });
+    });
   });
 });

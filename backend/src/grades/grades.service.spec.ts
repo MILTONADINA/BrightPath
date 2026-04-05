@@ -892,4 +892,100 @@ describe('GradesService', () => {
       expect(result.cumulativeAverage).toBe(0);
     });
   });
+
+  // ===== ADDITIONAL COVERAGE: generateReportCard, generateTranscript, calculateLetterGrade =====
+
+  describe('generateReportCard — with grades', () => {
+    it('should aggregate subjects and calculate grades', async () => {
+      (mockPrismaService as any).students = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 's1', first_name: 'John', last_name: 'Doe',
+          admission_number: 'STD001',
+          student_enrollments: [{ class_sections: { id: 'cs1', name: 'Form 1A' } }],
+        }),
+      };
+      (mockPrismaService as any).terms = {
+        findFirst: jest.fn().mockResolvedValue({ id: 'term1', name: 'Term 1' }),
+        findMany: jest.fn().mockResolvedValue([]),
+      };
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          subject_id: 'sub1', marks_obtained: 80, max_marks: 100,
+          subjects: { id: 'sub1', name: 'Math', code: 'MAT' },
+          assessments: { id: 'a1', name: 'Midterm', type: 'exam', max_marks: 100 },
+        },
+        {
+          subject_id: 'sub1', marks_obtained: 70, max_marks: 100,
+          subjects: { id: 'sub1', name: 'Math', code: 'MAT' },
+          assessments: { id: 'a2', name: 'Final', type: 'exam', max_marks: 100 },
+        },
+      ]);
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      const result = await service.generateReportCard('s1', 'term1', 'tenant-1');
+
+      expect(result.subjects).toHaveLength(1);
+      expect(result.subjects[0].percentage).toBe(75);
+      expect(result.summary.subjectsCount).toBe(1);
+    });
+  });
+
+  describe('calculateStudentAverage — with custom grading system', () => {
+    it('should use tenant grading system when configured', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { marks_obtained: 95, max_marks: 100 },
+      ]);
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue({
+          is_active: true,
+          is_default: true,
+          grade_ranges: [
+            { letter: 'A+', minScore: 90, maxScore: 100 },
+            { letter: 'A', minScore: 80, maxScore: 89 },
+            { letter: 'B', minScore: 70, maxScore: 79 },
+            { letter: 'F', minScore: 0, maxScore: 49 },
+          ],
+        }),
+      };
+
+      const result = await service.calculateStudentAverage('s1', 'sub1', 'term1', 'tenant-1');
+
+      expect(result.letterGrade).toBe('A+');
+    });
+  });
+
+  describe('generateTranscript — with data', () => {
+    it('should generate transcript with term history', async () => {
+      (mockPrismaService as any).students = {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 's1', first_name: 'Jane', last_name: 'Doe',
+          student_enrollments: [{ class_sections: { id: 'cs1', name: 'Form 2A' } }],
+        }),
+      };
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        {
+          term_id: 'term1', subject_id: 'sub1', marks_obtained: 90, max_marks: 100,
+          subjects: { name: 'Math', code: 'MAT' },
+          assessments: { name: 'Final' },
+        },
+      ]);
+      (mockPrismaService as any).terms = {
+        findFirst: jest.fn(),
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'term1', name: 'Term 1', start_date: new Date('2026-01-15') },
+        ]),
+      };
+      (mockPrismaService as any).grading_systems = {
+        findFirst: jest.fn().mockResolvedValue(null),
+      };
+
+      const result = await service.generateTranscript('s1', 'tenant-1');
+
+      expect(result.history).toHaveLength(1);
+      expect(result.history[0].subjects).toHaveLength(1);
+      expect(result.cumulativeAverage).toBeGreaterThan(0);
+    });
+  });
 });

@@ -46,4 +46,74 @@ describe('AttendanceController', () => {
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
+
+  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+
+  describe('createRecord', () => {
+    it('should delegate to service', async () => {
+      mockAttendanceService.createRecord = jest.fn().mockResolvedValue({ id: 'r1' });
+      const dto: any = { class_id: 'c1', date: '2026-04-01' };
+      const result = await controller.createRecord(req, dto);
+      expect(mockAttendanceService.createRecord).toHaveBeenCalledWith('u1', dto);
+      expect(result).toEqual({ id: 'r1' });
+    });
+  });
+
+  describe('markBulkAttendance', () => {
+    it('should delegate with parsed date', async () => {
+      mockAttendanceService.markBulkAttendance = jest.fn().mockResolvedValue({ count: 3 });
+      const dto: any = { classId: 'c1', date: '2026-04-01', studentIds: ['s1', 's2'], status: 'present' };
+      await controller.markBulkAttendance(req, dto);
+      expect(mockAttendanceService.markBulkAttendance).toHaveBeenCalledWith('u1', 'c1', expect.any(Date), ['s1', 's2'], 'present');
+    });
+  });
+
+  describe('findAllRecords', () => {
+    it('should delegate with query params', async () => {
+      mockAttendanceService.findAllRecords = jest.fn().mockResolvedValue({ data: [] });
+      await controller.findAllRecords(req, {} as any, { page: 1, limit: 25 } as any);
+      expect(mockAttendanceService.findAllRecords).toHaveBeenCalled();
+    });
+  });
+
+  describe('findOneRecord', () => {
+    it('should delegate with id and tenant', async () => {
+      mockAttendanceService.findOneRecord = jest.fn().mockResolvedValue({ id: 'r1' });
+      const result = await controller.findOneRecord('r1', req);
+      expect(mockAttendanceService.findOneRecord).toHaveBeenCalledWith('r1', 't1');
+      expect(result).toEqual({ id: 'r1' });
+    });
+  });
+
+  describe('removeRecord', () => {
+    it('should delegate delete with id and tenant', async () => {
+      mockAttendanceService.removeRecord = jest.fn().mockResolvedValue({ deleted: true });
+      await controller.removeRecord('r1', req);
+      expect(mockAttendanceService.removeRecord).toHaveBeenCalledWith('r1', 't1');
+    });
+  });
+
+  describe('getStudentStats', () => {
+    it('should delegate student stats', async () => {
+      mockAttendanceService.getStudentStats = jest.fn().mockResolvedValue({ present: 10 });
+      await controller.getStudentStats(req, 's1', {} as any);
+      expect(mockAttendanceService.getStudentStats).toHaveBeenCalled();
+    });
+  });
+
+  describe('getSchoolStats', () => {
+    it('should delegate school stats', async () => {
+      mockAttendanceService.getSchoolStats = jest.fn().mockResolvedValue({ total: 200 });
+      await controller.getSchoolStats(req, {} as any);
+      expect(mockAttendanceService.getSchoolStats).toHaveBeenCalled();
+    });
+  });
+
+  describe('getTrends', () => {
+    it('should delegate trend computation', async () => {
+      mockAttendanceService.getTrends = jest.fn().mockResolvedValue([]);
+      await controller.getTrends(req, { days: '14' } as any);
+      expect(mockAttendanceService.getTrends).toHaveBeenCalledWith('u1', 14);
+    });
+  });
 });

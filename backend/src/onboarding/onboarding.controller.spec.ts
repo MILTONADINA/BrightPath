@@ -88,4 +88,95 @@ describe('OnboardingController', () => {
       expect(result).toEqual({ success: true });
     });
   });
+
+  describe('acceptInvitation — edge cases', () => {
+    it('should fail when invitation not found', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(null);
+      const result = await controller.acceptInvitation(user, { invitationToken: 'bad' } as any);
+      expect(result).toEqual({ success: false, error: 'Invitation not found or already accepted' });
+    });
+
+    it('should fail when invitation expired', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        id: 'inv-1', tenant_id: 't1', school_id: 's1', role: 'teacher',
+        status: 'pending', display_name: 'Test', email: 'test@test.com',
+        expires_at: new Date(Date.now() - 86400000), // expired
+      });
+      const result = await controller.acceptInvitation(user, { invitationToken: 'tok' } as any);
+      expect(result).toEqual({ success: false, error: 'Invitation has expired' });
+    });
+
+    it('should handle transaction error gracefully', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue({
+        id: 'inv-1', tenant_id: 't1', school_id: 's1', role: 'teacher',
+        status: 'pending', display_name: 'Test', email: 'test@test.com',
+        expires_at: new Date(Date.now() + 86400000),
+      });
+      mockPrisma.$transaction.mockRejectedValueOnce(new Error('TX failed'));
+      const result = await controller.acceptInvitation(user, { invitationToken: 'tok' } as any);
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('TX failed');
+    });
+  });
+
+  describe('getInvitationByToken', () => {
+    it('should return invitation when found', async () => {
+      const invitation = { id: 'inv-1', status: 'pending', role: 'teacher' };
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(invitation);
+      const result = await controller.getInvitationByToken('valid-token');
+      expect(result).toEqual(invitation);
+    });
+
+    it('should return error when not found', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockResolvedValue(null);
+      const result = await controller.getInvitationByToken('bad-token');
+      expect(result).toEqual({ error: 'Invitation not found or expired' });
+    });
+
+    it('should return error on DB failure', async () => {
+      mockPrisma.user_invitations_v2.findFirst.mockRejectedValue(new Error('DB'));
+      const result = await controller.getInvitationByToken('tok');
+      expect(result).toEqual({ error: 'Failed to fetch invitation' });
+    });
+  });
+
+  describe('verifyOtp', () => {
+    it('should verify OTP code', async () => {
+      service.verifyOtp.mockResolvedValue({ success: true });
+      const result = await controller.verifyOtp({ verificationId: 'v1', code: '123456', identifier: 'test@test.com' } as any);
+      expect(result).toEqual({ success: true });
+      expect(service.verifyOtp).toHaveBeenCalledWith('v1', '123456', 'test@test.com');
+    });
+  });
+
+  describe('createInvitation', () => {
+    it('should create invitation with tenant context', async () => {
+      service.createInvitation.mockResolvedValue({ id: 'inv-1' });
+      const authReq: any = { user: { sub: 'u1', userId: 'u1', tenant_id: 't1' } };
+      const result = await controller.createInvitation(authReq, { email: 'new@e.com', role: 'teacher' } as any);
+      expect(result).toEqual({ id: 'inv-1' });
+    });
+  });
+
+  describe('getProfileStatus — edge cases', () => {
+    it('should return nulls when profile not found', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue(null);
+      const result = await controller.getProfileStatus(user);
+      expect(result).toEqual({ tenant_id: null, school_id: null });
+    });
+
+    it('should handle DB error gracefully', async () => {
+      mockPrisma.profiles.findUnique.mockRejectedValue(new Error('DB'));
+      const result = await controller.getProfileStatus(user);
+      expect(result).toEqual({ tenant_id: null, school_id: null });
+    });
+  });
+
+  describe('getOnboardingStatus', () => {
+    it('should alias getOnboardingState', async () => {
+      service.getOnboardingState.mockResolvedValue({ step: 3 });
+      const result = await controller.getOnboardingStatus(user);
+      expect(result).toEqual({ step: 3 });
+    });
+  });
 });

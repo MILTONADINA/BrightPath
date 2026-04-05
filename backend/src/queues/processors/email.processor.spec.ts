@@ -1,0 +1,328 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { EmailProcessor } from './email.processor';
+import { EmailService } from '../../communication/email/email.service';
+import { PrismaService } from '../../prisma/prisma.service';
+import { InternalServerErrorException } from '@nestjs/common';
+import { Job } from 'bullmq';
+
+describe('EmailProcessor', () => {
+  let processor: EmailProcessor;
+  let emailService: jest.Mocked<EmailService>;
+
+  const mockEmailService = {
+    sendEmail: jest.fn(),
+    sendTemplateEmail: jest.fn(),
+    sendBulkEmail: jest.fn(),
+  };
+
+  const mockPrisma = {
+    broadcast_logs: {
+      create: jest.fn(),
+    },
+  };
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        EmailProcessor,
+        { provide: EmailService, useValue: mockEmailService },
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
+    }).compile();
+
+    processor = module.get<EmailProcessor>(EmailProcessor);
+    emailService = module.get(EmailService);
+  });
+
+  const createMockJob = (name: string, data: Record<string, unknown>): Job => {
+    return {
+      id: 'job-1',
+      name,
+      data,
+      updateProgress: jest.fn(),
+    } as unknown as Job;
+  };
+
+  it('should be defined', () => {
+    expect(processor).toBeDefined();
+  });
+
+  describe('process', () => {
+    it('should throw InternalServerErrorException for unknown job types', async () => {
+      const job = createMockJob('unknown-type', {});
+
+      await expect(processor.process(job)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+    });
+
+    it('should log and re-throw errors', async () => {
+      mockEmailService.sendEmail.mockRejectedValue(
+        new Error('SMTP connection failed'),
+      );
+
+      const job = createMockJob('send-email', {
+        to: 'test@example.com',
+        subject: 'Test',
+        html: '<p>Hello</p>',
+      });
+
+      await expect(processor.process(job)).rejects.toThrow(
+        'SMTP connection failed',
+      );
+    });
+  });
+
+  describe('send-email job', () => {
+    it('should send email successfully', async () => {
+      mockEmailService.sendEmail.mockResolvedValue({
+        success: true,
+        messageId: 'msg-123',
+      });
+
+      const job = createMockJob('send-email', {
+        to: 'test@example.com',
+        subject: 'Test Subject',
+        html: '<p>Hello</p>',
+      });
+
+      const result = (await processor.process(job)) as {
+        success: boolean;
+        messageId?: string;
+      };
+
+      expect(result.success).toBe(true);
+      expect(result.messageId).toBe('msg-123');
+      expect(mockEmailService.sendEmail).toHaveBeenCalledWith({
+        to: 'test@example.com',
+        subject: 'Test Subject',
+        html: '<p>Hello</p>',
+        text: undefined,
+      });
+    });
+
+    it('should send email with text-only content', async () => {
+      mockEmailService.sendEmail.mockResolvedValue({
+        success: true,
+        messageId: 'msg-456',
+      });
+
+      const job = createMockJob('send-email', {
+        to: 'test@example.com',
+        subject: 'Plain Text',
+        text: 'Hello world',
+      });
+
+      const result = (await processor.process(job)) as {
+        success: boolean;
+        messageId?: string;
+      };
+
+      expect(result.success).toBe(true);
+    });
+
+    it('should log to broadcast_logs when tenantId is provided and email succeeds', async () => {
+      mockEmailService.sendEmail.mockResolvedValue({
+        success: true,
+        messageId: 'msg-789',
+      });
+      mockPrisma.broadcast_logs.create.mockResolvedValue({});
+
+      const job = createMockJob('send-email', {
+        to: 'test@example.com',
+        subject: 'Tenant Email',
+        html: '<p>Content</p>',
+        tenantId: 'tenant-1',
+      });
+
+      await processor.process(job);
+
+      expect(mockPrisma.broadcast_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          broadcast_type: 'email',
+          subject: 'Tenant Email',
+          recipient_count: 1,
+          channels: ['email'],
+        }),
+      });
+    });
+
+    it('should count multiple recipients for broadcast_logs', async () => {
+      mockEmailService.sendEmail.mockResolvedValue({
+        success: true,
+        messageId: 'msg-multi',
+      });
+      mockPrisma.broadcast_logs.create.mockResolvedValue({});
+
+      const job = createMockJob('send-email', {
+        to: ['a@test.com', 'b@test.com', 'c@test.com'],
+        subject: 'Multi',
+        html: '<p>Hi</p>',
+        tenantId: 'tenant-1',
+      });
+
+      await processor.process(job);
+
+      expect(mockPrisma.broadcast_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          recipient_count: 3,
+          sent_count: 3,
+          delivered_count: 3,
+        }),
+      });
+    });
+
+    it('should NOT log to broadcast_logs when tenantId is absent', async () => {
+      mockEmailService.sendEmail.mockResolvedValue({
+        success: true,
+        messageId: 'msg-no-tenant',
+      });
+
+      const job = createMockJob('send-email', {
+        to: 'test@example.com',
+        subject: 'No Tenant',
+        html: '<p>Hi</p>',
+      });
+
+      await processor.process(job);
+
+      expect(mockPrisma.broadcast_logs.create).not.toHaveBeenCalled();
+    });
+
+    it('should NOT log to broadcast_logs when email fails', async () => {
+      mockEmailService.sendEmail.mockResolvedValue({
+        success: false,
+      });
+
+      const job = createMockJob('send-email', {
+        to: 'test@example.com',
+        subject: 'Failed',
+        html: '<p>Hi</p>',
+        tenantId: 'tenant-1',
+      });
+
+      await processor.process(job);
+
+      expect(mockPrisma.broadcast_logs.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('send-template-email job', () => {
+    it('should send template email successfully', async () => {
+      mockEmailService.sendTemplateEmail.mockResolvedValue({
+        success: true,
+        messageId: 'tmpl-123',
+      });
+
+      const job = createMockJob('send-template-email', {
+        to: 'test@example.com',
+        template: 'welcome',
+        context: { name: 'John' },
+        subject: 'Welcome!',
+        tenantId: 'tenant-1',
+      });
+
+      const result = (await processor.process(job)) as {
+        success: boolean;
+        messageId?: string;
+      };
+
+      expect(result.success).toBe(true);
+      expect(result.messageId).toBe('tmpl-123');
+      expect(mockEmailService.sendTemplateEmail).toHaveBeenCalledWith(
+        'test@example.com',
+        'welcome',
+        { name: 'John' },
+        'Welcome!',
+        'tenant-1',
+      );
+    });
+
+    it('should handle template email failure', async () => {
+      mockEmailService.sendTemplateEmail.mockResolvedValue({
+        success: false,
+      });
+
+      const job = createMockJob('send-template-email', {
+        to: 'test@example.com',
+        template: 'reset-password',
+        context: {},
+        subject: 'Reset',
+      });
+
+      const result = (await processor.process(job)) as {
+        success: boolean;
+        messageId?: string;
+      };
+
+      expect(result.success).toBe(false);
+      expect(result.messageId).toBeUndefined();
+    });
+  });
+
+  describe('send-bulk-email job', () => {
+    it('should send bulk email successfully', async () => {
+      mockEmailService.sendBulkEmail.mockResolvedValue({
+        sent: 3,
+        failed: 0,
+      });
+
+      const job = createMockJob('send-bulk-email', {
+        recipients: [
+          { email: 'a@test.com', name: 'Alice' },
+          { email: 'b@test.com', name: 'Bob' },
+          { email: 'c@test.com' },
+        ],
+        subject: 'Newsletter',
+        html: '<p>News!</p>',
+        tenantId: 'tenant-1',
+      });
+
+      const result = (await processor.process(job)) as {
+        sent: number;
+        failed: number;
+      };
+
+      expect(result.sent).toBe(3);
+      expect(result.failed).toBe(0);
+      expect(mockEmailService.sendBulkEmail).toHaveBeenCalledWith(
+        [
+          { email: 'a@test.com', name: 'Alice' },
+          { email: 'b@test.com', name: 'Bob' },
+          { email: 'c@test.com' },
+        ],
+        'Newsletter',
+        '<p>News!</p>',
+        'tenant-1',
+      );
+    });
+
+    it('should report failures in bulk email', async () => {
+      mockEmailService.sendBulkEmail.mockResolvedValue({
+        sent: 1,
+        failed: 2,
+      });
+
+      const job = createMockJob('send-bulk-email', {
+        recipients: [
+          { email: 'a@test.com' },
+          { email: 'b@test.com' },
+          { email: 'c@test.com' },
+        ],
+        subject: 'Bulk',
+        html: '<p>Hi</p>',
+      });
+
+      const result = (await processor.process(job)) as {
+        sent: number;
+        failed: number;
+      };
+
+      expect(result.sent).toBe(1);
+      expect(result.failed).toBe(2);
+    });
+  });
+});

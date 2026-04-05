@@ -8,19 +8,71 @@ describe('StatsService', () => {
   const mockPrismaService = {
     profiles: {
       findUnique: jest.fn(),
+      findMany: jest.fn(),
+      count: jest.fn(),
     },
     students: {
       count: jest.fn(),
+      findMany: jest.fn(),
     },
     staff: {
       count: jest.fn(),
     },
+    classes: {
+      count: jest.fn(),
+    },
     class_sections: {
       count: jest.fn(),
+      findMany: jest.fn(),
     },
     invitations: {
       count: jest.fn(),
     },
+    user_invitations_v2: {
+      count: jest.fn(),
+    },
+    attendance_entries: {
+      aggregate: jest.fn(),
+      count: jest.fn(),
+    },
+    attendance_records: {
+      findMany: jest.fn(),
+    },
+    invoices: {
+      aggregate: jest.fn(),
+      findMany: jest.fn(),
+      count: jest.fn(),
+    },
+    grades: {
+      findMany: jest.fn(),
+    },
+    onboarding_state: {
+      aggregate: jest.fn(),
+      count: jest.fn(),
+      findMany: jest.fn(),
+    },
+    system_settings: {
+      findFirst: jest.fn(),
+    },
+    user_roles: {
+      count: jest.fn(),
+    },
+    tenants: {
+      count: jest.fn(),
+    },
+    schools: {
+      count: jest.fn(),
+    },
+    audit_logs: {
+      count: jest.fn(),
+    },
+    assignment_submissions: {
+      count: jest.fn(),
+    },
+    student_enrollments: {
+      groupBy: jest.fn(),
+    },
+    $queryRaw: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -57,6 +109,762 @@ describe('StatsService', () => {
       const result = await service.getTenantId('user-1');
 
       expect(result).toBe('');
+    });
+
+    it('should return empty string if tenant_id is empty string', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: '' });
+
+      const result = await service.getTenantId('user-1');
+
+      expect(result).toBe('');
+    });
+  });
+
+  describe('getDashboardStats', () => {
+    beforeEach(() => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    });
+
+    it('should return all dashboard stats with valid data', async () => {
+      mockPrismaService.students.count
+        .mockResolvedValueOnce(100) // totalStudents
+        .mockResolvedValueOnce(85); // activeStudents
+      mockPrismaService.staff.count.mockResolvedValue(25);
+      mockPrismaService.classes.count.mockResolvedValue(10);
+      mockPrismaService.user_invitations_v2.count.mockResolvedValue(5);
+      mockPrismaService.attendance_entries.aggregate.mockResolvedValue({
+        _count: { id: 200 },
+      });
+      mockPrismaService.attendance_entries.count.mockResolvedValue(180);
+      mockPrismaService.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 50000, amount_paid: 35000 },
+      });
+
+      const result = await service.getDashboardStats('user-1');
+
+      expect(result).toEqual({
+        totalStudents: 100,
+        activeStudents: 85,
+        totalStaff: 25,
+        totalClasses: 10,
+        attendanceRate: 90,
+        collectionRate: 70,
+        pendingInvites: 5,
+      });
+    });
+
+    it('should return 0 attendance rate when no attendance entries exist', async () => {
+      mockPrismaService.students.count.mockResolvedValue(0);
+      mockPrismaService.staff.count.mockResolvedValue(0);
+      mockPrismaService.classes.count.mockResolvedValue(0);
+      mockPrismaService.user_invitations_v2.count.mockResolvedValue(0);
+      mockPrismaService.attendance_entries.aggregate.mockResolvedValue({
+        _count: { id: 0 },
+      });
+      mockPrismaService.attendance_entries.count.mockResolvedValue(0);
+      mockPrismaService.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: null, amount_paid: null },
+      });
+
+      const result = await service.getDashboardStats('user-1');
+
+      expect(result.attendanceRate).toBe(0);
+      expect(result.collectionRate).toBe(0);
+    });
+
+    it('should return 0 collection rate when no invoices exist', async () => {
+      mockPrismaService.students.count.mockResolvedValue(10);
+      mockPrismaService.staff.count.mockResolvedValue(5);
+      mockPrismaService.classes.count.mockResolvedValue(2);
+      mockPrismaService.user_invitations_v2.count.mockResolvedValue(0);
+      mockPrismaService.attendance_entries.aggregate.mockResolvedValue({
+        _count: { id: 50 },
+      });
+      mockPrismaService.attendance_entries.count.mockResolvedValue(40);
+      mockPrismaService.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 0, amount_paid: 0 },
+      });
+
+      const result = await service.getDashboardStats('user-1');
+
+      expect(result.collectionRate).toBe(0);
+    });
+  });
+
+  describe('getAttendanceTrends', () => {
+    beforeEach(() => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    });
+
+    it('should return attendance trends grouped by date', async () => {
+      const date1 = new Date('2026-03-01');
+      const date2 = new Date('2026-03-02');
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([
+        {
+          date: date1,
+          attendance_entries: [
+            { status: 'present' },
+            { status: 'absent' },
+            { status: 'late' },
+          ],
+        },
+        {
+          date: date2,
+          attendance_entries: [
+            { status: 'present' },
+            { status: 'present' },
+          ],
+        },
+      ]);
+
+      const result = await service.getAttendanceTrends('user-1', 30);
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toMatchObject({
+        date: '2026-03-01',
+        present: 1,
+        absent: 1,
+        late: 1,
+        total: 3,
+        rate: 33,
+      });
+      expect(result[1]).toMatchObject({
+        date: '2026-03-02',
+        present: 2,
+        total: 2,
+        rate: 100,
+      });
+    });
+
+    it('should return empty array when no records exist', async () => {
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([]);
+
+      const result = await service.getAttendanceTrends('user-1');
+
+      expect(result).toEqual([]);
+    });
+
+    it('should aggregate entries for the same date across multiple records', async () => {
+      const date = new Date('2026-03-01');
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([
+        { date, attendance_entries: [{ status: 'present' }] },
+        { date, attendance_entries: [{ status: 'absent' }] },
+      ]);
+
+      const result = await service.getAttendanceTrends('user-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].present).toBe(1);
+      expect(result[0].absent).toBe(1);
+      expect(result[0].total).toBe(2);
+    });
+
+    it('should handle entries with unknown status', async () => {
+      const date = new Date('2026-03-01');
+      mockPrismaService.attendance_records.findMany.mockResolvedValue([
+        { date, attendance_entries: [{ status: 'excused' }] },
+      ]);
+
+      const result = await service.getAttendanceTrends('user-1');
+
+      expect(result[0].total).toBe(1);
+      expect(result[0].present).toBe(0);
+      expect(result[0].rate).toBe(0);
+    });
+  });
+
+  describe('getFinancialTrends', () => {
+    beforeEach(() => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    });
+
+    it('should return financial trends grouped by month', async () => {
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { created_at: new Date('2026-01-15'), total_amount: 1000, amount_paid: 800 },
+        { created_at: new Date('2026-01-20'), total_amount: 500, amount_paid: 500 },
+        { created_at: new Date('2026-02-10'), total_amount: 2000, amount_paid: 1000 },
+      ]);
+
+      const result = await service.getFinancialTrends('user-1');
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toMatchObject({
+        month: '2026-01',
+        invoiced: 1500,
+        collected: 1300,
+        outstanding: 200,
+      });
+      expect(result[1]).toMatchObject({
+        month: '2026-02',
+        invoiced: 2000,
+        collected: 1000,
+        outstanding: 1000,
+      });
+    });
+
+    it('should return empty array when no invoices exist', async () => {
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      const result = await service.getFinancialTrends('user-1');
+
+      expect(result).toEqual([]);
+    });
+
+    it('should sort results by month ascending', async () => {
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        { created_at: new Date('2026-03-01'), total_amount: 100, amount_paid: 50 },
+        { created_at: new Date('2026-01-01'), total_amount: 200, amount_paid: 100 },
+      ]);
+
+      const result = await service.getFinancialTrends('user-1');
+
+      expect(result[0].month).toBe('2026-01');
+      expect(result[1].month).toBe('2026-03');
+    });
+  });
+
+  describe('getAcademicPerformance', () => {
+    beforeEach(() => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    });
+
+    it('should return academic performance grouped by subject', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { subject_id: 'sub-1', percentage: 80, subjects: { name: 'Math' } },
+        { subject_id: 'sub-1', percentage: 60, subjects: { name: 'Math' } },
+        { subject_id: 'sub-2', percentage: 45, subjects: { name: 'English' } },
+      ]);
+
+      const result = await service.getAcademicPerformance('user-1');
+
+      expect(result).toHaveLength(2);
+      const math = result.find((r) => r.subjectName === 'Math');
+      expect(math).toMatchObject({
+        averageScore: 70,
+        passRate: 100,
+        studentCount: 2,
+      });
+      const english = result.find((r) => r.subjectName === 'English');
+      expect(english).toMatchObject({
+        averageScore: 45,
+        passRate: 0,
+        studentCount: 1,
+      });
+    });
+
+    it('should skip grades without subject_id', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { subject_id: null, percentage: 80, subjects: null },
+        { subject_id: 'sub-1', percentage: 70, subjects: { name: 'Math' } },
+      ]);
+
+      const result = await service.getAcademicPerformance('user-1');
+
+      expect(result).toHaveLength(1);
+    });
+
+    it('should filter by termId when provided', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+
+      await service.getAcademicPerformance('user-1', 'term-1');
+
+      expect(mockPrismaService.grades.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ term_id: 'term-1' }),
+        }),
+      );
+    });
+
+    it('should handle grades with null percentage', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { subject_id: 'sub-1', percentage: null, subjects: { name: 'Art' } },
+      ]);
+
+      const result = await service.getAcademicPerformance('user-1');
+
+      expect(result[0].averageScore).toBe(0);
+      expect(result[0].passRate).toBe(0);
+    });
+
+    it('should use "Unknown" for missing subject name', async () => {
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { subject_id: 'sub-1', percentage: 70, subjects: null },
+      ]);
+
+      const result = await service.getAcademicPerformance('user-1');
+
+      expect(result[0].subjectName).toBe('Unknown');
+    });
+  });
+
+  describe('getOnboardingStats', () => {
+    beforeEach(() => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    });
+
+    it('should return onboarding stats', async () => {
+      mockPrismaService.onboarding_state.aggregate.mockResolvedValue({
+        _count: { id: 20 },
+      });
+      mockPrismaService.onboarding_state.count.mockResolvedValue(15);
+
+      const result = await service.getOnboardingStats('user-1');
+
+      expect(result).toEqual({
+        totalProfiles: 20,
+        completedProfiles: 15,
+        pendingVerification: 0,
+        completionRate: 75,
+      });
+    });
+
+    it('should return 0 completion rate when no profiles exist', async () => {
+      mockPrismaService.onboarding_state.aggregate.mockResolvedValue({
+        _count: { id: 0 },
+      });
+      mockPrismaService.onboarding_state.count.mockResolvedValue(0);
+
+      const result = await service.getOnboardingStats('user-1');
+
+      expect(result.completionRate).toBe(0);
+    });
+  });
+
+  describe('getRecentSignups', () => {
+    beforeEach(() => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    });
+
+    it('should return recent signup profiles', async () => {
+      const mockProfiles = [
+        { created_at: new Date(), status: 'active' },
+        { created_at: new Date(), status: 'pending' },
+      ];
+      mockPrismaService.profiles.findMany.mockResolvedValue(mockProfiles);
+
+      const result = await service.getRecentSignups('user-1');
+
+      expect(result).toEqual(mockProfiles);
+    });
+
+    it('should use custom days parameter', async () => {
+      mockPrismaService.profiles.findMany.mockResolvedValue([]);
+
+      await service.getRecentSignups('user-1', 7);
+
+      expect(mockPrismaService.profiles.findMany).toHaveBeenCalled();
+    });
+  });
+
+  describe('fetchValidationRules', () => {
+    beforeEach(() => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    });
+
+    it('should return validation rules from system settings', async () => {
+      mockPrismaService.system_settings.findFirst.mockResolvedValue({
+        value: { minLength: 3 },
+      });
+
+      const result = await service.fetchValidationRules('user-1');
+
+      expect(result).toEqual({ minLength: 3 });
+    });
+
+    it('should return empty object when no setting exists', async () => {
+      mockPrismaService.system_settings.findFirst.mockResolvedValue(null);
+
+      const result = await service.fetchValidationRules('user-1');
+
+      expect(result).toEqual({});
+    });
+  });
+
+  describe('calculateRealTimeUsage', () => {
+    beforeEach(() => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    });
+
+    it('should return usage data', async () => {
+      mockPrismaService.students.count.mockResolvedValue(50);
+      mockPrismaService.user_roles.count.mockResolvedValue(10);
+      mockPrismaService.profiles.count.mockResolvedValue(15);
+
+      const result = await service.calculateRealTimeUsage('user-1');
+
+      expect(result).toEqual({
+        seats_used: 50,
+        staff_count: 15,
+        sms_sent: 0,
+        whatsapp_sent: 0,
+        storage_used_mb: 0,
+        api_calls: 0,
+      });
+    });
+  });
+
+  describe('fetchSystemHealthMetrics', () => {
+    it('should return connected status when DB is healthy', async () => {
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([{ ok: 1 }])
+        .mockResolvedValueOnce([{ count: BigInt(42) }]);
+
+      const result = await service.fetchSystemHealthMetrics();
+
+      expect(result.database).toBe('connected');
+      expect(result.tableCount).toBe(42);
+      expect(result.timestamp).toBeDefined();
+    });
+
+    it('should return disconnected when DB query returns empty', async () => {
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ count: BigInt(0) }]);
+
+      const result = await service.fetchSystemHealthMetrics();
+
+      expect(result.database).toBe('disconnected');
+    });
+
+    it('should return disconnected on DB error', async () => {
+      mockPrismaService.$queryRaw.mockRejectedValue(new Error('Connection refused'));
+
+      const result = await service.fetchSystemHealthMetrics();
+
+      expect(result.database).toBe('disconnected');
+      expect(result.tableCount).toBe(0);
+    });
+  });
+
+  describe('recordSystemHealthMetric', () => {
+    it('should return success', () => {
+      expect(service.recordSystemHealthMetric()).toEqual({ success: true });
+    });
+  });
+
+  describe('fetchPerformanceMetrics', () => {
+    it('should return database size on success', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([{ size: '256 MB' }]);
+
+      const result = await service.fetchPerformanceMetrics();
+
+      expect(result.databaseSize).toBe('256 MB');
+      expect(result.timestamp).toBeDefined();
+    });
+
+    it('should return unknown on error', async () => {
+      mockPrismaService.$queryRaw.mockRejectedValue(new Error('fail'));
+
+      const result = await service.fetchPerformanceMetrics();
+
+      expect(result.databaseSize).toBe('unknown');
+    });
+
+    it('should return unknown when query returns empty', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([]);
+
+      const result = await service.fetchPerformanceMetrics();
+
+      expect(result.databaseSize).toBe('unknown');
+    });
+  });
+
+  describe('recordPerformanceMetric', () => {
+    it('should return success', () => {
+      expect(service.recordPerformanceMetric()).toEqual({ success: true });
+    });
+  });
+
+  describe('fetchLatestUsageSnapshot', () => {
+    it('should return usage snapshot on success', async () => {
+      mockPrismaService.students.count.mockResolvedValue(100);
+      mockPrismaService.staff.count.mockResolvedValue(20);
+      mockPrismaService.invoices.count.mockResolvedValue(50);
+
+      const result = await service.fetchLatestUsageSnapshot();
+
+      expect(result).toMatchObject({
+        students: 100,
+        staff: 20,
+        invoices: 50,
+      });
+      expect(result!.timestamp).toBeDefined();
+    });
+
+    it('should return null on error', async () => {
+      mockPrismaService.students.count.mockRejectedValue(new Error('fail'));
+
+      const result = await service.fetchLatestUsageSnapshot();
+
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('getNetworkAnalytics', () => {
+    it('should return network analytics', async () => {
+      mockPrismaService.tenants.count.mockResolvedValue(5);
+      mockPrismaService.schools.count.mockResolvedValue(15);
+      mockPrismaService.students.count.mockResolvedValue(500);
+
+      const result = await service.getNetworkAnalytics();
+
+      expect(result).toEqual({ tenants: 5, schools: 15, totalStudents: 500 });
+    });
+
+    it('should return null on error', async () => {
+      mockPrismaService.tenants.count.mockRejectedValue(new Error('fail'));
+
+      const result = await service.getNetworkAnalytics();
+
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('getAttendanceByClass', () => {
+    it('should return attendance by class with rates', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { class_section_id: 'cs-1', name: 'Class A', present: BigInt(80), total: BigInt(100) },
+        { class_section_id: 'cs-2', name: 'Class B', present: BigInt(0), total: BigInt(0) },
+      ]);
+
+      const result = await service.getAttendanceByClass('tenant-1');
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toEqual({
+        classId: 'cs-1',
+        className: 'Class A',
+        presentCount: 80,
+        totalCount: 100,
+        rate: 80,
+      });
+      expect(result[1].rate).toBe(0);
+    });
+
+    it('should return empty array on error', async () => {
+      mockPrismaService.$queryRaw.mockRejectedValue(new Error('fail'));
+
+      const result = await service.getAttendanceByClass('tenant-1');
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('getRevenueByPaymentMethod', () => {
+    it('should return revenue grouped by payment method', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { method: 'mpesa', total: 50000 },
+        { method: 'bank_transfer', total: 30000 },
+      ]);
+
+      const result = await service.getRevenueByPaymentMethod('tenant-1');
+
+      expect(result).toEqual({ mpesa: 50000, bank_transfer: 30000 });
+    });
+
+    it('should return empty object on error', async () => {
+      mockPrismaService.$queryRaw.mockRejectedValue(new Error('fail'));
+
+      const result = await service.getRevenueByPaymentMethod('tenant-1');
+
+      expect(result).toEqual({});
+    });
+  });
+
+  describe('getTopPerformers', () => {
+    it('should return top performers', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { student_id: 's-1', full_name: 'Alice', avg_pct: 95.5 },
+        { student_id: 's-2', full_name: 'Bob', avg_pct: 90.0 },
+      ]);
+
+      const result = await service.getTopPerformers('tenant-1');
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toEqual({
+        studentId: 's-1',
+        name: 'Alice',
+        averageScore: 95.5,
+      });
+    });
+
+    it('should return empty array on error', async () => {
+      mockPrismaService.$queryRaw.mockRejectedValue(new Error('fail'));
+
+      const result = await service.getTopPerformers('tenant-1');
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('fetchEngagementMetrics', () => {
+    it('should return engagement metrics', async () => {
+      mockPrismaService.audit_logs.count.mockResolvedValue(150);
+      mockPrismaService.assignment_submissions.count.mockResolvedValue(75);
+
+      const result = await service.fetchEngagementMetrics();
+
+      expect(result).toEqual({
+        logins: 150,
+        assignmentSubmissions: 75,
+        period: '30d',
+      });
+    });
+
+    it('should return empty array on error', async () => {
+      mockPrismaService.audit_logs.count.mockRejectedValue(new Error('fail'));
+
+      const result = await service.fetchEngagementMetrics();
+
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('getStudentEnrollmentStats', () => {
+    it('should return enrollment stats by status', async () => {
+      mockPrismaService.students.count
+        .mockResolvedValueOnce(200)  // active
+        .mockResolvedValueOnce(50)   // graduated
+        .mockResolvedValueOnce(10)   // withdrawn
+        .mockResolvedValueOnce(5);   // transferred
+
+      const result = await service.getStudentEnrollmentStats();
+
+      expect(result).toEqual({
+        active: 200,
+        graduated: 50,
+        withdrawn: 10,
+        transferred: 5,
+      });
+    });
+
+    it('should return zeros on error', async () => {
+      mockPrismaService.students.count.mockRejectedValue(new Error('fail'));
+
+      const result = await service.getStudentEnrollmentStats();
+
+      expect(result).toEqual({ active: 0, graduated: 0, withdrawn: 0, transferred: 0 });
+    });
+  });
+
+  describe('getOnboardingFunnelData', () => {
+    it('should return funnel data with step counts', async () => {
+      mockPrismaService.onboarding_state.findMany.mockResolvedValue([
+        { current_step: 1, total_steps: 5, completed_at: null },
+        { current_step: 1, total_steps: 5, completed_at: null },
+        { current_step: 5, total_steps: 5, completed_at: new Date() },
+      ]);
+
+      const result = await service.getOnboardingFunnelData();
+
+      expect(result).toMatchObject({
+        total: 3,
+        completed: 1,
+        inProgress: 2,
+      });
+      expect(result!.steps).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ step: 1, count: 2 }),
+          expect.objectContaining({ step: 5, count: 1 }),
+        ]),
+      );
+    });
+
+    it('should return null on error', async () => {
+      mockPrismaService.onboarding_state.findMany.mockRejectedValue(new Error('fail'));
+
+      const result = await service.getOnboardingFunnelData();
+
+      expect(result).toBeNull();
+    });
+
+    it('should treat null current_step as step 0', async () => {
+      mockPrismaService.onboarding_state.findMany.mockResolvedValue([
+        { current_step: null, total_steps: 5, completed_at: null },
+      ]);
+
+      const result = await service.getOnboardingFunnelData();
+
+      expect(result!.steps).toEqual([{ step: 0, count: 1 }]);
+    });
+  });
+
+  describe('trackOnboardingEvent', () => {
+    it('should return success', () => {
+      expect(service.trackOnboardingEvent()).toEqual({ success: true });
+    });
+  });
+
+  describe('getClassComparisons', () => {
+    beforeEach(() => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    });
+
+    it('should return empty array when tenantId is empty', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
+
+      const result = await service.getClassComparisons('user-1');
+
+      expect(result).toEqual([]);
+    });
+
+    it('should return class comparisons sorted by average score descending', async () => {
+      mockPrismaService.class_sections.findMany.mockResolvedValue([
+        { id: 'cs-1', name: 'Class A' },
+        { id: 'cs-2', name: 'Class B' },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { class_section_id: 'cs-1', percentage: 80 },
+        { class_section_id: 'cs-1', percentage: 60 },
+        { class_section_id: 'cs-2', percentage: 90 },
+      ]);
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([
+        { class_section_id: 'cs-1', _count: { student_id: 20 } },
+        { class_section_id: 'cs-2', _count: { student_id: 15 } },
+      ]);
+
+      const result = await service.getClassComparisons('user-1');
+
+      expect(result).toHaveLength(2);
+      // cs-2 has avg 90, cs-1 has avg 70 => cs-2 first
+      expect(result[0].className).toBe('Class B');
+      expect(result[0].averageScore).toBe(90);
+      expect(result[0].studentCount).toBe(15);
+      expect(result[1].className).toBe('Class A');
+      expect(result[1].averageScore).toBe(70);
+      expect(result[1].passRate).toBe(100); // both 80 and 60 >= 50
+    });
+
+    it('should handle sections with no grades', async () => {
+      mockPrismaService.class_sections.findMany.mockResolvedValue([
+        { id: 'cs-1', name: 'Empty Class' },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([]);
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([]);
+
+      const result = await service.getClassComparisons('user-1');
+
+      expect(result[0]).toMatchObject({
+        averageScore: 0,
+        passRate: 0,
+        studentCount: 0,
+        totalGrades: 0,
+      });
+    });
+
+    it('should skip grades with zero or negative percentage', async () => {
+      mockPrismaService.class_sections.findMany.mockResolvedValue([
+        { id: 'cs-1', name: 'Class A' },
+      ]);
+      mockPrismaService.grades.findMany.mockResolvedValue([
+        { class_section_id: 'cs-1', percentage: 0 },
+        { class_section_id: 'cs-1', percentage: 70 },
+      ]);
+      mockPrismaService.student_enrollments.groupBy.mockResolvedValue([]);
+
+      const result = await service.getClassComparisons('user-1');
+
+      expect(result[0].totalGrades).toBe(1);
+      expect(result[0].averageScore).toBe(70);
     });
   });
 });

@@ -14,6 +14,13 @@
     "academic_structure": "الهيكل الأكاديمي",
     "success": "كل شيء جاهز!"
   },
+  "generic": {
+    "skip_for_now": "تخطي الآن",
+    "configuration_error": "خطأ في التكوين",
+    "step_not_configured": "لم يتم تكوين خطوة الإعداد هذه بشكل صحيح. يرجى الاتصال بالدعم.",
+    "step_id": "معرّف الخطوة",
+    "config_error_desc": "يجب تعيين جميع الخطوات. هذا بديل لا ينبغي الوصول إليه أبداً."
+  },
   "org_basics": {
     "title": "أخبرنا عن مدرستك",
     "school_name": "اسم المدرسة",
@@ -40,7 +47,27 @@
     "annual": "سنوي",
     "save_20": "وفر 20%",
     "start_trial": "ابدأ التجربة لمدة 30 يوماً",
-    "select_plan": "اختر الخطة"
+    "select_plan": "اختر الخطة",
+    "plans_title": "اختر خطتك",
+    "plans_subtitle": "اختر خطة تناسب احتياجات {{entity}} الخاصة بك. يمكنك الترقية في أي وقت.",
+    "plans_custom_title": "إنشاء خطة مخصصة",
+    "plans_flexible_pricing": "تسعير مرن",
+    "plans_feature_specific": "اختر ميزات محددة",
+    "plans_feature_capacity": "حدد حدود السعة",
+    "plans_feature_scale": "توسع مع نموك",
+    "plans_custom_badge": "للاحتياجات الفريدة",
+    "plans_error_title": "تعذر تحميل الخطط",
+    "plans_error_desc": "خطأ في اتصال قاعدة البيانات. يرجى تحديث الصفحة أو الاتصال بالدعم.",
+    "organization": "المؤسسة",
+    "school": "المدرسة",
+    "schools": "المدارس",
+    "volume_pricing": "تم تطبيق تسعير الحجم",
+    "month_short": "شهر",
+    "show_less": "عرض أقل",
+    "more_features": "ميزات إضافية",
+    "back": "رجوع",
+    "continue": "متابعة",
+    "processing": "جارٍ المعالجة..."
   },
   "completion": {
     "congratulations": "تهانينا!",

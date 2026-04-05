@@ -23,7 +23,12 @@
     "bio_optional": "Wasifu (Hiari)",
     "save_changes": "Hifadhi Mabadiliko",
     "profile_updated": "Wasifu Umesasishwa",
-    "profile_updated_desc": "Taarifa za wasifu wako zimesasishwa kwa ufanisi"
+    "profile_updated_desc": "Taarifa za wasifu wako zimesasishwa kwa ufanisi",
+    "add_email_alert": "Ongeza anwani yako ya barua pepe ili kuwezesha kuingia kwa barua pepe na kupokea arifa. Kwa sasa, unaweza kuingia tu kwa kutumia jina la mtumiaji.",
+    "include_country_code": "Jumuisha nambari ya nchi (mfano, +254)",
+    "add_email_for_login": "Ongeza barua pepe yako ili kuwezesha kuingia kwa barua pepe",
+    "email_for_notifications": "Hutumiwa kwa arifa na njia mbadala ya kuingia",
+    "tell_about_yourself": "Tuambie kuhusu wewe mwenyewe..."
   },
   "dashboard": {
     "title": "Dashibodi",
@@ -74,7 +79,26 @@
     "send_to": "Tuma kwa",
     "sending": "Inatuma...",
     "sent_messages": "Ujumbe Uliotumwa",
-    "no_sent_messages": "Hakuna ujumbe uliotumwa bado"
+    "no_sent_messages": "Hakuna ujumbe uliotumwa bado",
+    "character_count": "Idadi ya herufi",
+    "sms_limit": "Kikomo cha SMS",
+    "recipient": "mpokeaji",
+    "recipients_plural": "wapokeaji",
+    "track_delivery": "Fuatilia hali ya utoaji wa ujumbe wako",
+    "show_history": "Onyesha Historia",
+    "hide_history": "Ficha Historia"
+  },
+  "broadcast": {
+    "title": "Kituo cha Matangazo",
+    "subtitle": "Tuma ujumbe kwa shule nyingi na fuatilia utoaji",
+    "compose": "Tunga",
+    "history": "Historia",
+    "new_broadcast": "Tangazo Jipya",
+    "new_broadcast_desc": "Tuma ujumbe katika shirika lako",
+    "broadcast_scope": "Upeo wa Tangazo",
+    "single_tenant": "Shule Moja",
+    "multi_tenant": "Shule Nyingi",
+    "organization_wide": "Shirika Zima"
   },
   "fees": {
     "title": "Ada za Mwanafunzi",
@@ -82,5 +106,15 @@
     "no_invoices": "Hakuna ankara zinazopatikana",
     "all_clear": "Uko sawa! Hakuna ada zinazodaiwa kwa sasa.",
     "payment_history": "Historia ya Malipo"
+  },
+  "setup": {
+    "title": "Kamilisha Usanidi wa Akaunti Yako",
+    "subtitle": "Umeingia kwa mafanikio, lakini tunahitaji taarifa zaidi kidogo ili kusanidi akaunti ya shule yako.",
+    "welcome": "Karibu",
+    "choose_use": "Chagua jinsi unavyotaka kutumia BrightPath:",
+    "standalone_school": "Shule ya Kujitegemea",
+    "standalone_desc": "Shule moja yenye usimamizi wake",
+    "school_group": "Kundi la Shule",
+    "school_group_desc": "Shule nyingi chini ya shirika moja"
   }
 }

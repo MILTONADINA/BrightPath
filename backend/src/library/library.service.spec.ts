@@ -13,7 +13,9 @@ describe('LibraryService', () => {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
     library_borrowings: {
@@ -154,6 +156,344 @@ describe('LibraryService', () => {
       expect(result.totalBorrowed).toBe(25);
       expect(result.overdueBorrowings).toBe(5);
       expect(result.pendingFinesCount).toBe(10);
+    });
+  });
+
+  // ========== createBook ==========
+  describe('createBook', () => {
+    it('should create a book', async () => {
+      const data = { title: 'Math 101', author: 'Jane', isbn: '123', tenant_id: 'tenant-1' };
+      const expected = { id: 'b-1', ...data, available_copies: 5 };
+      mockPrismaService.library_books.create.mockResolvedValue(expected);
+
+      const result = await service.createBook(data as any);
+
+      expect(result).toEqual(expected);
+      expect(mockPrismaService.library_books.create).toHaveBeenCalledWith({ data });
+    });
+  });
+
+  // ========== findAllBooks with search ==========
+  describe('findAllBooks - search filter', () => {
+    it('should apply search OR conditions for title, author, isbn', async () => {
+      mockPrismaService.library_books.findMany.mockResolvedValue([]);
+
+      await service.findAllBooks('tenant-1', { search: 'Math' });
+
+      expect(mockPrismaService.library_books.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            OR: expect.arrayContaining([
+              expect.objectContaining({ title: expect.any(Object) }),
+              expect.objectContaining({ author: expect.any(Object) }),
+              expect.objectContaining({ isbn: expect.any(Object) }),
+            ]),
+          }),
+        }),
+      );
+    });
+
+    it('should filter by available books (copies > 0)', async () => {
+      mockPrismaService.library_books.findMany.mockResolvedValue([]);
+
+      await service.findAllBooks('tenant-1', { available: true });
+
+      expect(mockPrismaService.library_books.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            available_copies: { gt: 0 },
+          }),
+        }),
+      );
+    });
+
+    it('should filter by unavailable books (copies = 0)', async () => {
+      mockPrismaService.library_books.findMany.mockResolvedValue([]);
+
+      await service.findAllBooks('tenant-1', { available: false });
+
+      expect(mockPrismaService.library_books.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            available_copies: { equals: 0 },
+          }),
+        }),
+      );
+    });
+  });
+
+  // ========== updateBook ==========
+  describe('updateBook', () => {
+    it('should update a book after verifying it exists', async () => {
+      mockPrismaService.library_books.findFirst.mockResolvedValue({ id: 'b-1', title: 'Old' });
+      const updated = { id: 'b-1', title: 'New Title' };
+      mockPrismaService.library_books.update.mockResolvedValue(updated);
+
+      const result = await service.updateBook('b-1', 'tenant-1', { title: 'New Title' } as any);
+
+      expect(result.title).toBe('New Title');
+    });
+
+    it('should throw NotFoundException when book does not exist', async () => {
+      mockPrismaService.library_books.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateBook('bad-id', 'tenant-1', { title: 'X' } as any),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // ========== deleteBook ==========
+  describe('deleteBook', () => {
+    it('should delete a book after verifying it exists', async () => {
+      mockPrismaService.library_books.findFirst.mockResolvedValue({ id: 'b-1' });
+      mockPrismaService.library_books.deleteMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.deleteBook('b-1', 'tenant-1');
+
+      expect(result).toEqual({ count: 1 });
+    });
+
+    it('should throw NotFoundException when book not found', async () => {
+      mockPrismaService.library_books.findFirst.mockResolvedValue(null);
+
+      await expect(service.deleteBook('bad-id', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  // ========== borrowBook - success ==========
+  describe('borrowBook - success path', () => {
+    it('should borrow a book when copies are available', async () => {
+      mockPrismaService.$transaction.mockImplementation(async (cb) => {
+        const txMock = {
+          ...mockPrismaService,
+          library_books: {
+            ...mockPrismaService.library_books,
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'b-1',
+              available_copies: 3,
+            }),
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          },
+          library_borrowings: {
+            ...mockPrismaService.library_borrowings,
+            findFirst: jest.fn().mockResolvedValue(null),
+            create: jest.fn().mockResolvedValue({
+              id: 'bor-1',
+              book_id: 'b-1',
+              borrower_id: 'student-1',
+            }),
+          },
+        };
+        return cb(txMock);
+      });
+
+      const result = await service.borrowBook({
+        bookId: 'b-1',
+        borrowerId: 'student-1',
+        borrowerType: 'student',
+        tenantId: 'tenant-1',
+        dueDate: new Date('2026-02-01'),
+        issuedBy: 'librarian-1',
+      });
+
+      expect(result.id).toBe('bor-1');
+    });
+
+    it('should throw when borrower already has the book', async () => {
+      mockPrismaService.$transaction.mockImplementation(async (cb) => {
+        const txMock = {
+          ...mockPrismaService,
+          library_books: {
+            ...mockPrismaService.library_books,
+            findFirst: jest.fn().mockResolvedValue({ id: 'b-1', available_copies: 3 }),
+          },
+          library_borrowings: {
+            ...mockPrismaService.library_borrowings,
+            findFirst: jest.fn().mockResolvedValue({ id: 'existing-bor' }),
+          },
+        };
+        return cb(txMock);
+      });
+
+      await expect(
+        service.borrowBook({
+          bookId: 'b-1',
+          borrowerId: 'student-1',
+          borrowerType: 'student',
+          tenantId: 'tenant-1',
+          dueDate: new Date('2026-02-01'),
+          issuedBy: 'librarian-1',
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  // ========== returnBook ==========
+  describe('returnBook', () => {
+    it('should return a book and increment available copies', async () => {
+      const borrowing = {
+        id: 'bor-1',
+        book_id: 'b-1',
+        borrower_id: 'student-1',
+        borrower_type: 'student',
+        returned_date: null,
+        due_date: new Date('2099-12-31'), // not overdue
+        library_books: { id: 'b-1' },
+      };
+      mockPrismaService.library_borrowings.findFirst.mockResolvedValue(borrowing);
+      const updatedBorrowing = { ...borrowing, returned_date: new Date() };
+      mockPrismaService.$transaction.mockResolvedValue([updatedBorrowing, {}]);
+
+      const result = await service.returnBook('bor-1', 'tenant-1');
+
+      expect(result.returned_date).toBeDefined();
+      expect(result.fineAmount).toBe(0);
+    });
+
+    it('should throw NotFoundException when borrowing not found', async () => {
+      mockPrismaService.library_borrowings.findFirst.mockResolvedValue(null);
+
+      await expect(service.returnBook('bad-id', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('should throw BadRequestException when book already returned', async () => {
+      mockPrismaService.library_borrowings.findFirst.mockResolvedValue({
+        id: 'bor-1',
+        returned_date: new Date(),
+        library_books: { id: 'b-1' },
+      });
+
+      await expect(service.returnBook('bor-1', 'tenant-1')).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('should calculate fine for overdue return', async () => {
+      const pastDue = new Date('2026-01-01');
+      const borrowing = {
+        id: 'bor-1',
+        book_id: 'b-1',
+        borrower_id: 'student-1',
+        borrower_type: 'student',
+        returned_date: null,
+        due_date: pastDue,
+        library_books: { id: 'b-1' },
+      };
+      mockPrismaService.library_borrowings.findFirst.mockResolvedValue(borrowing);
+      const updatedBorrowing = { ...borrowing, returned_date: new Date(), fine_amount: 50 };
+      mockPrismaService.$transaction.mockResolvedValue([updatedBorrowing, {}]);
+
+      const result = await service.returnBook('bor-1', 'tenant-1');
+
+      expect(result.fineAmount).toBeGreaterThan(0);
+    });
+  });
+
+  // ========== findFines ==========
+  describe('findFines', () => {
+    it('should return fines for a tenant', async () => {
+      const fines = [{ id: 'f-1', amount: 100, status: 'pending' }];
+      mockPrismaService.library_fines.findMany.mockResolvedValue(fines);
+
+      const result = await service.findFines('tenant-1');
+
+      expect(result).toEqual(fines);
+    });
+
+    it('should filter by status', async () => {
+      mockPrismaService.library_fines.findMany.mockResolvedValue([]);
+
+      await service.findFines('tenant-1', { status: 'pending' });
+
+      expect(mockPrismaService.library_fines.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ status: 'pending' }),
+        }),
+      );
+    });
+
+    it('should filter by studentId', async () => {
+      mockPrismaService.library_fines.findMany.mockResolvedValue([]);
+
+      await service.findFines('tenant-1', { studentId: 's-1' });
+
+      expect(mockPrismaService.library_fines.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: 's-1' }),
+        }),
+      );
+    });
+  });
+
+  // ========== findReservations ==========
+  describe('findReservations', () => {
+    it('should return reservations for a tenant', async () => {
+      const reservations = [{ id: 'res-1', book_id: 'b-1' }];
+      mockPrismaService.library_reservations.findMany.mockResolvedValue(reservations);
+
+      const result = await service.findReservations('tenant-1');
+
+      expect(result).toEqual(reservations);
+    });
+
+    it('should filter by studentId', async () => {
+      mockPrismaService.library_reservations.findMany.mockResolvedValue([]);
+
+      await service.findReservations('tenant-1', 's-1');
+
+      expect(mockPrismaService.library_reservations.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ student_id: 's-1' }),
+        }),
+      );
+    });
+  });
+
+  // ========== createReservation ==========
+  describe('createReservation', () => {
+    it('should create a reservation', async () => {
+      mockPrismaService.library_books.findFirst.mockResolvedValue({ id: 'b-1' });
+      mockPrismaService.library_reservations.findFirst.mockResolvedValue(null);
+      const expected = { id: 'res-1', book_id: 'b-1', student_id: 's-1', status: 'active' };
+      mockPrismaService.library_reservations.create.mockResolvedValue(expected);
+
+      const result = await service.createReservation({
+        bookId: 'b-1',
+        studentId: 's-1',
+        tenantId: 'tenant-1',
+      });
+
+      expect(result).toEqual(expected);
+    });
+
+    it('should throw BadRequestException if already reserved', async () => {
+      mockPrismaService.library_books.findFirst.mockResolvedValue({ id: 'b-1' });
+      mockPrismaService.library_reservations.findFirst.mockResolvedValue({ id: 'res-existing' });
+
+      await expect(
+        service.createReservation({
+          bookId: 'b-1',
+          studentId: 's-1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should throw NotFoundException if book not found', async () => {
+      mockPrismaService.library_books.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.createReservation({
+          bookId: 'bad-id',
+          studentId: 's-1',
+          tenantId: 'tenant-1',
+        }),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

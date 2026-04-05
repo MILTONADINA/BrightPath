@@ -233,5 +233,315 @@ describe('OrganizationService', () => {
 
       expect(result).toBeNull();
     });
+
+    it('should select only the expected fields', async () => {
+      mockPrismaService.tenants.findUnique.mockResolvedValue({ id: 'tenant-1' });
+
+      await service.getOrganizationById('tenant-1');
+
+      expect(mockPrismaService.tenants.findUnique).toHaveBeenCalledWith({
+        where: { id: 'tenant-1' },
+        select: expect.objectContaining({
+          id: true,
+          name: true,
+          slug: true,
+          status: true,
+          subscription_tier: true,
+          features: true,
+        }),
+      });
+    });
+  });
+
+  // ============================================
+  // getUserOnboardingState — additional branches
+  // ============================================
+  describe('getUserOnboardingState (additional branches)', () => {
+    it('should return null when no state record and profile has no tenant_id', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        onboarding_complete: false,
+        tenant_id: null,
+      });
+
+      const result = await service.getUserOnboardingState('user-1');
+
+      expect(result).toBeNull();
+    });
+
+    it('should return synthetic state when onboarding_complete is true but no state record', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        onboarding_complete: true,
+        tenant_id: null,
+      });
+
+      const result = await service.getUserOnboardingState('user-1');
+
+      expect(result).not.toBeNull();
+      expect((result as any).id).toContain('synthetic-');
+      expect((result as any).completed_at).toBeTruthy();
+    });
+
+    it('Fallback 2: should return synthetic completed state when state exists but incomplete and profile has tenant_id', async () => {
+      const incompleteState = {
+        id: 'state-1',
+        user_id: 'user-1',
+        tenant_id: 'tenant-1',
+        persona: 'school_admin',
+        current_step: 3,
+        total_steps: 11,
+        completed_steps: ['0', '1', '2'],
+        skipped_steps: [],
+        metadata: {},
+        started_at: new Date(),
+        completed_at: null, // incomplete
+        last_updated_at: new Date(),
+      };
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(incompleteState);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        onboarding_complete: false,
+        tenant_id: 'tenant-1',
+      });
+
+      const result = await service.getUserOnboardingState('user-1');
+
+      expect((result as any).completed_at).toBeTruthy();
+      expect((result as any).current_step).toBe(11);
+    });
+
+    it('should use provided persona parameter', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        onboarding_complete: false,
+        tenant_id: null,
+      });
+
+      await service.getUserOnboardingState('user-1', 'teacher');
+
+      expect(mockPrismaService.onboarding_state.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'user-1', persona: 'teacher' },
+        }),
+      );
+    });
+
+    it('should return actual state when state is complete (has completed_at)', async () => {
+      const completeState = {
+        id: 'state-1',
+        user_id: 'user-1',
+        tenant_id: 'tenant-1',
+        completed_at: new Date('2025-06-01'),
+      };
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(completeState);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        onboarding_complete: true,
+        tenant_id: 'tenant-1',
+      });
+
+      const result = await service.getUserOnboardingState('user-1');
+
+      // Should return actual state, not synthetic
+      expect(result).toEqual(completeState);
+    });
+  });
+
+  // ============================================
+  // updateOnboardingState
+  // ============================================
+  describe('updateOnboardingState', () => {
+    it('should create new state when none exists', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      const newState = { id: 'state-new', current_step: 2 };
+      mockPrismaService.onboarding_state.create.mockResolvedValue(newState);
+
+      const result = await service.updateOnboardingState('user-1', {
+        current_step: 2,
+        completed_steps: ['0', '1'],
+      });
+
+      expect(result).toEqual(newState);
+      expect(mockPrismaService.onboarding_state.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            user_id: 'user-1',
+            current_step: 2,
+            completed_steps: ['0', '1'],
+          }),
+        }),
+      );
+    });
+
+    it('should update existing state with partial fields', async () => {
+      const existingState = {
+        id: 'state-1',
+        user_id: 'user-1',
+        metadata: { timezone: 'Africa/Nairobi' },
+      };
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(existingState);
+      mockPrismaService.onboarding_state.update.mockResolvedValue({ id: 'state-1', current_step: 5 });
+
+      const result = await service.updateOnboardingState('user-1', {
+        current_step: 5,
+      });
+
+      expect(mockPrismaService.onboarding_state.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'state-1' },
+          data: expect.objectContaining({
+            current_step: 5,
+          }),
+        }),
+      );
+    });
+
+    it('should merge metadata with existing metadata', async () => {
+      const existingState = {
+        id: 'state-1',
+        user_id: 'user-1',
+        metadata: { timezone: 'Africa/Nairobi', locale: 'en' },
+      };
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(existingState);
+      mockPrismaService.onboarding_state.update.mockResolvedValue({ id: 'state-1' });
+
+      await service.updateOnboardingState('user-1', {
+        metadata: { locale: 'fr', curriculum: 'CBC' },
+      });
+
+      expect(mockPrismaService.onboarding_state.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            metadata: {
+              timezone: 'Africa/Nairobi',
+              locale: 'fr',
+              curriculum: 'CBC',
+            },
+          }),
+        }),
+      );
+    });
+
+    it('should update completed_steps and skipped_steps when provided', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue({
+        id: 'state-1',
+        metadata: {},
+      });
+      mockPrismaService.onboarding_state.update.mockResolvedValue({ id: 'state-1' });
+
+      await service.updateOnboardingState('user-1', {
+        completed_steps: ['0', '1', '2'],
+        skipped_steps: ['3'],
+      });
+
+      expect(mockPrismaService.onboarding_state.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            completed_steps: ['0', '1', '2'],
+            skipped_steps: ['3'],
+          }),
+        }),
+      );
+    });
+
+    it('should use persona from dto or default to school_admin', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      mockPrismaService.onboarding_state.create.mockResolvedValue({ id: 'state-new' });
+
+      await service.updateOnboardingState('user-1', {
+        persona: 'teacher',
+        current_step: 1,
+      } as any);
+
+      expect(mockPrismaService.onboarding_state.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'user-1', persona: 'teacher' },
+        }),
+      );
+    });
+
+    it('should pass tenantId when creating new state', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+      mockPrismaService.onboarding_state.create.mockResolvedValue({ id: 'state-new' });
+
+      await service.updateOnboardingState('user-1', { current_step: 1 }, 'tenant-1');
+
+      expect(mockPrismaService.onboarding_state.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        }),
+      );
+    });
+  });
+
+  // ============================================
+  // completeOnboarding — additional branches
+  // ============================================
+  describe('completeOnboarding (additional)', () => {
+    it('should use custom persona parameter', async () => {
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(null);
+
+      await expect(service.completeOnboarding('user-1', 'teacher')).rejects.toThrow(NotFoundException);
+
+      expect(mockPrismaService.onboarding_state.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'user-1', persona: 'teacher' },
+        }),
+      );
+    });
+
+    it('should call $transaction with onboarding_state update and profiles update', async () => {
+      const state = { id: 'state-1', user_id: 'user-1' };
+      mockPrismaService.onboarding_state.findFirst.mockResolvedValue(state);
+      mockPrismaService.$transaction.mockResolvedValue([{}, {}]);
+
+      await service.completeOnboarding('user-1');
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.anything(), // onboarding_state.update
+          expect.anything(), // profiles.update
+        ]),
+      );
+    });
+  });
+
+  // ============================================
+  // trackOnboardingEvent
+  // ============================================
+  describe('trackOnboardingEvent', () => {
+    const mockExecuteRaw = jest.fn();
+
+    beforeEach(() => {
+      mockPrismaService.$executeRaw = mockExecuteRaw;
+    });
+
+    it('should call RPC and return success', async () => {
+      mockExecuteRaw.mockResolvedValue(undefined);
+
+      const result = await service.trackOnboardingEvent(
+        'user-1',
+        'step_completed',
+        'school_info',
+        { duration: 5000 },
+      );
+
+      expect(result).toEqual({ success: true });
+    });
+
+    it('should return failure gracefully when RPC fails', async () => {
+      mockExecuteRaw.mockRejectedValue(new Error('RPC not found'));
+      const loggerSpy = jest.spyOn((service as any).logger, 'error').mockImplementation();
+
+      const result = await service.trackOnboardingEvent(
+        'user-1',
+        'step_completed',
+        'school_info',
+        {},
+      );
+
+      expect(result).toEqual({ success: false, error: 'Tracking failed' });
+      expect(loggerSpy).toHaveBeenCalled();
+      loggerSpy.mockRestore();
+    });
   });
 });

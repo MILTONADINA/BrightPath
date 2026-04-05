@@ -2,18 +2,21 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { MessagesService } from './messages.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
+import { DomainException } from '../common/errors/domain.exception';
 
 describe('RealTime MessagesService', () => {
   let service: MessagesService;
 
   const mockPrismaService = {
-    messages: {
+    conversation_messages: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
+      findUnique: jest.fn(),
       create: jest.fn(),
       count: jest.fn(),
     },
     conversations: {
+      findMany: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
@@ -23,6 +26,7 @@ describe('RealTime MessagesService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     profiles: {
       findUnique: jest.fn(),
@@ -54,5 +58,277 @@ describe('RealTime MessagesService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  // ========== sendMessage ==========
+  describe('sendMessage', () => {
+    const dto = {
+      conversationId: 'conv-1',
+      content: 'Hello!',
+      contentType: 'text',
+      clientMessageId: 'client-msg-1',
+    };
+    const senderId = 'user-1';
+    const tenantId = 'tenant-1';
+
+    beforeEach(() => {
+      // verifyParticipant passes
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: senderId,
+        conversation_id: 'conv-1',
+      });
+      // No idempotent hit
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue(null);
+      // Notification helpers
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue([]);
+      mockPrismaService.profiles.findUnique.mockResolvedValue({ full_name: 'User' });
+    });
+
+    it('should create a message and update conversation', async () => {
+      const createdMsg = {
+        id: 'msg-1',
+        conversation_id: 'conv-1',
+        sender_id: senderId,
+        content: 'Hello!',
+        message_type: 'text',
+        reply_to_id: null,
+        is_edited: false,
+        attachments: { clientMessageId: 'client-msg-1' },
+        created_at: new Date('2026-01-01'),
+        updated_at: new Date('2026-01-01'),
+        users: null,
+      };
+      // $transaction receives a callback — call it with the mock
+      mockPrismaService.$transaction.mockImplementation(async (fn) => fn(mockPrismaService));
+      mockPrismaService.conversation_messages.create.mockResolvedValue(createdMsg);
+      mockPrismaService.conversations.update.mockResolvedValue({});
+
+      const result = await service.sendMessage(dto as any, senderId, tenantId);
+
+      expect(result.id).toBe('msg-1');
+      expect(result.content).toBe('Hello!');
+      expect(mockPrismaService.conversation_messages.create).toHaveBeenCalled();
+      expect(mockPrismaService.conversations.update).toHaveBeenCalled();
+    });
+
+    it('should throw DomainException when sender is not a participant', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue(null);
+
+      await expect(service.sendMessage(dto as any, senderId, tenantId)).rejects.toThrow(
+        DomainException,
+      );
+    });
+
+    it('should return existing message for idempotent clientMessageId', async () => {
+      const existingMsg = {
+        id: 'msg-existing',
+        conversation_id: 'conv-1',
+        sender_id: senderId,
+        content: 'Hello!',
+        message_type: 'text',
+        reply_to_id: null,
+        is_edited: false,
+        attachments: { clientMessageId: 'client-msg-1' },
+        created_at: new Date('2026-01-01'),
+        updated_at: new Date('2026-01-01'),
+        users: null,
+      };
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue(existingMsg);
+
+      const result = await service.sendMessage(dto as any, senderId, tenantId);
+
+      expect(result.id).toBe('msg-existing');
+      // Should NOT have called create
+      expect(mockPrismaService.conversation_messages.create).not.toHaveBeenCalled();
+    });
+  });
+
+  // ========== listConversations ==========
+  describe('listConversations', () => {
+    it('should return empty array when user has no participations', async () => {
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue([]);
+
+      const result = await service.listConversations('user-1', 'tenant-1');
+
+      expect(result).toEqual([]);
+    });
+
+    it('should return conversations with unread counts', async () => {
+      mockPrismaService.conversation_participants.findMany.mockResolvedValue([
+        { conversation_id: 'conv-1' },
+      ]);
+      mockPrismaService.conversations.findMany.mockResolvedValue([
+        {
+          id: 'conv-1',
+          type: 'direct',
+          title: 'Test Conv',
+          last_message_at: new Date('2026-01-01'),
+          created_at: new Date('2026-01-01'),
+          is_archived: false,
+          conversation_participants: [
+            { user_id: 'user-1', last_read_at: null, role: 'member', joined_at: new Date(), created_at: new Date(), users: null },
+          ],
+          conversation_messages: [],
+        },
+      ]);
+      mockPrismaService.conversation_messages.count.mockResolvedValue(3);
+
+      const result = await service.listConversations('user-1', 'tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('conv-1');
+      expect(result[0].unreadCount).toBe(3);
+    });
+  });
+
+  // ========== listMessages ==========
+  describe('listMessages', () => {
+    it('should return paginated messages', async () => {
+      // verifyParticipant
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      const messages = [
+        {
+          id: 'msg-1',
+          conversation_id: 'conv-1',
+          sender_id: 'user-2',
+          content: 'Hi',
+          message_type: 'text',
+          reply_to_id: null,
+          is_edited: false,
+          attachments: null,
+          created_at: new Date('2026-01-01'),
+          updated_at: null,
+          users: null,
+        },
+      ];
+      mockPrismaService.conversation_messages.findMany.mockResolvedValue(messages);
+
+      const result = await service.listMessages(
+        { conversationId: 'conv-1', limit: 50 } as any,
+        'user-1',
+        'tenant-1',
+      );
+
+      expect(result.data).toHaveLength(1);
+      expect(result.hasMore).toBe(false);
+    });
+
+    it('should set hasMore=true when more messages exist', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      // Return limit+1 items to trigger hasMore
+      const messages = Array.from({ length: 3 }, (_, i) => ({
+        id: `msg-${i}`,
+        conversation_id: 'conv-1',
+        sender_id: 'user-2',
+        content: `msg ${i}`,
+        message_type: 'text',
+        reply_to_id: null,
+        is_edited: false,
+        attachments: null,
+        created_at: new Date('2026-01-01'),
+        updated_at: null,
+        users: null,
+      }));
+      mockPrismaService.conversation_messages.findMany.mockResolvedValue(messages);
+
+      const result = await service.listMessages(
+        { conversationId: 'conv-1', limit: 2 } as any,
+        'user-1',
+        'tenant-1',
+      );
+
+      expect(result.hasMore).toBe(true);
+      expect(result.data).toHaveLength(2);
+      expect(result.nextCursor).toBe('msg-1');
+    });
+  });
+
+  // ========== markAsRead ==========
+  describe('markAsRead', () => {
+    it('should update last_read_at for the participant', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      const msgDate = new Date('2026-01-15');
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue({
+        id: 'msg-5',
+        conversation_id: 'conv-1',
+        created_at: msgDate,
+      });
+      mockPrismaService.conversation_participants.updateMany.mockResolvedValue({ count: 1 });
+
+      const result = await service.markAsRead('conv-1', 'msg-5', 'user-1', 'tenant-1');
+
+      expect(result.success).toBe(true);
+      expect(result.readAt).toBe(msgDate.toISOString());
+      expect(mockPrismaService.conversation_participants.updateMany).toHaveBeenCalledWith({
+        where: {
+          conversation_id: 'conv-1',
+          user_id: 'user-1',
+          tenant_id: 'tenant-1',
+        },
+        data: { last_read_at: msgDate },
+      });
+    });
+
+    it('should throw DomainException when message not found', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      mockPrismaService.conversation_messages.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.markAsRead('conv-1', 'bad-msg', 'user-1', 'tenant-1'),
+      ).rejects.toThrow(DomainException);
+    });
+
+    it('should throw DomainException when user is not a participant', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.markAsRead('conv-1', 'msg-1', 'user-1', 'tenant-1'),
+      ).rejects.toThrow(DomainException);
+    });
+  });
+
+  // ========== getConversation ==========
+  describe('getConversation', () => {
+    it('should return conversation details with unread count', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      mockPrismaService.conversations.findFirst.mockResolvedValue({
+        id: 'conv-1',
+        type: 'direct',
+        title: 'Chat',
+        last_message_at: new Date('2026-01-01'),
+        created_at: new Date('2026-01-01'),
+        conversation_participants: [
+          { user_id: 'user-1', last_read_at: null, role: 'member', joined_at: new Date(), created_at: new Date(), users: null },
+        ],
+        conversation_messages: [],
+      });
+      mockPrismaService.conversation_messages.count.mockResolvedValue(5);
+
+      const result = await service.getConversation('conv-1', 'user-1', 'tenant-1');
+
+      expect(result.id).toBe('conv-1');
+      expect(result.unreadCount).toBe(5);
+    });
+
+    it('should throw DomainException when conversation not found', async () => {
+      mockPrismaService.conversation_participants.findFirst.mockResolvedValue({
+        user_id: 'user-1',
+      });
+      mockPrismaService.conversations.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.getConversation('bad-conv', 'user-1', 'tenant-1'),
+      ).rejects.toThrow(DomainException);
+    });
   });
 });

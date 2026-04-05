@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
 import { AssignmentsService } from './assignments.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -12,6 +13,7 @@ describe('AssignmentsService', () => {
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
     lms_submissions: {
@@ -61,6 +63,337 @@ describe('AssignmentsService', () => {
         }),
       );
       expect(result.id).toBe('assign-1');
+    });
+
+    it('should set created_by to the userId', async () => {
+      const dto = {
+        course_id: 'course-1',
+        class_section_id: 'class-1',
+        title: 'Test Assignment',
+        due_date: '2025-07-01',
+        total_points: 100,
+        assignment_type: 'homework',
+        term_id: 'term-1',
+      };
+      mockPrismaService.lms_assignments.create.mockResolvedValue({ id: 'a-1', ...dto });
+
+      await service.create(dto as any, 'tenant-1', 'teacher-123');
+
+      expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ created_by: 'teacher-123' }),
+        }),
+      );
+    });
+
+    it('should default to draft status when no status provided', async () => {
+      const dto = {
+        course_id: 'course-1',
+        class_section_id: 'class-1',
+        title: 'Draft Assignment',
+        due_date: '2025-08-01',
+        total_points: 50,
+        assignment_type: 'project',
+        term_id: 'term-1',
+      };
+      mockPrismaService.lms_assignments.create.mockResolvedValue({ id: 'a-2', ...dto });
+
+      await service.create(dto as any, 'tenant-1', 'user-1');
+
+      expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: 'draft' }),
+        }),
+      );
+    });
+
+    it('should map total_points to max_score and class_section_id to class_id', async () => {
+      const dto = {
+        course_id: 'course-1',
+        class_section_id: 'class-99',
+        title: 'Mapped Fields',
+        due_date: '2025-09-01',
+        total_points: 75,
+        assignment_type: 'quiz',
+        term_id: 'term-1',
+      };
+      mockPrismaService.lms_assignments.create.mockResolvedValue({ id: 'a-3' });
+
+      await service.create(dto as any, 'tenant-1', 'user-1');
+
+      expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            max_score: 75,
+            class_id: 'class-99',
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('findAll', () => {
+    const baseMockAssignment = {
+      id: 'assign-1',
+      tenant_id: 'tenant-1',
+      is_published: false,
+      courses: { id: 'course-1', name: 'Math' },
+      classes: { id: 'class-1', name: 'Form 1A' },
+      users: { id: 'user-1', first_name: 'John', last_name: 'Doe' },
+    };
+
+    it('should return all assignments for a tenant', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([baseMockAssignment]);
+
+      const result = await service.findAll('tenant-1');
+
+      expect(result).toHaveLength(1);
+      expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+
+    it('should map is_published=true to status published', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([
+        { ...baseMockAssignment, is_published: true },
+      ]);
+
+      const result = await service.findAll('tenant-1');
+
+      expect(result[0].status).toBe('published');
+    });
+
+    it('should map is_published=false to status draft', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([
+        { ...baseMockAssignment, is_published: false },
+      ]);
+
+      const result = await service.findAll('tenant-1');
+
+      expect(result[0].status).toBe('draft');
+    });
+
+    it('should include created_by_profile from users relation', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([baseMockAssignment]);
+
+      const result = await service.findAll('tenant-1');
+
+      expect(result[0].created_by_profile).toEqual({
+        id: 'user-1',
+        full_name: 'John Doe',
+      });
+    });
+
+    it('should return null created_by_profile when users is null', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([
+        { ...baseMockAssignment, users: null },
+      ]);
+
+      const result = await service.findAll('tenant-1');
+
+      expect(result[0].created_by_profile).toBeNull();
+    });
+
+    it('should filter by courseId when provided', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([]);
+
+      await service.findAll('tenant-1', 'course-1');
+
+      expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ course_id: 'course-1' }),
+        }),
+      );
+    });
+
+    it('should filter by classId when provided', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([]);
+
+      await service.findAll('tenant-1', undefined, 'class-1');
+
+      expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ class_id: 'class-1' }),
+        }),
+      );
+    });
+
+    it('should filter published status as is_published=true', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([]);
+
+      await service.findAll('tenant-1', undefined, undefined, undefined, 'published');
+
+      expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ is_published: true }),
+        }),
+      );
+    });
+
+    it('should filter draft status as is_published=false', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([]);
+
+      await service.findAll('tenant-1', undefined, undefined, undefined, 'draft');
+
+      expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ is_published: false }),
+        }),
+      );
+    });
+  });
+
+  describe('findOne', () => {
+    it('should return assignment with status mapped and profile', async () => {
+      const mockAssignment = {
+        id: 'assign-1',
+        tenant_id: 'tenant-1',
+        is_published: true,
+        courses: {},
+        classes: {},
+        users: { id: 'u-1', first_name: 'Jane', last_name: 'Smith' },
+        assignment_submissions: [],
+      };
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue(mockAssignment);
+
+      const result = await service.findOne('assign-1', 'tenant-1');
+
+      expect(result).not.toBeNull();
+      expect(result!.status).toBe('published');
+      expect(result!.created_by_profile).toEqual({ id: 'u-1', full_name: 'Jane Smith' });
+    });
+
+    it('should return null when assignment not found', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
+
+      const result = await service.findOne('nonexistent', 'tenant-1');
+
+      expect(result).toBeNull();
+    });
+
+    it('should include assignment_submissions in the result', async () => {
+      const mockAssignment = {
+        id: 'assign-1',
+        tenant_id: 'tenant-1',
+        is_published: false,
+        courses: {},
+        classes: {},
+        users: null,
+        assignment_submissions: [{ id: 'sub-1', student_id: 'student-1' }],
+      };
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue(mockAssignment);
+
+      const result = await service.findOne('assign-1', 'tenant-1');
+
+      expect(result!.assignment_submissions).toHaveLength(1);
+    });
+  });
+
+  describe('update', () => {
+    it('should update assignment after verifying ownership', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({ id: 'assign-1', tenant_id: 'tenant-1' });
+      mockPrismaService.lms_assignments.update.mockResolvedValue({ id: 'assign-1', title: 'Updated Title' });
+
+      const result = await service.update('assign-1', 'tenant-1', { title: 'Updated Title' } as any);
+
+      expect(result.title).toBe('Updated Title');
+    });
+
+    it('should throw NotFoundException when assignment not found', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
+
+      await expect(service.update('bad-id', 'tenant-1', {} as any)).rejects.toThrow(NotFoundException);
+    });
+
+    it('should map class_section_id to class_id and total_points to max_score', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({ id: 'a-1', tenant_id: 'tenant-1' });
+      mockPrismaService.lms_assignments.update.mockResolvedValue({ id: 'a-1' });
+
+      await service.update('a-1', 'tenant-1', {
+        class_section_id: 'class-99',
+        total_points: 200,
+      } as any);
+
+      expect(mockPrismaService.lms_assignments.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            class_id: 'class-99',
+            max_score: 200,
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('publish', () => {
+    it('should set is_published to true after verifying ownership', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({ id: 'a-1', tenant_id: 'tenant-1' });
+      mockPrismaService.lms_assignments.update.mockResolvedValue({ id: 'a-1', is_published: true });
+
+      const result = await service.publish('a-1', 'tenant-1');
+
+      expect(result.is_published).toBe(true);
+      expect(mockPrismaService.lms_assignments.update).toHaveBeenCalledWith({
+        where: { id: 'a-1' },
+        data: { is_published: true },
+      });
+    });
+
+    it('should throw NotFoundException when publishing nonexistent assignment', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
+
+      await expect(service.publish('bad-id', 'tenant-1')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('close', () => {
+    it('should set is_published to false after verifying ownership', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({ id: 'a-1', tenant_id: 'tenant-1' });
+      mockPrismaService.lms_assignments.update.mockResolvedValue({ id: 'a-1', is_published: false });
+
+      const result = await service.close('a-1', 'tenant-1');
+
+      expect(result.is_published).toBe(false);
+      expect(mockPrismaService.lms_assignments.update).toHaveBeenCalledWith({
+        where: { id: 'a-1' },
+        data: { is_published: false },
+      });
+    });
+
+    it('should throw NotFoundException when closing nonexistent assignment', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
+
+      await expect(service.close('bad-id', 'tenant-1')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('remove', () => {
+    it('should delete assignment after verifying ownership', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({ id: 'a-1', tenant_id: 'tenant-1' });
+      (mockPrismaService.lms_assignments as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+
+      const result = await service.remove('a-1', 'tenant-1');
+
+      expect(result.count).toBe(1);
+    });
+
+    it('should throw NotFoundException when deleting nonexistent assignment', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue(null);
+
+      await expect(service.remove('bad-id', 'tenant-1')).rejects.toThrow(NotFoundException);
+    });
+
+    it('should scope deleteMany by tenant_id for safety', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({ id: 'a-1', tenant_id: 'tenant-1' });
+      (mockPrismaService.lms_assignments as any).deleteMany = jest.fn().mockResolvedValue({ count: 1 });
+
+      await service.remove('a-1', 'tenant-1');
+
+      expect((mockPrismaService.lms_assignments as any).deleteMany).toHaveBeenCalledWith({
+        where: { id: 'a-1', tenant_id: 'tenant-1' },
+      });
     });
   });
 });

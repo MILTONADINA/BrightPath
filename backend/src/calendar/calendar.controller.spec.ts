@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { UnauthorizedException } from '@nestjs/common';
 import { CalendarController } from './calendar.controller';
 import { CalendarService } from './calendar.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -25,6 +26,8 @@ describe('CalendarController', () => {
     },
   };
 
+  const mockUser = { id: 'user-1', sub: 'user-1' };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [CalendarController],
@@ -50,23 +53,207 @@ describe('CalendarController', () => {
     expect(controller).toBeDefined();
   });
 
-  it('should have GET methods', () => {
-    expect(controller.getEvents).toBeDefined();
-    expect(controller.getUpcomingEvents).toBeDefined();
-    expect(controller.exportToICal).toBeDefined();
+  // ========== getTenantId (private, tested via endpoints) ==========
+
+  describe('tenant resolution', () => {
+    it('should throw UnauthorizedException when user has no tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
+      await expect(controller.getEvents({ id: 'user-1' }, {} as any)).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('should throw UnauthorizedException when profile not found', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValueOnce(null);
+      await expect(controller.getEvents({ id: 'user-1' }, {} as any)).rejects.toThrow(UnauthorizedException);
+    });
   });
 
-  it('should have POST methods', () => {
-    expect(controller.createEvent).toBeDefined();
-    expect(controller.createAcademicYearCalendar).toBeDefined();
-    expect(controller.checkConflicts).toBeDefined();
+  // ========== EVENTS ==========
+
+  describe('createEvent', () => {
+    it('should create a calendar event', async () => {
+      const dto = {
+        title: 'Parent Meeting',
+        description: 'Annual meeting',
+        startDate: '2026-04-10T09:00:00Z',
+        endDate: '2026-04-10T11:00:00Z',
+        type: 'event',
+        location: 'Hall A',
+        metadata: {},
+      };
+      mockCalendarService.createEvent.mockResolvedValue({ id: 'ev-1', ...dto });
+      const result = await controller.createEvent(dto as any, mockUser);
+      expect(result).toHaveProperty('id', 'ev-1');
+      expect(mockCalendarService.createEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Parent Meeting',
+          tenantId: 'tenant-1',
+        }),
+      );
+    });
+
+    it('should default type to event when not provided', async () => {
+      const dto = {
+        title: 'Test',
+        startDate: '2026-04-10T09:00:00Z',
+        endDate: '2026-04-10T11:00:00Z',
+      };
+      mockCalendarService.createEvent.mockResolvedValue({ id: 'ev-2' });
+      await controller.createEvent(dto as any, mockUser);
+      expect(mockCalendarService.createEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'event' }),
+      );
+    });
+
+    it('should include created_by in metadata', async () => {
+      const dto = {
+        title: 'Test',
+        startDate: '2026-04-10T09:00:00Z',
+        endDate: '2026-04-10T11:00:00Z',
+        metadata: { custom: true },
+      };
+      mockCalendarService.createEvent.mockResolvedValue({ id: 'ev-3' });
+      await controller.createEvent(dto as any, mockUser);
+      expect(mockCalendarService.createEvent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          metadata: expect.objectContaining({ created_by: 'user-1', custom: true }),
+        }),
+      );
+    });
   });
 
-  it('should have PUT methods', () => {
-    expect(controller.updateEvent).toBeDefined();
+  describe('getEvents', () => {
+    it('should fetch events with date range and type filter', async () => {
+      mockCalendarService.getEvents.mockResolvedValue([]);
+      const query = { startDate: '2026-04-01', endDate: '2026-04-30', type: 'holiday' };
+      await controller.getEvents(mockUser, query as any);
+      expect(mockCalendarService.getEvents).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.any(Date),
+        expect.any(Date),
+        expect.objectContaining({ type: 'holiday', userId: 'user-1' }),
+      );
+    });
+
+    it('should default to current month when no dates provided', async () => {
+      mockCalendarService.getEvents.mockResolvedValue([]);
+      await controller.getEvents(mockUser, {} as any);
+      expect(mockCalendarService.getEvents).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.any(Date),
+        expect.any(Date),
+        expect.objectContaining({ userId: 'user-1' }),
+      );
+    });
   });
 
-  it('should have DELETE methods', () => {
-    expect(controller.deleteEvent).toBeDefined();
+  describe('getUpcomingEvents', () => {
+    it('should fetch upcoming events with limit', async () => {
+      mockCalendarService.getUpcomingEvents.mockResolvedValue([]);
+      await controller.getUpcomingEvents(mockUser, { limit: 5 } as any);
+      expect(mockCalendarService.getUpcomingEvents).toHaveBeenCalledWith('tenant-1', 'user-1', 5);
+    });
+  });
+
+  describe('updateEvent', () => {
+    it('should update a calendar event', async () => {
+      mockCalendarService.updateEvent.mockResolvedValue({ id: 'ev-1', title: 'Updated' });
+      const result = await controller.updateEvent('ev-1', { title: 'Updated' } as any, mockUser);
+      expect(result).toEqual({ id: 'ev-1', title: 'Updated' });
+      expect(mockCalendarService.updateEvent).toHaveBeenCalledWith('ev-1', 'tenant-1', expect.any(Object));
+    });
+  });
+
+  describe('deleteEvent', () => {
+    it('should delete a calendar event and return success', async () => {
+      mockCalendarService.deleteEvent.mockResolvedValue(undefined);
+      const result = await controller.deleteEvent('ev-1', mockUser);
+      expect(result).toEqual({ success: true });
+      expect(mockCalendarService.deleteEvent).toHaveBeenCalledWith('ev-1', 'tenant-1');
+    });
+  });
+
+  // ========== EXPORT ==========
+
+  describe('exportToICal', () => {
+    it('should generate iCal file and set headers', async () => {
+      const events = [{ id: 'ev-1' }];
+      mockCalendarService.getEvents.mockResolvedValue(events);
+      mockCalendarService.exportToICal.mockResolvedValue('BEGIN:VCALENDAR\nEND:VCALENDAR');
+
+      const mockRes = {
+        setHeader: jest.fn(),
+        send: jest.fn(),
+      } as any;
+
+      const query = { startDate: '2026-04-01', endDate: '2026-04-30' };
+      await controller.exportToICal(mockUser, query as any, mockRes);
+
+      expect(mockRes.setHeader).toHaveBeenCalledWith('Content-Type', 'text/calendar');
+      expect(mockRes.setHeader).toHaveBeenCalledWith(
+        'Content-Disposition',
+        expect.stringContaining('attachment; filename=calendar-'),
+      );
+      expect(mockRes.send).toHaveBeenCalledWith('BEGIN:VCALENDAR\nEND:VCALENDAR');
+    });
+  });
+
+  // ========== ACADEMIC YEAR ==========
+
+  describe('createAcademicYearCalendar', () => {
+    it('should create academic year calendar with terms', async () => {
+      const dto = {
+        name: 'AY 2026',
+        startDate: '2026-01-15',
+        endDate: '2026-11-30',
+        terms: [
+          { name: 'Term 1', startDate: '2026-01-15', endDate: '2026-04-15' },
+          { name: 'Term 2', startDate: '2026-05-01', endDate: '2026-08-15' },
+        ],
+      };
+      mockCalendarService.createAcademicYearCalendar.mockResolvedValue({ id: 'ay-1' });
+      const result = await controller.createAcademicYearCalendar(dto as any, mockUser);
+      expect(result).toEqual({ id: 'ay-1' });
+      expect(mockCalendarService.createAcademicYearCalendar).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({
+          name: 'AY 2026',
+          terms: expect.arrayContaining([
+            expect.objectContaining({ name: 'Term 1' }),
+          ]),
+          holidays: [],
+        }),
+      );
+    });
+
+    it('should handle empty terms array', async () => {
+      const dto = { name: 'AY 2026', startDate: '2026-01-15', endDate: '2026-11-30' };
+      mockCalendarService.createAcademicYearCalendar.mockResolvedValue({ id: 'ay-2' });
+      await controller.createAcademicYearCalendar(dto as any, mockUser);
+      expect(mockCalendarService.createAcademicYearCalendar).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.objectContaining({ terms: [], holidays: [] }),
+      );
+    });
+  });
+
+  // ========== CONFLICTS ==========
+
+  describe('checkConflicts', () => {
+    it('should check for scheduling conflicts', async () => {
+      const dto = {
+        startDate: '2026-04-10T09:00:00Z',
+        endDate: '2026-04-10T11:00:00Z',
+        attendees: ['user-2', 'user-3'],
+      };
+      mockCalendarService.checkConflicts.mockResolvedValue({ conflicts: [] });
+      const result = await controller.checkConflicts(dto as any, mockUser);
+      expect(result).toEqual({ conflicts: [] });
+      expect(mockCalendarService.checkConflicts).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.any(Date),
+        expect.any(Date),
+        ['user-2', 'user-3'],
+      );
+    });
   });
 });

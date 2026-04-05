@@ -253,16 +253,16 @@ pnpm --filter @brightpath/portal dev    # http://localhost:8080
 ```bash
 cd backend
 cp .env.example .env                     # Fill in Supabase credentials
-npm install
-npm run start:dev                        # http://localhost:3000
+pnpm install
+pnpm run start:dev                       # http://localhost:3000
 # Swagger docs at http://localhost:3000/api/docs
 ```
 
 ### Marketing site
 ```bash
 cd apps/marketing
-npm install
-npm run dev                              # http://localhost:3000
+pnpm install
+pnpm --filter marketing dev              # http://localhost:3000
 ```
 
 ### Flutter app
@@ -276,7 +276,7 @@ flutter build apk --debug               # Build Android APK
 ### Tests
 ```bash
 pnpm --filter @brightpath/portal test    # 1,238 tests
-cd backend && npm test                   # 332 tests
+cd backend && pnpm test                  # 332 tests
 cd apps/flutter && flutter test          # Flutter tests
 ```
 
@@ -395,7 +395,7 @@ See `.env.example`, `.env.payment.example`, and `.env.vercel.example` for comple
 
 1. **Branch from main** — `git checkout -b feature/your-feature`
 2. **Follow RULES.md** — DTOs, Swagger decorators, MUI only, no direct Supabase
-3. **Test locally** — `pnpm --filter @brightpath/portal test` + `cd backend && npm test`
+3. **Test locally** — `pnpm --filter @brightpath/portal test` + `cd backend && pnpm test`
 4. **Lint** — `pnpm --filter @brightpath/portal lint`
 5. **Push** — CI runs 19 workflows automatically
 6. **PR** — All checks must be green before merge

@@ -70,7 +70,7 @@ CURRENT STATE                              TARGET STATE
 
 | Area | Current | Target | Gap | Severity |
 |------|---------|--------|-----|----------|
-| NestJS backend | 56 modules, 68 controllers, production-ready | Same + Swagger decorators + API versioning | Enhancement | Medium |
+| NestJS backend | 56 modules, 72 controllers, production-ready | Same + Swagger decorators + API versioning | Enhancement | Medium |
 | Auth guards | SupabaseGuard + RolesGuard on 55 controllers | Same chain serves all surfaces — no change | **Aligned** | — |
 | Database/RLS | 395 tables, RLS policies, tenant isolation | Same — surface-agnostic | **Aligned** | — |
 | Entitlements | Plan gating + usage quotas | Same — API-based, works for any client | **Aligned** | — |
@@ -95,7 +95,7 @@ These assets serve all four surfaces without modification:
 
 | Asset | Details | Why It Works |
 |-------|---------|-------------|
-| **NestJS backend** | 56 modules, 68 controllers | HTTP API is language/platform agnostic |
+| **NestJS backend** | 56 modules, 72 controllers | HTTP API is language/platform agnostic |
 | **PostgreSQL schema** | 395 tables with RLS | Database doesn't know what client is calling |
 | **Edge functions** | 69 Supabase functions | Webhooks, PDF gen, SMS — all server-side |
 | **Auth model** | Supabase JWT + guards + RLS | JWT validation works for any HTTP client |
@@ -132,7 +132,7 @@ These issues should be addressed independently because they hurt the current pro
 | # | Debt | Impact | Current State | Fix |
 |---|------|--------|--------------|-----|
 | 1 | **No OpenAPI/Swagger** | Blocks all client generation; no API docs | Zero decorators | Add `@nestjs/swagger` + decorators |
-| 2 | **Incomplete DTO coverage** | 33 controllers lack input validation | 35/68 covered | Add DTOs to remaining controllers |
+| 2 | **Incomplete DTO coverage** | 33 controllers lack input validation | 35/72 covered | Add DTOs to remaining controllers |
 | 3 | **Duplicated role constants** | Frontend and backend copies can drift | 2 separate files | Extract to shared source of truth |
 | 4 | **3 IndexedDB implementations** | Maintenance confusion, inconsistent behavior | `brightpath-offline`, `BrightPathOfflineDB`, `BrightPathDB` | Consolidate to 1 |
 | 5 | **5,392-line route file** | Unmaintainable, merge conflicts likely | Single `routes/index.tsx` | Split by surface concern |

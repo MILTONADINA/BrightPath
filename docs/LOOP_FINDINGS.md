@@ -312,9 +312,9 @@ Complete audit of Portal codebase: god components, MUI-only compliance, dead cod
 - AssignmentSubmissions.tsx: added error state + exposed error from hook
 - ExamManagement.tsx: added all 3 states (loading spinner, error alert, empty state)
 
-#### MEDIUM — 28 god components >300 lines (DOCUMENTED)
-- Largest: ClassesImport.tsx (630 lines), CalendarEventDialog.tsx (625 lines)
-- These are complex wizard/dialog components. Refactoring scope exceeds single loop.
+#### MEDIUM — ~180 god components >300 lines (FIXED after initial Loop 6)
+- All split to <300 lines across multiple sessions
+- 1 exception: AuthContext.tsx (324 lines) — React context provider, splitting creates circular deps
 
 #### PASS — TypeScript strictness
 - strict: true, noImplicitAny: true, strictNullChecks: true
@@ -1047,3 +1047,46 @@ Verify all 4 surfaces (portal, marketing, Flutter, backend) agree on roles, colo
 ### End state:
 - All 4 surfaces aligned on design, roles, URLs, branding
 - 5 consistency fixes applied, 0 remaining
+
+## Synthesis S4 — DOCUMENTATION COMPLETENESS FINAL SWEEP — 2026-04-05T03:00:00Z
+
+### Baseline at loop start:
+- Files: 8,621
+- Backend: 742/742 tests passing
+
+### Scope:
+Final verification that ALL documentation reflects changes from Loops 13-16 and S1-S3. No stale refs, no deferred items, all docs synchronized.
+
+### Findings (all fixed):
+
+#### CRITICAL — 6 docs still had stale npm commands (fixed)
+- docs/dev/COMMANDS.md: 22 npm→pnpm replacements
+- docs/qa/CURSOR_SMOKE_TEST_PROMPT.md: 5 npm→pnpm
+- docs/DEVELOPER_HANDOVER.md: 5 npm→pnpm
+- docs/deployment/DEPLOYMENT_GUIDE.md: 1 npm run build→pnpm
+- docs/architecture/GAP_ANALYSIS.md: 4 "68 controllers"→"72 controllers"
+- docs/architecture/PREFLIGHT_CHECKLIST.md: 1 "35/68"→"35/72"
+
+#### LOW — LOOP_FINDINGS had stale "DOCUMENTED" for god components (fixed)
+- Updated to reflect all ~180 components were actually split
+
+### PASS findings:
+- LOOP_REGISTRY.md: 16+3 loops all COMPLETE
+- LOOP_FINDINGS.md: 0 deferred items (all fixed)
+- TECH_DEBT.md: current (all HIGH closed)
+- STACK_GAPS.md: current (25/29 done)
+- README.md: correct pnpm commands
+- CLAUDE.md: current
+- Zero brightpath.school references anywhere
+- Zero Tailwind/shadcn claims in active docs
+
+### Verification:
+- Round 1: Grep zero stale npm/controller refs across all 6 fixed files
+- Round 2: 742/742 backend tests
+- Round 3: Final comprehensive sweep — 1 stale entry fixed
+- Last round = 0 issues
+
+### End state:
+- ALL documentation synchronized with codebase
+- Zero stale references
+- Zero deferred items

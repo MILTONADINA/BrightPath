@@ -28,7 +28,7 @@
 | A1 | **Standardize pagination on ALL list endpoints** | 30-40% paginated | Every `findMany`/list endpoint accepts `page`, `limit` (max 100), returns `{ data, meta: { page, limit, total, totalPages } }` | 2-3 days |
 | A2 | **Create error code registry** | Generic HTTP status codes only | Domain error codes: `QUOTA_EXCEEDED`, `GRADE_LOCKED`, `PAYMENT_FAILED_INSUFFICIENT_FUNDS`, etc. Published in OpenAPI spec. | 1 day |
 | A3 | **Add idempotency key support** | Not implemented | `X-Idempotency-Key` header on POST endpoints. Store in Redis with 24h TTL. Return cached response on duplicate. | 1-2 days |
-| A4 | **Complete DTO coverage** | 35/68 controllers | 100% coverage with `@ApiProperty()` Swagger decorators | 3-5 days |
+| A4 | **Complete DTO coverage** | 35/72 controllers | 100% coverage with `@ApiProperty()` Swagger decorators | 3-5 days |
 
 ---
 

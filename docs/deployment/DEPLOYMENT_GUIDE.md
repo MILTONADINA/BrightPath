@@ -103,7 +103,7 @@ Render will provision a Let's Encrypt certificate automatically within a few min
    - **Name:** `brightpath-api`
    - **Root Directory:** *(leave blank — build command handles the `cd backend`)*
    - **Runtime:** Node
-   - **Build Command:** `npm install -g pnpm && cd backend && pnpm install --frozen-lockfile && npm run build`
+   - **Build Command:** `npm install -g pnpm && cd backend && pnpm install --frozen-lockfile && pnpm run build`
    - **Start Command:** `cd backend && node dist/main.js`
    - **Plan:** Starter (upgrade to Standard when load warrants it)
    - **Region:** Oregon (US West) — or Frankfurt/Singapore for lower African RTT

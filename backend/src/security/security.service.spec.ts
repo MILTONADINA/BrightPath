@@ -521,4 +521,157 @@ describe('SecurityService', () => {
       errorSpy.mockRestore();
     });
   });
+
+  // ============================================
+  // executeTerminateSession — ForbiddenException
+  // ============================================
+  describe('executeTerminateSession — no userId', () => {
+    it('should throw ForbiddenException when userId is empty', async () => {
+      await expect(service.executeTerminateSession('s1', '')).rejects.toThrow('User context required');
+    });
+  });
+
+  // ============================================
+  // getMFASecret
+  // ============================================
+  describe('getMFASecret', () => {
+    it('should return secret when MFA is enabled', async () => {
+      prisma.user_mfa.findFirst.mockResolvedValue({ secret_encrypted: 'encrypted-secret' });
+      const result = await service.getMFASecret('u1');
+      expect(result).toBe('encrypted-secret');
+    });
+
+    it('should return null when no MFA', async () => {
+      prisma.user_mfa.findFirst.mockResolvedValue(null);
+      const result = await service.getMFASecret('u1');
+      expect(result).toBeNull();
+    });
+  });
+
+  // ============================================
+  // enableMFA
+  // ============================================
+  describe('enableMFA', () => {
+    it('should update existing MFA record', async () => {
+      prisma.user_mfa.findFirst.mockResolvedValue({ id: 'mfa-1' });
+      prisma.user_mfa.update.mockResolvedValue({ id: 'mfa-1', is_enabled: true });
+
+      const result = await service.enableMFA('u1', 'totp', 'secret');
+
+      expect(prisma.user_mfa.update).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'mfa-1' }, data: { is_enabled: true, secret_encrypted: 'secret' } }),
+      );
+    });
+
+    it('should create new MFA record when none exists', async () => {
+      prisma.user_mfa.findFirst.mockResolvedValue(null);
+      prisma.user_mfa.create.mockResolvedValue({ id: 'mfa-new' });
+
+      const result = await service.enableMFA('u1', 'totp', 'secret');
+
+      expect(prisma.user_mfa.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ user_id: 'u1', method: 'totp', is_enabled: true }),
+        }),
+      );
+    });
+  });
+
+  // ============================================
+  // disableMFA
+  // ============================================
+  describe('disableMFA', () => {
+    it('should disable all MFA methods for user', async () => {
+      prisma.user_mfa.updateMany.mockResolvedValue({ count: 1 });
+      const result = await service.disableMFA('u1');
+      expect(result.count).toBe(1);
+    });
+  });
+
+  // ============================================
+  // fetchTrustedDevices / addTrustedDevice / removeTrustedDevice
+  // ============================================
+  describe('fetchTrustedDevices', () => {
+    it('should return trusted devices for user', async () => {
+      prisma.trusted_devices.findMany.mockResolvedValue([{ id: 'd1' }]);
+      const result = await service.fetchTrustedDevices('u1');
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('addTrustedDevice', () => {
+    it('should create a new trusted device', async () => {
+      prisma.trusted_devices.create.mockResolvedValue({ id: 'd-new' });
+      const result = await service.addTrustedDevice({ user_id: 'u1', device_fingerprint: 'fp1' } as any);
+      expect(result.id).toBe('d-new');
+    });
+  });
+
+  describe('removeTrustedDevice', () => {
+    it('should throw ForbiddenException when userId is empty', async () => {
+      await expect(service.removeTrustedDevice('d1', '')).rejects.toThrow('User context required');
+    });
+
+    it('should throw NotFoundException when device not found', async () => {
+      prisma.trusted_devices.findFirst.mockResolvedValue(null);
+      await expect(service.removeTrustedDevice('d1', 'u1')).rejects.toThrow('Device not found');
+    });
+
+    it('should delete device after verification', async () => {
+      prisma.trusted_devices.findFirst.mockResolvedValue({ id: 'd1', user_id: 'u1' });
+      prisma.trusted_devices.delete.mockResolvedValue({ id: 'd1' });
+
+      await service.removeTrustedDevice('d1', 'u1');
+
+      expect(prisma.trusted_devices.delete).toHaveBeenCalledWith({ where: { id: 'd1' } });
+    });
+  });
+
+  // ============================================
+  // generateBackupCodes
+  // ============================================
+  describe('generateBackupCodes', () => {
+    it('should invalidate old codes and create new hashed ones', async () => {
+      prisma.backup_codes.updateMany.mockResolvedValue({ count: 5 });
+      prisma.backup_codes.create.mockResolvedValue({ id: 'bc-new' });
+
+      const codes = ['code-1', 'code-2'];
+      const result = await service.generateBackupCodes('u1', codes);
+
+      expect(result).toEqual(codes); // Returns plaintext
+      expect(prisma.backup_codes.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { user_id: 'u1', is_used: false } }),
+      );
+      expect(prisma.backup_codes.create).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  // ============================================
+  // fetchLoginAttempts / fetchAuditLogs
+  // ============================================
+  describe('fetchLoginAttempts', () => {
+    it('should return login attempts', async () => {
+      prisma.login_attempts.findMany.mockResolvedValue([{ id: 'la-1' }]);
+      const result = await service.fetchLoginAttempts('u1');
+      expect(result).toHaveLength(1);
+    });
+
+    it('should use custom limit', async () => {
+      prisma.login_attempts.findMany.mockResolvedValue([]);
+      await service.fetchLoginAttempts('u1', 5);
+      expect(prisma.login_attempts.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 5 }),
+      );
+    });
+  });
+
+  describe('fetchAuditLogs', () => {
+    it('should return recent audit logs', async () => {
+      prisma.security_audit_events.findMany.mockResolvedValue([]);
+      const result = await service.fetchAuditLogs(10);
+      expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 10 }),
+      );
+    });
+  });
 });

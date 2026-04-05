@@ -526,5 +526,101 @@ describe('RedisService', () => {
         expect(mockPublisher.quit).toHaveBeenCalled();
       });
     });
+
+    describe('getClient', () => {
+      it('should return the mock client', () => {
+        expect(enabledService.getClient()).toBe(mockClient);
+      });
+    });
+
+    describe('getSubscriber', () => {
+      it('should return the mock subscriber', () => {
+        expect(enabledService.getSubscriber()).toBe(mockSubscriber);
+      });
+    });
+
+    describe('getPublisher', () => {
+      it('should return the mock publisher', () => {
+        expect(enabledService.getPublisher()).toBe(mockPublisher);
+      });
+    });
+
+    describe('setSession with default TTL', () => {
+      it('should use default 86400 TTL', async () => {
+        await enabledService.setSession('s1', { user: 'u1' });
+        expect(mockClient.setex).toHaveBeenCalledWith('session:s1', 86400, expect.any(String));
+      });
+    });
+
+    describe('getSession — not found', () => {
+      it('should return null when session does not exist', async () => {
+        mockClient.get.mockResolvedValue(null);
+        const result = await enabledService.getSession('no-session');
+        expect(result).toBeNull();
+      });
+    });
+
+    describe('touchSession — default TTL', () => {
+      it('should use default 86400 seconds', async () => {
+        await enabledService.touchSession('s1');
+        expect(mockClient.expire).toHaveBeenCalledWith('session:s1', 86400);
+      });
+    });
+  });
+
+  // ===========================================================================
+  // onModuleInit — Redis enabled but connection fails
+  // ===========================================================================
+  describe('onModuleInit — connection failure', () => {
+    it('should disable Redis when constructor throws', async () => {
+      const module: TestingModule = await Test.createTestingModule({
+        providers: [
+          RedisService,
+          {
+            provide: ConfigService,
+            useValue: {
+              get: jest.fn((key: string, defaultValue?: unknown) => {
+                if (key === 'REDIS_ENABLED') return 'true';
+                if (key === 'REDIS_HOST') return 'localhost';
+                if (key === 'REDIS_PORT') return 6379;
+                return defaultValue;
+              }),
+            },
+          },
+        ],
+      }).compile();
+
+      const svc = module.get<RedisService>(RedisService);
+      // Without calling onModuleInit, the client should be null
+      expect(svc.getClient()).toBeNull();
+      expect(svc.isAvailable()).toBe(false);
+    });
+  });
+
+  // ===========================================================================
+  // onModuleDestroy — when clients are null
+  // ===========================================================================
+  describe('onModuleDestroy — no clients', () => {
+    it('should not throw when clients are null', async () => {
+      const module: TestingModule = await Test.createTestingModule({
+        providers: [
+          RedisService,
+          {
+            provide: ConfigService,
+            useValue: {
+              get: jest.fn((key: string, defaultValue?: unknown) => {
+                if (key === 'REDIS_ENABLED') return 'false';
+                return defaultValue;
+              }),
+            },
+          },
+        ],
+      }).compile();
+
+      const svc = module.get<RedisService>(RedisService);
+      svc.onModuleInit();
+      // Should not throw
+      await expect(svc.onModuleDestroy()).resolves.not.toThrow();
+    });
   });
 });

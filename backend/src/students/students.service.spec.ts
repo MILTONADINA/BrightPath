@@ -395,6 +395,83 @@ describe('StudentsService', () => {
     });
   });
 
+  describe('getCertificates', () => {
+    it('should return certificates for a student', async () => {
+      mockPrismaService.student_certificates = { findMany: jest.fn().mockResolvedValue([{ id: 'cert-1' }]) };
+      const result = await service.getCertificates('s-1', 'tenant-1');
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('getAchievements', () => {
+    it('should return achievements for a student', async () => {
+      mockPrismaService.student_achievements = { findMany: jest.fn().mockResolvedValue([{ id: 'ach-1' }]) };
+      const result = await service.getAchievements('s-1', 'tenant-1');
+      expect(result).toHaveLength(1);
+    });
+  });
+
+  describe('getCounselingSessions', () => {
+    it('should return sessions filtered by studentId', async () => {
+      mockPrismaService.counseling_sessions = { findMany: jest.fn().mockResolvedValue([]) };
+      await service.getCounselingSessions('tenant-1', 's-1');
+      expect(mockPrismaService.counseling_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ student_id: 's-1' }) }),
+      );
+    });
+
+    it('should return sessions filtered by counselorId', async () => {
+      mockPrismaService.counseling_sessions = { findMany: jest.fn().mockResolvedValue([]) };
+      await service.getCounselingSessions('tenant-1', undefined, 'counselor-1');
+      expect(mockPrismaService.counseling_sessions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: expect.objectContaining({ counselor_id: 'counselor-1' }) }),
+      );
+    });
+  });
+
+  describe('createCounselingSession', () => {
+    it('should create a counseling session', async () => {
+      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }) };
+      mockPrismaService.counseling_sessions = { create: jest.fn().mockResolvedValue({ id: 'cs-1' }) };
+      const result = await service.createCounselingSession({ student_id: 's-1' } as any, 'user-1');
+      expect(result.id).toBe('cs-1');
+    });
+
+    it('should throw when user has no tenant', async () => {
+      mockPrismaService.profiles = { findUnique: jest.fn().mockResolvedValue(null) };
+      await expect(service.createCounselingSession({} as any, 'bad-user')).rejects.toThrow('User tenant not found');
+    });
+  });
+
+  describe('getCoursesCount', () => {
+    it('should return count of class subjects for enrolled student', async () => {
+      mockPrismaService.student_enrollments = { findFirst: jest.fn().mockResolvedValue({ class_sections: { id: 'cs-1' }, class_section_id: 'cs-1' }) };
+      mockPrismaService.class_subjects = { count: jest.fn().mockResolvedValue(5) };
+      const result = await service.getCoursesCount('s-1', 'tenant-1');
+      expect(result).toEqual({ count: 5 });
+    });
+
+    it('should return 0 when student has no enrollment', async () => {
+      mockPrismaService.student_enrollments = { findFirst: jest.fn().mockResolvedValue(null) };
+      const result = await service.getCoursesCount('s-1', 'tenant-1');
+      expect(result).toEqual({ count: 0 });
+    });
+  });
+
+  describe('getStudentIdByProfile', () => {
+    it('should return student id when found', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's-1' });
+      const result = await service.getStudentIdByProfile('profile-1', 'tenant-1');
+      expect(result).toEqual({ id: 's-1' });
+    });
+
+    it('should return null when not found', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue(null);
+      const result = await service.getStudentIdByProfile('bad-profile', 'tenant-1');
+      expect(result).toBeNull();
+    });
+  });
+
   describe('bulkImport', () => {
     it('should report successful and failed imports', async () => {
       const mockUser = { tenant_id: 'tenant-1' };

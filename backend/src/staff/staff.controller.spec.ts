@@ -61,5 +61,108 @@ describe('StaffController', () => {
 
       expect(result).toEqual(mockResult);
     });
+
+    it('should pass isTeachingStaff=true filter', async () => {
+      mockStaffService.findAll.mockResolvedValue({ data: [], meta: {} });
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      await controller.findAll(req, { page: 1, limit: 25 } as any, 'true');
+      expect(mockStaffService.findAll).toHaveBeenCalledWith(
+        expect.objectContaining({ isTeachingStaff: true }),
+      );
+    });
+
+    it('should pass isTeachingStaff=false filter', async () => {
+      mockStaffService.findAll.mockResolvedValue({ data: [], meta: {} });
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      await controller.findAll(req, { page: 1, limit: 25 } as any, 'false');
+      expect(mockStaffService.findAll).toHaveBeenCalledWith(
+        expect.objectContaining({ isTeachingStaff: false }),
+      );
+    });
+
+    it('should pass search filter', async () => {
+      mockStaffService.findAll.mockResolvedValue({ data: [], meta: {} });
+      const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+      await controller.findAll(req, {} as any, undefined, 'john');
+      expect(mockStaffService.findAll).toHaveBeenCalledWith(
+        expect.objectContaining({ search: 'john' }),
+      );
+    });
+  });
+
+  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+
+  describe('create', () => {
+    it('should call staffService.create with data, userId, and tenantId', () => {
+      mockStaffService.create.mockResolvedValue({ id: 'staff-1' });
+      const result = controller.create({ first_name: 'Jane' } as any, mockReq);
+      expect(mockStaffService.create).toHaveBeenCalledWith(expect.objectContaining({ first_name: 'Jane' }), 'user-1', 'tenant-1');
+      return expect(result).resolves.toEqual({ id: 'staff-1' });
+    });
+  });
+
+  describe('getStats', () => {
+    it('should call staffService.getStats with tenant_id', async () => {
+      mockStaffService.getStats = jest.fn().mockResolvedValue({ total: 10 });
+      const result = await controller.getStats(mockReq);
+      expect(mockStaffService.getStats).toHaveBeenCalledWith('tenant-1');
+      expect(result).toEqual({ total: 10 });
+    });
+  });
+
+  describe('findOne', () => {
+    it('should call staffService.findOne with id and tenant_id', () => {
+      mockStaffService.findOne.mockResolvedValue({ id: 'staff-1' });
+      const result = controller.findOne('staff-1', mockReq);
+      expect(mockStaffService.findOne).toHaveBeenCalledWith('staff-1', 'tenant-1');
+      return expect(result).resolves.toEqual({ id: 'staff-1' });
+    });
+  });
+
+  describe('update', () => {
+    it('should call staffService.update with id, tenant_id, and data', () => {
+      mockStaffService.update.mockResolvedValue({ id: 'staff-1' });
+      const result = controller.update('staff-1', { first_name: 'Updated' } as any, mockReq);
+      expect(mockStaffService.update).toHaveBeenCalledWith('staff-1', 'tenant-1', expect.any(Object));
+      return expect(result).resolves.toEqual({ id: 'staff-1' });
+    });
+  });
+
+  describe('remove', () => {
+    it('should call staffService.remove with id and tenant_id', () => {
+      mockStaffService.remove.mockResolvedValue({ deleted: true });
+      const result = controller.remove('staff-1', mockReq);
+      expect(mockStaffService.remove).toHaveBeenCalledWith('staff-1', 'tenant-1');
+      return expect(result).resolves.toEqual({ deleted: true });
+    });
+  });
+
+  describe('assignSubject', () => {
+    it('should call staffService.assignSubject with tenant_id', () => {
+      mockStaffService.assignSubject.mockResolvedValue({ id: 'assign-1' });
+      const result = controller.assignSubject({ staff_id: 'staff-1', subject_id: 'subj-1' } as any, mockReq);
+      expect(mockStaffService.assignSubject).toHaveBeenCalledWith(
+        expect.objectContaining({ tenantId: 'tenant-1' }),
+      );
+      return expect(result).resolves.toEqual({ id: 'assign-1' });
+    });
+  });
+
+  describe('removeAssignment', () => {
+    it('should call staffService.removeSubjectAssignment', () => {
+      mockStaffService.removeSubjectAssignment.mockResolvedValue({ deleted: true });
+      const result = controller.removeAssignment('assign-1', mockReq);
+      expect(mockStaffService.removeSubjectAssignment).toHaveBeenCalledWith('assign-1', 'tenant-1');
+      return expect(result).resolves.toEqual({ deleted: true });
+    });
+  });
+
+  describe('getAssignments', () => {
+    it('should call staffService.getAssignments with optional academicYearId', () => {
+      mockStaffService.getAssignments.mockResolvedValue([]);
+      const result = controller.getAssignments('staff-1', mockReq, 'ay-1');
+      expect(mockStaffService.getAssignments).toHaveBeenCalledWith('staff-1', 'tenant-1', 'ay-1');
+      return expect(result).resolves.toEqual([]);
+    });
   });
 });

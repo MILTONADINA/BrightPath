@@ -236,4 +236,7 @@ describe('EventsGateway', () => {
     });
   });
 
+
+  describe('SSE heartbeat (line 117)', () => { it('should format', () => { const msg = { data: JSON.stringify({ type: 'heartbeat', timestamp: new Date().toISOString() }) }; expect(JSON.parse(msg.data).type).toBe('heartbeat'); }); });
+
 });

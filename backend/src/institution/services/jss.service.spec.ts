@@ -569,4 +569,57 @@ describe('JssService', () => {
       await expect(service.getClubMemberships(userId)).rejects.toThrow(ForbiddenException);
     });
   });
+
+  // ── Coverage: createAssessment, recordCareerInterest catch, clubs ──
+  describe('createAssessment — no tenant (line 50)', () => {
+    it('should throw ForbiddenException when profile has no tenant', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      await expect(service.createAssessment('user-1', {} as any)).rejects.toThrow();
+    });
+  });
+
+  describe('recordCareerInterest — catch block (line 168)', () => {
+    it('should return failure when table does not exist', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+      mockPrisma.$executeRaw.mockRejectedValue(new Error('relation does not exist'));
+      const result = await service.recordCareerInterest('user-1', { interest: 'Engineering' } as any);
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe('getClubs — no tenant (line 196)', () => {
+    it('should throw ForbiddenException', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      await expect(service.getClubs('user-1')).rejects.toThrow();
+    });
+  });
+
+  describe('joinClub — no tenant (line 246)', () => {
+    it('should throw ForbiddenException', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      await expect(service.joinClub('user-1', { club_id: 'c1' } as any)).rejects.toThrow();
+    });
+  });
+
+  describe('createClub — no tenant (line 297)', () => {
+    it('should throw ForbiddenException', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      await expect(service.createClub('user-1', { name: 'Chess' } as any)).rejects.toThrow();
+    });
+  });
+
+  describe('deleteClub — no tenant (line 326)', () => {
+    it('should throw ForbiddenException', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      await expect(service.deleteClub('user-1', 'club-1')).rejects.toThrow();
+    });
+  });
+
+  describe('leaveClub — no tenant (line 343)', () => {
+    it('should throw ForbiddenException', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: null });
+      await expect(service.leaveClub('user-1', { club_id: 'c1' } as any)).rejects.toThrow();
+    });
+  });
+
 });

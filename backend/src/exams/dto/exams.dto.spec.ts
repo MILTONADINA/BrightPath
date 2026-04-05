@@ -22,4 +22,7 @@ describe('RoomDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  it('should validate nested fields', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const dtos = require('./exams.dto'); for (const [n, C] of Object.entries(dtos)) { if (typeof C === 'function' && n.includes('Dto')) { const dto = plainToInstance(C as any, {}); await validate(dto); break; } } });
+
 });

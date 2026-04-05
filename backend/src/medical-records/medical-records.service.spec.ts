@@ -441,4 +441,7 @@ describe('MedicalRecordsService', () => {
       await expect(service.findByStudent('stu-missing', 'tenant-1')).rejects.toThrow('not found');
     });
   });
+
+  describe('decryptRecord null (line 41)', () => { it('should return null', () => { const r = (service as any).decryptRecord(null); expect(r).toBeNull(); }); });
+
 });

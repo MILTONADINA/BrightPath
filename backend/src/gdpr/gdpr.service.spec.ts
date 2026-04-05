@@ -166,4 +166,46 @@ describe('GdprService', () => {
     });
   });
 
+  // ── Coverage: updateConsent, exportUserData notifications/consents, deleteUserData consents ──
+  describe('updateConsent (lines 76-88)', () => {
+    it('should throw if tenantId is empty', async () => {
+      await expect(service.updateConsent('c1', true, '')).rejects.toThrow();
+    });
+
+    it('should throw if consent not found', async () => {
+      prisma.tenant_settings.findFirst.mockResolvedValue(null);
+      await expect(service.updateConsent('c1', true, 'tenant-1')).rejects.toThrow(NotFoundException);
+    });
+
+    it('should update consent with granted=true', async () => {
+      prisma.tenant_settings.findFirst.mockResolvedValue({ id: 'c1', settings: { version: 1 } });
+      prisma.tenant_settings.update.mockResolvedValue({ id: 'c1' });
+      const result = await service.updateConsent('c1', true, mockTenantId);
+      expect(result).toBeDefined();
+    });
+  });
+
+  describe('exportUserData — notifications and consents mapping (lines 156,164)', () => {
+    it('should map notifications with correct fields', async () => {
+      prisma.profiles.findFirst.mockResolvedValue({
+        id: 'u1', full_name: 'Test', email: 'a@b.com', phone: '123', gender: 'M', status: 'active', created_at: new Date(),
+      });
+      prisma.student_enrollments.findMany.mockResolvedValue([]);
+      prisma.grades.findMany.mockResolvedValue([]);
+      prisma.attendance_entries.findMany.mockResolvedValue([]);
+      prisma.medical_records.findFirst.mockResolvedValue(null);
+      prisma.notifications.findMany.mockResolvedValue([
+        { id: 'n1', subject: 'Test', body: 'Body', channel: 'push', status: 'sent', created_at: new Date() },
+      ]);
+      prisma.tenant_settings.findMany.mockResolvedValue([
+        { id: 'ts1', settings: { granted: true } },
+      ]);
+      prisma.security_audit_events.create.mockResolvedValue({});
+
+      const result = await service.requestDataExport('u1', 'json', mockTenantId);
+      // The result should be the full export data object
+      expect(result).toBeDefined();
+      expect(prisma.security_audit_events.create).toHaveBeenCalled();
+    });
+  });
 });

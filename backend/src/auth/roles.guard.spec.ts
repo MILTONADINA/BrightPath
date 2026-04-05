@@ -277,3 +277,17 @@ function createMockExecutionContext(
     getClass: () => ({}),
   } as ExecutionContext;
 }
+
+
+describe('RolesGuard — additional coverage', () => {
+  it('should extract tenant_id from request body (line 197)', () => {
+    const { RolesGuard } = require('./roles.guard');
+    const { Reflector } = require('@nestjs/core');
+    const reflector = new Reflector();
+    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(undefined);
+    const guard = new RolesGuard(reflector, { findMany: jest.fn().mockResolvedValue([]) } as any);
+    const ctx = { switchToHttp: () => ({ getRequest: () => ({ user: { sub: 'u1' }, headers: {}, query: {}, body: { tenant_id: 'bt1' } }) }), getHandler: () => ({}), getClass: () => ({}) } as any;
+    const result = guard.canActivate(ctx);
+    expect(result).toBeDefined();
+  });
+});

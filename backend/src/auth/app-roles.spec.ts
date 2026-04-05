@@ -133,4 +133,13 @@ describe('app-roles', () => {
     });
   });
 
+
+  describe('getRolesForSQLConstraint', () => {
+    it('should return SQL-safe list', () => {
+      const { getRolesForSQLConstraint } = require('./app-roles');
+      const r = getRolesForSQLConstraint();
+      expect(r).toContain("'admin'");
+    });
+  });
+
 });

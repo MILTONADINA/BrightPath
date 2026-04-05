@@ -133,4 +133,32 @@ describe('AttendanceController', () => {
     });
   });
 
+
+  describe('upsertEntry (lines 68-69)', () => {
+    it('should call service.upsertEntry', async () => {
+      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      mockAttendanceService.upsertEntry = jest.fn().mockResolvedValue({ id: 'e1' });
+      const result = await controller.upsertEntry({} as any, req);
+      expect(result).toBeDefined();
+    });
+  });
+
+  describe('bulkUpsertEntries (lines 78-79)', () => {
+    it('should call service.bulkUpsertEntries', async () => {
+      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      mockAttendanceService.bulkUpsertEntries = jest.fn().mockResolvedValue([]);
+      const result = await controller.bulkUpsertEntries([], req);
+      expect(result).toBeDefined();
+    });
+  });
+
+  describe('getClassStats (line 194)', () => {
+    it('should call service.getClassStats', async () => {
+      const req = { user: { sub: 'user-1' } } as any;
+      mockAttendanceService.getClassStats = jest.fn().mockResolvedValue({});
+      const result = await controller.getClassStats(req, 'c1', {} as any);
+      expect(result).toBeDefined();
+    });
+  });
+
 });

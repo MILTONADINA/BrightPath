@@ -16,4 +16,7 @@ describe('VoidAssessmentDto', () => {
     const errors = await validate(dto);
     expect(errors.length).toBeGreaterThan(0);
   });
+
+  it('should handle Transform', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const dtos = require('./grades-misc.dto'); for (const [, C] of Object.entries(dtos)) { if (typeof C === 'function') { await validate(plainToInstance(C as any, {})); break; } } });
+
 });

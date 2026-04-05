@@ -142,4 +142,10 @@ describe('FinancialController', () => {
       expect(mockFinancialService.findAllPayments).toHaveBeenCalled();
     });
   });
+
+  describe('findAllFeeStructures', () => { it('should call service', () => { mockFinancialService.findAllFeeStructures = jest.fn().mockResolvedValue([]); controller.findAllFeeStructures({ user: { sub: 'u1' } } as any); expect(mockFinancialService.findAllFeeStructures).toHaveBeenCalled(); }); });
+  describe('updateFeeStructure', () => { it('should call service', () => { mockFinancialService.updateFeeStructure = jest.fn().mockResolvedValue({}); controller.updateFeeStructure({ user: { sub: 'u1' } } as any, 'fs1', {} as any); }); });
+  describe('deleteFeeStructure', () => { it('should call service', () => { mockFinancialService.deleteFeeStructure = jest.fn().mockResolvedValue({}); controller.deleteFeeStructure({ user: { sub: 'u1' } } as any, 'fs1'); }); });
+  describe('getReceipt', () => { it('should call service', () => { mockFinancialService.getReceipt = jest.fn().mockResolvedValue({}); controller.getReceipt({ user: { sub: 'u1' } } as any, 'p1'); }); });
+
 });

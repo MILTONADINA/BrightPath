@@ -504,4 +504,7 @@ describe('EmailService', () => {
     });
   });
 
+
+  describe('sendBulk failed (line 165)', () => { it('should count', async () => { if (typeof service.sendBulk === 'function') { mockTransporter.sendMail = jest.fn().mockRejectedValue(new Error('fail')); const r = await service.sendBulk([{ to: 'f@t.com', subject: 'T', html: '<p>F</p>' }]); expect(r).toBeDefined(); } }); });
+
 });

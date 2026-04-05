@@ -28,4 +28,12 @@ describe('PrismaService', () => {
     expect(service).toBeInstanceOf(PrismaService);
   });
 
+
+  describe('constructor coverage', () => {
+    it('should be a PrismaClient', () => {
+      expect(typeof service.$connect).toBe('function');
+      expect(typeof service.$disconnect).toBe('function');
+    });
+  });
+
 });

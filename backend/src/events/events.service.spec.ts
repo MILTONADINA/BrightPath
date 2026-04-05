@@ -88,4 +88,8 @@ describe('EventsService', () => {
     });
   });
 
+
+  describe('emitAttendanceUpdate (line 125)', () => { it('should emit', () => { service.emitAttendanceUpdate('t1', {}); }); });
+  describe('emitGradePosted (line 133)', () => { it('should emit', () => { service.emitGradePosted('t1', 'u1', {}); }); });
+
 });

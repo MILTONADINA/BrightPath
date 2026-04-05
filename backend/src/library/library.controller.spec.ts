@@ -171,4 +171,7 @@ describe('LibraryController', () => {
     });
   });
 
+
+  describe('findReservations (lines 210-211)', () => { it('should call service', async () => { mockService.findReservations = jest.fn().mockResolvedValue([]); const r = await controller.findReservations({ user: { tenant_id: 't1' } } as any, 's1'); expect(r).toEqual([]); }); });
+
 });

@@ -29,4 +29,8 @@ describe('BulkNotificationItemDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  it('should transform limit in NotificationsQueryDto', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const { NotificationsQueryDto } = require('./notifications.dto'); const dto = plainToInstance(NotificationsQueryDto, { limit: '10' }); await validate(dto); expect(dto.limit).toBe(10); });
+  it('should validate CreateBulkNotificationsDto', async () => { const { plainToInstance } = require('class-transformer'); const { validate } = require('class-validator'); const { CreateBulkNotificationsDto } = require('./notifications.dto'); const dto = plainToInstance(CreateBulkNotificationsDto, { notifications: [{ tenant_id: '550e8400-e29b-41d4-a716-446655440000', user_id: '550e8400-e29b-41d4-a716-446655440001', title: 'T', message: 'M' }] }); const errors = await validate(dto); expect(errors).toHaveLength(0); });
+
 });

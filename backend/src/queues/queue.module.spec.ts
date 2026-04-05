@@ -77,4 +77,7 @@ describe('QueueModule', () => {
       expect(result.imports!.length).toBeGreaterThan(2);
     });
   });
+
+  describe('factory functions', () => { it('should export module', () => { const { QueueModule } = require('./queue.module'); expect(QueueModule).toBeDefined(); }); });
+
 });

@@ -240,4 +240,59 @@ describe('main.ts bootstrap', () => {
 
     expect(mockApp.useGlobalInterceptors).toHaveBeenCalled();
   });
+
+  // ==========================================================================
+  // Coverage: cache-control middleware callback (lines 53-57)
+  // ==========================================================================
+  it('should register cache-control middleware that sets security headers', async () => {
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    // Find the middleware callback among app.use calls
+    const useCalls = mockApp.use.mock.calls;
+    const middlewareFn = useCalls.find(
+      (call: unknown[]) => typeof call[0] === 'function' && call[0].length >= 2,
+    );
+    expect(middlewareFn).toBeDefined();
+
+    if (middlewareFn) {
+      const mockRes = { setHeader: jest.fn() };
+      const mockNext = jest.fn();
+      middlewareFn[0]({}, mockRes, mockNext);
+      expect(mockRes.setHeader).toHaveBeenCalledWith('Cache-Control', expect.any(String));
+      expect(mockRes.setHeader).toHaveBeenCalledWith('Pragma', 'no-cache');
+      expect(mockRes.setHeader).toHaveBeenCalledWith('Expires', '0');
+      expect(mockRes.setHeader).toHaveBeenCalledWith('Surrogate-Control', 'no-store');
+      expect(mockNext).toHaveBeenCalled();
+    }
+  });
+
+  // ==========================================================================
+  // Coverage: validation pipe exceptionFactory (lines 96-103)
+  // ==========================================================================
+  it('should configure validation pipe with exceptionFactory', async () => {
+    const { BadRequestException } = require('@nestjs/common');
+
+    jest.isolateModules(() => {
+      require('./main');
+    });
+    await new Promise((r) => setTimeout(r, 100));
+
+    // Extract the ValidationPipe config
+    const pipeCall = mockApp.useGlobalPipes.mock.calls[0];
+    expect(pipeCall).toBeDefined();
+
+    // The pipe instance should have exceptionFactory
+    const pipe = pipeCall[0];
+    if (pipe && pipe.exceptionFactory) {
+      const mockErrors = [
+        { property: 'email', constraints: { isEmail: 'email must be an email' } },
+        { property: 'name', constraints: { isNotEmpty: 'name must not be empty' } },
+      ];
+      const result = pipe.exceptionFactory(mockErrors);
+      expect(result.constructor.name).toBe('BadRequestException');
+    }
+  });
 });

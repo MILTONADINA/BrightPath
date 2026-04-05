@@ -934,3 +934,67 @@ Trace 4 critical user journeys end-to-end through actual code: School Admin Sign
 - All 4 critical user journeys traced and verified
 - 5 gaps fixed, 0 remaining
 - 742/742 backend, 1,240/1,240 portal, all passing
+
+## Synthesis S2 — ADVERSARIAL USER TESTING — 2026-04-05T01:00:00Z
+
+### Baseline at loop start:
+- Files: 8,620
+- Backend: 742/742 tests passing
+
+### Scope:
+15 adversarial attacks tested: tenant spoofing, IDOR, privilege escalation, XSS, CSRF, rate limit bypass, payment manipulation, session hijacking, impersonation abuse, direct Supabase access, service role exposure.
+
+### Attack Results:
+
+| # | Attack | Result |
+|---|--------|--------|
+| 1 | Tenant spoofing via headers | DEFENDED — RolesGuard JWT vs request mismatch check |
+| 2 | IDOR on student records | DEFENDED — tenant_id scoped in service findFirst |
+| 3 | Parent accesses other parent's children | **VULNERABLE → FIXED** |
+| 4 | Direct Supabase access from frontend | DEFENDED — no supabase.from() calls, publishable key only |
+| 5 | Service role key exposure | DEFENDED — zero matches in frontend/mobile code |
+| 6 | Self-promote to admin | DEFENDED — @Roles(ADMIN) on role endpoints |
+| 7 | Bypass @SkipRoles for admin data | DEFENDED — tenant_id from JWT, not user input |
+| 8 | XSS via user input | DEFENDED — textContent not innerHTML, no dangerouslySetInnerHTML |
+| 9 | CSRF on mutations | DEFENDED — JWT bearer + CORS whitelist |
+| 10 | Rate limit bypass on financial endpoints | **VULNERABLE → FIXED** |
+| 11 | Payment amount manipulation | DEFENDED — DTO validation Min(1)/Max(10M) + tenant scope |
+| 12 | Double-spend race condition | DEFENDED — Prisma $transaction + idempotency keys |
+| 13 | Fake M-Pesa callback | DEFENDED — IP whitelist (12 Safaricom IPs) |
+| 14 | Session fixation/hijacking | DEFENDED — Supabase managed storage, JWT per-request |
+| 15 | Impersonation abuse | **VULNERABLE → FIXED** |
+
+### Findings (all fixed):
+
+#### CRITICAL — Parent IDOR: any parent accesses any parent's children (fixed)
+- Added validateParentAccess() to all 6 parent endpoints
+- Checks user_roles for admin; non-admins must match parentId === userId
+- ForbiddenException on mismatch
+
+#### HIGH — Impersonation allows escalation to platform_admin (fixed)
+- Added getRoleLevel() check: blocks if target has equal/higher authority
+- Logs warning on blocked attempts
+
+#### HIGH — No impersonation session timeout (fixed)
+- Added expires_at = now + 1 hour to session creation
+- endImpersonation and logImpersonationAction validate expiry
+- Migration adds expires_at column with backfill
+
+#### MEDIUM — Financial endpoints lack per-endpoint rate limiting (fixed)
+- POST payments: 5/min
+- POST refunds: 3/min
+- POST refunds/:id/approve: 10/min
+- POST refunds/:id/process: 5/min
+- POST financial/payments: 5/min
+- POST financial/mpesa/stk-push: 3/min
+
+### Verification:
+- Round 1: Grep for parent guard (6 endpoints), role check, TTL, throttle decorators (6)
+- Round 2: 742/742 backend tests (after mock fix)
+- Round 3: Impersonation migration verified
+- Last round = 0 issues
+
+### End state:
+- 11/15 attacks DEFENDED out of the box
+- 4/15 VULNERABLE → all FIXED
+- 742/742 backend tests passing
